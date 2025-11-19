@@ -56,12 +56,14 @@
 			background: #fff3f3;
 			border: 1px solid #f5c2c2;
 			color: #7a1f1f;
-			padding: 10px 12px;
-			border-radius: 4px;
-			margin-bottom: 12px;
-			font-size: 14px;
+			padding: 6px 10px !important;
+			border-radius: 6px !important;
+			margin: 8px auto !important;
+			font-size: 13px !important;
+			max-width: 420px !important;
+			text-align: left !important;
 		}
-		.login-error strong { display:block; margin-bottom:6px; }
+		.login-error strong { display:inline-block; margin-right:8px; font-weight:600; }
 		/* Logo above title */
 		.login-logo { text-align: center; margin-bottom: 8px; }
 		.login-logo img { max-width: 220px; width: auto; max-height: 120px; height: auto; display: block; margin: 0 auto 6px; }
@@ -69,8 +71,9 @@
 
 	<!-- Temporary overrides to force immediate visual change and bypass cache -->
 	<style>
-		/* Make outer area clearly neutral (important to override cached CSS) */
-		.container-login100{ background: #f0f2f5 !important; align-items: stretch !important; padding: 0 !important; }
+		/* Make outer area match the systems_users theme background */
+		/* Falcon theme body background: #edf2f9 */
+		.container-login100{ background: #edf2f9 !important; align-items: stretch !important; padding: 0 !important; }
 		/* Ensure inner container is blank/transparent as requested */
 		.wrap-login100{ height: 100vh !important; box-sizing: border-box !important; overflow: hidden !important; padding: 36px 48px !important; border-radius: 8px !important; box-shadow: none !important; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 		/* Make the picture area and form sit side-by-side on wide screens */
@@ -81,6 +84,39 @@
 		.login-links{ display:flex !important; gap:12px !important; justify-content:space-between !important; align-items:center !important; margin-top:12px !important; width:100% !important; }
 		.login-links-left, .login-links-right{ display:flex !important; gap:8px !important; align-items:center !important; }
 		@media (max-width: 768px){ .login100-pic{ display:none !important; } .wrap-login100{ padding:30px 18px !important; height: auto !important; overflow: visible !important; } .login100-form{ width:100% !important; height: auto !important; } .login-links{ flex-wrap:wrap !important; gap:8px !important; } }
+
+		/* Use Falcon primary for primary action on login to match systems_users */
+		/* Falcon primary: #2c7be5, hover: #2566be */
+		.login100-form-btn{ background-color: #2c7be5 !important; color: #fff !important; }
+		.login100-form-btn:hover{ background-color: #2566be !important; color: #fff !important; }
+
+		/* Input color-only overrides to match systems_users (Falcon theme) */
+		/* Colors sourced from `static/assets/css/theme.min.css` variables */
+		/* falcon-body-color: #5e6e82 (text), falcon-secondary-color: #344050, falcon-border-color: #d8e2ef, falcon-input-focus-border-color-global: #96bdf2 */
+		.input100{ background-color: #ffffff !important; color: #344050 !important; border: 1px solid #d8e2ef !important; }
+		.input100::placeholder{ color: #748194 !important; opacity: 1 !important; }
+		.symbol-input100, .wrap-input100 .symbol-input100 i{ color: #748194 !important; }
+		.wrap-input100 .focus-input100{ background-color: transparent !important; }
+		.input100:focus{ color: #344050 !important; border-color: #96bdf2 !important; }
+
+		/* Link styling: keep Falcon colors but improve UX and accessibility */
+		/* falcon-link-color: #2c7be5, falcon-link-hover-color: #2362b7 */
+		.txt1{ color: #748194 !important; font-weight: 500 !important; }
+		.txt2{
+			color: #2c7be5 !important;
+			text-decoration: none !important;
+			transition: color .15s ease, box-shadow .15s ease, text-decoration .15s ease !important;
+			cursor: pointer !important;
+		}
+		.txt2:hover{
+			color: #2362b7 !important;
+			text-decoration: underline !important;
+		}
+		.txt2:focus{
+			outline: none !important;
+			box-shadow: 0 0 0 0.2rem rgba(44,123,229,0.18) !important;
+			border-radius: 3px !important;
+		}
 	</style>
 </head>
 <body>
@@ -93,17 +129,17 @@
 				<form id="login-form" class="login100-form validate-form" method="post" action="{% url 'users:ajax_login' %}">
 					{% csrf_token %}
 
-					<!-- Error box (hidden until an error occurs) -->
-					<div id="login-error" class="login-error" role="alert" aria-hidden="true">
-						<strong>Error</strong>
-						<span class="login-error-message"></span>
-					</div>
 					<div class="login-logo" aria-hidden="true">
 						<img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="clemmoh loans" />
 					</div>
 					<span class="login100-form-title">
 						Member Login
 					</span>
+					<!-- Error box (hidden until an error occurs) - placed below title -->
+					<div id="login-error" class="login-error" role="alert" aria-hidden="true">
+						<strong>Error</strong>
+						<span class="login-error-message"></span>
+					</div>
 
 					<div class="wrap-input100 validate-input" data-validate = "Valid email is required: ex@abc.xyz">
 						<input class="input100" type="text" name="email" placeholder="Email" required>
@@ -131,7 +167,7 @@
 						<div class="login-links">
 							<div class="login-links-left">
 								<span class="txt1">Forgot</span>
-								<a class="txt2" href="#">Username / Password?</a>
+								<a class="txt2" href="#">Password?</a>
 							</div>
 							<div class="login-links-right">
 								<a class="txt2" href="#">Create your Account <i class="fa fa-long-arrow-right m-l-5" aria-hidden="true"></i></a>
@@ -170,6 +206,8 @@
 			var $form = $('#login-form');
 			var $errorBox = $('#login-error');
 			var $errorMsg = $errorBox.find('.login-error-message');
+			var errorHideTimer = null;
+
 			function showButtonSpinner($btn){
 				$btn.addClass('loading');
 				$btn.prop('disabled', true);
@@ -185,8 +223,15 @@
 				else $errorBox.find('strong').text('Error');
 				$errorMsg.text(message);
 				$errorBox.show().attr('aria-hidden', 'false');
+				// Ensure any active spinner is stopped when showing an error
+				hideButtonSpinner($form.find('button[type=submit]'));
+				// Auto-hide error after 5s (reset timer if already set)
+				if (errorHideTimer) clearTimeout(errorHideTimer);
+				errorHideTimer = setTimeout(hideError, 5000);
 			}
+
 			function hideError(){
+				if (errorHideTimer) { clearTimeout(errorHideTimer); errorHideTimer = null; }
 				$errorBox.hide().attr('aria-hidden', 'true');
 				$errorMsg.text('');
 			}
