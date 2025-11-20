@@ -235,6 +235,11 @@ h6 {
   box-shadow: 0px 0 18px rgba(0, 0, 0, 0.1);
 }
 
+/* Ensure any translucent brand-tint is removed from header when scrolling */
+.scrolled .header {
+  background-color: transparent !important;
+}
+
 /* Index Page Header
 ------------------------------*/
 .index-page .header {
