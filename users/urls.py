@@ -7,6 +7,8 @@ app_name = 'users'
 urlpatterns = [
     # Site root -> public landing page
     path('', views.landing_page, name='landing'),
+    path('blog.html', views.blog_page, name='blog'),
+    path('blog-details.html', views.blog_details_page, name='blog_details'),
     path('login/', views.login_page, name='login'),
     path('signup/', views.signup_page, name='signup'),
     path('ajax-login/', views.ajax_login, name='ajax_login'),

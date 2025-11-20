@@ -79,3 +79,13 @@ def forgot_password_page(request):
 def landing_page(request):
 	"""Render the public landing page."""
 	return render(request, 'landing/index.html')
+
+
+def blog_page(request):
+	"""Render the blog listing page (landing/blog.html)."""
+	return render(request, 'landing/blog.html')
+
+
+def blog_details_page(request):
+	"""Render a blog details page (landing/blog-details.html)."""
+	return render(request, 'landing/blog-details.html')
