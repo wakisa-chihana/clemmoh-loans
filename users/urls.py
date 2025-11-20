@@ -5,10 +5,12 @@ from . import views
 app_name = 'users'
 
 urlpatterns = [
-    # Redirect root to explicit /login/ path for clarity
-    path('', RedirectView.as_view(pattern_name='users:login', permanent=False)),
+    # Site root -> public landing page
+    path('', views.landing_page, name='landing'),
     path('login/', views.login_page, name='login'),
+    path('signup/', views.signup_page, name='signup'),
     path('ajax-login/', views.ajax_login, name='ajax_login'),
+    path('forgot-password/', views.forgot_password_page, name='forgot_password'),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('system-admin/dashboard/', views.dashboard, name='system_admin_dashboard'),
     path('logout/', views.logout_view, name='logout'),

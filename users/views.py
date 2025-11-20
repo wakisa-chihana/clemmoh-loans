@@ -64,3 +64,18 @@ def logout_view(request):
 	"""Log the user out and redirect to login page."""
 	auth_logout(request)
 	return redirect('users:login')
+
+
+def signup_page(request):
+	"""Render the signup page (client-side multi-step form)."""
+	return render(request, 'auth/signup.html')
+
+
+def forgot_password_page(request):
+	"""Render the forgot-password page (client-side demo)."""
+	return render(request, 'auth/forgot_password.html')
+
+
+def landing_page(request):
+	"""Render the public landing page."""
+	return render(request, 'landing/index.html')

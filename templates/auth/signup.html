@@ -1,0 +1,371 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>clemmoh loans - Sign Up</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="{% static 'login_static/images/icons/favicon.ico' %}"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" type="text/css" href="{% static 'login_static/fonts/font-awesome-4.7.0/css/font-awesome.min.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'login_static/vendor/animate/animate.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'login_static/vendor/css-hamburgers/hamburgers.min.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'login_static/vendor/select2/select2.min.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'login_static/css/util.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'login_static/css/main.css' %}?v=3">
+
+    <style>
+        /* Reuse login styles locally for spinner, logo and error box (compact) */
+        .login100-form-btn { position: relative; overflow: visible; }
+        .login100-form-btn .btn-text { display: inline-block; }
+        .login100-form-btn .btn-spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.25); border-top-color: #ffffff; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-left: 8px; }
+        .login100-form-btn.loading .btn-spinner { display: inline-block; }
+        .login100-form-btn.loading .btn-text { opacity: .9; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .login-error { display: none; background: #fff3f3; border: 1px solid #f5c2c2; color: #7a1f1f; padding: 6px 10px !important; border-radius: 6px !important; margin: 6px auto !important; font-size: 13px !important; max-width: 420px !important; text-align: left !important; }
+        .login-logo { text-align: center; margin-bottom: 6px; }
+        .login-logo img { max-width: 180px; width: auto; max-height: 90px; height: auto; display: block; margin: 0 auto 4px; }
+
+        /* Layout overrides copied from login to keep consistent look (reduced sizes) */
+        .container-login100{ background: #edf2f9 !important; align-items: stretch !important; padding: 0 !important; }
+        /* Reduced outer padding to move content slightly upward and make compact */
+        .wrap-login100{ height: 100vh !important; box-sizing: border-box !important; overflow: hidden !important; padding: 18px 30px !important; border-radius: 8px !important; box-shadow: none !important; background: transparent !important; }
+        /* Make picture smaller so form gets more horizontal space on wide screens */
+        .login100-pic{ width: 35% !important; display:flex !important; align-items:center !important; justify-content:center !important; }
+        .login100-pic img{ max-height: calc(100vh - 140px) !important; object-fit: contain !important; }
+        /* Narrow form max-width and reduce top padding to move it upward */
+        .login100-form{ width:50% !important; max-width:520px !important; height:100% !important; display:flex !important; flex-direction:column !important; justify-content:flex-start !important; padding-top:6px !important; }
+        @media (max-width: 768px){ .login100-pic{ display:none !important; } .wrap-login100{ padding:18px 14px !important; height: auto !important; overflow: visible !important; } .login100-form{ width:100% !important; height: auto !important; } }
+
+        /* Step indicator (improved) */
+        .step-indicator{
+            display:flex;
+            gap:8px;
+            margin-bottom:12px;
+            align-items:center;
+            counter-reset: step-counter;
+        }
+
+        .step-indicator .step{
+            position:relative;
+            flex:1 1 0;
+            min-width:48px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+            padding:8px 6px;
+            text-align:center;
+            border-radius:10px;
+            background:#fff;
+            border:1px solid #d8e2ef;
+            color:#344050;
+            font-size:13px;
+            font-weight:600;
+            transition: all .18s ease;
+        }
+
+        /* number bubble before each step */
+        .step-indicator .step::before{
+            counter-increment: step-counter;
+            content: counter(step-counter);
+            display:inline-flex;
+            width:22px;
+            height:22px;
+            line-height:22px;
+            border-radius:50%;
+            align-items:center;
+            justify-content:center;
+            font-size:12px;
+            font-weight:700;
+            background:#f3f6fb;
+            color:#5e6e82;
+            border:1px solid #e6eefc;
+            margin-right:6px;
+            transition: all .18s ease;
+        }
+
+        /* active step */
+        .step-indicator .step.active{
+            background: linear-gradient(180deg,#2c7be5,#2566be);
+            color:#fff;
+            border-color: #2566be;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(44,123,229,0.18);
+        }
+        .step-indicator .step.active::before{
+            background: transparent;
+            color:#fff;
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        /* completed step - visually distinct but smaller than active */
+        .step-indicator .step.completed{
+            background:#f6fbff;
+            color:#2c7be5;
+            border-color:#d1e7ff;
+        }
+        .step-indicator .step.completed::before{
+            content: '\2713'; /* checkmark */
+            background:#e9f5ff;
+            color:#2c7be5;
+            border-color:#d1e7ff;
+            font-weight:700;
+        }
+
+        /* small screens - stack and reduce padding */
+        @media (max-width: 480px){
+            .step-indicator{ gap:6px; }
+            .step-indicator .step{ font-size:12px; padding:6px 4px; }
+            .step-indicator .step::before{ width:20px; height:20px; line-height:20px; font-size:11px; }
+        }
+        .form-step{ display:none; }
+        .form-step.active{ display:block; }
+
+        /* Use Falcon primary for buttons to match login */
+        .login100-form-btn{ background-color: #2c7be5 !important; color: #fff !important; }
+        .login100-form-btn:hover{ background-color: #2566be !important; color: #fff !important; }
+
+        /* Input color-only overrides to match login (Falcon theme) */
+        .input100{ background-color: #ffffff !important; color: #344050 !important; border: 1px solid #d8e2ef !important; }
+        .input100::placeholder{ color: #748194 !important; opacity: 1 !important; }
+        .symbol-input100, .wrap-input100 .symbol-input100 i{ color: #748194 !important; }
+        .wrap-input100 .focus-input100{ background-color: transparent !important; }
+        .input100:focus{ color: #344050 !important; border-color: #96bdf2 !important; }
+
+        /* Link styling: keep Falcon colors but improve UX and accessibility */
+        .txt1{ color: #748194 !important; font-weight: 500 !important; }
+        .txt2{
+            color: #2c7be5 !important;
+            text-decoration: none !important;
+            transition: color .15s ease, box-shadow .15s ease, text-decoration .15s ease !important;
+            cursor: pointer !important;
+        }
+        .txt2:hover{
+            color: #2362b7 !important;
+            text-decoration: underline !important;
+        }
+        .txt2:focus{
+            outline: none !important;
+            box-shadow: 0 0 0 0.2rem rgba(44,123,229,0.18) !important;
+            border-radius: 3px !important;
+        }
+        /* Verification inputs - responsive and compact to avoid overflow */
+        .step-verification .wrap-input100{ display:inline-block; margin-bottom:0; }
+        .step-verification .wrap-input100 .input100{
+            width: clamp(32px, 7.5vw, 36px) !important;
+            height: 40px !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+            border-radius: 6px !important;
+            text-align: center !important;
+            font-size: 16px !important;
+        }
+        /* allow the group to wrap on very small screens */
+        .step-verification .d-flex{ flex-wrap:wrap; gap:6px !important; justify-content:center !important; }
+    </style>
+</head>
+<body>
+    <div class="container-login100">
+        <div class="wrap-login100">
+            <div class="login100-pic js-tilt" data-tilt>
+                <img src="{% static 'login_static/images/img-01.png' %}" alt="IMG">
+            </div>
+
+            <form id="signup-form" class="login100-form validate-form" method="post" action="#" novalidate>
+                {% csrf_token %}
+
+                <div class="login-logo" aria-hidden="true">
+                    <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="clemmoh loans" />
+                </div>
+
+                <span class="login100-form-title">Create Account</span>
+
+                <div id="signup-error" class="login-error" role="alert" aria-hidden="true">
+                    <strong>Error</strong>
+                    <span class="login-error-message"></span>
+                </div>
+
+                <div class="step-indicator" aria-hidden="true">
+                    <div class="step active" data-step="1">1. Personal</div>
+                    <div class="step" data-step="2">2. Contact</div>
+                    <div class="step" data-step="3">3. Account</div>
+                    <div class="step" data-step="4">4. Verify</div>
+                </div>
+
+                <!-- Step 1: Personal -->
+                <div class="form-step active" data-step="1">
+                    <div class="wrap-input100 validate-input">
+                        <input class="input100" type="text" name="first_name" placeholder="First name" required>
+                        <span class="focus-input100"></span>
+                    </div>
+                    <div class="wrap-input100 validate-input">
+                        <input class="input100" type="text" name="last_name" placeholder="Last name" required>
+                        <span class="focus-input100"></span>
+                    </div>
+                    <div class="wrap-input100 validate-input">
+                        <input class="input100" type="email" name="email" placeholder="Email" required>
+                        <span class="focus-input100"></span>
+                        <span class="symbol-input100"><i class="fa fa-envelope" aria-hidden="true"></i></span>
+                    </div>
+                </div>
+
+                <!-- Step 2: Contact -->
+                <div class="form-step" data-step="2">
+                    <div class="wrap-input100 validate-input">
+                        <input class="input100" type="tel" name="phone" placeholder="Phone" required>
+                        <span class="focus-input100"></span>
+                    </div>
+                    <div class="wrap-input100 validate-input">
+                        <input class="input100" type="text" name="national_id" placeholder="National ID Number" required>
+                        <span class="focus-input100"></span>
+                    </div>
+                </div>
+
+                <!-- Step 3: Account -->
+                <div class="form-step" data-step="3">
+                    <div class="wrap-input100 validate-input" data-validate="Password is required">
+                        <input class="input100" type="password" name="password" placeholder="Password" required>
+                        <span class="focus-input100"></span>
+                        <span class="symbol-input100"><i class="fa fa-lock" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="wrap-input100 validate-input" data-validate="Please confirm password">
+                        <input class="input100" type="password" name="confirm_password" placeholder="Confirm password" required>
+                        <span class="focus-input100"></span>
+                        <span class="symbol-input100"><i class="fa fa-lock" aria-hidden="true"></i></span>
+                    </div>
+                </div>
+
+                <!-- Step 4: Email Verification -->
+                <div class="form-step" data-step="4">
+                    <div class="mb-3 text-center">
+                        <p class="txt1">Enter the 6-digit verification code sent to your email.</p>
+                    </div>
+                    <div class="d-flex gap-1 justify-content-center mb-3">
+                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
+                            <input class="input100" type="text" name="code1" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <span class="focus-input100"></span>
+                        </div>
+                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
+                            <input class="input100" type="text" name="code2" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <span class="focus-input100"></span>
+                        </div>
+                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
+                            <input class="input100" type="text" name="code3" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <span class="focus-input100"></span>
+                        </div>
+                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
+                            <input class="input100" type="text" name="code4" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <span class="focus-input100"></span>
+                        </div>
+                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
+                            <input class="input100" type="text" name="code5" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <span class="focus-input100"></span>
+                        </div>
+                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
+                            <input class="input100" type="text" name="code6" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <span class="focus-input100"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2" style="margin-top:12px;">
+                    <button type="button" id="prev-step" class="login100-form-btn" style="flex:1;">Back</button>
+                    <button type="button" id="next-step" class="login100-form-btn" style="flex:1;">
+                        <span class="btn-text">Next</span>
+                        <span class="btn-spinner" aria-hidden="true"></span>
+                    </button>
+                </div>
+
+                <div class="login-links" style="margin-top:14px;">
+                    <div class="login-links-left">
+                        <span class="txt1">Already</span>
+                        <a class="txt2" href="{% url 'users:login' %}">Have an account?</a>
+                    </div>
+                    <div class="login-links-right">
+                        <a class="txt2" href="{% url 'users:forgot_password' %}">Forgot password?</a>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <script src="{% static 'login_static/vendor/jquery/jquery-3.2.1.min.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'login_static/vendor/select2/select2.min.js' %}"></script>
+    <script src="{% static 'login_static/vendor/tilt/tilt.jquery.min.js' %}"></script>
+    <script>
+        $('.js-tilt').tilt({ scale: 1.1 });
+    </script>
+    <script src="{% static 'login_static/js/main.js' %}"></script>
+
+    <script>
+        (function($){
+            var currentStep = 1;
+            var $form = $('#signup-form');
+            var $steps = $('.form-step');
+            var $indicators = $('.step-indicator .step');
+            var $errorBox = $('#signup-error');
+            var $errorMsg = $errorBox.find('.login-error-message');
+
+            function showStep(n){
+                currentStep = n;
+                $steps.removeClass('active').filter('[data-step="'+n+'"]')
+                    .addClass('active');
+                // set active and completed states for indicators
+                $indicators.removeClass('active completed').each(function(){
+                    var s = parseInt($(this).attr('data-step'),10) || 0;
+                    if (s < n) $(this).addClass('completed');
+                    if (s === n) $(this).addClass('active');
+                });
+                $('#prev-step').toggle(n>1);
+                var isLast = (n === $steps.length);
+                $('#next-step .btn-text').text(isLast ? 'Submit' : 'Next');
+            }
+
+            function gatherReview(){
+                var items = [];
+                items.push('First name: ' + ($('[name=first_name]').val()||'—'));
+                items.push('Last name: ' + ($('[name=last_name]').val()||'—'));
+                items.push('Email: ' + ($('[name=email]').val()||'—'));
+                items.push('Phone: ' + ($('[name=phone]').val()||'—'));
+                items.push('Address: ' + ($('[name=address]').val()||'—'));
+                $('#review-list').empty();
+                items.forEach(function(i){ $('#review-list').append('<li class="txt1">'+i+'</li>'); });
+            }
+
+            function showError(msg){
+                $errorBox.find('strong').text('Error');
+                $errorMsg.text(msg);
+                $errorBox.show().attr('aria-hidden','false');
+                setTimeout(function(){ $errorBox.hide().attr('aria-hidden','true'); },5000);
+            }
+
+            $('#next-step').on('click', function(){
+                var isLast = (currentStep === $steps.length);
+                if (!isLast){
+                    var valid = true;
+                    $steps.filter('[data-step="'+currentStep+'"]').find('[required]').each(function(){ if (!$(this).val()){ valid = false; } });
+                    if (!valid){ showError('Please fill the required fields for this step.'); return; }
+                    showStep(currentStep+1);
+                    if (currentStep === $steps.length) gatherReview();
+                } else {
+                    var $btn = $(this);
+                    $btn.addClass('loading'); $btn.prop('disabled',true);
+                    setTimeout(function(){
+                        $btn.removeClass('loading'); $btn.prop('disabled',false);
+                        alert('Signup completed (client-only demo).');
+                        $form[0].reset(); showStep(1);
+                    }, 900);
+                }
+            });
+
+            $('#prev-step').on('click', function(){ showStep(Math.max(1, currentStep-1)); });
+
+            showStep(1);
+        })(jQuery);
+    </script>
+</body>
+</html>
