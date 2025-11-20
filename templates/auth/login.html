@@ -6,7 +6,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 <!--===============================================================================================-->	
-	<link rel="icon" type="image/png" href="{% static 'login_static/images/icons/favicon.ico' %}"/>
+	<link rel="icon" type="image/png" href="{% static 'web_files/img/clemo-loans-logo.png' %}"/>
 <!--===============================================================================================-->
 	<!-- Use Bootstrap 5 CSS to match template's `data-bs-*` usage -->
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
@@ -50,20 +50,32 @@
 		}
 		@keyframes spin { to { transform: rotate(360deg); } }
 
-		/* Error message box */
+		/* Error message box: keep in DOM and animate visibility via opacity/transform/max-height */
 		.login-error {
-			display: none;
 			background: #fff3f3;
 			border: 1px solid #f5c2c2;
 			color: #7a1f1f;
-			padding: 6px 10px !important;
+			padding: 0 10px !important;
 			border-radius: 6px !important;
 			margin: 8px auto !important;
 			font-size: 13px !important;
 			max-width: 420px !important;
 			text-align: left !important;
+			opacity: 0;
+			transform: translateY(-8px);
+			max-height: 0;
+			overflow: hidden;
+			transition: opacity .25s ease, transform .25s ease, max-height .28s ease, padding .2s ease;
+			visibility: hidden;
 		}
 		.login-error strong { display:inline-block; margin-right:8px; font-weight:600; }
+		.login-error.visible {
+			opacity: 1;
+			transform: translateY(0);
+			max-height: 140px;
+			padding: 6px 10px !important;
+			visibility: visible;
+		}
 		/* Logo above title */
 		.login-logo { text-align: center; margin-bottom: 8px; }
 		.login-logo img { max-width: 220px; width: auto; max-height: 120px; height: auto; display: block; margin: 0 auto 6px; }
@@ -71,6 +83,31 @@
 
 	<!-- Temporary overrides to force immediate visual change and bypass cache -->
 	<style>
+		/* Smooth transitions for login UI: inputs, buttons, logo and image */
+		.login100-form-btn {
+			transition: background-color .18s ease, transform .12s ease, box-shadow .12s ease;
+			will-change: transform, background-color;
+		}
+		.login100-form-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(44,123,229,0.18); }
+		.login100-form-btn:active { transform: translateY(0); }
+		.login100-form-btn .btn-spinner { transition: opacity .15s linear, transform .15s linear; }
+
+		.input100 {
+			transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, color .15s ease;
+		}
+		.input100:focus { box-shadow: 0 0 0 0.18rem rgba(150,189,242,0.18); outline: none; }
+
+		.login100-pic img { transition: transform .35s ease, opacity .25s ease; will-change: transform; }
+		.login100-pic:hover img { transform: scale(1.02); }
+
+		.login-logo img { transition: transform .35s ease, opacity .25s ease; }
+		.login-logo img:hover { transform: translateY(-4px) scale(1.01); opacity: .98; }
+
+		.wrap-login100 { transition: padding .18s ease, box-shadow .18s ease, transform .18s ease; }
+
+		/* Keep link transitions snappy and accessible */
+		.txt2 { transition: color .15s ease, box-shadow .15s ease; }
+
 		/* Make outer area match the systems_users theme background */
 		/* Falcon theme body background: #edf2f9 */
 		.container-login100{ background: #edf2f9 !important; align-items: stretch !important; padding: 0 !important; }
@@ -222,7 +259,8 @@
 				if (title) $errorBox.find('strong').text(title);
 				else $errorBox.find('strong').text('Error');
 				$errorMsg.text(message);
-				$errorBox.show().attr('aria-hidden', 'false');
+				// Use class toggle so CSS transitions animate visibility (avoid .show/.hide)
+				$errorBox.addClass('visible').attr('aria-hidden', 'false');
 				// Ensure any active spinner is stopped when showing an error
 				hideButtonSpinner($form.find('button[type=submit]'));
 				// Auto-hide error after 5s (reset timer if already set)
@@ -232,7 +270,7 @@
 
 			function hideError(){
 				if (errorHideTimer) { clearTimeout(errorHideTimer); errorHideTimer = null; }
-				$errorBox.hide().attr('aria-hidden', 'true');
+				$errorBox.removeClass('visible').attr('aria-hidden', 'true');
 				$errorMsg.text('');
 			}
 
