@@ -41,49 +41,50 @@
         /* Step indicator (improved) */
         .step-indicator{
             display:flex;
-            gap:8px;
-            margin-bottom:12px;
+            gap:4px;
+            margin-bottom:8px;
             align-items:center;
             counter-reset: step-counter;
+            font-size:11px; /* more compact base */
         }
 
         .step-indicator .step{
             position:relative;
             flex:1 1 0;
-            min-width:48px;
+            min-width:32px;
             display:flex;
             align-items:center;
             justify-content:center;
-            gap:8px;
-            padding:8px 6px;
+            gap:4px;
+            padding:4px 6px;
             text-align:center;
-            border-radius:10px;
+            border-radius:6px;
             background:#fff;
             border:1px solid #d8e2ef;
             color:#344050;
-            font-size:13px;
+            font-size:11px;
             font-weight:600;
-            transition: all .18s ease;
+            transition: all .12s ease;
         }
 
-        /* number bubble before each step */
+        /* number bubble before each step (further reduced) */
         .step-indicator .step::before{
             counter-increment: step-counter;
             content: counter(step-counter);
             display:inline-flex;
-            width:22px;
-            height:22px;
-            line-height:22px;
+            width:14px;
+            height:14px;
+            line-height:14px;
             border-radius:50%;
             align-items:center;
             justify-content:center;
-            font-size:12px;
+            font-size:9px;
             font-weight:700;
             background:#f3f6fb;
             color:#5e6e82;
             border:1px solid #e6eefc;
-            margin-right:6px;
-            transition: all .18s ease;
+            margin-right:4px;
+            transition: all .12s ease;
         }
 
         /* active step */
@@ -91,13 +92,25 @@
             background: linear-gradient(180deg,#2c7be5,#2566be);
             color:#fff;
             border-color: #2566be;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(44,123,229,0.18);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(44,123,229,0.12);
         }
         .step-indicator .step.active::before{
             background: transparent;
             color:#fff;
             border-color: rgba(255,255,255,0.2);
+        }
+
+        /* compact label inside step and focus styles */
+        .step-indicator .step .step-label{ display:inline-block; max-width:84px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .step-indicator .step:focus{ outline: none; box-shadow: 0 0 0 3px rgba(44,123,229,0.10); border-color: rgba(44,123,229,0.18); }
+        .step-indicator .step:focus .step-label{ text-decoration:underline; }
+
+        /* hide label on very small screens to keep controls tight */
+        @media (max-width:420px){
+            .step-indicator .step .step-label{ display:none; }
+            .step-indicator .step{ padding-left:6px; padding-right:6px; }
+            .step-indicator .step::before{ margin-right:0; }
         }
 
         /* completed step - visually distinct but smaller than active */
@@ -114,11 +127,11 @@
             font-weight:700;
         }
 
-        /* small screens - stack and reduce padding */
+        /* small screens - stack and further reduce padding */
         @media (max-width: 480px){
-            .step-indicator{ gap:6px; }
-            .step-indicator .step{ font-size:12px; padding:6px 4px; }
-            .step-indicator .step::before{ width:20px; height:20px; line-height:20px; font-size:11px; }
+            .step-indicator{ gap:5px; }
+            .step-indicator .step{ font-size:11px; padding:5px 4px; }
+            .step-indicator .step::before{ width:16px; height:16px; line-height:16px; font-size:10px; margin-right:4px; }
         }
         .form-step{ display:none; }
         .form-step.active{ display:block; }
@@ -151,6 +164,10 @@
             box-shadow: 0 0 0 0.2rem rgba(44,123,229,0.18) !important;
             border-radius: 3px !important;
         }
+        /* resend link spinner and disabled state */
+        .txt2.disabled{ pointer-events: none; opacity: 0.6; }
+        .resend-spinner{ display: none; width: 14px; height: 14px; border: 2px solid rgba(44,123,229,0.2); border-top-color: var(--primary); border-radius: 50%; vertical-align: middle; margin-left: 8px; animation: spin 0.9s linear infinite; }
+        .txt2.loading .resend-spinner{ display: inline-block; }
         /* Verification inputs - responsive and compact to avoid overflow */
         .step-verification .wrap-input100{ display:inline-block; margin-bottom:0; }
         .step-verification .wrap-input100 .input100{
@@ -164,6 +181,48 @@
         }
         /* allow the group to wrap on very small screens */
         .step-verification .d-flex{ flex-wrap:wrap; gap:6px !important; justify-content:center !important; }
+        /* password strength meter */
+        .strength-meter{ display:flex; align-items:center; gap:8px; margin-top:6px; }
+        .strength-bar{ width:120px; height:8px; background:#e9eef6; border-radius:6px; overflow:hidden; }
+        .strength-fill{ height:100%; width:0%; background:#e74c3c; transition: width .25s ease, background .25s ease; }
+        .strength-text{ font-size:12px; color:#556; }
+        .pw-toggle{ margin-left:8px; background:transparent; border:none; color:var(--primary); cursor:pointer; }
+        /* input icon layout */
+        .pw-field{ position:relative; }
+        .input-with-icon{ padding-right:44px !important; }
+        .pw-toggle{ position:absolute; right:10px; top:50%; transform:translateY(-50%); background:transparent; border:none; padding:6px; display:flex; align-items:center; justify-content:center; }
+        .pw-toggle i{ color:#748194; font-size:16px; }
+        .visually-hidden{ position:absolute!important; height:1px; width:1px; overflow:hidden; clip:rect(1px,1px,1px,1px); white-space:nowrap; }
+        /* intl-tel-input fixes: ensure the phone field matches other inputs and the country dropdown sits above overlays */
+        /* Make the intl container and input full-width to match other .input100 fields */
+        .iti { width: 100%; }
+        .wrap-input100 .iti { width: 100%; }
+        .wrap-input100 #phone-input { width: 100% !important; display: block; box-sizing: border-box; }
+        /* Keep same right padding for inputs with icons so layout aligns */
+        #phone-input.input-with-icon { padding-right: 44px !important; }
+        /* Ensure country dropdown appears above other UI elements (modals, navbars, etc.) */
+        .iti__country-list { z-index: 9999999 !important; }
+        /* Small adjustments to flag container stacking */
+        .iti--separate-dial-code .iti__selected-flag, .iti__flag-container { z-index: 2; }
+        /* Make the selected flag and dial-code area visually transparent (no background/color)
+           so the country code blends with the input and does not add extra color. */
+        .iti__selected-flag,
+        .iti--separate-dial-code .iti__selected-flag,
+        .iti__flag-container {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+        /* Ensure the flag icon container doesn't inject a background color */
+        .iti__selected-flag .iti__flag,
+        .iti__flag { background-color: transparent !important; }
+        /* Make dial code text inherit form color and be transparent-backed */
+        .iti__selected-flag .iti__dial-code,
+        .iti__selected-dial-code,
+        .iti__dial-code {
+            color: inherit !important;
+            background: transparent !important;
+        }
     </style>
 
     <style>
@@ -228,53 +287,93 @@
                     <span class="login-error-message"></span>
                 </div>
 
+                <!-- Success message area (separate from error) -->
+                <div id="signup-success" class="login-success" role="status" aria-hidden="true" style="display:none; background:#e6f7ea; border:1px solid #c9eed6; color:#065f46; padding:6px 10px; border-radius:6px; margin:6px auto; max-width:420px; font-size:13px; text-align:left;">
+                    <strong>Success</strong>
+                    <span class="login-success-message" style="margin-left:6px;"></span>
+                </div>
+
+                <!-- Accessible countdown region for screen readers -->
+                <div id="resend-countdown" aria-live="polite" style="position:relative; width:1px; height:1px; overflow:hidden; clip:rect(1px, 1px, 1px, 1px); white-space:nowrap;">
+                </div>
+
                 <div class="step-indicator" aria-hidden="true">
-                    <div class="step active" data-step="1">1. Personal</div>
-                    <div class="step" data-step="2">2. Contact</div>
-                    <div class="step" data-step="3">3. Account</div>
-                    <div class="step" data-step="4">4. Verify</div>
+                    <div class="step active" data-step="1" tabindex="0"><span class="step-label">Personal</span></div>
+                    <div class="step" data-step="2" tabindex="0"><span class="step-label">Contact</span></div>
+                    <div class="step" data-step="3" tabindex="0"><span class="step-label">Account</span></div>
+                    <div class="step" data-step="4" tabindex="0"><span class="step-label">Verify</span></div>
                 </div>
 
                 <!-- Step 1: Personal -->
                 <div class="form-step active" data-step="1">
                     <div class="wrap-input100 validate-input">
-                        <input class="input100" type="text" name="first_name" placeholder="First name" required>
+                        <label for="id_first_name" class="visually-hidden">First name</label>
+                        <input id="id_first_name" class="input100" type="text" name="first_name" placeholder="First name" autocomplete="given-name" aria-describedby="first_name_error" required>
                         <span class="focus-input100"></span>
+                        <div id="first_name_error" class="field-error visually-hidden" aria-live="polite"></div>
                     </div>
                     <div class="wrap-input100 validate-input">
-                        <input class="input100" type="text" name="last_name" placeholder="Last name" required>
+                        <label for="id_last_name" class="visually-hidden">Last name</label>
+                        <input id="id_last_name" class="input100" type="text" name="last_name" placeholder="Last name" autocomplete="family-name" aria-describedby="last_name_error" required>
                         <span class="focus-input100"></span>
+                        <div id="last_name_error" class="field-error visually-hidden" aria-live="polite"></div>
                     </div>
                     <div class="wrap-input100 validate-input">
-                        <input class="input100" type="email" name="email" placeholder="Email" required>
+                        <label for="id_email" class="visually-hidden">Email address</label>
+                        <input id="id_email" class="input100" type="email" name="email" placeholder="Email" autocomplete="email" aria-describedby="email_error" required>
                         <span class="focus-input100"></span>
                         <span class="symbol-input100"><i class="fa fa-envelope" aria-hidden="true"></i></span>
+                        <div id="email_error" class="field-error visually-hidden" aria-live="polite"></div>
                     </div>
                 </div>
 
                 <!-- Step 2: Contact -->
                 <div class="form-step" data-step="2">
-                    <div class="wrap-input100 validate-input">
-                        <input class="input100" type="tel" name="phone" placeholder="Phone" required>
+                    <div class="wrap-input100 validate-input pw-field">
+                        <!-- Visible phone input enhanced by intl-tel-input. The hidden input named `phone` will carry E.164 for server. -->
+                        <label for="phone-input" class="visually-hidden">Phone</label>
+                        <input id="phone-input" class="input100 input-with-icon" type="tel" name="phone_display" placeholder="Phone" autocomplete="tel" aria-describedby="phone_error" required>
+                        <input type="hidden" name="phone" id="phone-hidden">
                         <span class="focus-input100"></span>
+                        <div id="phone_error" class="field-error visually-hidden" aria-live="polite"></div>
                     </div>
                     <div class="wrap-input100 validate-input">
-                        <input class="input100" type="text" name="national_id" placeholder="National ID Number" required>
+                        <label for="id_national_id" class="visually-hidden">National ID Number</label>
+                        <input id="id_national_id" class="input100" type="text" name="national_id" placeholder="National ID Number" autocomplete="off" aria-describedby="national_id_error" required>
                         <span class="focus-input100"></span>
+                        <div id="national_id_error" class="field-error visually-hidden" aria-live="polite"></div>
                     </div>
                 </div>
 
                 <!-- Step 3: Account -->
                 <div class="form-step" data-step="3">
                     <div class="wrap-input100 validate-input" data-validate="Password is required">
-                        <input class="input100" type="password" name="password" placeholder="Password" required>
+                        <div class="pw-field">
+                            <label for="password" class="visually-hidden">Password</label>
+                            <input id="password" class="input100 input-with-icon" type="password" name="password" placeholder="Password" autocomplete="new-password" aria-describedby="password_error" required>
+                            <button type="button" class="pw-toggle" id="toggle-password" aria-label="Show password" title="Show password">
+                                <i class="fa fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="strength-meter" aria-hidden="false">
+                            <div class="strength-bar"><div id="strength-fill" class="strength-fill"></div></div>
+                            <div id="strength-text" class="strength-text">Too short</div>
+                        </div>
                         <span class="focus-input100"></span>
                         <span class="symbol-input100"><i class="fa fa-lock" aria-hidden="true"></i></span>
+                        <div id="password_error" class="field-error visually-hidden" aria-live="polite"></div>
                     </div>
                     <div class="wrap-input100 validate-input" data-validate="Please confirm password">
-                        <input class="input100" type="password" name="confirm_password" placeholder="Confirm password" required>
+                        <div class="pw-field">
+                            <label for="confirm_password" class="visually-hidden">Confirm password</label>
+                            <input id="confirm_password" class="input100 input-with-icon" type="password" name="confirm_password" placeholder="Confirm password" autocomplete="new-password" aria-describedby="confirm_password_error" required>
+                            <button type="button" class="pw-toggle" id="toggle-confirm" aria-label="Show confirm password" title="Show confirm password">
+                                <i class="fa fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                         <span class="focus-input100"></span>
                         <span class="symbol-input100"><i class="fa fa-lock" aria-hidden="true"></i></span>
+                        <div id="confirm_password_error" class="field-error visually-hidden" aria-live="polite"></div>
                     </div>
                 </div>
 
@@ -285,29 +384,36 @@
                     </div>
                     <div class="d-flex gap-1 justify-content-center mb-3">
                         <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input class="input100" type="text" name="code1" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <input id="code1" class="input100" type="text" name="code1" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
                             <span class="focus-input100"></span>
                         </div>
                         <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input class="input100" type="text" name="code2" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <input id="code2" class="input100" type="text" name="code2" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
                             <span class="focus-input100"></span>
                         </div>
                         <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input class="input100" type="text" name="code3" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <input id="code3" class="input100" type="text" name="code3" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
                             <span class="focus-input100"></span>
                         </div>
                         <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input class="input100" type="text" name="code4" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <input id="code4" class="input100" type="text" name="code4" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
                             <span class="focus-input100"></span>
                         </div>
                         <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input class="input100" type="text" name="code5" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <input id="code5" class="input100" type="text" name="code5" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
                             <span class="focus-input100"></span>
                         </div>
                         <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input class="input100" type="text" name="code6" maxlength="1" pattern="[0-9]" inputmode="numeric" style="width: 35px; height: 40px; text-align: center; padding: 0;" required>
+                            <input id="code6" class="input100" type="text" name="code6" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
                             <span class="focus-input100"></span>
                         </div>
+                    </div>
+                    <div id="verification_error" class="field-error visually-hidden text-center" aria-live="polite"></div>
+                    <div class="text-center mt-2 resend-wrap" style="display:none;">
+                        <a href="#" id="resend-code" class="txt2" role="button" aria-live="polite">
+                            <span class="resend-text">Didn't get a code? Resend</span>
+                            <span class="resend-spinner" aria-hidden="true"></span>
+                        </a>
                     </div>
                 </div>
 
@@ -318,6 +424,7 @@
                         <span class="btn-spinner" aria-hidden="true"></span>
                     </button>
                 </div>
+
 
                 <div class="login-links" style="margin-top:14px;">
                     <div class="login-links-left">
@@ -337,6 +444,10 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'login_static/vendor/select2/select2.min.js' %}"></script>
     <script src="{% static 'login_static/vendor/tilt/tilt.jquery.min.js' %}"></script>
+    <!-- intl-tel-input for professional phone input with country dropdown -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js"></script>
     <script>
         $('.js-tilt').tilt({ scale: 1.1 });
     </script>
@@ -362,8 +473,18 @@
                     if (s === n) $(this).addClass('active');
                 });
                 $('#prev-step').toggle(n>1);
+                // show resend link only on the verification step (last step)
+                $('.resend-wrap').toggle(n === $steps.length);
+                // when reaching verification step, focus first code input for convenience
+                if (n === $steps.length){
+                    setTimeout(function(){ $('[name=code1]').focus(); }, 50);
+                }
                 var isLast = (n === $steps.length);
-                $('#next-step .btn-text').text(isLast ? 'Submit' : 'Next');
+                var isAccountStep = (n === 3);
+                var buttonText = 'Next';
+                if (isAccountStep) buttonText = 'Sign Up';
+                else if (isLast) buttonText = 'Verify';
+                $('#next-step .btn-text').text(buttonText);
             }
 
             function gatherReview(){
@@ -384,28 +505,323 @@
                 setTimeout(function(){ $errorBox.hide().attr('aria-hidden','true'); },5000);
             }
 
+            function showSuccess(msg){
+                var $s = $('#signup-success');
+                $s.find('.login-success-message').text(msg);
+                $s.show().attr('aria-hidden','false');
+                setTimeout(function(){ $s.hide().attr('aria-hidden','true'); },5000);
+            }
+
             $('#next-step').on('click', function(){
                 var isLast = (currentStep === $steps.length);
-                if (!isLast){
+                var isAccountStep = (currentStep === 3);
+                if (!isLast && !isAccountStep){
                     var valid = true;
                     $steps.filter('[data-step="'+currentStep+'"]').find('[required]').each(function(){ if (!$(this).val()){ valid = false; } });
-                    if (!valid){ showError('Please fill the required fields for this step.'); return; }
+                    if (!valid){
+                        // focus the first empty required field for better UX / a11y
+                        var $firstInvalid = $steps.filter('[data-step="'+currentStep+'"]').find('[required]').filter(function(){ return !$(this).val(); }).first();
+                        if ($firstInvalid && $firstInvalid.length){
+                            $firstInvalid.focus();
+                        }
+                        showError('Please fill the required fields for this step.');
+                        return;
+                    }
+                    // Extra validation for phone on step 2 using intl-tel-input
+                    if (currentStep === 2){
+                        try{
+                            if (itiPhone && !itiPhone.isValidNumber()){
+                                showError('Please enter a valid phone number.');
+                                // focus phone input
+                                $('#phone-input').focus();
+                                return;
+                            }
+                            if (itiPhone){ $('#phone-hidden').val(itiPhone.getNumber()); }
+                        } catch(e){ /* ignore and continue */ }
+                    }
                     showStep(currentStep+1);
-                    if (currentStep === $steps.length) gatherReview();
-                } else {
+                } else if (isAccountStep) {
+                    // Account step - submit signup
                     var $btn = $(this);
                     $btn.addClass('loading'); $btn.prop('disabled',true);
-                    setTimeout(function(){
+
+                    // Gather form data
+                    // Ensure phone hidden input is populated from intl-tel-input if available
+                    try{ if (typeof itiPhone !== 'undefined' && itiPhone){ $('#phone-hidden').val(itiPhone.getNumber()); } }catch(e){}
+                    var formData = {
+                        first_name: $('[name=first_name]').val(),
+                        last_name: $('[name=last_name]').val(),
+                        email: $('[name=email]').val(),
+                        phone: $('[name=phone]').val(),
+                        national_id: $('[name=national_id]').val(),
+                        password: $('[name=password]').val(),
+                        confirm_password: $('[name=confirm_password]').val(),
+                        csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+                    };
+
+                    // Send AJAX request
+                    $.ajax({
+                        url: '{% url "users:ajax_signup" %}',
+                        type: 'POST',
+                        data: formData,
+                        success: function(response) {
+                            if (response.success) {
+                                showStep(currentStep + 1); // Go to verification step
+                                $('#signup-error').hide();
+                            } else {
+                                showError(response.errors);
+                            }
+                        },
+                        error: function(xhr) {
+                            // Log full XHR for debugging
+                            console.error('AJAX signup error', xhr);
+
+                            var errorMsg = 'An error occurred. Please try again.';
+                            // Prefer structured JSON error if present
+                            if (xhr.responseJSON && xhr.responseJSON.errors) {
+                                errorMsg = xhr.responseJSON.errors;
+                            } else if (xhr.responseText) {
+                                // Try to extract a short message from responseText (handle HTML debug pages)
+                                try {
+                                    var parsed = JSON.parse(xhr.responseText);
+                                    if (parsed && parsed.errors) errorMsg = parsed.errors;
+                                } catch (e) {
+                                    // Not JSON: strip tags and truncate long HTML for display
+                                    var textOnly = xhr.responseText.replace(/<[^>]*>/g, '');
+                                    errorMsg = textOnly.replace(/\s+/g, ' ').trim().substring(0, 300) + (textOnly.length > 300 ? '...' : '');
+                                }
+                            }
+                            showError(errorMsg);
+                        },
+                        complete: function() {
+                            $btn.removeClass('loading'); $btn.prop('disabled',false);
+                        }
+                    });
+                } else if (isLast) {
+                    // Verification step
+                    var $btn = $(this);
+                    $btn.addClass('loading'); $btn.prop('disabled',true);
+
+                    // Gather verification code
+                    var codeParts = [];
+                    for (var i = 1; i <= 6; i++) {
+                        codeParts.push($('[name=code' + i + ']').val() || '');
+                    }
+                    var verificationCode = codeParts.join('');
+
+                    if (verificationCode.length !== 6) {
+                        showError('Please enter the complete 6-digit verification code.');
                         $btn.removeClass('loading'); $btn.prop('disabled',false);
-                        alert('Signup completed (client-only demo).');
-                        $form[0].reset(); showStep(1);
-                    }, 900);
+                        return;
+                    }
+
+                    var formData = {
+                        email: $('[name=email]').val(),
+                        code1: $('[name=code1]').val(),
+                        code2: $('[name=code2]').val(),
+                        code3: $('[name=code3]').val(),
+                        code4: $('[name=code4]').val(),
+                        code5: $('[name=code5]').val(),
+                        code6: $('[name=code6]').val(),
+                        csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+                    };
+
+                    // Send AJAX request for verification
+                    $.ajax({
+                        url: '{% url "users:ajax_verify_code" %}',
+                        type: 'POST',
+                        data: formData,
+                        success: function(response) {
+                            if (response.success) {
+                                // Redirect to dashboard
+                                window.location.href = response.redirect || '{% url "users:dashboard" %}';
+                            } else {
+                                showError(response.errors);
+                            }
+                        },
+                        error: function(xhr) {
+                            var errorMsg = 'Verification failed. Please try again.';
+                            if (xhr.responseJSON && xhr.responseJSON.errors) {
+                                errorMsg = xhr.responseJSON.errors;
+                            }
+                            showError(errorMsg);
+                        },
+                        complete: function() {
+                            $btn.removeClass('loading'); $btn.prop('disabled',false);
+                        }
+                    });
                 }
             });
 
             $('#prev-step').on('click', function(){ showStep(Math.max(1, currentStep-1)); });
 
+            // Initialize intl-tel-input for professional phone entry (country dropdown, formatting)
+            var itiPhone = null;
+            (function(){
+                var phoneEl = document.querySelector('#phone-input');
+                if (phoneEl && window.intlTelInput){
+                    itiPhone = window.intlTelInput(phoneEl, {
+                        separateDialCode: true,
+                        preferredCountries: ['ug','ke','tz','ng','us'],
+                        utilsScript: 'https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js',
+                        // Append dropdown to body so it won't be clipped by overflow:hidden parents
+                        dropdownContainer: document.body
+                    });
+
+                    // keep hidden input in sync on blur/input
+                    phoneEl.addEventListener('blur', function(){
+                        try{ var e164 = itiPhone.getNumber(); if (e164) $('#phone-hidden').val(e164); }
+                        catch(e){}
+                    });
+                    phoneEl.addEventListener('input', function(){
+                        try{ var e164 = itiPhone.getNumber(); if (e164) $('#phone-hidden').val(e164); }
+                        catch(e){}
+                    });
+                }
+            })();
+
             showStep(1);
+            // Resend verification code handler (AJAX) with progressive cooldown, spinner and countdown
+            var resendDelays = [5, 10, 50, 300]; // seconds: 5s, 10s, 50s, 5min
+            var resendAttempt = 0; // increases after each resend (caps at last index)
+            var resendTimer = null;
+
+            function startResendCooldown($link, seconds){
+                var remaining = seconds;
+                var $text = $link.find('.resend-text');
+                var orig = $text.data('orig') || $text.text();
+                $text.data('orig', orig);
+                $link.addClass('disabled').attr('aria-disabled','true');
+                $link.removeClass('loading');
+                // show initial countdown
+                $text.text('Resend (' + remaining + 's)');
+                // announce to screen readers via countdown region
+                $('#resend-countdown').text('You can resend in ' + remaining + ' seconds.');
+                clearInterval(resendTimer);
+                resendTimer = setInterval(function(){
+                    remaining -= 1;
+                    if (remaining > 0){
+                        $text.text('Resend (' + remaining + 's)');
+                        $('#resend-countdown').text('You can resend in ' + remaining + ' seconds.');
+                    } else {
+                        clearInterval(resendTimer);
+                        $text.text(orig);
+                        $link.removeClass('disabled').removeAttr('aria-disabled');
+                        $('#resend-countdown').text('You can resend now.');
+                    }
+                }, 1000);
+            }
+
+            // reset attempt if email changed (so user editing email can resend quickly)
+            $('[name=email]').on('input change', function(){
+                resendAttempt = 0;
+            });
+
+            $('#resend-code').on('click', function(e){
+                e.preventDefault();
+                var $link = $(this);
+                var email = $('[name=email]').val();
+                if (!email){ showError('Please provide the email address you registered with.'); return; }
+
+                // if currently cooling down, avoid sending and inform user
+                if ($link.attr('aria-disabled') === 'true'){
+                    showError('Please wait before requesting another code.');
+                    return;
+                }
+
+                // show spinner on the link while sending
+                $link.addClass('loading');
+
+                var ajaxReq = $.ajax({
+                    url: '{% url "users:ajax_resend_verification" %}',
+                    type: 'POST',
+                    timeout: 12000, // 12s timeout to avoid indefinite loading
+                    data: { email: email, csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val() }
+                });
+
+                ajaxReq.done(function(resp){
+                    if (resp && resp.success){
+                        showSuccess('Verification email resent. Check your inbox.');
+                    } else {
+                        showError(resp && resp.errors ? resp.errors : 'Unable to resend verification code.');
+                    }
+                });
+
+                ajaxReq.fail(function(xhr, textStatus){
+                    var err = 'Unable to resend verification code. Please try again.';
+                    if (textStatus === 'timeout') err = 'Request timed out. Check your connection and try again.';
+                    else if (xhr && xhr.responseJSON && xhr.responseJSON.errors) err = xhr.responseJSON.errors;
+                    showError(err);
+                });
+
+                ajaxReq.always(function(){
+                    // ensure spinner removed
+                    $link.removeClass('loading');
+                    // start cooldown regardless of success to avoid rapid retries
+                    var idx = Math.min(resendAttempt, resendDelays.length - 1);
+                    var delay = resendDelays[idx];
+                    startResendCooldown($link, delay);
+                    // advance attempt (cap at last)
+                    resendAttempt = Math.min(resendAttempt + 1, resendDelays.length - 1);
+                });
+            });
+
+            // Password show/hide and strength
+            function setStrength(score){
+                var fill = $('#strength-fill');
+                var text = $('#strength-text');
+                var pct = Math.min(100, Math.round(score / 5 * 100));
+                fill.css('width', pct + '%');
+                if (score <= 1){ fill.css('background','#e74c3c'); text.text('Very weak'); }
+                else if (score === 2){ fill.css('background','#f39c12'); text.text('Weak'); }
+                else if (score === 3){ fill.css('background','#f1c40f'); text.text('Fair'); }
+                else if (score === 4){ fill.css('background','#2ecc71'); text.text('Good'); }
+                else { fill.css('background','#16a34a'); text.text('Strong'); }
+            }
+
+            function passwordScore(pw){
+                var score = 0;
+                if (!pw) return 0;
+                if (pw.length >= 8) score++;
+                if (/[a-z]/.test(pw)) score++;
+                if (/[A-Z]/.test(pw)) score++;
+                if (/[0-9]/.test(pw)) score++;
+                if (/[^A-Za-z0-9]/.test(pw)) score++;
+                return score;
+            }
+
+            $('#password').on('input', function(){
+                var s = passwordScore($(this).val());
+                setStrength(s);
+            });
+
+            $('#toggle-password').on('click', function(){
+                var $pw = $('#password');
+                var $icon = $(this).find('i');
+                if ($pw.attr('type') === 'password'){
+                    $pw.attr('type','text');
+                    $icon.removeClass('fa-eye').addClass('fa-eye-slash');
+                    $(this).attr('aria-label','Hide password').attr('title','Hide password');
+                } else {
+                    $pw.attr('type','password');
+                    $icon.removeClass('fa-eye-slash').addClass('fa-eye');
+                    $(this).attr('aria-label','Show password').attr('title','Show password');
+                }
+            });
+
+            $('#toggle-confirm').on('click', function(){
+                var $pw = $('#confirm_password');
+                var $icon = $(this).find('i');
+                if ($pw.attr('type') === 'password'){
+                    $pw.attr('type','text');
+                    $icon.removeClass('fa-eye').addClass('fa-eye-slash');
+                    $(this).attr('aria-label','Hide confirm password').attr('title','Hide confirm password');
+                } else {
+                    $pw.attr('type','password');
+                    $icon.removeClass('fa-eye-slash').addClass('fa-eye');
+                    $(this).attr('aria-label','Show confirm password').attr('title','Show confirm password');
+                }
+            });
         })(jQuery);
     </script>
 

@@ -13,7 +13,6 @@ from .admin_site import admin_site
 import sys
 
 
-@admin.register(User, site=admin_site)
 class UserAdmin(admin.ModelAdmin):
     """Admin for `User` with password change and inline edits."""
     list_display = (
@@ -82,21 +81,18 @@ class UserAdmin(admin.ModelAdmin):
         return TemplateResponse(request, 'admin/auth/user/change_password.html', context)
 
 
-@admin.register(Branch, site=admin_site)
 class BranchAdmin(admin.ModelAdmin):
     list_display = ('branch_code', 'branch_name', 'location', 'is_active')
     list_editable = ('branch_name', 'location', 'is_active')
     search_fields = ('branch_code', 'branch_name')
 
 
-@admin.register(Role, site=admin_site)
 class RoleAdmin(admin.ModelAdmin):
     list_display = ('role_name', 'description')
     list_editable = ('description',)
     search_fields = ('role_name',)
 
 
-@admin.register(AdminProfile, site=admin_site)
 class AdminProfileAdmin(admin.ModelAdmin):
     list_display = ('user', 'role', 'branch', 'super_admin', 'locked')
     list_editable = ('role', 'branch', 'super_admin', 'locked')
@@ -124,6 +120,36 @@ def _register_with_default_admin():
 # DB access.
 if not (len(sys.argv) > 1 and sys.argv[1] in ('makemigrations', 'migrate')):
     _register_with_default_admin()
+
+
+# Safely register our explicit ModelAdmin classes with the custom `admin_site`.
+# `users/admin_site.py` auto-registers app models at import time which can lead
+# to the same model being present in `admin_site._registry`. To ensure our
+# custom ModelAdmin is used we unregister any existing entry first, then
+# register the desired admin class.
+def _safe_register_to_admin_site(model, model_admin):
+    try:
+        if model in admin_site._registry:
+            try:
+                admin_site.unregister(model)
+            except Exception:
+                # If unregistering fails for some reason, continue and try to
+                # register anyway; registration will raise if it can't.
+                pass
+        admin_site.register(model, model_admin)
+    except admin.sites.AlreadyRegistered:
+        # Another import raced to register the same model; ignore.
+        pass
+    except Exception:
+        # Best-effort: don't break startup if registration is problematic.
+        pass
+
+
+if not (len(sys.argv) > 1 and sys.argv[1] in ('makemigrations', 'migrate')):
+    _safe_register_to_admin_site(User, UserAdmin)
+    _safe_register_to_admin_site(Branch, BranchAdmin)
+    _safe_register_to_admin_site(Role, RoleAdmin)
+    _safe_register_to_admin_site(AdminProfile, AdminProfileAdmin)
 
 
 def _auto_register_app_models(app_label: str):

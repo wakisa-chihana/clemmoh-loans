@@ -58,6 +58,15 @@ INSTALLED_APPS += [
     'notifications',
 ]
 
+# Phone number and country support
+INSTALLED_APPS += [
+    'phonenumber_field',
+    'django_countries',
+]
+
+# Custom user model
+AUTH_USER_MODEL = 'users.User'
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -153,5 +162,17 @@ STATICFILES_DIRS = [
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Use the custom user model provided by the `users` app
-AUTH_USER_MODEL = 'users.User'
+# Email configuration
+EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', ('django.core.mail.backends.console.EmailBackend' if not os.getenv('EMAIL_HOST_USER') else 'django.core.mail.backends.smtp.EmailBackend')).strip()
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com').strip()
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() == 'true'
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
+# Strip common accidental whitespace from password (helps when copying from env files)
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').strip()
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', (EMAIL_HOST_USER or 'noreply@clemmohloans.com')).strip()
+
+# Phone number settings (used by phonenumbers / django-phonenumber-field)
+# Optionally set PHONENUMBER_DEFAULT_REGION in your environment (e.g. 'UG' or 'US').
+PHONENUMBER_DEFAULT_REGION = os.getenv('PHONENUMBER_DEFAULT_REGION') or None
+PHONENUMBER_DB_FORMAT = 'E164'

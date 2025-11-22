@@ -80,6 +80,24 @@ class User(AbstractBaseUser, PermissionsMixin):
 	updated_at = models.DateTimeField(auto_now=True)
 	deleted_at = models.DateTimeField(null=True, blank=True)
 
+	# Override groups and user_permissions to avoid reverse accessor clashes
+	groups = models.ManyToManyField(
+		'auth.Group',
+		verbose_name='groups',
+		blank=True,
+		help_text='The groups this user belongs to.',
+		related_name='custom_user_groups',
+		related_query_name='custom_user',
+	)
+	user_permissions = models.ManyToManyField(
+		'auth.Permission',
+		verbose_name='user permissions',
+		blank=True,
+		help_text='Specific permissions for this user.',
+		related_name='custom_user_permissions',
+		related_query_name='custom_user',
+	)
+
 	objects = UserManager()
 
 	EMAIL_FIELD = 'email'
@@ -159,4 +177,181 @@ def ensure_default_role(sender, instance, created, **kwargs):
 		role, _ = Role.objects.get_or_create(role_name='supervisor', defaults={'description': 'Default supervisor role'})
 		instance.role = role
 		instance.save()
+
+
+# -----------------------------
+# New models for verification flow
+# -----------------------------
+class PendingRegistration(models.Model):
+	pending_id = models.AutoField(primary_key=True)
+	first_name = models.CharField(max_length=100)
+	last_name = models.CharField(max_length=100)
+	email = models.EmailField(max_length=150)
+	phone = models.CharField(max_length=20)
+	id_number = models.CharField(max_length=50)
+	# We store the already-hashed password here (server-side hashing expected)
+	password_hash = models.TextField()
+	role = models.CharField(max_length=50, default='user')
+	created_at = models.DateTimeField(default=timezone.now)
+	expires_at = models.DateTimeField(null=True, blank=True)
+	processed = models.BooleanField(default=False)
+	processed_at = models.DateTimeField(null=True, blank=True)
+	processing_user = models.ForeignKey('User', null=True, blank=True, on_delete=models.SET_NULL, related_name='processed_registrations')
+	metadata = models.JSONField(null=True, blank=True)
+
+	class Meta:
+		db_table = 'pending_registrations'
+		indexes = [
+			models.Index(fields=['email']),
+			models.Index(fields=['created_at']),
+		]
+
+	def __str__(self):
+		return f"PendingRegistration {self.email} (id={self.pending_id})"
+
+	def mark_processed(self, by_user=None):
+		self.processed = True
+		self.processing_user = by_user
+		self.processed_at = timezone.now()
+		self.save()
+
+	def create_user_object(self):
+		"""Create and persist a `User` from this pending registration.
+
+		Notes:
+		- This method assumes `password_hash` already stores a password in
+		  Django's hashed-password format. It will set `User.password` directly
+		  (so the hash isn't double-hashed). If your flow stores raw passwords
+		  here instead, change to call `User.objects.create_user(..., password=raw)`.
+		- On success this returns the created `User` instance.
+		"""
+		# do not use create_user because that will call set_password (re-hash)
+		user = User(
+			first_name=self.first_name,
+			last_name=self.last_name,
+			email=self.email,
+			phone=self.phone,
+			id_number=self.id_number,
+		)
+		# assign hashed password directly
+		user.password = self.password_hash
+		# persist using the default DB
+		user.save()
+		# mark pending as processed
+		self.mark_processed(by_user=user)
+		return user
+
+
+class Device(models.Model):
+	id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False, db_column='device_id')
+	user = models.ForeignKey('User', on_delete=models.CASCADE, related_name='devices')
+	device_name = models.CharField(max_length=150, null=True, blank=True)
+	device_type = models.CharField(max_length=50, null=True, blank=True)
+	os = models.CharField(max_length=100, null=True, blank=True)
+	os_version = models.CharField(max_length=50, null=True, blank=True)
+	browser = models.CharField(max_length=100, null=True, blank=True)
+	browser_version = models.CharField(max_length=50, null=True, blank=True)
+	ip_address = models.GenericIPAddressField(null=True, blank=True)
+	first_seen = models.DateTimeField(default=timezone.now)
+	last_seen = models.DateTimeField(default=timezone.now)
+	is_trusted = models.BooleanField(default=False)
+	metadata = models.JSONField(null=True, blank=True)
+
+	class Meta:
+		db_table = 'devices'
+		indexes = [models.Index(fields=['user']), models.Index(fields=['last_seen'])]
+
+	def __str__(self):
+		return f"Device {self.id} for {self.user.email}"
+
+
+class VerificationAttempt(models.Model):
+	ATTEMPT_TYPES = [
+		('email', 'Email'),
+		('otp', 'OTP'),
+	]
+
+	verification_attempt_id = models.AutoField(primary_key=True)
+	user = models.ForeignKey('User', null=True, blank=True, on_delete=models.CASCADE, related_name='verification_attempts')
+	pending_registration = models.ForeignKey('PendingRegistration', null=True, blank=True, on_delete=models.CASCADE, related_name='attempts')
+	attempt_type = models.CharField(max_length=20, choices=ATTEMPT_TYPES)
+	identifier = models.CharField(max_length=255, null=True, blank=True)
+	ip_address = models.GenericIPAddressField(null=True, blank=True)
+	user_agent = models.TextField(null=True, blank=True)
+	success = models.BooleanField(default=False)
+	attempt_at = models.DateTimeField(default=timezone.now)
+	details = models.JSONField(null=True, blank=True)
+	failure_reason = models.TextField(null=True, blank=True)
+
+	class Meta:
+		db_table = 'verification_attempts'
+		indexes = [models.Index(fields=['attempt_at']), models.Index(fields=['identifier'])]
+
+	def __str__(self):
+		who = self.user.email if self.user else (self.pending_registration.email if self.pending_registration else 'unknown')
+		return f"VerificationAttempt {self.attempt_type} for {who} at {self.attempt_at} (success={self.success})"
+
+
+class EmailVerification(models.Model):
+	TOKEN_TYPES = [
+		('email_verification', 'Email Verification'),
+		('password_reset', 'Password Reset'),
+		('two_factor', 'Two Factor'),
+	]
+
+	id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+	token = models.CharField(max_length=128, unique=True)
+	verification_code = models.CharField(max_length=6, null=True, blank=True)  # 6-digit code
+	token_type = models.CharField(max_length=50, choices=TOKEN_TYPES, default='email_verification')
+	user = models.ForeignKey('User', null=True, blank=True, on_delete=models.CASCADE, related_name='email_verifications')
+	pending_registration = models.ForeignKey('PendingRegistration', null=True, blank=True, on_delete=models.CASCADE, related_name='email_verifications')
+	created_at = models.DateTimeField(default=timezone.now)
+	expires_at = models.DateTimeField(null=True, blank=True)
+	used = models.BooleanField(default=False)
+	used_at = models.DateTimeField(null=True, blank=True)
+	attempts = models.IntegerField(default=0)
+	metadata = models.JSONField(null=True, blank=True)
+
+	class Meta:
+		db_table = 'email_verification'
+		indexes = [models.Index(fields=['token']), models.Index(fields=['created_at'])]
+
+	def __str__(self):
+		target = self.user.email if self.user else (self.pending_registration.email if self.pending_registration else 'unknown')
+		return f"EmailVerification token={self.token} for {target} (used={self.used})"
+
+	def mark_used(self, by_user=None):
+		self.used = True
+		self.used_at = timezone.now()
+		if by_user:
+			# link to a user if provided
+			self.user = by_user
+		self.save()
+
+
+class AuditLog(models.Model):
+	SEVERITY = [
+		('low', 'Low'),
+		('medium', 'Medium'),
+		('high', 'High'),
+		('critical', 'Critical'),
+	]
+
+	audit_id = models.AutoField(primary_key=True)
+	actor = models.ForeignKey('User', null=True, blank=True, on_delete=models.SET_NULL, related_name='audit_actions')
+	target_user = models.ForeignKey('User', null=True, blank=True, on_delete=models.SET_NULL, related_name='audit_targets')
+	action = models.CharField(max_length=150)
+	severity = models.CharField(max_length=20, choices=SEVERITY, default='low')
+	ip_address = models.GenericIPAddressField(null=True, blank=True)
+	user_agent = models.TextField(null=True, blank=True)
+	created_at = models.DateTimeField(default=timezone.now)
+	metadata = models.JSONField(null=True, blank=True)
+
+	class Meta:
+		db_table = 'audit_logs'
+		indexes = [models.Index(fields=['created_at']), models.Index(fields=['actor'])]
+
+	def __str__(self):
+		who = self.actor.email if self.actor else 'system'
+		return f"AuditLog {self.action} by {who} at {self.created_at}"
 

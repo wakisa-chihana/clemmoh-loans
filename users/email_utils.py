@@ -1,0 +1,181 @@
+from django.template.loader import render_to_string
+from django.core.mail import get_connection, EmailMultiAlternatives
+from django.conf import settings
+from django.utils import timezone
+from django.utils.html import strip_tags
+import threading
+import io
+import traceback
+from pathlib import Path
+
+
+def _write_smtp_debug(smtp_log, success=True, exception_info=None):
+    """Write SMTP debug output to log file for troubleshooting."""
+    try:
+        base = getattr(settings, 'BASE_DIR', Path('.'))
+        path = Path(base) / 'smtp_debug.log'
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write('\n' + '='*80 + '\n')
+            f.write(f'--- SMTP {"Success" if success else "FAILURE"} @ {timezone.now()} ---\n')
+            f.write('='*80 + '\n')
+            if exception_info:
+                f.write('EXCEPTION:\n')
+                f.write(exception_info)
+                f.write('\n' + '-'*80 + '\n')
+            f.write('SMTP DEBUG OUTPUT:\n')
+            f.write(smtp_log.getvalue())
+            f.write('\n')
+    except Exception as log_error:
+        # Best-effort only; do not raise from logging failures
+        print(f"Warning: Could not write to smtp_debug.log: {log_error}")
+
+
+def _send_email(subject, html_content, to_email, from_email=None):
+    """Internal function to send email with detailed error logging."""
+    smtp_log = io.StringIO()
+    conn = None
+    try:
+        # Create connection with debug output
+        conn = get_connection(
+            debug_level=1 if settings.DEBUG else 0,
+            stream=smtp_log
+        )
+        
+        # Open connection explicitly to catch connection errors
+        conn.open()
+        
+        # Prepare email
+        text_content = strip_tags(html_content)
+        from_addr = from_email or settings.DEFAULT_FROM_EMAIL
+        
+        msg = EmailMultiAlternatives(
+            subject=subject,
+            body=text_content,
+            from_email=from_addr,
+            to=[to_email],
+            connection=conn
+        )
+        msg.attach_alternative(html_content, "text/html")
+        
+        # Send email
+        msg.send(fail_silently=False)
+        
+        # Log success
+        _write_smtp_debug(smtp_log, success=True)
+        
+        if settings.DEBUG:
+            print(f"✓ Email sent successfully to {to_email}")
+        
+    except Exception as e:
+        # Capture full traceback
+        exception_info = traceback.format_exc()
+        
+        # Log the failure with exception details
+        _write_smtp_debug(smtp_log, success=False, exception_info=exception_info)
+        
+        # Print to console in DEBUG mode
+        if settings.DEBUG:
+            print(f"\n{'='*80}")
+            print(f"✗ EMAIL SEND FAILED")
+            print(f"{'='*80}")
+            print(f"To: {to_email}")
+            print(f"Subject: {subject}")
+            print(f"From: {from_email or settings.DEFAULT_FROM_EMAIL}")
+            print(f"\nError: {str(e)}")
+            print(f"\nFull traceback:")
+            print(exception_info)
+            print(f"{'='*80}\n")
+        
+        # Re-raise the exception so caller can handle it
+        raise
+    
+    finally:
+        # Always close connection
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
+def send_verification_email(pending, token, verification_code, request=None, async_send=True):
+    """
+    Render and send the verification email for a PendingRegistration.
+
+    Args:
+        pending: PendingRegistration instance
+        token: Verification token string
+        verification_code: 6-digit verification code
+        request: Django request object (optional, for building absolute URLs)
+        async_send: If True, send in background thread; if False, send synchronously
+
+    Returns:
+        True if email was queued/sent successfully
+
+    Raises:
+        Exception: If async_send=False and email sending fails
+        
+    Note:
+        - When async_send=True, exceptions in the background thread won't be caught
+        - When async_send=False (DEBUG mode), exceptions will propagate to caller
+    """
+    # Build verification link if request is available
+    verification_link = None
+    if request is not None:
+        try:
+            from django.urls import reverse
+            verification_link = request.build_absolute_uri(
+                reverse('users:verify_email', args=[token])
+            )
+        except Exception as e:
+            if settings.DEBUG:
+                print(f"Warning: Could not build verification link: {e}")
+            verification_link = None
+
+    # Render email template
+    try:
+        html_content = render_to_string('emails/verification_email.html', {
+            'first_name': pending.first_name,
+            'verification_code': verification_code,
+            'verification_link': verification_link or '',
+            'current_year': timezone.now().year
+        })
+    except Exception as e:
+        if settings.DEBUG:
+            print(f"Error rendering email template: {e}")
+        raise
+
+    subject = 'Verify Your Email Address - Clemmoh Loans'
+    to_email = pending.email
+    from_email = settings.DEFAULT_FROM_EMAIL
+
+    if settings.DEBUG:
+        print(f"\n{'='*80}")
+        print(f"PREPARING TO SEND VERIFICATION EMAIL")
+        print(f"{'='*80}")
+        print(f"To: {to_email}")
+        print(f"From: {from_email}")
+        print(f"Subject: {subject}")
+        print(f"Verification Code: {verification_code}")
+        print(f"Verification Link: {verification_link or 'N/A'}")
+        print(f"Async Send: {async_send}")
+        print(f"{'='*80}\n")
+
+    if async_send:
+        # Send in background thread
+        # Note: Exceptions in this thread won't be caught by the caller
+        def send_async():
+            try:
+                _send_email(subject, html_content, to_email, from_email)
+            except Exception as e:
+                # Log async failures
+                if settings.DEBUG:
+                    print(f"Async email send failed: {e}")
+        
+        thread = threading.Thread(target=send_async, daemon=True)
+        thread.start()
+        return True
+    else:
+        # Send synchronously - exceptions will propagate to caller
+        _send_email(subject, html_content, to_email, from_email)
+        return True
