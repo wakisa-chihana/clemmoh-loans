@@ -13,6 +13,7 @@ import random
 import string
 from .models import PendingRegistration, EmailVerification, User, VerificationAttempt
 from .email_utils import send_verification_email
+from logs.utils import log_activity
 import phonenumbers
 from phonenumbers import NumberParseException, PhoneNumberFormat
 
@@ -39,6 +40,24 @@ def ajax_login(request):
 
 	user = authenticate(request, username=email, password=password)
 	if user is None:
+		# Log the failed login attempt (avoid storing passwords)
+		try:
+			from logs.utils import log_activity
+			try:
+				ip = request.META.get('HTTP_X_FORWARDED_FOR', '') or request.META.get('REMOTE_ADDR')
+				if isinstance(ip, str) and ',' in ip:
+					ip = ip.split(',')[0].strip()
+			except Exception:
+				ip = None
+			log_activity(
+				user=None,
+				action='user_login_failed',
+				description='Invalid credentials',
+				metadata={'identifier': email},
+				ip=ip,
+			)
+		except Exception:
+			pass
 		return JsonResponse({'success': False, 'errors': 'Invalid credentials'}, status=400)
 
 	if not user.is_active:
@@ -147,6 +166,19 @@ def ajax_signup(request):
 			expires_at=timezone.now() + timedelta(hours=24)
 		)
 
+		# Log pending registration creation
+		try:
+			log_activity(
+				user=None,
+				action='pending_registration_created',
+				obj=pending,
+				description=f'Pending registration created for {email}',
+				metadata={'email': email, 'phone': normalized_phone},
+				ip=request.META.get('REMOTE_ADDR')
+			)
+		except Exception:
+			pass
+
 		# Generate 6-digit verification code
 		verification_code = ''.join(random.choices(string.digits, k=6))
 
@@ -213,6 +245,19 @@ def verify_email(request, token):
 	# Create the user
 	user = pending.create_user_object()
 	email_verification.mark_used(by_user=user)
+
+	# Log user registration via verification link
+	try:
+		log_activity(
+			user=user,
+			action='user_registered',
+			obj=user,
+			description='User verified and created via email verification',
+			metadata={'source': 'email_verification'},
+			ip=request.META.get('REMOTE_ADDR')
+		)
+	except Exception:
+		pass
 
 	# Send welcome email
 	try:
@@ -291,6 +336,19 @@ def ajax_verify_code(request):
 	# Create the user
 	user = pending.create_user_object()
 	email_verification.mark_used(by_user=user)
+
+	# Log user registration via OTP verification
+	try:
+		log_activity(
+			user=user,
+			action='user_registered',
+			obj=user,
+			description='User verified and created via OTP',
+			metadata={'source': 'otp_verification'},
+			ip=request.META.get('REMOTE_ADDR')
+		)
+	except Exception:
+		pass
 
 	# Send welcome email
 	try:

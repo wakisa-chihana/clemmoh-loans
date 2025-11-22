@@ -56,6 +56,7 @@ INSTALLED_APPS += [
     'payments',
     'transactions',
     'notifications',
+    'logs',
 ]
 
 # Phone number and country support
