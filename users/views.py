@@ -12,6 +12,11 @@ from datetime import timedelta
 import random
 import string
 from .models import PendingRegistration, EmailVerification, User, VerificationAttempt
+from loans.models import Loan, LoanSchedule
+from notifications.models import Notification
+from django.db.models import Sum
+from django.utils import timezone
+import calendar
 from .email_utils import send_verification_email
 from logs.utils import log_activity
 import phonenumbers
@@ -87,10 +92,105 @@ def dashboard(request):
 
 	if getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False):
 		template = 'systems_admins/dashboard.html'
-	else:
-		template = 'systems_users/dashboard.html'
+		return render(request, template)
 
-	return render(request, template)
+	# Build user dashboard context using available models
+	user = request.user
+
+	# Basic user info
+	user_info = {
+		'name': f"{user.first_name} {user.last_name}",
+		'gamificationPoints': getattr(user, 'gamification_points', 0),
+	}
+
+	# Loans and stats
+	loans_qs = Loan.objects.filter(user=user)
+	total_borrowed = loans_qs.aggregate(total=Sum('amount'))['total'] or 0
+	total_repaid = loans_qs.aggregate(total=Sum('amount_paid'))['total'] or 0
+
+	# Compute a next payment (from LoanSchedule if present)
+	today = timezone.now().date()
+	next_schedule = LoanSchedule.objects.filter(loan__user=user, paid=False, due_date__gte=today).order_by('due_date').first()
+	if next_schedule:
+		next_payment_amount = float(getattr(next_schedule, 'payment_amount', next_schedule.total_due))
+		next_payment_due = next_schedule.due_date
+	else:
+		# Fallback: next payment from an active loan's due_date
+		next_loan = loans_qs.filter(remaining_balance__gt=0).order_by('due_date').first()
+		if next_loan and next_loan.due_date:
+			next_payment_amount = float(getattr(next_loan, 'weekly_payment', next_loan.remaining_balance))
+			next_payment_due = next_loan.due_date
+		else:
+			next_payment_amount = 0
+			next_payment_due = None
+
+	# Payment history: group last paid schedules by month (simple aggregate)
+	payment_history_qs = LoanSchedule.objects.filter(loan__user=user, paid=True).order_by('paid_at')
+	payment_history_map = {}
+	for s in payment_history_qs:
+		month = s.paid_at.strftime('%b') if s.paid_at else s.due_date.strftime('%b') if s.due_date else 'Unknown'
+		payment_history_map.setdefault(month, 0)
+		payment_history_map[month] += float(s.payment_amount or s.total_due or 0)
+
+	# Keep last 6 months sorted by calendar order if available
+	payment_history = []
+	if payment_history_map:
+		months = list(payment_history_map.keys())
+		for m in months:
+			payment_history.append({'month': m, 'amount': payment_history_map[m]})
+
+	# Credit score trend: use loan credit_score snapshots
+	credit_scores = []
+	for loan in loans_qs.order_by('applied_at')[:6]:
+		credit_scores.append({'month': loan.applied_at.strftime('%b') if loan.applied_at else '', 'score': int(getattr(loan, 'credit_score', 0))})
+
+	# Loans list serialization
+	loans_list = []
+	for loan in loans_qs:
+		loans_list.append({
+			'id': loan.pk,
+			'amountBorrowed': float(loan.amount or 0),
+			'amountPaid': float(loan.amount_paid or 0),
+			'remainingBalance': float(loan.remaining_balance or 0),
+			'durationWeeks': int(loan.original_duration_weeks or 0),
+			'startDate': loan.applied_at.date() if loan.applied_at else None,
+			'nextPaymentDue': loan.due_date,
+		})
+
+	# Transactions: we don't have a transactions model; provide schedules as transactions fallback
+	transactions = []
+	for s in LoanSchedule.objects.filter(loan__user=user).order_by('-created_at')[:10]:
+		transactions.append({
+			'id': getattr(s, 'pk', None),
+			'type': 'Payment' if s.paid else 'Scheduled',
+			'amount': float(s.payment_amount or s.total_due or 0),
+			'date': s.paid_at.date() if s.paid_at else s.due_date,
+		})
+
+	# Notifications
+	notifications = Notification.objects.filter(user=user).order_by('-created_at')[:5]
+	notifications_list = [{'id': n.pk, 'title': getattr(n, 'type', 'Notice'), 'message': n.message, 'time': n.created_at} for n in notifications]
+
+	context = {
+		'now': timezone.now(),
+		'user_data': {
+			'user': {**user_info, 'creditScore': max((loan.credit_score for loan in loans_qs), default=0), 'nextPayment': next_payment_amount},
+			'stats': {
+				'totalBorrowed': float(total_borrowed),
+				'totalRepaid': float(total_repaid),
+			},
+			'charts': {
+				'paymentHistory': payment_history,
+				'creditScoreTrend': credit_scores,
+			},
+			'loans': loans_list,
+			'transactions': transactions,
+			'notifications': notifications_list,
+		}
+	}
+
+	template = 'systems_users/dashboard.html'
+	return render(request, template, context)
 
 
 def logout_view(request):

@@ -1,15 +1,91 @@
 {% extends "systems_users/base.html" %}
 {% load static %}
+<!-- Dashboard styles (static) -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
 {% block content %}
 
           {% include "systems_users/includes/mobile_header.html" %}
 
           {% include "systems_users/includes/script.html" %}
 
-          <div class="alert alert-primary border-0 d-flex align-items-center mt-4" role="alert">
+          <div class="alert alert-primary border-0 d-flex align-items-center mt-4" style="background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%); border-left: 4px solid #0d6efd; border-radius: 0.5rem;" role="alert">
             <small class="mb-0 flex-1">Welcome <b>{% if user.is_authenticated %} {{user.first_name}} {{user.last_name}} {% endif %}</b>.</small>
           </div> 
-          <hr/>  
+          <!-- User summary cards (added) -->
+          <div class="row g-3 mt-3">
+              <div class="col-12 col-lg-3">
+                  <div class="card h-100 card-improved stagger-1">
+                      <div class="card-body">
+                          <div class="d-flex align-items-center">
+                              <div class="me-3">
+                                  <div class="dash-icon bg-soft primary"><i class="bi bi-person-fill"></i></div>
+                              </div>
+                              <div>
+                                  <h6 class="mb-1">Profile</h6>
+                                  <div class="h6 mb-0">{% if user_data %}{{ user_data.user.name }}{% else %}{{ user.first_name }} {{ user.last_name }}{% endif %}</div>
+                                  <small class="small-muted">Points: {% if user_data %}{{ user_data.user.gamificationPoints }}{% else %}0{% endif %}</small>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+              <div class="col-12 col-lg-3">
+                  <div class="card h-100 card-improved stagger-2">
+                      <div class="card-body">
+                          <div class="d-flex align-items-center">
+                              <div class="me-3">
+                                  <div class="dash-icon bg-soft success"><i class="bi bi-graph-up"></i></div>
+                              </div>
+                              <div>
+                                  <h6 class="mb-1">Credit Score</h6>
+                                  <div class="h3 mb-0">{% if user_data %}{{ user_data.user.creditScore }}{% else %}0{% endif %}</div>
+                                  <small class="small-muted">Higher is better</small>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+              <div class="col-12 col-lg-3">
+                  <div class="card h-100 card-improved stagger-3">
+                      <div class="card-body">
+                          <div class="d-flex align-items-center">
+                              <div class="me-3">
+                                  <div class="dash-icon bg-soft warning"><i class="bi bi-wallet2"></i></div>
+                              </div>
+                              <div>
+                                  <h6 class="mb-1">Next Payment</h6>
+                                  <div class="h5 mb-0">MK {% if user_data %}{{ user_data.user.nextPayment|floatformat:2 }}{% else %}0.00{% endif %}</div>
+                                  <small class="small-muted">Due soon</small>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+              <div class="col-12 col-lg-3">
+                  <div class="card h-100 card-improved stagger-4">
+                      <div class="card-body">
+                          <div class="d-flex align-items-center justify-content-between">
+                              <div class="d-flex align-items-center">
+                                  <div class="me-3">
+                                      <div class="dash-icon bg-soft info"><i class="bi bi-receipt"></i></div>
+                                  </div>
+                                  <div>
+                                      <h6 class="mb-1">Loan Summary</h6>
+                                      <small class="small-muted d-block">Overview of activity</small>
+                                  </div>
+                              </div>
+                              <div class="text-end">
+                                  <div><small class="small-muted">Borrowed</small></div>
+                                  <div class="fw-bold">MK {% if user_data %}{{ user_data.stats.totalBorrowed|floatformat:0 }}{% else %}0{% endif %}</div>
+                                  <div class="small-muted">Repaid: MK {% if user_data %}{{ user_data.stats.totalRepaid|floatformat:0 }}{% else %}0{% endif %}</div>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+          <hr style="border: none; height: 3px; background: linear-gradient(90deg, #e9ecef 0%, #d1ecf1 50%, #e9ecef 100%); margin: 3rem 0; border-radius: 1.5px;"/>  
                     {% if messages %}
                             <div class="messages">
                                     {% for message in messages %}
@@ -21,358 +97,285 @@
                             </div>
                 {% endif %}
 
-                <!-- Begin Falcon main dashboard content (trimmed/adapted) -->
-                <div class="container-fluid mt-4">
+                <!-- App-specific dashboard content -->
+                <div class="mt-4">
                     <div class="row g-3">
-                        <div class="col-12 col-xxl-3 col-lg-6">
-                            <div class="card h-100">
-                                <div class="card-body d-flex flex-column">
-                                    <h6 class="mb-2">Weekly Sales</h6>
-                                    <h3 class="mb-3">$47K <small class="text-success">+3.5%</small></h3>
-                                    <div>
-                                        <canvas id="salesChart" style="height:120px"></canvas>
-                                    </div>
-                                    <div class="mt-auto">
-                                        <small class="text-muted">Compared to last week</small>
+                        <div class="col-12 col-lg-6">
+                            <div class="card h-md-100 ecommerce-card-min-width card-notifications card-improved">
+                                <div class="card-body">
+                                    <h6 class="mb-3">Payment History</h6>
+                                    <div style="height:220px" class="position-relative">
+                                        <canvas id="salesChart"></canvas>
+                                        <div id="salesChartPlaceholder" class="text-center text-muted position-absolute top-50 start-50 translate-middle d-none">No payment history available</div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="col-12 col-xxl-3 col-lg-6">
-                            <div class="card h-100">
-                                <div class="card-body d-flex flex-column">
-                                    <h6 class="mb-2">Total Order</h6>
-                                    <h3 class="mb-3">58.4K <small class="text-success">13.6%</small></h3>
-                                    <div>
-                                        <canvas id="ordersChart" style="height:120px"></canvas>
+                        <div class="col-12 col-lg-6">
+                            <div class="card h-md-100 ecommerce-card-min-width card-improved">
+                                <div class="card-body">
+                                    <h6 class="mb-3">Credit Score Trend</h6>
+                                    <div style="height:220px" class="position-relative">
+                                        <canvas id="ordersChart"></canvas>
+                                        <div id="ordersChartPlaceholder" class="text-center text-muted position-absolute top-50 start-50 translate-middle d-none">No credit score history available</div>
                                     </div>
-                                    <div class="mt-auto"><small class="text-muted">All time orders</small></div>
                                 </div>
                             </div>
                         </div>
+                    </div>
 
-                        <div class="col-12 col-xxl-3 col-lg-6">
-                            <div class="card h-100">
-                                <div class="card-body d-flex flex-column">
-                                    <h6 class="mb-2">Market Share</h6>
-                                    <div class="mb-3">
-                                        <canvas id="marketShareChart" style="height:120px"></canvas>
-                                    </div>
-                                    <div class="mt-auto"><small class="text-muted">Distribution by brand</small></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-xxl-3 col-lg-6">
-                            <div class="card h-100">
-                                <div class="card-body d-flex flex-column">
-                                    <h6 class="mb-2">Weather — New York City</h6>
-                                    <div class="d-flex align-items-center mb-3">
-                                        <div class="me-3 display-6">31°</div>
-                                        <div>
-                                            <div>Sunny</div>
-                                            <small class="text-muted">Precipitation: 50%</small>
+                    <div class="row g-3 mt-3">
+                        <div class="col-12 col-lg-6">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                        <div class="card h-md-100 ecommerce-card-min-width card-improved">
+                                        <div class="card-header d-flex align-items-center justify-content-between">
+                                            <h6 class="mb-0"><i class="bi bi-hourglass-split me-2"></i>Pending Loans</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="loan-list" id="pending-loans">
+                                                {% if user_data.loans %}
+                                                    {% for l in user_data.loans %}
+                                                        {% if l.status|default:''|lower == 'pending' or not l.startDate %}
+                                                            <div class="loan-item loan-item-pending">
+                                                                <div class="left">
+                                                                    <div class="dash-icon bg-soft warning"><i class="bi bi-clock-history"></i></div>
+                                                                    <div>
+                                                                        <div class="loan-id">Loan #{{ l.id }}</div>
+                                                                        <div class="meta">Requested: MK {{ l.amountBorrowed|floatformat:0 }} • Duration: {{ l.durationWeeks }}w</div>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="loan-actions">
+                                                                    <span class="badge bg-warning loan-pill"><i class="bi bi-hourglass-split me-1"></i>Pending</span>
+                                                                    <a href="#" class="btn btn-sm btn-outline-primary" title="View pending loan details">Details</a>
+                                                                </div>
+                                                            </div>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                {% endif %}
+                                                <div class="no-loans-placeholder">No pending loans.</div>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="mt-auto"><small class="text-muted">Local forecast</small></div>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
 
-                    <div class="row g-3 mt-3">
-                        <div class="col-12 col-lg-8">
-                            <div class="card">
-                                <div class="card-header d-flex justify-content-between align-items-center">
-                                    <h6 class="mb-0">Running Projects</h6>
-                                    <button type="button" class="btn btn-sm btn-link small" data-bs-toggle="modal" data-bs-target="#projectsModal">Show all projects</button>
-                                </div>
-                                <div class="card-body">
-                                    <div class="table-responsive">
-                                        <table class="table table-borderless table-sm mb-0 align-middle">
-                                            <thead class="small text-muted">
-                                                <tr>
-                                                    <th>Project</th>
-                                                    <th style="width:40%">Progress</th>
-                                                    <th style="width:110px">ETA</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr>
-                                                    <td><i class="fa-solid fa-rocket me-2"></i>Falcon</td>
-                                                    <td>
-                                                        <div class="d-flex align-items-center">
-                                                            <div class="progress w-100 me-2" style="height:8px">
-                                                                <div class="progress-bar bg-primary" role="progressbar" style="width:38%"></div>
+                                <div class="col-12">
+                                    <div class="card h-md-100 ecommerce-card-min-width card-improved">
+                                        <div class="card-header d-flex align-items-center justify-content-between">
+                                            <h6 class="mb-0"><i class="bi bi-check2-circle me-2"></i>Active Loans</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="loan-list" id="active-loans">
+                                                {% if user_data.loans %}
+                                                    {% for l in user_data.loans %}
+                                                        {% if l.status|default:''|lower == 'active' or l.remainingBalance and l.startDate %}
+                                                            <div class="loan-item loan-item-active">
+                                                                <div class="left">
+                                                                    <div class="dash-icon bg-soft success"><i class="bi bi-wallet-fill"></i></div>
+                                                                    <div>
+                                                                        <div class="loan-id">Loan #{{ l.id }}</div>
+                                                                        <div class="meta">Borrowed: MK {{ l.amountBorrowed|floatformat:0 }} • Remaining: MK {{ l.remainingBalance|floatformat:0 }}</div>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="loan-actions">
+                                                                    <small class="loan-row-muted">Next: {% if l.nextPaymentDue %}{{ l.nextPaymentDue|date:"Y-m-d" }}{% else %}-{% endif %}</small>
+                                                                    <a href="#" class="btn btn-sm btn-outline-primary" title="View detailed loan information">View</a>
+                                                                    <a href="#" class="btn btn-sm btn-primary" title="Make a payment for this loan">Pay</a>
+                                                                </div>
                                                             </div>
-                                                            <small class="text-muted">38%</small>
-                                                        </div>
-                                                    </td>
-                                                    <td class="text-nowrap">12:50:00</td>
-                                                </tr>
-                                                <tr>
-                                                    <td><i class="fa-solid fa-crown me-2"></i>Reign</td>
-                                                    <td>
-                                                        <div class="d-flex align-items-center">
-                                                            <div class="progress w-100 me-2" style="height:8px">
-                                                                <div class="progress-bar bg-success" role="progressbar" style="width:79%"></div>
-                                                            </div>
-                                                            <small class="text-muted">79%</small>
-                                                        </div>
-                                                    </td>
-                                                    <td class="text-nowrap">25:20:00</td>
-                                                </tr>
-                                                <tr>
-                                                    <td><i class="fa-solid fa-shoe-prints me-2"></i>Boots</td>
-                                                    <td>
-                                                        <div class="d-flex align-items-center">
-                                                            <div class="progress w-100 me-2" style="height:8px">
-                                                                <div class="progress-bar bg-warning" role="progressbar" style="width:90%"></div>
-                                                            </div>
-                                                            <small class="text-muted">90%</small>
-                                                        </div>
-                                                    </td>
-                                                    <td class="text-nowrap">58:20:00</td>
-                                                </tr>
-                                                <tr>
-                                                    <td><i class="fa-solid fa-feather me-2"></i>Raven</td>
-                                                    <td>
-                                                        <div class="d-flex align-items-center">
-                                                            <div class="progress w-100 me-2" style="height:8px">
-                                                                <div class="progress-bar bg-secondary" role="progressbar" style="width:40%"></div>
-                                                            </div>
-                                                            <small class="text-muted">40%</small>
-                                                        </div>
-                                                    </td>
-                                                    <td class="text-nowrap">21:20:00</td>
-                                                </tr>
-                                                <tr>
-                                                    <td><i class="fa-solid fa-bolt me-2"></i>Slick</td>
-                                                    <td>
-                                                        <div class="d-flex align-items-center">
-                                                            <div class="progress w-100 me-2" style="height:8px">
-                                                                <div class="progress-bar bg-info" role="progressbar" style="width:70%"></div>
-                                                            </div>
-                                                            <small class="text-muted">70%</small>
-                                                        </div>
-                                                    </td>
-                                                    <td class="text-nowrap">31:20:00</td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                {% endif %}
+                                                <div class="no-loans-placeholder">No active loans.</div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="col-12 col-lg-4">
-                            <div class="card h-100">
-                                <div class="card-body d-flex flex-column">
-                                    <h6 class="mb-3"><i class="fa-solid fa-database me-2"></i>Storage</h6>
-                                    <div class="mb-3">Using Storage <strong>1775.06 MB</strong> of 2 GB</div>
-                                    <div class="progress mb-3" style="height:8px">
-                                        <div class="progress-bar" role="progressbar" style="width:88%"></div>
-                                    </div>
-                                    <div class="mt-auto"><small class="text-muted">Regular(895MB) System(379MB) Shared(192MB) Free(576MB)</small></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row g-3 mt-3">
                         <div class="col-12 col-lg-6">
-                            <div class="card">
-                                <div class="card-header"><h6 class="mb-0">Shared Files</h6></div>
+                            <div class="card mb-3 h-md-100 ecommerce-card-min-width card-improved">
+                                <div class="card-header"><h6 class="mb-0">Recent Transactions</h6></div>
                                 <div class="card-body">
-                                    <ul class="list-unstyled mb-0">
-                                        <li class="mb-2"><i class="fa-regular fa-file-image me-2"></i>apple-smart-watch.png <small class="text-muted">Antony · Just Now</small></li>
-                                        <li class="mb-2"><i class="fa-regular fa-file-image me-2"></i>iphone.jpg <small class="text-muted">Antony · Yesterday</small></li>
-                                        <li class="mb-2"><i class="fa-solid fa-file-archive me-2"></i>Falcon v1.8.2 <small class="text-muted">Jane · 27 Sep</small></li>
-                                        <li><i class="fa-regular fa-file-image me-2"></i>iMac.jpg <small class="text-muted">Rowen · 23 Sep</small></li>
+                                    <ul class="list-unstyled mb-0 transaction-list">
+                                        {% if user_data.transactions %}
+                                            {% for t in user_data.transactions %}
+                                                <li class="transaction-item mb-2">
+                                                    {% if 'Payment' in t.type %}<i class="bi bi-arrow-down-circle text-success me-1"></i>{% elif 'Loan' in t.type %}<i class="bi bi-cash text-primary me-1"></i>{% else %}<i class="bi bi-receipt text-info me-1"></i>{% endif %}<strong>{{ t.type }}</strong> — MK {{ t.amount|floatformat:0 }} <br/>
+                                                    <small class="text-muted">{{ t.date }}</small>
+                                                </li>
+                                            {% endfor %}
+                                        {% else %}
+                                            <li class="text-center text-muted">No transactions.</li>
+                                        {% endif %}
                                     </ul>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="col-12 col-lg-6">
-                            <div class="card">
-                                <div class="card-header"><h6 class="mb-0">Active Users</h6></div>
+                            <!-- Notifications moved below to full-width row -->
+                        </div>
+                    </div>
+
+                    <!-- Full-width Notifications row -->
+                    <div class="row g-3 mt-3">
+                        <div class="col-12">
+                            <div class="card h-md-100 ecommerce-card-min-width card-improved">
+                                <div class="card-header"><h6 class="mb-0">Notifications</h6></div>
                                 <div class="card-body">
-                                    <ul class="list-unstyled mb-0">
-                                        <li class="mb-2"><a href="https://prium.github.io/falcon/v3.26.0/pages/user/profile.html"><i class="fa-solid fa-user-shield me-2"></i>Emma Watson</a> — Admin</li>
-                                        <li class="mb-2"><a href="https://prium.github.io/falcon/v3.26.0/pages/user/profile.html"><i class="fa-solid fa-user-gear me-2"></i>Antony Hopkins</a> — Moderator</li>
-                                        <li class="mb-2"><a href="https://prium.github.io/falcon/v3.26.0/pages/user/profile.html"><i class="fa-solid fa-user-edit me-2"></i>Anna Karinina</a> — Editor</li>
-                                        <li><a href="https://prium.github.io/falcon/v3.26.0/pages/user/profile.html"><i class="fa-solid fa-user-shield me-2"></i>John Lee</a> — Admin</li>
+                                    <ul class="list-group list-group-flush">
+                                        {% if user_data.notifications %}
+                                            {% for n in user_data.notifications %}
+                                                <li class="list-group-item d-flex justify-content-between align-items-start">
+                                                    <div>
+                                                        <div class="fw-bold">{{ n.title }}</div>
+                                                        <div class="small text-muted">{{ n.message }}</div>
+                                                    </div>
+                                                    <small class="text-muted">{{ n.time }}</small>
+                                                </li>
+                                            {% endfor %}
+                                        {% else %}
+                                            <li class="list-group-item text-center text-muted">No notifications.</li>
+                                        {% endif %}
                                     </ul>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Projects modal (triggered from Running Projects card) -->
-                    <div class="modal fade" id="projectsModal" tabindex="-1" aria-labelledby="projectsModalLabel" aria-hidden="true">
-                      <div class="modal-dialog modal-dialog-centered modal-lg">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" id="projectsModalLabel">All Running Projects</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                          </div>
-                          <div class="modal-body">
-                            <div class="list-group">
-                                <div class="list-group-item">
-                                    <div class="d-flex w-100 justify-content-between">
-                                        <h6 class="mb-1"><i class="fa-solid fa-rocket me-2"></i>Falcon</h6>
-                                        <small class="text-muted">12:50:00</small>
-                                    </div>
-                                    <p class="mb-1 small text-muted">Progress: 38%</p>
-                                    <div class="progress" style="height:8px"><div class="progress-bar bg-primary" style="width:38%"></div></div>
-                                </div>
-                                <div class="list-group-item">
-                                    <div class="d-flex w-100 justify-content-between">
-                                        <h6 class="mb-1"><i class="fa-solid fa-crown me-2"></i>Reign</h6>
-                                        <small class="text-muted">25:20:00</small>
-                                    </div>
-                                    <p class="mb-1 small text-muted">Progress: 79%</p>
-                                    <div class="progress" style="height:8px"><div class="progress-bar bg-success" style="width:79%"></div></div>
-                                </div>
-                                <div class="list-group-item">
-                                    <div class="d-flex w-100 justify-content-between">
-                                        <h6 class="mb-1"><i class="fa-solid fa-shoe-prints me-2"></i>Boots</h6>
-                                        <small class="text-muted">58:20:00</small>
-                                    </div>
-                                    <p class="mb-1 small text-muted">Progress: 90%</p>
-                                    <div class="progress" style="height:8px"><div class="progress-bar bg-warning" style="width:90%"></div></div>
-                                </div>
-                                <div class="list-group-item">
-                                    <div class="d-flex w-100 justify-content-between">
-                                        <h6 class="mb-1"><i class="fa-solid fa-feather me-2"></i>Raven</h6>
-                                        <small class="text-muted">21:20:00</small>
-                                    </div>
-                                    <p class="mb-1 small text-muted">Progress: 40%</p>
-                                    <div class="progress" style="height:8px"><div class="progress-bar bg-secondary" style="width:40%"></div></div>
-                                </div>
-                                <div class="list-group-item">
-                                    <div class="d-flex w-100 justify-content-between">
-                                        <h6 class="mb-1"><i class="fa-solid fa-bolt me-2"></i>Slick</h6>
-                                        <small class="text-muted">31:20:00</small>
-                                    </div>
-                                    <p class="mb-1 small text-muted">Progress: 70%</p>
-                                    <div class="progress" style="height:8px"><div class="progress-bar bg-info" style="width:70%"></div></div>
-                                </div>
-                            </div>
-                          </div>
-                          <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <footer class="mt-4 text-center small text-muted">
-                        Thank you for creating with Falcon  | 2025 © <a href="https://themewagon.com/">Themewagon</a>
+                    <footer class="mt-4 text-center small text-muted" style="border-top: 1px solid #e9ecef; padding-top: 1rem;">
+                        Clemmoh Loans © {{ now.year }}
                     </footer>
                 </div>
-                <!-- End Falcon main dashboard content -->
 
                                 <!-- Charts: Chart.js CDN + inline sample data (front-end only) -->
                                 <style>
-                                /* Transitions and subtle entrance animations for dashboard elements */
+                                /* Small runtime transitions kept inline for quick load */
                                 .card, .list-group-item, .modal-content, .alert, .progress, .table, .table tbody tr {
                                         transition: transform .28s ease, box-shadow .28s ease, opacity .32s ease, background-color .18s ease;
                                         will-change: transform, opacity;
                                 }
 
-                                .card { opacity: 0; transform: translateY(8px); }
+                                .card { opacity: 0; transform: translateY(8px); border-radius: 0.75rem; }
+                                .stagger-1 { animation-delay: 0s; }
+                                .stagger-2 { animation-delay: 0.1s; }
+                                .stagger-3 { animation-delay: 0.2s; }
+                                .stagger-4 { animation-delay: 0.3s; }
                                 .list-group-item { opacity: 0; transform: translateY(6px); }
                                 .modal-content { transition: transform .18s ease, opacity .18s ease; }
 
-
-                                /* Accent color */
-                                :root { --accent-blue: #0d6efd; }
-
-                                /* Hover lift (blue-tinted shadow) */
                                 .card:hover, .list-group-item:hover { transform: translateY(-6px); box-shadow: 0 10px 30px rgba(13,110,253,0.12); }
 
-                                /* Stronger blue shadow utility (apply by adding `blue-shadow` class) */
-                                .card.blue-shadow, body.loaded .card.blue-shadow { box-shadow: 0 12px 34px rgba(13,110,253,0.14); }
-
-                                /* Focus ring for keyboard users */
                                 .card:focus-within { box-shadow: 0 8px 24px rgba(13,110,253,0.10); }
 
-                                /* Smooth progress animation + subtle blue inset glow */
                                 .progress-bar { transition: width .7s cubic-bezier(.2,.9,.3,1); box-shadow: inset 0 -6px 12px rgba(13,110,253,0.06); }
 
-                                /* Alerts fade/slide */
                                 .alert { opacity: 0; transform: translateY(-6px); }
 
-                                /* When page has loaded, run entrance styles */
                                 body.loaded .card, body.loaded .list-group-item, body.loaded .alert { opacity: 1; transform: translateY(0); }
 
-                                /* Reduce motion fallback */
                                 @media (prefers-reduced-motion: reduce) {
                                     .card, .list-group-item, .alert, .progress-bar { transition: none !important; }
                                 }
                                 </style>
 
                                 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-                <script>
+                                {# Expose dashboard context safely to JS (always output JSON) #}
+                                {{ user_data|json_script:"dashboard-data" }}
+                                <script>
+                                // Hide placeholders when loan items are rendered
+                                document.addEventListener('DOMContentLoaded', function () {
+                                    ['pending-loans','active-loans'].forEach(function(id){
+                                        var container = document.getElementById(id);
+                                        if (!container) return;
+                                        var items = container.querySelectorAll('.loan-item');
+                                        var placeholder = container.querySelector('.no-loans-placeholder');
+                                        if (items && items.length) {
+                                            if (placeholder) placeholder.style.display = 'none';
+                                        }
+                                    });
+                                });
+                                </script>
+                                <script>
                 document.addEventListener('DOMContentLoaded', function () {
                     // Add loaded class to trigger CSS entrance transitions
                     try { document.body.classList.add('loaded'); } catch (e) { /* safe fallback */ }
-                    // Weekly Sales (line)
+                    // Weekly Sales (repurposed to Payment History)
                     const salesEl = document.getElementById('salesChart');
+                    let dashboardData = {};
+                    try {
+                        const el = document.getElementById('dashboard-data');
+                        if (el) dashboardData = JSON.parse(el.textContent || '{}');
+                    } catch (e) {
+                        dashboardData = {};
+                    }
+
                     if (salesEl) {
+                        const ph = (dashboardData.charts && dashboardData.charts.paymentHistory) || [];
+                        // helper: last N month labels (e.g. "Nov 2025")
+                        function getLastNMonths(n) {
+                            const out = [];
+                            const now = new Date();
+                            for (let i = n - 1; i >= 0; i--) {
+                                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                                out.push(d.toLocaleString(undefined, { month: 'short', year: 'numeric' }));
+                            }
+                            return out;
+                        }
+
+                        // Use provided month labels when available; if no DB rows, synthesize last 6 months and zeros
+                        let labels, data;
+                        if (ph.length) {
+                            labels = ph.map((p, i) => (p && p.month) ? p.month : `Period ${i + 1}`);
+                            data = ph.map(p => (p && p.amount != null) ? Number(p.amount) : 0);
+                        } else {
+                            labels = getLastNMonths(6);
+                            data = Array(labels.length).fill(0);
+                        }
+
+                        const placeholder = document.getElementById('salesChartPlaceholder');
+                        if (placeholder) placeholder.classList.add('d-none');
                         new Chart(salesEl.getContext('2d'), {
                             type: 'line',
-                            data: {
-                                labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
-                                datasets: [{
-                                    label: 'Sales ($)',
-                                    data: [12000,15000,9000,17000,14000,18000,20000],
-                                    borderColor: '#0d6efd',
-                                    backgroundColor: 'rgba(13,110,253,0.08)',
-                                    tension: 0.3,
-                                    fill: true,
-                                }]
-                            },
-                            options: {
-                                maintainAspectRatio: false,
-                                plugins: { legend: { display: false } },
-                                scales: { y: { ticks: { callback: function(v){ return '$' + v/1000 + 'k' } } } }
-                            }
+                            data: { labels: labels, datasets: [{ label: 'Payments (MK)', data: data, borderColor: '#6610f2', backgroundColor: 'rgba(102,16,242,0.08)', tension: 0.3, fill: true }] },
+                            options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', titleColor: '#fff', bodyColor: '#fff' } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.1)' } } } }
                         });
                     }
 
-                    // Orders (bar)
+                    // Orders (repurposed to Credit Score Trend)
                     const ordersEl = document.getElementById('ordersChart');
                     if (ordersEl) {
+                        const cs = (dashboardData.charts && dashboardData.charts.creditScoreTrend) || [];
+                        function getLastNMonths(n) {
+                            const out = [];
+                            const now = new Date();
+                            for (let i = n - 1; i >= 0; i--) {
+                                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                                out.push(d.toLocaleString(undefined, { month: 'short', year: 'numeric' }));
+                            }
+                            return out;
+                        }
+
+                        let labels, data;
+                        if (cs.length) {
+                            labels = cs.map((p, i) => (p && p.month) ? p.month : `Period ${i + 1}`);
+                            data = cs.map(p => (p && p.score != null) ? Number(p.score) : 0);
+                        } else {
+                            labels = getLastNMonths(6);
+                            data = Array(labels.length).fill(0);
+                        }
+
+                        const placeholder = document.getElementById('ordersChartPlaceholder');
+                        if (placeholder) placeholder.classList.add('d-none');
                         new Chart(ordersEl.getContext('2d'), {
                             type: 'bar',
-                            data: {
-                                labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul'],
-                                datasets: [{
-                                    label: 'Orders (K)',
-                                    data: [5.8,6.4,5.1,6.9,7.2,8.1,9.0],
-                                    backgroundColor: '#198754'
-                                }]
-                            },
-                            options: { maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                            data: { labels: labels, datasets: [{ label: 'Credit Score', data: data, backgroundColor: '#6f42c1', borderRadius: 4 }] },
+                            options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', titleColor: '#fff', bodyColor: '#fff' } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.1)' } } } }
                         });
                     }
 
-                    // Market share (doughnut)
-                    const marketEl = document.getElementById('marketShareChart');
-                    if (marketEl) {
-                        new Chart(marketEl.getContext('2d'), {
-                            type: 'doughnut',
-                            data: {
-                                labels: ['Samsung','Huawei','Apple','Other'],
-                                datasets: [{ data: [33,29,20,18], backgroundColor: ['#0d6efd','#6f42c1','#fd7e14','#6c757d'] }]
-                            },
-                            options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-                        });
-                    }
+                    // removed demo doughnut chart — all data is DB-driven
                 });
                 </script>
 

@@ -21,3 +21,45 @@ class ActivityLog(models.Model):
 
     def __str__(self):
         return f"{self.action} by {self.user or 'system'} at {self.created_at.isoformat()}"
+
+
+class UserAudit(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='audits')
+    action = models.CharField(max_length=100)
+    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='performed_user_audits')
+    details = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ('-created_at',)
+
+    def __str__(self):
+        return f"UserAudit {self.action} on {self.user_id} by {self.performed_by_id}"
+
+
+class AdminAudit(models.Model):
+    admin = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='admin_audits')
+    action = models.CharField(max_length=100)
+    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='performed_admin_audits')
+    details = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ('-created_at',)
+
+    def __str__(self):
+        return f"AdminAudit {self.action} on {self.admin_id} by {self.performed_by_id}"
+
+
+class LoanAudit(models.Model):
+    loan = models.ForeignKey('loans.Loan', on_delete=models.CASCADE, related_name='audits')
+    action = models.CharField(max_length=100)
+    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='performed_loan_audits')
+    details = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ('-created_at',)
+
+    def __str__(self):
+        return f"LoanAudit {self.action} on {self.loan_id} by {self.performed_by_id}"
