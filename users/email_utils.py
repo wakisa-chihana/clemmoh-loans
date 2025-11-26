@@ -181,6 +181,67 @@ def send_verification_email(pending, token, verification_code, request=None, asy
         return True
 
 
+def send_two_factor_email(user, verification_code, request=None, async_send=True):
+    """
+    Render and send the two-factor authentication email.
+
+    Args:
+        user: User instance requiring 2FA
+        verification_code: 6-digit verification code
+        request: Django request object (optional)
+        async_send: If True, send in background thread; if False, send synchronously
+
+    Returns:
+        True if email was queued/sent successfully
+
+    Raises:
+        Exception: If async_send=False and email sending fails
+    """
+    # Render email template
+    try:
+        html_content = render_to_string('emails/two_factor_email.html', {
+            'first_name': user.first_name,
+            'verification_code': verification_code,
+            'current_year': timezone.now().year
+        })
+    except Exception as e:
+        if settings.DEBUG:
+            print(f"Error rendering 2FA email template: {e}")
+        raise
+
+    subject = 'Your Two-Factor Authentication Code - Clemmoh Loans'
+    to_email = user.email
+    from_email = settings.DEFAULT_FROM_EMAIL
+
+    if settings.DEBUG:
+        print(f"\n{'='*80}")
+        print(f"PREPARING TO SEND 2FA EMAIL")
+        print(f"{'='*80}")
+        print(f"To: {to_email}")
+        print(f"From: {from_email}")
+        print(f"Subject: {subject}")
+        print(f"Verification Code: {verification_code}")
+        print(f"Async Send: {async_send}")
+        print(f"{'='*80}\n")
+
+    if async_send:
+        # Send in background thread
+        def send_async():
+            try:
+                _send_email(subject, html_content, to_email, from_email)
+            except Exception as e:
+                if settings.DEBUG:
+                    print(f"Async 2FA email send failed: {e}")
+        
+        thread = threading.Thread(target=send_async, daemon=True)
+        thread.start()
+        return True
+    else:
+        # Send synchronously - exceptions will propagate to caller
+        _send_email(subject, html_content, to_email, from_email)
+        return True
+
+
 def send_email_change_verification_email(user, new_email, token, verification_code, request=None, async_send=True):
     """
     Render and send the email change verification email.

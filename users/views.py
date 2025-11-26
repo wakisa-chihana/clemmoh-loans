@@ -12,13 +12,13 @@ from datetime import timedelta
 import random
 import string
 import json
-from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument
+from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument, Device
 from loans.models import Loan, LoanSchedule, InterestRateConfig
 from notifications.models import Notification
-from django.db.models import Sum, Max, Q
+from django.db.models import Sum, Max, Q, Avg, Count
 from django.utils import timezone
 import calendar
-from .email_utils import send_verification_email, send_email_change_verification_email
+from .email_utils import send_verification_email, send_email_change_verification_email, send_two_factor_email
 from django.contrib import messages
 from logs.utils import log_activity
 import phonenumbers
@@ -69,6 +69,44 @@ def ajax_login(request):
 
 	if not user.is_active:
 		return JsonResponse({'success': False, 'errors': 'Account disabled'}, status=403)
+
+	# Check if 2FA is enabled
+	if user.two_factor_enabled:
+		# Generate OTP and send to email
+		verification_code = ''.join(random.choices(string.digits, k=6))
+		
+		# Create email verification token for 2FA
+		token = ''.join(random.choices(string.ascii_letters + string.digits, k=64))
+		EmailVerification.objects.create(
+			token=token,
+			verification_code=verification_code,
+			token_type='two_factor',
+			user=user,
+			expires_at=timezone.now() + timedelta(minutes=10),  # 10 minutes for 2FA
+		)
+		
+		# Send 2FA email
+		try:
+			send_two_factor_email(user, verification_code, request, async_send=(not settings.DEBUG))
+		except Exception as e:
+			if settings.DEBUG:
+				print(f"Failed to send 2FA email: {e}")
+			return JsonResponse({'success': False, 'errors': 'Failed to send verification code'}, status=500)
+		
+		# Store user ID in session for 2FA verification
+		request.session['2fa_user_id'] = str(user.id)
+		request.session['2fa_token'] = token
+		
+		# Check if this is an AJAX request
+		if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+			return JsonResponse({
+				'success': True, 
+				'requires_2fa': True,
+				'message': 'Please check your email for the verification code'
+			})
+		else:
+			# Non-AJAX request, redirect to 2FA page
+			return redirect('users:two_factor_verify')
 
 	auth_login(request, user)
 
@@ -548,6 +586,199 @@ def logout_view(request):
 	"""Log the user out and redirect to login page."""
 	auth_logout(request)
 	return redirect('users:login')
+
+
+def account_settings(request):
+	"""Render and handle the Account Settings page for users."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+
+	user = request.user
+
+	if request.method == 'POST':
+		# Handle password change
+		if 'change_password' in request.POST:
+			current_password = request.POST.get('current_password')
+			new_password = request.POST.get('new_password')
+			confirm_password = request.POST.get('confirm_password')
+			
+			if not all([current_password, new_password, confirm_password]):
+				messages.error(request, 'All password fields are required.')
+			elif not user.check_password(current_password):
+				messages.error(request, 'Current password is incorrect.')
+			elif new_password != confirm_password:
+				messages.error(request, 'New passwords do not match.')
+			elif len(new_password) < 8:
+				messages.error(request, 'New password must be at least 8 characters.')
+			else:
+				user.set_password(new_password)
+				user.save()
+				messages.success(request, 'Password changed successfully.')
+				return redirect('users:account_settings')
+		
+		# Handle email change initiation
+		elif 'change_email' in request.POST:
+			new_email = request.POST.get('new_email')
+			
+			if not new_email:
+				messages.error(request, 'New email is required.')
+			elif new_email == user.email:
+				messages.error(request, 'New email must be different from current email.')
+			elif User.objects.filter(email=new_email).exists():
+				messages.error(request, 'This email is already registered.')
+			else:
+				# Generate 6-digit verification code
+				verification_code = ''.join(random.choices(string.digits, k=6))
+				
+				# Create email change verification
+				token = ''.join(random.choices(string.ascii_letters + string.digits, k=64))
+				verification = EmailVerification.objects.create(
+					token=token,
+					verification_code=verification_code,
+					token_type='email_change',
+					user=user,
+					expires_at=timezone.now() + timedelta(hours=24),
+					metadata={'new_email': new_email}
+				)
+				send_email_change_verification_email(user, new_email, token, verification_code, request, async_send=(not settings.DEBUG))
+				messages.success(request, f'Email change verification sent to {new_email}. Please check your email.')
+				return redirect('users:account_settings')
+		
+		# Handle device revocation
+		elif 'revoke_device' in request.POST:
+			device_id = request.POST.get('device_id')
+			try:
+				device = Device.objects.get(id=device_id, user=user)
+				device.delete()
+				messages.success(request, 'Device access revoked successfully.')
+			except Device.DoesNotExist:
+				messages.error(request, 'Device not found.')
+			return redirect('users:account_settings')
+		
+		# Handle 2FA enable
+		elif 'enable_2fa' in request.POST:
+			user.two_factor_enabled = True
+			user.save()
+			messages.success(request, 'Two-factor authentication has been enabled.')
+			return redirect('users:account_settings')
+		
+		# Handle 2FA disable
+		elif 'disable_2fa' in request.POST:
+			user.two_factor_enabled = False
+			user.save()
+			messages.success(request, 'Two-factor authentication has been disabled.')
+			return redirect('users:account_settings')
+
+	# Get user devices
+	user_devices = Device.objects.filter(user=user).order_by('-last_seen')
+	
+	# Get pending email changes
+	pending_email_changes = EmailVerification.objects.filter(
+		user=user,
+		token_type='email_change',
+		used=False,
+		expires_at__gt=timezone.now()
+	).order_by('-created_at')
+
+	context = {
+		'user_data': {
+			'user': {
+				'id': str(user.id),
+				'first_name': user.first_name,
+				'last_name': user.last_name,
+				'email': user.email,
+				'phone': user.phone,
+				'id_number': user.id_number,
+				'is_verified': user.is_verified,
+				'two_factor_enabled': user.two_factor_enabled,
+				'date_joined': user.created_at.date() if user.created_at else None,
+			},
+			'devices': [{
+				'id': str(device.id),
+				'device_name': device.device_name or 'Unknown Device',
+				'device_type': device.device_type,
+				'os': device.os,
+				'browser': device.browser,
+				'ip_address': device.ip_address,
+				'last_seen': device.last_seen,
+				'is_trusted': device.is_trusted,
+			} for device in user_devices],
+			'pending_email_changes': [{
+				'id': str(change.id),
+				'new_email': change.metadata.get('new_email') if change.metadata else None,
+				'created_at': change.created_at,
+				'expires_at': change.expires_at,
+			} for change in pending_email_changes],
+		}
+	}
+
+	template = 'systems_users/settings.html'
+	return render(request, template, context)
+
+
+def two_factor_verify(request):
+	"""Handle 2FA verification after login."""
+	if request.user.is_authenticated:
+		return redirect('users:dashboard')
+	
+	if request.method == 'POST':
+		verification_code = request.POST.get('verification_code')
+		token = request.session.get('2fa_token')
+		
+		if not verification_code or not token:
+			messages.error(request, 'Invalid verification attempt.')
+			return render(request, 'auth/two_factor_verify.html')
+		
+		try:
+			# Get the verification record
+			verification = EmailVerification.objects.get(
+				token=token,
+				token_type='two_factor',
+				used=False,
+				expires_at__gt=timezone.now()
+			)
+			
+			# Check the code
+			if verification.verification_code == verification_code:
+				# Mark as used
+				verification.mark_used()
+				
+				# Get user and log them in
+				user = verification.user
+				auth_login(request, user)
+				
+				# Clear session
+				del request.session['2fa_user_id']
+				del request.session['2fa_token']
+				
+				# Decide redirect based on role/staff status
+				redirect_url = '/dashboard'
+				try:
+					if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False):
+						redirect_url = '/system-admin/dashboard'
+				except Exception:
+					pass
+				
+				# Check if AJAX request
+				if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+					return JsonResponse({'success': True, 'redirect': redirect_url})
+				else:
+					return redirect(redirect_url)
+			else:
+				# Check if AJAX
+				if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+					return JsonResponse({'success': False, 'message': 'Invalid verification code.'}, status=400)
+				else:
+					messages.error(request, 'Invalid verification code.')
+				
+		except EmailVerification.DoesNotExist:
+			# Check if AJAX
+			if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+				return JsonResponse({'success': False, 'message': 'Verification code expired or invalid.'}, status=400)
+			else:
+				messages.error(request, 'Verification code expired or invalid.')
+	
+	return render(request, 'auth/two_factor_verify.html')
 
 
 def signup_page(request):
@@ -1303,419 +1534,223 @@ def blog_details_page(request):
 
 
 def my_loans(request):
+	"""Render the user's loans dashboard with real database data."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+	
+	user = request.user
+	
+	# Get user's loans with related data
+	loans = Loan.objects.filter(user=user).select_related('branch').prefetch_related('schedules', 'penalties')
+	
+	# Build loans data
+	loans_data = []
+	for loan in loans:
+		schedules = loan.schedules.all().order_by('due_date')
+		penalties = loan.penalties.all()
+		
+		loan_data = {
+			"loan_id": loan.id,
+			"user_id": user.id,
+			"branch": loan.branch.branch_name if loan.branch else None,
+			"amount": float(loan.amount),
+			"interest_rate": float(loan.current_interest_rate),
+			"duration_weeks": loan.current_duration_weeks,
+			"duration_months": loan.duration_months,
+			"status": loan.status,
+			"applied_at": loan.applied_at.isoformat(),
+			"approved_at": loan.approved_at.isoformat() if loan.approved_at else None,
+			"closed_at": loan.closed_at.isoformat() if loan.closed_at else None,
+			"monthly_payment": float(loan.monthly_payment),
+			"total_paid": float(loan.total_paid),
+			"remaining_balance": float(loan.remaining_balance),
+			"next_payment_date": loan.next_payment_date.isoformat() if loan.next_payment_date else None,
+			"payments_made": loan.payments_made,
+			"total_payments": loan.total_payments,
+			"credit_score": loan.credit_score,
+			"total_repayment_due": float(loan.total_repayment_due),
+			"progress": int((loan.amount_paid / loan.total_repayment_due) * 100) if loan.total_repayment_due > 0 else 0,
+			"schedules": [
+				{
+					"schedule_id": schedule.id,
+					"due_date": schedule.due_date.isoformat(),
+					"principal_due": float(schedule.principal_due),
+					"interest_due": float(schedule.interest_due),
+					"total_due": float(schedule.total_due),
+					"paid": schedule.paid,
+					"paid_at": schedule.paid_at.isoformat() if schedule.paid_at else None
+				} for schedule in schedules
+			],
+			"penalties": [
+				{
+					"penalty_id": penalty.id,
+					"penalty_date": penalty.penalty_date.isoformat(),
+					"penalty_amount": float(penalty.penalty_amount),
+					"reason": penalty.reason
+				} for penalty in penalties
+			],
+			"audit_trail": [],  # TODO: Implement audit trail if needed
+			"penalty_count": penalties.count(),
+			"audit_count": 0  # TODO: Implement audit count if needed
+		}
+		loans_data.append(loan_data)
+	
+	# Calculate statistics
+	total_loans = loans.count()
+	active_loans = loans.filter(status='active').count()
+	pending_loans = loans.filter(status='pending').count()
+	completed_loans = loans.filter(status__in=['paid', 'cancelled']).count()
+	overdue_loans = loans.filter(status='overdue').count()
+	
+	total_borrowed = loans.aggregate(total=Sum('amount'))['total'] or 0
+	total_paid = loans.aggregate(total=Sum('amount_paid'))['total'] or 0
+	total_outstanding = loans.aggregate(total=Sum('remaining_balance'))['total'] or 0
+	
+	avg_interest_rate = loans.aggregate(avg=Avg('current_interest_rate'))['avg'] or 0
+	avg_credit_score = loans.aggregate(avg=Avg('credit_score'))['avg'] or 0
+	
+	# Monthly trends - payments by month
+	from django.db.models.functions import TruncMonth
+	monthly_payments = LoanSchedule.objects.filter(
+		loan__user=user, 
+		paid=True
+	).annotate(
+		month=TruncMonth('paid_at')
+	).values('month').annotate(
+		amount=Sum('payment_amount'),
+		count=Count('id')
+	).order_by('month')
+	
+	monthly_trends = [
+		{
+			"month": payment['month'].strftime('%b %Y'),
+			"amount": float(payment['amount']),
+			"count": payment['count']
+		} for payment in monthly_payments
+	]
+	
+	# Loan performance data
+	loan_performance = [
+		{
+			"loan": f"Loan #{loan.id}",
+			"branch": loan.branch.branch_name if loan.branch else "Unknown",
+			"status": loan.status,
+			"progress": int((loan.amount_paid / loan.total_repayment_due) * 100) if loan.total_repayment_due > 0 else 0,
+			"remaining": float(loan.remaining_balance),
+			"paid": float(loan.amount_paid),
+			"amount": float(loan.total_repayment_due)
+		} for loan in loans
+	]
+	
+	# Branch distribution
+	branch_stats = loans.values('branch__branch_name').annotate(
+		count=Count('id'),
+		amount=Sum('amount'),
+		paid=Sum('amount_paid')
+	).order_by('branch__branch_name')
+	
+	branch_distribution = [
+		{
+			"branch": stat['branch__branch_name'] or "Unknown",
+			"count": stat['count'],
+			"amount": float(stat['amount']),
+			"paid": float(stat['paid'] or 0)
+		} for stat in branch_stats
+	]
+	
+	# Payment history - recent payments
+	payment_history = LoanSchedule.objects.filter(
+		loan__user=user, 
+		paid=True
+	).select_related('loan', 'loan__branch').order_by('-paid_at')[:10]
+	
+	payment_history_data = [
+		{
+			"schedule_id": payment.id,
+			"loan_id": payment.loan.id,
+			"branch": payment.loan.branch.branch_name if payment.loan.branch else "Unknown",
+			"due_date": payment.due_date.isoformat(),
+			"paid_at": payment.paid_at.isoformat(),
+			"principal_due": float(payment.principal_due),
+			"interest_due": float(payment.interest_due),
+			"total_due": float(payment.total_due),
+			"paid": True,
+			"loan_status": payment.loan.status
+		} for payment in payment_history
+	]
+	
+	# Upcoming payments
+	today = timezone.now().date()
+	upcoming_schedules = LoanSchedule.objects.filter(
+		loan__user=user,
+		paid=False,
+		due_date__gte=today
+	).select_related('loan', 'loan__branch').order_by('due_date')[:5]
+	
+	upcoming_payments = []
+	for schedule in upcoming_schedules:
+		days_until_due = (schedule.due_date - today).days
+		upcoming_payments.append({
+			"schedule_id": schedule.id,
+			"loan_id": schedule.loan.id,
+			"branch": schedule.loan.branch.branch_name if schedule.loan.branch else "Unknown",
+			"loan_status": schedule.loan.status,
+			"due_date": schedule.due_date.isoformat(),
+			"principal_due": float(schedule.principal_due),
+			"interest_due": float(schedule.interest_due),
+			"total_due": float(schedule.total_due),
+			"days_until_due": days_until_due,
+			"is_overdue": days_until_due < 0
+		})
+	
+	# Build user data
 	user_data = {
 		"user": {
-			"user_id": 2,
-			"first_name": "John",
-			"last_name": "Banda",
-			"email": "john.banda@example.com",
-			"phone": "+265991234567",
-			"id_number": "MB123456789",
-			"address": "123 Main Street, Lilongwe",
-			"date_of_birth": "1990-05-15",
-			"employment_status": "employed",
-			"monthly_income": 500000,
-			"created_at": "2023-01-15T10:30:00Z",
-			"updated_at": "2024-11-20T14:22:00Z"
+			"user_id": str(user.id),
+			"first_name": user.first_name,
+			"last_name": user.last_name,
+			"email": user.email,
+			"phone": getattr(user, 'phone', ''),
+			"id_number": getattr(user, 'id_number', ''),
+			"address": getattr(user, 'address', ''),
+			"date_of_birth": getattr(user, 'date_of_birth', None),
+			"employment_status": getattr(user, 'employment_status', ''),
+			"monthly_income": getattr(user, 'monthly_income', 0),
+			"created_at": user.created_at.isoformat(),
+			"updated_at": user.updated_at.isoformat()
 		},
-		"loans": [
-			{
-				"loan_id": 101,
-				"user_id": 2,
-				"branch": "Main Branch",
-				"amount": 100000,
-				"interest_rate": 15.5,
-				"duration_weeks": 12,
-				"duration_months": 3,
-				"status": "approved",
-				"applied_at": "2024-10-01T08:00:00Z",
-				"approved_at": "2024-10-03T10:30:00Z",
-				"closed_at": None,
-				"monthly_payment": 38500,
-				"total_paid": 77000,
-				"remaining_balance": 38500,
-				"next_payment_date": "2024-12-01",
-				"payments_made": 2,
-				"total_payments": 3,
-				"credit_score": 720,
-				"total_repayment_due": 115500,
-				"progress": 67,
-				"schedules": [
-					{
-						"schedule_id": 1001,
-						"due_date": "2024-11-01",
-						"principal_due": 33333,
-						"interest_due": 5167,
-						"total_due": 38500,
-						"paid": True,
-						"paid_at": "2024-11-01T14:20:00Z"
-					},
-					{
-						"schedule_id": 1002,
-						"due_date": "2024-12-01",
-						"principal_due": 33333,
-						"interest_due": 5167,
-						"total_due": 38500,
-						"paid": True,
-						"paid_at": "2024-12-01T09:15:00Z"
-					},
-					{
-						"schedule_id": 1003,
-						"due_date": "2025-01-01",
-						"principal_due": 33334,
-						"interest_due": 5166,
-						"total_due": 38500,
-						"paid": False,
-						"paid_at": None
-					}
-				],
-				"penalties": [
-					{
-						"penalty_id": 5001,
-						"penalty_date": "2024-11-05",
-						"penalty_amount": 2500,
-						"reason": "Late payment fee"
-					}
-				],
-				"audit_trail": [
-					{
-						"event_id": 8001,
-						"event_type": "loan_applied",
-						"event_date": "2024-10-01T08:00:00Z",
-						"notes": "Loan application submitted"
-					},
-					{
-						"event_id": 8002,
-						"event_type": "loan_approved",
-						"event_date": "2024-10-03T10:30:00Z",
-						"notes": "Approved by manager"
-					},
-					{
-						"event_id": 8003,
-						"event_type": "payment_received",
-						"event_date": "2024-11-01T14:20:00Z",
-						"notes": "First payment received"
-					}
-				],
-				"penalty_count": 1,
-				"audit_count": 3
-			},
-			{
-				"loan_id": 102,
-				"user_id": 2,
-				"branch": "Downtown Branch",
-				"amount": 50000,
-				"interest_rate": 12.0,
-				"duration_weeks": 8,
-				"duration_months": 2,
-				"status": "pending",
-				"applied_at": "2024-11-15T09:00:00Z",
-				"approved_at": None,
-				"closed_at": None,
-				"monthly_payment": 28000,
-				"total_paid": 0,
-				"remaining_balance": 56000,
-				"next_payment_date": None,
-				"payments_made": 0,
-				"total_payments": 2,
-				"credit_score": 720,
-				"total_repayment_due": 56000,
-				"progress": 0,
-				"schedules": [],
-				"penalties": [],
-				"audit_trail": [
-					{
-						"event_id": 8004,
-						"event_type": "loan_applied",
-						"event_date": "2024-11-15T09:00:00Z",
-						"notes": "Loan application submitted"
-					}
-				],
-				"penalty_count": 0,
-				"audit_count": 1
-			},
-			{
-				"loan_id": 103,
-				"user_id": 2,
-				"branch": "Main Branch",
-				"amount": 200000,
-				"interest_rate": 18.0,
-				"duration_weeks": 16,
-				"duration_months": 4,
-				"status": "active",
-				"applied_at": "2024-09-01T10:00:00Z",
-				"approved_at": "2024-09-05T11:00:00Z",
-				"closed_at": None,
-				"monthly_payment": 59000,
-				"total_paid": 118000,
-				"remaining_balance": 118000,
-				"next_payment_date": "2024-12-15",
-				"payments_made": 2,
-				"total_payments": 4,
-				"credit_score": 720,
-				"total_repayment_due": 236000,
-				"progress": 50,
-				"schedules": [
-					{
-						"schedule_id": 2001,
-						"due_date": "2024-10-15",
-						"principal_due": 50000,
-						"interest_due": 9000,
-						"total_due": 59000,
-						"paid": True,
-						"paid_at": "2024-10-15T10:00:00Z"
-					},
-					{
-						"schedule_id": 2002,
-						"due_date": "2024-11-15",
-						"principal_due": 50000,
-						"interest_due": 9000,
-						"total_due": 59000,
-						"paid": True,
-						"paid_at": "2024-11-14T16:30:00Z"
-					},
-					{
-						"schedule_id": 2003,
-						"due_date": "2024-12-15",
-						"principal_due": 50000,
-						"interest_due": 9000,
-						"total_due": 59000,
-						"paid": False,
-						"paid_at": None
-					},
-					{
-						"schedule_id": 2004,
-						"due_date": "2025-01-15",
-						"principal_due": 50000,
-						"interest_due": 9000,
-						"total_due": 59000,
-						"paid": False,
-						"paid_at": None
-					}
-				],
-				"penalties": [],
-				"audit_trail": [
-					{
-						"event_id": 8005,
-						"event_type": "loan_applied",
-						"event_date": "2024-09-01T10:00:00Z",
-						"notes": "Loan application submitted"
-					},
-					{
-						"event_id": 8006,
-						"event_type": "loan_approved",
-						"event_date": "2024-09-05T11:00:00Z",
-						"notes": "Approved by senior manager"
-					}
-				],
-				"penalty_count": 0,
-				"audit_count": 2
-			}
-		],
+		"loans": loans_data,
 		"statistics": {
 			"summary": {
-				"total_applied_loans": 3,
-				"total_applied_loan_amount": 350000,
-				"total_loans": 3,
-				"active_loans": 2,
-				"pending_loans": 1,
-				"completed_loans": 0,
-				"overdue_loans": 0,
-				"total_borrowed": 350000,
-				"total_paid": 195000,
-				"total_outstanding": 212500,
-				"avg_interest_rate": 15.17,
-				"avg_credit_score": 720
+				"total_applied_loans": total_loans,
+				"total_applied_loan_amount": float(total_borrowed),
+				"total_loans": total_loans,
+				"active_loans": active_loans,
+				"pending_loans": pending_loans,
+				"completed_loans": completed_loans,
+				"overdue_loans": overdue_loans,
+				"total_borrowed": float(total_borrowed),
+				"total_paid": float(total_paid),
+				"total_outstanding": float(total_outstanding),
+				"avg_interest_rate": float(avg_interest_rate),
+				"avg_credit_score": float(avg_credit_score)
 			},
 			"charts": {
-				"payment_history": [
-					{
-						"date": "2024-10-15",
-						"amount": 59000,
-						"loan": "Loan #103",
-						"branch": "Main Branch"
-					},
-					{
-						"date": "2024-11-01",
-						"amount": 38500,
-						"loan": "Loan #101",
-						"branch": "Main Branch"
-					},
-					{
-						"date": "2024-11-14",
-						"amount": 59000,
-						"loan": "Loan #103",
-						"branch": "Main Branch"
-					},
-					{
-						"date": "2024-12-01",
-						"amount": 38500,
-						"loan": "Loan #101",
-						"branch": "Main Branch"
-					}
-				],
-				"loan_performance": [
-					{
-						"loan": "Loan #101",
-						"branch": "Main Branch",
-						"status": "approved",
-						"progress": 67,
-						"remaining": 38500,
-						"paid": 77000,
-						"amount": 115500
-					},
-					{
-						"loan": "Loan #102",
-						"branch": "Downtown Branch",
-						"status": "pending",
-						"progress": 0,
-						"remaining": 56000,
-						"paid": 0,
-						"amount": 56000
-					},
-					{
-						"loan": "Loan #103",
-						"branch": "Main Branch",
-						"status": "active",
-						"progress": 50,
-						"remaining": 118000,
-						"paid": 118000,
-						"amount": 236000
-					}
-				],
-				"monthly_trends": [
-					{
-						"month": "Sep 2024",
-						"amount": 0,
-						"count": 0
-					},
-					{
-						"month": "Oct 2024",
-						"amount": 59000,
-						"count": 1
-					},
-					{
-						"month": "Nov 2024",
-						"amount": 97500,
-						"count": 2
-					},
-					{
-						"month": "Dec 2024",
-						"amount": 38500,
-						"count": 1
-					}
-				],
-				"branch_distribution": [
-					{
-						"branch": "Main Branch",
-						"count": 2,
-						"amount": 300000,
-						"paid": 195000
-					},
-					{
-						"branch": "Downtown Branch",
-						"count": 1,
-						"amount": 50000,
-						"paid": 0
-					}
-				]
+				"monthly_trends": monthly_trends,
+				"loan_performance": loan_performance,
+				"branch_distribution": branch_distribution
 			},
 			"metrics": {
-				"payment_completion_rate": 55.71,
-				"average_loan_amount": 116666.67,
-				"total_interest_paid": 57500,
-				"active_loan_percentage": 66.67
+				"payment_completion_rate": (total_paid / total_borrowed * 100) if total_borrowed > 0 else 0,
+				"average_loan_amount": float(total_borrowed / total_loans) if total_loans > 0 else 0,
+				"total_interest_paid": float(loans.aggregate(total=Sum('total_interest'))['total'] or 0),
+				"active_loan_percentage": (active_loans / total_loans * 100) if total_loans > 0 else 0
 			}
 		},
-		"payment_history": [
-			{
-				"schedule_id": 1001,
-				"loan_id": 101,
-				"branch": "Main Branch",
-				"due_date": "2024-11-01",
-				"paid_at": "2024-11-01T14:20:00Z",
-				"principal_due": 33333,
-				"interest_due": 5167,
-				"total_due": 38500,
-				"paid": True,
-				"loan_status": "approved"
-			},
-			{
-				"schedule_id": 1002,
-				"loan_id": 101,
-				"branch": "Main Branch",
-				"due_date": "2024-12-01",
-				"paid_at": "2024-12-01T09:15:00Z",
-				"principal_due": 33333,
-				"interest_due": 5167,
-				"total_due": 38500,
-				"paid": True,
-				"loan_status": "approved"
-			},
-			{
-				"schedule_id": 2001,
-				"loan_id": 103,
-				"branch": "Main Branch",
-				"due_date": "2024-10-15",
-				"paid_at": "2024-10-15T10:00:00Z",
-				"principal_due": 50000,
-				"interest_due": 9000,
-				"total_due": 59000,
-				"paid": True,
-				"loan_status": "active"
-			},
-			{
-				"schedule_id": 2002,
-				"loan_id": 103,
-				"branch": "Main Branch",
-				"due_date": "2024-11-15",
-				"paid_at": "2024-11-14T16:30:00Z",
-				"principal_due": 50000,
-				"interest_due": 9000,
-				"total_due": 59000,
-				"paid": True,
-				"loan_status": "active"
-			}
-		],
-		"upcoming_payments": [
-			{
-				"schedule_id": 1003,
-				"loan_id": 101,
-				"branch": "Main Branch",
-				"loan_status": "approved",
-				"due_date": "2025-01-01",
-				"principal_due": 33334,
-				"interest_due": 5166,
-				"total_due": 38500,
-				"days_until_due": 38,
-				"is_overdue": False
-			},
-			{
-				"schedule_id": 2003,
-				"loan_id": 103,
-				"branch": "Main Branch",
-				"loan_status": "active",
-				"due_date": "2024-12-15",
-				"principal_due": 50000,
-				"interest_due": 9000,
-				"total_due": 59000,
-				"days_until_due": 21,
-				"is_overdue": False
-			},
-			{
-				"schedule_id": 2004,
-				"loan_id": 103,
-				"branch": "Main Branch",
-				"loan_status": "active",
-				"due_date": "2025-01-15",
-				"principal_due": 50000,
-				"interest_due": 9000,
-				"total_due": 59000,
-				"days_until_due": 52,
-				"is_overdue": False
-			}
-		]
+		"payment_history": payment_history_data,
+		"upcoming_payments": upcoming_payments
 	}
+	
 	return render(request, 'systems_users/my_loans.html', {'user_data': user_data})
 
 
@@ -1845,19 +1880,30 @@ def apply_loan(request):
 			)
 			
 			# Show success page with receipt
-			context = {
-				'application_success': True,
-				'application_id': loan.application_id,
-				'submission_date': timezone.now(),
-				'loan_amount': loan_amount,
-				'duration_weeks': duration_weeks,
-				'weekly_payment': weekly_payment,
-				'total_amount': total_repayment,
-				'branches': branches,
-				'max_duration': max_duration,
-				'duration_options': duration_options,
+			application_data = {
+				'first_name': loan.first_name,
+				'last_name': loan.last_name,
+				'email': loan.email,
+				'phone': loan.phone,
+				'id_number': loan.id_number,
+				'branch': branch.branch_name if branch else 'N/A',
+				'amount': loan.amount,
+				'duration_weeks': loan.original_duration_weeks,
+				'loan_purpose': loan.loan_purpose,
+				'monthly_income': loan.monthly_income,
 			}
-			return render(request, 'systems_users/apply_loans/apply_loan.html', context)
+			calculation_data = {
+				'interest_rate': loan.original_interest_rate,
+				'weekly_payment': loan.weekly_payment,
+				'total_interest': loan.total_interest,
+				'total_amount': loan.total_amount_to_repay,
+			}
+			context = {
+				'application_data': application_data,
+				'calculation_data': calculation_data,
+				'application_id': loan.application_id,
+			}
+			return render(request, 'systems_users/apply_loans/receipt.html', context)
 			
 		except Exception as e:
 			messages.error(request, f'Error submitting application: {str(e)}')

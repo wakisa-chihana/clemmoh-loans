@@ -1,19 +1,14 @@
-{% extends "systems_users/base.html" %}
-{% load static %}
 
-{% block title %}Loan Application Receipt - Clemmoh Loans{% endblock %}
-
-{% block content %}
 <div class="bg-white rounded-lg sm:rounded-xl p-3 sm:p-4 md:p-6 lg:p-8 max-w-4xl mx-auto shadow-sm sm:shadow-md">
   <div id="receipt-content" class="bg-white p-3 sm:p-4 md:p-6 lg:p-8 rounded-lg" style="color-adjust: exact; -webkit-print-color-adjust: exact;">
     <!-- Professional Header with Clemmoh Logo -->
     <div class="text-center mb-6 sm:mb-8">
       <div class="flex items-center justify-center mb-4">
-        <img src="{% static 'assets/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans Logo" class="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 object-contain mx-auto" loading="lazy" aria-label="Clemmoh Loans Logo" />
+        <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans Logo" class="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 object-contain mx-auto" loading="lazy" aria-label="Clemmoh Loans Logo" />
       </div>
       <p class="text-base sm:text-lg font-semibold text-gray-700 mb-1">Loan Application Receipt</p>
       <p class="text-xs sm:text-sm text-gray-500">
-        Application ID: <span class="font-mono">{{ application_id|default:"Pending (will be assigned after submission)" }}</span><br />
+        Application ID: <span id="receiptApplicationId" class="font-mono">{{ application_id|default:"Pending (will be assigned after submission)" }}</span><br />
         Generated on <span class="font-mono" id="generated-date"></span>
       </p>
     </div>
@@ -26,28 +21,28 @@
             <i class="fas fa-user w-4 h-4 text-indigo-600 mr-2"></i>
             Applicant Information
           </h3>
-          <div class="space-y-2 text-xs sm:text-sm">
-            <div class="flex justify-between">
-              <span class="text-gray-500">Full Name:</span>
-              <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.first_name }} {{ application_data.last_name }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-gray-500">Email:</span>
-              <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.email }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-gray-500">Phone:</span>
-              <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.phone }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-gray-500">ID Number:</span>
-              <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.id_number }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-gray-500">Branch:</span>
-              <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.branch }}</span>
-            </div>
-          </div>
+            <div class="space-y-2 text-xs sm:text-sm">
+                <div class="flex justify-between">
+                  <span class="text-gray-500">Full Name:</span>
+                  <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.first_name|default:"-" }} {{ application_data.last_name|default:"-" }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-500">Email:</span>
+                  <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.email|default:"-" }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-500">Phone:</span>
+                  <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.phone|default:"-" }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-500">ID Number:</span>
+                  <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.id_number|default:"-" }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-gray-500">Branch:</span>
+                  <span class="font-medium text-gray-900 break-words max-w-[60%] text-right">{{ application_data.branch|default:"-" }}</span>
+                </div>
+              </div>
         </div>
 
         <div class="bg-white rounded-lg p-4 sm:p-6 border border-gray-200">
@@ -58,23 +53,23 @@
           <div class="space-y-2 text-xs sm:text-sm">
             <div class="flex justify-between">
               <span class="text-gray-500">Loan Amount:</span>
-              <span class="font-medium text-gray-900">{{ application_data.amount|floatformat:0|intcomma }} MWK</span>
+              <span class="font-medium text-gray-900">{{ application_data.amount|default:"0"|floatformat:0|intcomma }} MWK</span>
             </div>
             <div class="flex justify-between">
               <span class="text-gray-500">Duration:</span>
-              <span class="font-medium text-gray-900">{{ application_data.duration_weeks }} weeks</span>
+              <span class="font-medium text-gray-900">{{ application_data.duration_weeks|default:"-" }} {% if application_data.duration_weeks %}weeks{% endif %}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-gray-500">Interest Rate:</span>
-              <span class="font-medium text-gray-900">{{ calculation_data.interest_rate }}% per week</span>
+              <span class="font-medium text-gray-900">{% if calculation_data.interest_rate %}{{ calculation_data.interest_rate }}% per week{% else %}-{% endif %}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-gray-500">Weekly Payment:</span>
-              <span class="font-medium text-indigo-600">{{ calculation_data.weekly_payment|floatformat:0|intcomma }} MWK</span>
+              <span class="font-medium text-indigo-600">{{ calculation_data.weekly_payment|default:"0"|floatformat:0|intcomma }} MWK</span>
             </div>
             <div class="flex justify-between">
               <span class="text-gray-500">Total Interest:</span>
-              <span class="font-medium text-gray-900">{{ calculation_data.total_interest|floatformat:0|intcomma }} MWK</span>
+              <span class="font-medium text-gray-900">{{ calculation_data.total_interest|default:"0"|floatformat:0|intcomma }} MWK</span>
             </div>
           </div>
         </div>
@@ -161,10 +156,10 @@
   <div class="mt-4 sm:mt-6 text-center space-y-2">
     <button
       id="download-btn"
-      class="btn btn-primary"
+      class="inline-flex items-center px-4 py-2 sm:px-5 sm:py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg hover:shadow-xl cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm sm:text-base"
       aria-label="Download Receipt as PDF"
     >
-      <i class="fas fa-download mr-2"></i>
+      <i id="download-icon" class="fas fa-download w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3"></i>
       <span id="download-text">Download Receipt as PDF</span>
     </button>
   </div>
@@ -189,8 +184,8 @@ document.addEventListener('DOMContentLoaded', function() {
     hour: '2-digit',
     minute: '2-digit'
   };
-  document.getElementById('generated-date').textContent = now.toLocaleDateString('en-US', dateOptions);
-  document.getElementById('submitted-date').textContent = now.toLocaleDateString('en-US', dateOptions);
+  document.getElementById('generated-date').textContent = now.toLocaleString('en-US', dateOptions);
+  document.getElementById('submitted-date').textContent = now.toLocaleString('en-US', dateOptions);
 
   const downloadBtn = document.getElementById('download-btn');
   const downloadText = document.getElementById('download-text');
@@ -252,60 +247,280 @@ document.addEventListener('DOMContentLoaded', function() {
     if (isDownloading) return;
 
     isDownloading = true;
+    const downloadBtn = document.getElementById('download-btn');
+    const downloadText = document.getElementById('download-text');
+    const downloadIcon = document.getElementById('download-icon');
     downloadBtn.disabled = true;
-    downloadText.innerHTML = '<i class="fas fa-spinner fa-spin w-4 h-4 mr-2"></i>Generating PDF...';
+    downloadText.textContent = 'Generating PDF...';
+    downloadIcon.className = 'fas fa-spinner fa-spin w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3';
 
     const receiptContent = document.getElementById('receipt-content');
 
+    // Helper: create a safe off-screen clone with computed styles inlined
+    const createSafeClone = (source) => {
+      const clone = source.cloneNode(true);
+
+      const inlineComputed = (src, dst) => {
+        try {
+          const cs = window.getComputedStyle(src);
+          for (let i = 0; i < cs.length; i++) {
+            const prop = cs[i];
+            let val = cs.getPropertyValue(prop);
+            const pr = cs.getPropertyPriority(prop);
+
+            // Sanitize unsupported color functions (lab(), lch(), color-mix(), color())
+            if (typeof val === 'string' && /lab\(|lch\(|color-mix\(|color\(/i.test(val)) {
+              try {
+                // Tailwind-based color fallbacks used across the receipt
+                const FALLBACKS = {
+                  text: '#111827', // gray-900
+                  primary: '#2563eb', // blue-600
+                  primaryTo: '#4f46e5', // indigo-600
+                  accent: '#7c3aed', // purple-600
+                  green: '#059669', // green-600
+                  emerald: '#10b981', // emerald-600
+                  bgLight: '#f9fafb', // gray-50
+                  bgBlue50: '#eff6ff', // blue-50
+                  bgGreen50: '#f0fdf4', // green-50
+                  border: '#e5e7eb' // gray-200
+                };
+
+                const replaceWith = (property) => {
+                  if (/color$/i.test(property) || /fill|stroke/i.test(property)) return FALLBACKS.text;
+                  if (/background/i.test(property)) return FALLBACKS.primary;
+                  if (/border/i.test(property)) return FALLBACKS.border;
+                  return FALLBACKS.primary;
+                };
+
+                // Replace complex occurrences with visually similar hex colors
+                val = val.replace(/lab\([^)]+\)/gi, replaceWith(prop))
+                         .replace(/lch\([^)]+\)/gi, replaceWith(prop))
+                         .replace(/color-mix\([^)]+\)/gi, replaceWith(prop))
+                         .replace(/color\([^)]+\)/gi, replaceWith(prop));
+              } catch (e) {
+                val = '';
+              }
+            }
+
+            try { dst.style.setProperty(prop, val, pr); } catch (e) { /* ignore CSS set errors */ }
+          }
+        } catch (e) { /* ignore computed style errors */ }
+      };
+
+      inlineComputed(source, clone);
+
+      const srcEls = source.querySelectorAll('*');
+      const dstEls = clone.querySelectorAll('*');
+
+      // Helper: map Tailwind utility classes to concrete colors/gradients
+      const CLASS_COLOR_MAP = {
+        // blue / indigo / purple common gradient stops
+        'from-blue-600': '#2563eb',
+        'from-blue-500': '#3b82f6',
+        'to-indigo-600': '#4f46e5',
+        'to-indigo-500': '#6366f1',
+        'from-indigo-600': '#4f46e5',
+        'to-purple-600': '#7c3aed',
+
+        // indigo (text/bg) spectrum
+        'text-indigo-50': '#eef2ff',
+        'text-indigo-100': '#e0e7ff',
+        'text-indigo-200': '#c7d2fe',
+        'text-indigo-300': '#a5b4fc',
+        'text-indigo-400': '#818cf8',
+        'text-indigo-500': '#6366f1',
+        'text-indigo-600': '#4f46e5',
+        'text-indigo-700': '#4338ca',
+        'text-indigo-800': '#3730a3',
+        'text-indigo-900': '#312e81',
+
+        'bg-indigo-50': '#eef2ff',
+        'bg-indigo-100': '#e0e7ff',
+        'bg-indigo-200': '#c7d2fe',
+        'bg-indigo-300': '#a5b4fc',
+        'bg-indigo-400': '#818cf8',
+        'bg-indigo-500': '#6366f1',
+        'bg-indigo-600': '#4f46e5',
+        'bg-indigo-700': '#4338ca',
+
+        // explicit from/to indigo variants
+        'from-indigo-700': '#4338ca',
+        'to-indigo-700': '#4338ca',
+
+        // green / emerald / yellow / gray helpers
+        'from-green-600': '#059669',
+        'to-emerald-600': '#10b981',
+        'from-gray-50': '#f9fafb',
+        'to-blue-50': '#eff6ff',
+        'from-green-50': '#f0fdf4',
+        'text-gray-900': '#111827',
+        'bg-yellow-50': '#fffbeb',
+        'border-gray-200': '#e5e7eb'
+      };
+
+      const gradientDirMap = {
+        'bg-gradient-to-r': 'to right',
+        'bg-gradient-to-l': 'to left',
+        'bg-gradient-to-t': 'to top',
+        'bg-gradient-to-b': 'to bottom',
+        'bg-gradient-to-tr': 'to top right',
+        'bg-gradient-to-br': 'to bottom right',
+        'bg-gradient-to-bl': 'to bottom left',
+        'bg-gradient-to-tl': 'to top left'
+      };
+
+      for (let i = 0; i < srcEls.length; i++) {
+        const s = srcEls[i];
+        const d = dstEls[i];
+        if (!d) continue;
+
+        inlineComputed(s, d);
+
+        // Preserve images
+        if (d.tagName === 'IMG') {
+          const si = s;
+          const di = d;
+          try { di.src = si.src; di.width = si.width; di.height = si.height; } catch {}
+        }
+
+        // Apply class-based color fallbacks when computed styles contain unsupported functions
+        const classes = Array.from(s.classList || []);
+        // If element uses gradient utilities, build a gradient from known from-/to- classes
+        const gradientClass = classes.find(c => c.startsWith('bg-gradient-to'));
+        if (gradientClass) {
+          const from = classes.find(c => c.startsWith('from-')) || '';
+          const to = classes.find(c => c.startsWith('to-')) || '';
+          const dir = gradientDirMap[gradientClass] || 'to right';
+          const fromColor = CLASS_COLOR_MAP[from] || CLASS_COLOR_MAP['from-blue-600'];
+          const toColor = CLASS_COLOR_MAP[to] || CLASS_COLOR_MAP['to-indigo-600'];
+          try { d.style.backgroundImage = `linear-gradient(${dir}, ${fromColor}, ${toColor})`; } catch {}
+        }
+
+        // Text color fallback (also apply to SVG fill/stroke)
+        const textClass = classes.find(c => c.startsWith('text-'));
+        if (textClass && CLASS_COLOR_MAP[textClass]) {
+          try {
+            const color = CLASS_COLOR_MAP[textClass];
+            d.style.color = color;
+            // If element is an SVG or contains an SVG, ensure fill/stroke are set
+            const tag = d.tagName && d.tagName.toLowerCase();
+            if (tag === 'svg' || tag === 'path' || d.querySelector && d.querySelector('svg')) {
+              try { d.style.fill = color; d.style.stroke = color; } catch {}
+            }
+          } catch {}
+        }
+
+        // Background color fallback
+        const bgClass = classes.find(c => c.startsWith('bg-'));
+        if (bgClass && CLASS_COLOR_MAP[bgClass]) {
+          try { d.style.backgroundColor = CLASS_COLOR_MAP[bgClass]; } catch {}
+        }
+
+        // Border color fallback
+        const borderClass = classes.find(c => c.startsWith('border-'));
+        if (borderClass && CLASS_COLOR_MAP[borderClass]) {
+          try { d.style.borderColor = CLASS_COLOR_MAP[borderClass]; } catch {}
+        }
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.style.position = 'fixed';
+      wrapper.style.left = '-9999px';
+      wrapper.style.top = '0';
+      wrapper.style.opacity = '0';
+      wrapper.style.pointerEvents = 'none';
+      wrapper.appendChild(clone);
+      document.body.appendChild(wrapper);
+      return { wrapper, clone };
+    };
+
     try {
-      // Style overrides for PDF generation
+      // Create a comprehensive style override to ensure consistent appearance
       const styleOverride = document.createElement('style');
       styleOverride.id = 'pdf-generation-override';
       styleOverride.textContent = `
+        /* Ensure all gradients use RGB colors */
+        .bg-gradient-to-r { background-attachment: scroll !important; }
+        .bg-gradient-to-br { background-attachment: scroll !important; }
+        
+        /* Override specific gradient classes with RGB equivalents */
+        .from-blue-600 { --tw-gradient-from: #2563eb !important; }
+        .to-indigo-600 { --tw-gradient-to: #4f46e5 !important; }
+        .from-indigo-600 { --tw-gradient-from: #4f46e5 !important; }
+        .to-purple-600 { --tw-gradient-to: #7c3aed !important; }
+        .from-green-600 { --tw-gradient-from: #059669 !important; }
+        .to-emerald-600 { --tw-gradient-to: #10b981 !important; }
+        .from-gray-50 { --tw-gradient-from: #f9fafb !important; }
+        .to-blue-50 { --tw-gradient-to: #eff6ff !important; }
+        .from-green-50 { --tw-gradient-from: #f0fdf4 !important; }
+        
+        /* Ensure all colors are rendered properly */
         * {
           -webkit-print-color-adjust: exact !important;
           color-adjust: exact !important;
           print-color-adjust: exact !important;
-          background-attachment: scroll !important;
         }
+        
+        /* Remove any problematic color functions */
         [style*="lab("], [style*="lch("], [style*="color-mix("] {
           background: #ffffff !important;
           color: #000000 !important;
         }
-        .bg-gradient-to-r { background-attachment: scroll !important; }
-        .bg-gradient-to-br { background-attachment: scroll !important; }
+        
+        /* Ensure proper font rendering */
+        * {
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+        }
+        
+        /* Fix any box-shadow issues */
         .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important; }
         .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important; }
         .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important; }
       `;
-
+      
+      // Add the override styles
       document.head.appendChild(styleOverride);
+      
+      // Wait for styles to apply and any layout changes
       await new Promise(resolve => setTimeout(resolve, 200));
 
-      const canvas = await html2canvas(receiptContent, {
+      // Get the current scroll position to restore later
+      const scrollX = window.scrollX;
+      const scrollY = window.scrollY;
+
+      const { wrapper: pdfWrapper, clone: pdfClone } = createSafeClone(receiptContent);
+      // allow resources to settle
+      await new Promise(resolve => setTimeout(resolve, 180));
+
+      // Capture with high quality settings against the clone
+      const canvas = await html2canvas(pdfClone, {
         backgroundColor: '#ffffff',
-        scale: 3,
+        scale: 3, // Higher scale for better quality
         useCORS: true,
         allowTaint: false,
         logging: false,
-        width: receiptContent.offsetWidth,
-        height: receiptContent.offsetHeight,
+        width: pdfClone.offsetWidth,
+        height: pdfClone.offsetHeight,
         scrollX: 0,
         scrollY: 0,
-        windowWidth: receiptContent.offsetWidth,
-        windowHeight: receiptContent.offsetHeight,
+        windowWidth: pdfClone.offsetWidth,
+        windowHeight: pdfClone.offsetHeight,
         foreignObjectRendering: false,
         imageTimeout: 15000,
         removeContainer: false
       });
 
-      // Remove style override
+      // Restore scroll position
+      window.scrollTo(scrollX, scrollY);
+
+      // Cleanup clone and remove override
+      try { if (pdfWrapper && pdfWrapper.parentNode) pdfWrapper.parentNode.removeChild(pdfWrapper); } catch {}
       const overrideElement = document.getElementById('pdf-generation-override');
       if (overrideElement) {
-        document.head.removeChild(overrideElement);
+        try { document.head.removeChild(overrideElement); } catch {}
       }
 
-      // Create PDF
+      // Create PDF with optimal settings
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({
         orientation: 'portrait',
@@ -315,24 +530,28 @@ document.addEventListener('DOMContentLoaded', function() {
         precision: 2
       });
 
-      const pageWidth = 210;
-      const pageHeight = 297;
+      // Calculate dimensions to fit A4 perfectly
+      const pageWidth = 210; // A4 width in mm
+      const pageHeight = 297; // A4 height in mm
       const margin = 8;
       const maxWidth = pageWidth - (margin * 2);
       const maxHeight = pageHeight - (margin * 2);
-
+      
       const imgAspectRatio = canvas.width / canvas.height;
       let imgWidth = maxWidth;
       let imgHeight = maxWidth / imgAspectRatio;
-
+      
+      // Scale down if needed to fit page height
       if (imgHeight > maxHeight) {
         imgHeight = maxHeight;
         imgWidth = maxHeight * imgAspectRatio;
       }
 
+      // Center the image on the page
       const xOffset = (pageWidth - imgWidth) / 2;
       const yOffset = (pageHeight - imgHeight) / 2;
 
+      // Add image to PDF with maximum quality
       pdf.addImage(
         canvas.toDataURL('image/png', 1.0),
         'PNG',
@@ -344,28 +563,55 @@ document.addEventListener('DOMContentLoaded', function() {
         'FAST'
       );
 
+      // Add metadata for professional appearance
       pdf.setProperties({
-        title: 'Clemmoh Loans - Loan Application Receipt',
+        title: 'Clemo Loans - Loan Application Receipt',
         subject: 'Loan Application Receipt',
-        author: 'Clemmoh Loans',
-        creator: 'Clemmoh Loans Application System',
-        keywords: 'loan, application, receipt, clemmoh loans'
+        author: 'Clemo Loans',
+        creator: 'Clemo Loans Application System',
+        keywords: 'loan, application, receipt, clemo loans'
       });
 
+      // Generate filename with timestamp
       const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
-      const fileName = `clemmoh-loan-receipt-${timestamp}.pdf`;
-
+      const fileName = `clemo-loan-receipt-${timestamp}.pdf`;
+      
+      // Download the PDF
       pdf.save(fileName);
-
+      
       addToast('success', `PDF receipt downloaded successfully. File: ${fileName}`, 'Download Complete');
 
     } catch (error) {
       console.error('PDF generation failed:', error);
-
+      
+      // Enhanced fallback to PNG with same quality
       try {
         addToast('warning', 'PDF generation failed, creating high-quality PNG backup...', 'PDF failed');
+        
+        // Apply the same style overrides for PNG fallback
+        const styleOverride = document.createElement('style');
+        styleOverride.id = 'png-generation-override';
+        styleOverride.textContent = `
+          * {
+            -webkit-print-color-adjust: exact !important;
+            color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            background-attachment: scroll !important;
+          }
+          [style*="lab("], [style*="lch("] {
+            background: #ffffff !important;
+            color: #000000 !important;
+          }
+        `;
+        
+        document.head.appendChild(styleOverride);
+        await new Promise(resolve => setTimeout(resolve, 200));
+        
+        // Create safe clone for PNG fallback
+        const { wrapper: pngWrapper, clone: pngClone } = createSafeClone(receiptContent);
+        await new Promise(resolve => setTimeout(resolve, 120));
 
-        const canvas = await html2canvas(receiptContent, {
+        const canvas = await html2canvas(pngClone, {
           backgroundColor: '#ffffff',
           scale: 3,
           logging: false,
@@ -375,11 +621,20 @@ document.addEventListener('DOMContentLoaded', function() {
           imageTimeout: 15000
         });
 
+        // Remove override and cleanup clone
+        const overrideElementPng = document.getElementById('png-generation-override');
+        if (overrideElementPng) {
+          try { document.head.removeChild(overrideElementPng); } catch {}
+        }
+        try { if (pngWrapper && pngWrapper.parentNode) pngWrapper.parentNode.removeChild(pngWrapper); } catch {}
+
+        // Create download link for PNG
         const link = document.createElement('a');
         const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
-        link.download = `clemmoh-loan-receipt-${timestamp}.png`;
+        link.download = `clemo-loan-receipt-${timestamp}.png`;
         link.href = canvas.toDataURL('image/png', 1.0);
 
+        // Trigger download
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -393,7 +648,8 @@ document.addEventListener('DOMContentLoaded', function() {
     } finally {
       isDownloading = false;
       downloadBtn.disabled = false;
-      downloadText.innerHTML = '<i class="fas fa-download w-4 h-4 mr-2"></i>Download Receipt as PDF';
+      downloadText.textContent = 'Download Receipt as PDF';
+      downloadIcon.className = 'fas fa-download w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3';
     }
   }
 
@@ -436,6 +692,35 @@ document.addEventListener('DOMContentLoaded', function() {
 .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
 .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
 .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+
+/* Button hover effects */
+.hover\:from-blue-700:hover {
+  background: linear-gradient(to right, #1d4ed8, #4338ca);
+}
+
+.hover\:shadow-xl:hover {
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.hover\:scale-105:hover {
+  transform: scale(1.05);
+}
+
+.transition-all {
+  transition: all 0.2s ease-in-out;
+}
+
+.focus\:ring-2:focus {
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.5);
+}
+
+.disabled\:opacity-50:disabled {
+  opacity: 0.5;
+}
+
+.disabled\:cursor-not-allowed:disabled {
+  cursor: not-allowed;
+}
 </style>
 
-{% endblock %}
+

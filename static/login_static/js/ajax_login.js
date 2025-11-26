@@ -79,6 +79,16 @@
             if (resp.status >= 200 && resp.status < 300 && resp.json.success) {
                 if ($errorBox) { $errorBox.style.display = 'none'; $errorBox.setAttribute('aria-hidden', 'true'); }
                 stopSpinner();
+                
+                // Check if 2FA is required
+                if (resp.json.requires_2fa) {
+                    // Show 2FA modal
+                    $('#twoFactorModal').modal('show');
+                    // Focus the input
+                    document.getElementById('verification_code').focus();
+                    return;
+                }
+                
                 // Show a Bootstrap toast indicating redirecting, then redirect when it hides
                 try {
                     // ensure toast container exists

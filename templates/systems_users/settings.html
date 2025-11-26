@@ -1,0 +1,701 @@
+{% extends "systems_users/base.html" %}
+{% load static %}
+<!-- Dashboard styles (static) -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
+<style>
+/* Fix modal/offcanvas/dropdown stacking to prevent overlapping with other fixed elements.
+   Use very high modal z-index so modals reliably sit above navbars, offcanvas, toasts, etc. */
+.modal {
+    position: fixed !important;
+    z-index: 9999 !important;
+}
+.modal-backdrop {
+    z-index: 9998 !important;
+}
+.offcanvas {
+    /* keep offcanvas below modals but above most page content */
+    z-index: 1070 !important;
+}
+.dropdown-menu,
+.popover,
+.toast {
+    z-index: 1080 !important;
+}
+.navbar-fixed-top,
+.topbar {
+    z-index: 1065 !important;
+}
+/* Ensure key settings cards sit above floating fixed elements (to avoid overlap) */
+.card.stack-top {
+    position: relative;
+    z-index: 1100;
+}
+</style>
+{% block content %}
+
+          {% include "systems_users/includes/mobile_header.html" %}
+
+          {% include "systems_users/includes/script.html" %}
+
+          <div class="alert alert-primary border-0 d-flex align-items-center mt-4" style="background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%); border-left: 4px solid #0d6efd; border-radius: 0.5rem;" role="alert">
+            <small class="mb-0 flex-1">Account Settings - Manage your security and preferences.</small>
+          </div>
+
+          <!-- Messages -->
+          {% if messages %}
+              <div class="messages mb-4">
+                  {% for message in messages %}
+                  <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
+                      <small class="mb-0 flex-1">{{ message }}</small>
+                      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                  </div>
+                  {% endfor %}
+              </div>
+          {% endif %}
+
+          <!-- Account Overview -->
+          <div class="row g-3 mt-3">
+              <div class="col-12 col-lg-4">
+                  <div class="card h-100 card-improved stagger-1">
+                      <div class="card-body">
+                          <div class="d-flex align-items-center">
+                              <div class="me-3">
+                                  <div class="dash-icon bg-soft primary"><i class="bi bi-person-fill"></i></div>
+                              </div>
+                              <div>
+                                  <h6 class="mb-1">Account Status</h6>
+                                  <div class="h6 mb-0">
+                                      {% if user_data.user.is_verified %}
+                                          <span class="badge bg-success">Verified</span>
+                                      {% else %}
+                                          <span class="badge bg-warning">Unverified</span>
+                                      {% endif %}
+                                  </div>
+                                  <small class="small-muted">Member since {{ user_data.user.date_joined|date:'M Y' }}</small>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+              <div class="col-12 col-lg-4">
+                  <div class="card h-100 card-improved stagger-2">
+                      <div class="card-body">
+                          <div class="d-flex align-items-center">
+                              <div class="me-3">
+                                  <div class="dash-icon bg-soft success"><i class="bi bi-shield-check"></i></div>
+                              </div>
+                              <div>
+                                  <h6 class="mb-1">Security</h6>
+                                  <div class="h6 mb-0">{{ user_data.devices|length }} Device{{ user_data.devices|pluralize }}</div>
+                                  <small class="small-muted">Active sessions</small>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+              <div class="col-12 col-lg-4">
+                  <div class="card h-100 card-improved stagger-3">
+                      <div class="card-body">
+                          <div class="d-flex align-items-center">
+                              <div class="me-3">
+                                  <div class="dash-icon bg-soft info"><i class="bi bi-envelope"></i></div>
+                              </div>
+                              <div>
+                                  <h6 class="mb-1">Email Changes</h6>
+                                  <div class="h6 mb-0">{{ user_data.pending_email_changes|length }} Pending</div>
+                                  <small class="small-muted">Email updates</small>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+
+          <!-- Change Password Section -->
+          <div class="row g-3 mb-4 mt-4">
+              <div class="col-12 col-lg-6">
+                  <div class="card h-100 border-0 shadow-sm stack-top">
+                      <div class="card-header bg-white">
+                          <h5 class="mb-0"><i class="bi bi-key me-2"></i>Change Password</h5>
+                      </div>
+                      <div class="card-body">
+                          <form method="post" action="{% url 'users:account_settings' %}">
+                              {% csrf_token %}
+                              <input type="hidden" name="change_password" value="1">
+                              <div class="mb-3">
+                                  <label for="current_password" class="form-label">Current Password</label>
+                                  <input type="password" class="form-control" id="current_password" name="current_password" required>
+                              </div>
+                              <div class="mb-3">
+                                  <label for="new_password" class="form-label">New Password</label>
+                                  <input type="password" class="form-control" id="new_password" name="new_password" required minlength="8">
+                                  <div class="form-text">Password must be at least 8 characters long.</div>
+                              </div>
+                              <div class="mb-3">
+                                  <label for="confirm_password" class="form-label">Confirm New Password</label>
+                                  <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="8">
+                              </div>
+                              <button type="submit" class="btn btn-primary">Change Password</button>
+                          </form>
+                      </div>
+                  </div>
+              </div>
+
+              <!-- Change Email Section -->
+              <div class="col-12 col-lg-6">
+                  <div class="card h-100 border-0 shadow-sm stack-top">
+                      <div class="card-header bg-white">
+                          <h5 class="mb-0"><i class="bi bi-envelope me-2"></i>Change Email Address</h5>
+                      </div>
+                      <div class="card-body">
+                          <div class="mb-3">
+                              <label for="email" class="form-label">Email Address</label>
+                              <div class="input-group">
+                                  <input type="email" class="form-control" id="email" value="{{ user_data.user.email }}" readonly>
+                                  <button class="btn btn-outline-primary" type="button" onclick="openEmailChangeModal()">
+                                      <i class="bi bi-pencil me-1"></i>Change
+                                  </button>
+                              </div>
+                          </div>
+                          {% comment %} Check for pending email change {% endcomment %}
+                          {% for verification in user_data.pending_email_changes %}
+                              {% if verification.metadata.new_email %}
+                              <div class="alert alert-info">
+                                  <small>
+                                      <i class="bi bi-info-circle me-1"></i>
+                                      Verification email sent to {{ verification.metadata.new_email }}.
+                                      Please check your email to complete the change.
+                                  </small>
+                              </div>
+                              {% endif %}
+                          {% endfor %}
+
+                          <!-- Two-Factor Authentication Toggle -->
+                          <div class="mt-5 pt-3 border-top">
+                              <form method="post" action="{% url 'users:account_settings' %}">
+                                  {% csrf_token %}
+                                  <input type="hidden" name="toggle_2fa" value="1">
+                                  <div class="d-flex align-items-center justify-content-between">
+                                      <label for="2faToggle" class="form-check-label mb-0"><i class="bi bi-shield-lock me-2"></i>Two-Factor Authentication</label>
+                                      <div class="form-check form-switch mb-0">
+                                          <input class="form-check-input" type="checkbox" id="2faToggle" {% if user_data.user.two_factor_enabled %}checked{% endif %} onchange="update2FA(this)">
+                                      </div>
+                                  </div>
+                              </form>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+
+          <!-- Device Management Section -->
+          <div class="row g-3 mb-4">
+              <div class="col-12">
+                  <div class="card h-100 border-0 shadow-sm">
+                      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                          <h5 class="mb-0"><i class="bi bi-device-desktop me-2"></i>Device Management</h5>
+                          <small class="text-muted">Manage devices that have accessed your account</small>
+                      </div>
+                      <div class="card-body">
+                          {% if user_data.devices %}
+                          <div class="table-responsive">
+                              <table class="table table-hover">
+                                  <thead class="table-light">
+                                      <tr>
+                                          <th>Device Name</th>
+                                          <th>Type</th>
+                                          <th>Operating System</th>
+                                          <th>Browser</th>
+                                          <th>IP Address</th>
+                                          <th>Last Seen</th>
+                                          <th>Status</th>
+                                          <th>Actions</th>
+                                      </tr>
+                                  </thead>
+                                  <tbody>
+                                      {% for device in user_data.devices %}
+                                      <tr>
+                                          <td>{{ device.device_name|default:"Unknown Device" }}</td>
+                                          <td>{{ device.device_type|default:"Unknown" }}</td>
+                                          <td>{{ device.os|default:"Unknown" }} {{ device.os_version|default:"" }}</td>
+                                          <td>{{ device.browser|default:"Unknown" }} {{ device.browser_version|default:"" }}</td>
+                                          <td>{{ device.ip_address|default:"Unknown" }}</td>
+                                          <td>{{ device.last_seen|date:'M d, Y H:i' }}</td>
+                                          <td>
+                                              {% if device.is_trusted %}
+                                                  <span class="badge bg-success">Trusted</span>
+                                              {% else %}
+                                                  <span class="badge bg-secondary">Not Trusted</span>
+                                              {% endif %}
+                                          </td>
+                                          <td>
+                                              <form method="post" action="{% url 'users:account_settings' %}" class="d-inline">
+                                                  {% csrf_token %}
+                                                  <input type="hidden" name="revoke_device" value="1">
+                                                  <input type="hidden" name="device_id" value="{{ device.id }}">
+                                                  <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Are you sure you want to revoke access for this device?')">
+                                                      <i class="bi bi-x-circle me-1"></i>Revoke
+                                                  </button>
+                                              </form>
+                                          </td>
+                                      </tr>
+                                      {% endfor %}
+                                  </tbody>
+                              </table>
+                          </div>
+                          {% else %}
+                          <div class="text-center py-5">
+                              <i class="bi bi-device-desktop text-muted" style="font-size: 3rem;"></i>
+                              <h6 class="text-muted mt-3">No devices found</h6>
+                              <p class="text-muted">Your device activity will appear here.</p>
+                          </div>
+                          {% endif %}
+                      </div>
+                  </div>
+              </div>
+          </div>
+
+          <!-- Security Tips Section -->
+          <div class="row g-3 mb-4">
+              <div class="col-12">
+                  <div class="card h-100 border-0 shadow-sm">
+                      <div class="card-header bg-white">
+                          <h5 class="mb-0"><i class="bi bi-shield-check me-2"></i>Security Tips</h5>
+                      </div>
+                      <div class="card-body">
+                          <div class="row g-3">
+                              <div class="col-12 col-md-6">
+                                  <div class="d-flex">
+                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                      <div>
+                                          <h6>Use a strong password</h6>
+                                          <p class="text-muted small mb-0">Combine uppercase, lowercase, numbers, and symbols. Avoid using the same password across multiple sites.</p>
+                                      </div>
+                                  </div>
+                              </div>
+                              <div class="col-12 col-md-6">
+                                  <div class="d-flex">
+                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                      <div>
+                                          <h6>Monitor your devices</h6>
+                                          <p class="text-muted small mb-0">Regularly check the devices that have accessed your account and revoke access for unknown devices.</p>
+                                      </div>
+                                  </div>
+                              </div>
+                              <div class="col-12 col-md-6">
+                                  <div class="d-flex">
+                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                      <div>
+                                          <h6>Keep your email secure</h6>
+                                          <p class="text-muted small mb-0">Use a strong password for your email account and enable two-factor authentication if available.</p>
+                                      </div>
+                                  </div>
+                              </div>
+                              <div class="col-12 col-md-6">
+                                  <div class="d-flex">
+                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                      <div>
+                                          <h6>Log out when using public devices</h6>
+                                          <p class="text-muted small mb-0">Always log out of your account when using shared or public computers.</p>
+                                      </div>
+                                  </div>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+
+<!-- Email Change Modal -->
+<div class="modal fade" id="emailChangeModal" tabindex="-1" aria-labelledby="emailChangeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="emailChangeModalLabel">Change Email Address</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="currentEmail" class="form-label">Current Email</label>
+                    <input type="email" class="form-control" id="currentEmail" value="{{ user_data.user.email }}" readonly>
+                </div>
+                <div class="mb-3">
+                    <label for="newEmail" class="form-label">New Email Address</label>
+                    <input type="email" class="form-control" id="newEmail" placeholder="Enter your new email address" required>
+                    <div class="form-text">A verification code will be sent to this email address.</div>
+                </div>
+                <div class="alert alert-info">
+                    <small>
+                        <i class="bi bi-info-circle me-1"></i>
+                        You will need to verify the new email address before the change takes effect.
+                    </small>
+                </div>
+                <div class="alert alert-warning" id="emailChangeAlert" style="display: none;">
+                    <small id="emailChangeMessage"></small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="sendCodeBtn" onclick="sendEmailChangeCode()">
+                    <i class="bi bi-send me-1"></i>Send Verification Code
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Email Change Verification Modal -->
+<div class="modal fade" id="emailChangeVerificationModal" tabindex="-1" aria-labelledby="emailChangeVerificationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="emailChangeVerificationModalLabel">Verify Email Change</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="emailVerificationContent">
+                    <p class="mb-3">We've sent a verification code to <strong id="newEmailDisplay"></strong></p>
+                    <p class="text-muted small mb-4">Enter the 6-digit code below to complete your email change.</p>
+
+                    <div class="mb-3">
+                        <label for="verificationCode" class="form-label">Verification Code</label>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <input type="text" class="form-control text-center" id="code1" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code2" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code3" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code4" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code5" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code6" maxlength="1" style="width: 40px;">
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info" id="verificationAlert" style="display: none;">
+                        <small id="verificationMessage"></small>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <button type="button" class="btn btn-outline-secondary" id="resendCodeBtn" onclick="resendVerificationCode()">
+                            <i class="bi bi-arrow-clockwise me-1"></i>Resend Code
+                        </button>
+                        <small class="text-muted" id="countdownTimer">Code expires in 24:00</small>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="verifyEmailBtn" onclick="verifyEmailChange()">
+                    <i class="bi bi-check-circle me-1"></i>Verify & Update
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Email change functionality
+function openEmailChangeModal() {
+    document.getElementById('newEmail').value = '';
+    document.getElementById('emailChangeAlert').style.display = 'none';
+    const modal = new bootstrap.Modal(document.getElementById('emailChangeModal'));
+    modal.show();
+}
+
+function sendEmailChangeCode() {
+    const newEmail = document.getElementById('newEmail').value.trim();
+    const currentEmail = document.getElementById('currentEmail').value;
+
+    if (!newEmail) {
+        showEmailChangeAlert('Please enter a new email address.', 'danger');
+        return;
+    }
+
+    if (newEmail === currentEmail) {
+        showEmailChangeAlert('The new email address must be different from your current email.', 'warning');
+        return;
+    }
+
+    // Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(newEmail)) {
+        showEmailChangeAlert('Please enter a valid email address.', 'danger');
+        return;
+    }
+
+    // Disable button during sending
+    const sendBtn = document.getElementById('sendCodeBtn');
+    const originalText = sendBtn.innerHTML;
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Sending...';
+
+    // Send AJAX request to initiate email change
+    fetch('{% url "users:initiate_email_change" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            'new_email': newEmail
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close email change modal
+            const emailModal = bootstrap.Modal.getInstance(document.getElementById('emailChangeModal'));
+            emailModal.hide();
+
+            // Show verification modal
+            showEmailVerificationModal(newEmail);
+        } else {
+            showEmailChangeAlert(data.errors || 'Failed to send verification code.', 'danger');
+            sendBtn.disabled = false;
+            sendBtn.innerHTML = originalText;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showEmailChangeAlert('An error occurred. Please try again.', 'danger');
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = originalText;
+    });
+}
+
+function showEmailChangeAlert(message, type) {
+    const alertDiv = document.getElementById('emailChangeAlert');
+    const messageDiv = document.getElementById('emailChangeMessage');
+
+    alertDiv.className = `alert alert-${type}`;
+    messageDiv.textContent = message;
+    alertDiv.style.display = 'block';
+}
+
+let verificationModal = null;
+let countdownInterval = null;
+let timeLeft = 24 * 60; // 24 minutes in seconds
+
+function showEmailVerificationModal(newEmail) {
+    document.getElementById('newEmailDisplay').textContent = newEmail;
+    verificationModal = new bootstrap.Modal(document.getElementById('emailChangeVerificationModal'));
+    verificationModal.show();
+
+    // Reset code inputs
+    for (let i = 1; i <= 6; i++) {
+        document.getElementById('code' + i).value = '';
+    }
+
+    // Focus first input
+    document.getElementById('code1').focus();
+
+    // Start countdown
+    startCountdown();
+
+    // Add input handlers
+    setupCodeInputs();
+}
+
+function setupCodeInputs() {
+    const inputs = document.querySelectorAll('#code1, #code2, #code3, #code4, #code5, #code6');
+
+    inputs.forEach((input, index) => {
+        input.addEventListener('input', function(e) {
+            // Allow only numbers
+            this.value = this.value.replace(/[^0-9]/g, '');
+
+            // Auto-focus next input
+            if (this.value && index < inputs.length - 1) {
+                inputs[index + 1].focus();
+            }
+        });
+
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Backspace' && !this.value && index > 0) {
+                inputs[index - 1].focus();
+            }
+        });
+
+        input.addEventListener('paste', function(e) {
+            e.preventDefault();
+            const paste = (e.clipboardData || window.clipboardData).getData('text');
+            const pasteNumbers = paste.replace(/[^0-9]/g, '').slice(0, 6);
+
+            for (let i = 0; i < pasteNumbers.length; i++) {
+                if (inputs[index + i]) {
+                    inputs[index + i].value = pasteNumbers[i];
+                }
+            }
+
+            // Focus the next empty input or the last input
+            const nextIndex = Math.min(index + pasteNumbers.length, inputs.length - 1);
+            inputs[nextIndex].focus();
+        });
+    });
+}
+
+function startCountdown() {
+    timeLeft = 24 * 60; // Reset to 24 minutes
+    updateCountdownDisplay();
+
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+    }
+
+    countdownInterval = setInterval(() => {
+        timeLeft--;
+        updateCountdownDisplay();
+
+        if (timeLeft <= 0) {
+            clearInterval(countdownInterval);
+            document.getElementById('countdownTimer').textContent = 'Code expired';
+            document.getElementById('verifyEmailBtn').disabled = true;
+        }
+    }, 1000);
+}
+
+function updateCountdownDisplay() {
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+    document.getElementById('countdownTimer').textContent =
+        `Code expires in ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+}
+
+function verifyEmailChange() {
+    const code = Array.from({length: 6}, (_, i) => document.getElementById('code' + (i + 1)).value).join('');
+
+    if (code.length !== 6) {
+        showVerificationAlert('Please enter the complete 6-digit code.', 'danger');
+        return;
+    }
+
+    // Disable button during verification
+    const verifyBtn = document.getElementById('verifyEmailBtn');
+    const originalText = verifyBtn.innerHTML;
+    verifyBtn.disabled = true;
+    verifyBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Verifying...';
+
+    // Send AJAX request
+    fetch('{% url "users:verify_email_change_code" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            'verification_code': code
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showVerificationAlert('Email address updated successfully!', 'success');
+            setTimeout(() => {
+                verificationModal.hide();
+                location.reload(); // Reload to show updated email
+            }, 1500);
+        } else {
+            showVerificationAlert(data.errors || 'Invalid verification code.', 'danger');
+            verifyBtn.disabled = false;
+            verifyBtn.innerHTML = originalText;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showVerificationAlert('An error occurred. Please try again.', 'danger');
+        verifyBtn.disabled = false;
+        verifyBtn.innerHTML = originalText;
+    });
+}
+
+function resendVerificationCode() {
+    const resendBtn = document.getElementById('resendCodeBtn');
+    const originalText = resendBtn.innerHTML;
+    resendBtn.disabled = true;
+    resendBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Resending...';
+
+    fetch('{% url "users:resend_email_change_code" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({})
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showVerificationAlert('Verification code resent successfully!', 'success');
+            startCountdown(); // Restart countdown
+        } else {
+            showVerificationAlert(data.errors || 'Failed to resend code.', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showVerificationAlert('An error occurred. Please try again.', 'danger');
+    })
+    .finally(() => {
+        resendBtn.disabled = false;
+        resendBtn.innerHTML = originalText;
+    });
+}
+
+function showVerificationAlert(message, type) {
+    const alertDiv = document.getElementById('verificationAlert');
+    const messageDiv = document.getElementById('verificationMessage');
+
+    alertDiv.className = `alert alert-${type}`;
+    messageDiv.textContent = message;
+    alertDiv.style.display = 'block';
+
+    // Auto-hide success messages after 3 seconds
+    if (type === 'success') {
+        setTimeout(() => {
+            alertDiv.style.display = 'none';
+        }, 3000);
+    }
+}
+
+// Handle modal close - reset state
+document.getElementById('emailChangeVerificationModal').addEventListener('hidden.bs.modal', function() {
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+    }
+    document.getElementById('verificationAlert').style.display = 'none';
+    document.getElementById('verifyEmailBtn').disabled = false;
+    document.getElementById('verifyEmailBtn').innerHTML = '<i class="bi bi-check-circle me-1"></i>Verify & Update';
+});
+
+// 2FA toggle function
+function update2FA(checkbox) {
+    const hiddenInput = document.querySelector('input[name="toggle_2fa"]');
+    if (checkbox.checked) {
+        hiddenInput.name = 'enable_2fa';
+        checkbox.form.submit();
+    } else {
+        if (confirm('Are you sure you want to disable two-factor authentication?')) {
+            hiddenInput.name = 'disable_2fa';
+            checkbox.form.submit();
+        } else {
+            checkbox.checked = true; // revert to checked
+        }
+    }
+}
+
+// Move modal and offcanvas elements to document.body to avoid stacking-context issues
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        document.querySelectorAll('.modal, .offcanvas').forEach(function(el) {
+            if (el && el.parentNode && el.parentNode !== document.body) {
+                document.body.appendChild(el);
+            }
+        });
+    } catch (e) {
+        // Fail silently; this is a best-effort fix for z-index/stacking context problems
+        // Console for debugging if needed
+        // console.warn('Could not move modal/offcanvas elements to body', e);
+    }
+});
+</script>
+
+{% endblock %}

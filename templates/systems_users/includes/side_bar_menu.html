@@ -2,6 +2,7 @@
   {% url 'users:dashboard' as dashboard_url %}
   {% url 'users:personal_detail' as personal_detail_url %}
   {% url 'users:my_loans' as my_loans_url %}
+  {% url 'users:account_settings' as account_settings_url %}
         <nav class="navbar navbar-light navbar-vertical navbar-expand-xl" style="display: none;">
           <script>
             var navbarStyle = localStorage.getItem("navbarStyle");
@@ -28,7 +29,7 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == my_loans_url %}active{% endif %}" href="{% url 'users:my_loans' %}">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/my-loans/" in request.path %}active{% endif %}" href="{% url 'users:my_loans' %}">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-invoice-dollar"></span></span><span class="nav-link-text ps-1">My Loans</span></div>
                     </a>
                     </li>
@@ -44,7 +45,7 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-envelope"></span></span><span class="nav-link-text ps-1">Massages</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/settings/" in request.path %}active{% endif %}" href="{% url 'users:account_settings' %}">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user-cog"></span></span><span class="nav-link-text ps-1">Account Settings</span></div>
                     </a>
                     </li>
@@ -69,7 +70,7 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == my_loans_url %}active{% endif %}" href="{% url 'users:my_loans' %}">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/my-loans/" in request.path %}active{% endif %}" href="{% url 'users:my_loans' %}">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-invoice-dollar"></span></span><span class="nav-link-text ps-1">My Loans</span></div>
                     </a>
                     </li>
@@ -123,7 +124,7 @@
                   <a class="dropdown-item" href="">Profile &amp; account</a>
                   <a class="dropdown-item" href="#!">Feedback</a>
                   <div class="dropdown-divider"></div>
-                  <a class="dropdown-item" href="">Settings</a>
+                  <a class="dropdown-item" href="{% url 'users:account_settings' %}">Settings</a>
                   <a class="dropdown-item" href="{% url 'users:logout' %}">Logout</a>
                 </div>
               </div>

@@ -11,28 +11,28 @@
     }
 
     if (navbarPosition === 'top') {
-        navbarTop.removeAttribute('style');
-        navbarTopVertical.remove(navbarTopVertical);
-        navbarVertical.remove(navbarVertical);
-        navbarTopCombo.remove(navbarTopCombo);
-        navbarDoubleTop.remove(navbarDoubleTop);
+        if (navbarTop) navbarTop.removeAttribute('style');
+        if (navbarTopVertical) navbarTopVertical.remove();
+        if (navbarVertical) navbarVertical.remove();
+        if (navbarTopCombo) navbarTopCombo.remove();
+        if (navbarDoubleTop) navbarDoubleTop.remove();
     } else if (navbarPosition === 'combo') {
-        navbarVertical.removeAttribute('style');
-        navbarTopCombo.removeAttribute('style');
-        navbarTop.remove(navbarTop);
-        navbarTopVertical.remove(navbarTopVertical);
-        navbarDoubleTop.remove(navbarDoubleTop);
+        if (navbarVertical) navbarVertical.removeAttribute('style');
+        if (navbarTopCombo) navbarTopCombo.removeAttribute('style');
+        if (navbarTop) navbarTop.remove();
+        if (navbarTopVertical) navbarTopVertical.remove();
+        if (navbarDoubleTop) navbarDoubleTop.remove();
     } else if (navbarPosition === 'double-top') {
-        navbarDoubleTop.removeAttribute('style');
-        navbarTopVertical.remove(navbarTopVertical);
-        navbarVertical.remove(navbarVertical);
-        navbarTop.remove(navbarTop);
-        navbarTopCombo.remove(navbarTopCombo);
+        if (navbarDoubleTop) navbarDoubleTop.removeAttribute('style');
+        if (navbarTopVertical) navbarTopVertical.remove();
+        if (navbarVertical) navbarVertical.remove();
+        if (navbarTop) navbarTop.remove();
+        if (navbarTopCombo) navbarTopCombo.remove();
     } else {
-        navbarVertical.removeAttribute('style');
-        navbarTopVertical.removeAttribute('style');
-        navbarTop.remove(navbarTop);
-        navbarDoubleTop.remove(navbarDoubleTop);
-        navbarTopCombo.remove(navbarTopCombo);
+        if (navbarVertical) navbarVertical.removeAttribute('style');
+        if (navbarTopVertical) navbarTopVertical.removeAttribute('style');
+        if (navbarTop) navbarTop.remove();
+        if (navbarDoubleTop) navbarDoubleTop.remove();
+        if (navbarTopCombo) navbarTopCombo.remove();
     }
 </script>

@@ -154,6 +154,14 @@
 			box-shadow: 0 0 0 0.2rem rgba(44,123,229,0.18) !important;
 			border-radius: 3px !important;
 		}
+
+		/* Ensure modal appears on top */
+		.modal {
+			z-index: 9999 !important;
+		}
+		.modal-backdrop {
+			z-index: 9998 !important;
+		}
 	</style>
 </head>
 <body>
@@ -212,6 +220,37 @@
 						</div>
 				
 				</form>
+			</div>
+
+		</div>
+
+		<!-- Two-Factor Authentication Modal -->
+		<div class="modal fade" id="twoFactorModal" tabindex="-1" aria-labelledby="twoFactorModalLabel" aria-hidden="true">
+			<div class="modal-dialog modal-dialog-centered">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h5 class="modal-title" id="twoFactorModalLabel">Two-Factor Authentication</h5>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<p class="text-muted">Please enter the 6-digit verification code sent to your email.</p>
+						<div id="twofa-error" class="alert alert-danger" style="display: none;" role="alert"></div>
+						<form id="twofa-form">
+							{% csrf_token %}
+							<div class="mb-3">
+								<label for="verification_code" class="form-label">Verification Code</label>
+								<input type="text" class="form-control form-control-lg text-center" id="verification_code" name="verification_code" 
+									   placeholder="000000" maxlength="6" pattern="[0-9]{6}" required>
+							</div>
+							<button type="submit" class="btn btn-primary w-100">Verify & Login</button>
+						</form>
+						<div class="text-center mt-3">
+							<small class="text-muted">
+								Didn't receive the code? Check your spam folder.
+							</small>
+						</div>
+					</div>
+				</div>
 			</div>
 		</div>
 	
@@ -307,6 +346,46 @@
 				}
 				hideButtonSpinner($form.find('button[type=submit]'));
 				showError(msg);
+			});
+		});
+
+		// Handle 2FA form submission
+		$('#twofa-form').on('submit', function(e) {
+			e.preventDefault();
+			var $form = $(this);
+			var $btn = $form.find('button[type=submit]');
+			var $errorDiv = $('#twofa-error');
+			
+			// Hide previous error
+			$errorDiv.hide();
+			
+			// Show spinner
+			$btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2" role="status"></span>Verifying...');
+			
+			// Get CSRF token
+			var csrftoken = $form.find('[name=csrfmiddlewaretoken]').val();
+			
+			// Submit via AJAX
+			$.ajax({
+				url: '{% url "users:two_factor_verify" %}',
+				type: 'POST',
+				data: $form.serialize(),
+				headers: {
+					'X-CSRFToken': csrftoken
+				},
+				success: function(response) {
+					// Redirect to dashboard
+					window.location.href = response.redirect || '/dashboard';
+				},
+				error: function(xhr) {
+					$btn.prop('disabled', false).html('Verify & Login');
+					var errorMsg = 'Invalid verification code. Please try again.';
+					try {
+						var data = JSON.parse(xhr.responseText);
+						if (data.message) errorMsg = data.message;
+					} catch(e) {}
+					$errorDiv.text(errorMsg).show();
+				}
 			});
 		});
 	</script>

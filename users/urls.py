@@ -32,6 +32,8 @@ urlpatterns = [
     path('api/calculate-loan/', views.api_calculate_loan, name='api_calculate_loan'),
     path('api/get-durations/', views.api_get_durations, name='api_get_durations'),
     path('personal-details/', views.personal_details, name='personal_detail'),
+    path('settings/', views.account_settings, name='account_settings'),
+    path('2fa-verify/', views.two_factor_verify, name='two_factor_verify'),
     path('document/<uuid:document_id>/download/', views.download_document, name='download_document'),
     path('logout/', views.logout_view, name='logout'),
 ]

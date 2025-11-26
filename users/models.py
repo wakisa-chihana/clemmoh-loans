@@ -76,6 +76,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 	failed_logins = models.IntegerField(default=0)
 	locked = models.BooleanField(default=False)
 	gamification_points = models.IntegerField(default=0)
+	two_factor_enabled = models.BooleanField(default=False)
 	created_at = models.DateTimeField(default=timezone.now)
 	updated_at = models.DateTimeField(auto_now=True)
 	deleted_at = models.DateTimeField(null=True, blank=True)
@@ -245,6 +246,7 @@ class PendingRegistration(models.Model):
 class Device(models.Model):
 	id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False, db_column='device_id')
 	user = models.ForeignKey('User', on_delete=models.CASCADE, related_name='devices')
+	device_hash = models.CharField(max_length=32, unique=True, editable=False, default='')  # MD5 hash for uniqueness
 	device_name = models.CharField(max_length=150, null=True, blank=True)
 	device_type = models.CharField(max_length=50, null=True, blank=True)
 	os = models.CharField(max_length=100, null=True, blank=True)
@@ -259,7 +261,11 @@ class Device(models.Model):
 
 	class Meta:
 		db_table = 'devices'
-		indexes = [models.Index(fields=['user']), models.Index(fields=['last_seen'])]
+		indexes = [
+			models.Index(fields=['user']),
+			models.Index(fields=['last_seen']),
+			models.Index(fields=['device_hash']),
+		]
 
 	def __str__(self):
 		return f"Device {self.id} for {self.user.email}"

@@ -198,7 +198,7 @@ input[type="number"] {
 <div id="successModal" class="modal-backdrop">
   <div class="modal-content">
     <div style="padding: 2rem; text-align: center; position: relative;">
-      <button onclick="closeModal()" style="position: absolute; top: 1rem; right: 1rem; padding: 0.5rem; border-radius: 9999px; background: rgba(0,0,0,0.1); border: none; cursor: pointer;">
+      <button onclick="closeModal()" class="btn-close" style="position: absolute; top: 1rem; right: 1rem;">
         <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
         </svg>
@@ -217,7 +217,7 @@ input[type="number"] {
           <strong>Submitted:</strong> {{ submission_date|date:"M j, Y g:i A" }}
         </p>
       </div>
-      <a href="{% url 'users:my_loans' %}" style="display: inline-block; width: 100%; background: #6366f1; color: white; padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 500; text-decoration: none; transition: background-color 0.2s;">
+      <a href="{% url 'users:my_loans' %}" class="btn btn-primary w-100">
         View My Loans
       </a>
     </div>
@@ -245,7 +245,7 @@ input[type="number"] {
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           <div style="width: 0.5rem; height: 0.5rem; background: #dc2626; border-radius: 9999px; animation: pulse 2s infinite;"></div>
           <p style="font-size: 0.875rem; color: #dc2626; font-weight: 500;">You're currently offline</p>
-          <button onclick="window.location.reload()" style="margin-left: auto; font-size: 0.75rem; background: #fecaca; color: #dc2626; padding: 0.25rem 0.5rem; border-radius: 0.25rem; border: none; cursor: pointer;">Refresh</button>
+          <button onclick="window.location.reload()" class="btn btn-outline-danger btn-sm">Refresh</button>
         </div>
         <p style="font-size: 0.75rem; color: #dc2626; margin-top: 0.25rem;">
           You can continue filling the form. Your data will be saved locally and submitted when connection is restored.
@@ -303,12 +303,7 @@ input[type="number"] {
                   </div>
                 </div>
 
-                <button type="button" onclick="document.getElementById('loanAmount').focus()" style="margin-top: 1rem; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 0.375rem; background: #6366f1; color: white; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer;">
-                  <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 016 6H2a6 6 0 016-6zM16 7a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1z"/>
-                  </svg>
-                  Use Calculator
-                </button>
+                
               </div>
             </div>
           </div>
@@ -461,11 +456,11 @@ input[type="number"] {
           </div>
 
           <!-- Hidden inputs to submit the user data -->
-          <input type="hidden" name="firstName" value="{{ user.first_name }}">
-          <input type="hidden" name="lastName" value="{{ user.last_name }}">
-          <input type="hidden" name="email" value="{{ user.email }}">
-          <input type="hidden" name="phone" value="{{ user.phone }}">
-          <input type="hidden" name="idNumber" value="{{ user.id_number }}">
+          <input type="hidden" id="firstName" name="firstName" value="{{ user.first_name }}">
+          <input type="hidden" id="lastName" name="lastName" value="{{ user.last_name }}">
+          <input type="hidden" id="email" name="email" value="{{ user.email }}">
+          <input type="hidden" id="phone" name="phone" value="{{ user.phone }}">
+          <input type="hidden" id="idNumber" name="idNumber" value="{{ user.id_number }}">
         </div>
 
         <!-- Step 2: Loan Details -->
@@ -510,7 +505,7 @@ input[type="number"] {
               >
                 <option value="" style="color: #6b7280;">Select Branch</option>
                 {% for branch in branches %}
-                <option value="{{ branch.branch_id }}">{{ branch.branch_name }}</option>
+                <option value="{{ branch.id }}">{{ branch.branch_name }}</option>
                 {% endfor %}
               </select>
               <label for="branch" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Branch *</label>
@@ -804,85 +799,164 @@ input[type="number"] {
 
         <!-- Step 5: Review Receipt -->
         <div id="step5" class="form-step" style="padding: 1.25rem 1.5rem; display: none;">
-          <div style="margin-bottom: 1.25rem;">
-            <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.75rem; background: #fef3c7; border-radius: 0.5rem; padding: 0.5rem;">
-              <div style="width: 1.5rem; height: 1.5rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center;">
-                <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
-                  <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
-                </svg>
+          <div id="receipt-content" class="bg-white p-3 p-lg-5 rounded" style="color-adjust: exact; -webkit-print-color-adjust: exact;">
+            <!-- Professional Header with Clemmoh Logo -->
+            <div class="text-center mb-4 mb-lg-5">
+              <div class="d-flex justify-content-center mb-4">
+                <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans Logo" class="img-fluid" style="width: 150px; height: 150px; max-width: 100%; object-fit: contain;" loading="lazy" aria-label="Clemmoh Loans Logo" />
               </div>
-              <h2 style="font-size: 1rem; font-weight: 600; color: #1f2937;">Review Receipt</h2>
+              <p class="h5 text-gray-700 mb-1">Loan Application Receipt</p>
+              <p class="small text-muted">
+                Application ID: <span id="receiptApplicationId" class="font-mono">{{ application_id|default:"Pending (will be assigned after submission)" }}</span><br />
+                Generated on <span class="font-mono" id="generated-date"></span>
+              </p>
             </div>
-            <p style="font-size: 0.875rem; color: #6b7280; text-align: center;">Please review your application details and confirm submission</p>
-          </div>
 
-          <!-- Receipt Preview -->
-          <div style="background: white; border-radius: 0.75rem; overflow: hidden; border: 1px solid #e5e7eb;">
-            <div style="padding: 1.5rem;">
-              <div style="text-align: center; margin-bottom: 1.5rem;">
-                <h3 style="font-size: 1.125rem; font-weight: 600; color: #111827;">Clemo Loans</h3>
-                <p style="font-size: 0.875rem; color: #6b7280;">Loan Application Receipt</p>
-              </div>
-
-              <div style="border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; margin-bottom: 1rem;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.875rem;">
-                  <div>
-                    <p style="color: #6b7280;">Application ID</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptApplicationId">{{ application_id|default:'APP-XXXXXX' }}</p>
+            <!-- Application Details -->
+            <div class="mb-4 mb-lg-5">
+              <div class="row g-3 g-lg-4">
+                <div class="col-12 col-lg-6">
+                  <div class="bg-white rounded p-3 p-lg-4 border">
+                    <h3 class="h6 text-dark mb-3 d-flex align-items-center">
+                      <i class="fas fa-user text-primary me-2"></i>
+                      Applicant Information
+                    </h3>
+                      <div class="small">
+                        <div class="d-flex justify-content-between mb-2">
+                          <span class="text-muted">Full Name:</span>
+                          <span class="fw-medium text-dark text-break" style="max-width: 60%; text-align: right;" id="receiptName">-</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                          <span class="text-muted">Email:</span>
+                          <span class="fw-medium text-dark text-break" style="max-width: 60%; text-align: right;" id="receiptEmail">-</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                          <span class="text-muted">Phone:</span>
+                          <span class="fw-medium text-dark text-break" style="max-width: 60%; text-align: right;" id="receiptPhone">-</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                          <span class="text-muted">ID Number:</span>
+                          <span class="fw-medium text-dark text-break" style="max-width: 60%; text-align: right;" id="receiptIdNumber">-</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                          <span class="text-muted">Branch:</span>
+                          <span class="fw-medium text-dark text-break" style="max-width: 60%; text-align: right;" id="receiptBranch">-</span>
+                        </div>
+                      </div>
                   </div>
-                  <div>
-                    <p style="color: #6b7280;">Date</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptDate">{{ submission_date|date:"M j, Y"|default:'Today' }}</p>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                  <div class="bg-white rounded p-3 p-lg-4 border">
+                    <h3 class="h6 text-dark mb-3 d-flex align-items-center">
+                      <i class="fas fa-money-bill-wave text-primary me-2"></i>
+                      Loan Details
+                    </h3>
+                    <div class="small">
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Loan Amount:</span>
+                        <span class="fw-medium text-dark" id="receiptLoanAmount">-</span>
+                      </div>
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Duration:</span>
+                        <span class="fw-medium text-dark" id="receiptDuration">-</span>
+                      </div>
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Interest Rate:</span>
+                        <span class="fw-medium text-dark" id="receiptInterestRate">-</span>
+                      </div>
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Weekly Payment:</span>
+                        <span class="fw-medium text-primary" id="receiptWeeklyPayment">-</span>
+                      </div>
+                      <div class="d-flex justify-content-between">
+                        <span class="text-muted">Total Interest:</span>
+                        <span class="fw-medium text-dark" id="receiptTotalInterest">-</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div style="margin-bottom: 1.5rem;">
-                <h4 style="font-size: 0.875rem; font-weight: 600; color: #111827; margin-bottom: 0.75rem;">Applicant Details</h4>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.875rem;">
-                  <div>
-                    <p style="color: #6b7280;">Name</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptName">-</p>
+              <!-- Payment Schedule -->
+              <div class="bg-white rounded p-3 p-lg-4 border border-secondary mb-4">
+                <h3 class="h6 text-dark mb-3 mb-lg-4 d-flex align-items-center">
+                  <i class="fas fa-calendar text-primary me-2"></i>
+                  Payment Schedule
+                </h3>
+                <div class="row g-3">
+                  <div class="col-12 col-sm-6 col-lg-4">
+                    <div class="text-center p-3 bg-white rounded border">
+                      <p class="small text-muted mb-1">Weekly Payment</p>
+                      <p class="h5 fw-bold text-primary" id="receiptWeeklyPaymentSchedule">
+                        -
+                      </p>
+                      <p class="small text-muted mt-1" id="receiptDurationText">Every week for - weeks</p>
+                    </div>
                   </div>
-                  <div>
-                    <p style="color: #6b7280;">Email</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptEmail">-</p>
+                  <div class="col-12 col-sm-6 col-lg-4">
+                    <div class="text-center p-3 bg-white rounded border">
+                      <p class="small text-muted mb-1">Total Interest</p>
+                      <p class="h5 fw-bold text-dark" id="receiptTotalInterestSchedule">
+                        -
+                      </p>
+                      <p class="small text-muted mt-1">Interest charges</p>
+                    </div>
                   </div>
-                  <div>
-                    <p style="color: #6b7280;">Phone</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptPhone">-</p>
-                  </div>
-                  <div>
-                    <p style="color: #6b7280;">ID Number</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptIdNumber">-</p>
-                  </div>
-                </div>
-              </div>
-
-              <div style="margin-bottom: 1.5rem;">
-                <h4 style="font-size: 0.875rem; font-weight: 600; color: #111827; margin-bottom: 0.75rem;">Loan Details</h4>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.875rem;">
-                  <div>
-                    <p style="color: #6b7280;">Loan Amount</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptLoanAmount">-</p>
-                  </div>
-                  <div>
-                    <p style="color: #6b7280;">Duration</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptDuration">-</p>
-                  </div>
-                  <div>
-                    <p style="color: #6b7280;">Weekly Payment</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptWeeklyPayment">-</p>
-                  </div>
-                  <div>
-                    <p style="color: #6b7280;">Total Amount</p>
-                    <p style="font-weight: 500; color: #111827;" id="receiptTotalAmount">-</p>
+                  <div class="col-12 col-lg-4">
+                    <div class="text-center p-3 bg-white rounded border">
+                      <p class="small text-muted mb-1">Total Amount</p>
+                      <p class="h5 fw-bold text-dark" id="receiptTotalAmountSchedule">
+                        -
+                      </p>
+                      <p class="small text-muted mt-1">Amount to repay</p>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div style="text-align: center; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
-                <p style="font-size: 0.75rem; color: #6b7280;">This receipt confirms your loan application has been received.</p>
+              <!-- Terms Accepted -->
+              <div class="bg-white rounded p-3 p-lg-4 border border-secondary mb-4">
+                <h3 class="h6 text-dark mb-3 d-flex align-items-center">
+                  <i class="fas fa-check-circle text-primary me-2"></i>
+                  Terms & Conditions
+                </h3>
+                <div class="small">
+                  <div class="d-flex align-items-center mb-2">
+                    <i class="fas fa-check-circle text-primary me-2 flex-shrink-0"></i>
+                    <span class="text-dark">Terms and Conditions Accepted</span>
+                  </div>
+                  <div class="d-flex align-items-center mb-2">
+                    <i class="fas fa-check-circle text-primary me-2 flex-shrink-0"></i>
+                    <span class="text-dark">Privacy Policy Accepted</span>
+                  </div>
+                  <div class="d-flex align-items-center">
+                    <i class="fas fa-check-circle text-primary me-2 flex-shrink-0"></i>
+                    <span class="text-dark">Data Processing Consent Given</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Important Notes -->
+              <div class="bg-warning rounded p-3 p-lg-4 border border-warning mb-4">
+                <h3 class="h6 text-dark mb-3 d-flex align-items-center">
+                  <i class="fas fa-info-circle text-primary me-2"></i>
+                  Important Information
+                </h3>
+                <ul class="small text-dark list-unstyled">
+                  <li class="mb-1">• This receipt confirms your loan application submission</li>
+                  <li class="mb-1">• Processing typically takes 24-48 hours</li>
+                  <li class="mb-1">• You will receive updates via email and SMS</li>
+                  <li class="mb-1">• Keep this receipt for your records</li>
+                  <li>• Contact support if you have any questions</li>
+                </ul>
+              </div>
+
+              <!-- Footer -->
+              <div class="border-top pt-3 text-center">
+                <p class="small text-muted">
+                  Application submitted on <span class="font-mono" id="submitted-date"></span>
+                </p>
               </div>
             </div>
           </div>
@@ -890,21 +964,21 @@ input[type="number"] {
 
         <!-- Navigation Buttons -->
         <div style="display: flex; justify-content: space-between; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
-          <button type="button" id="prevBtn" style="display: flex; align-items: center; padding: 0.375rem 0.75rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 500; transition: all 0.2s; background: #f9fafb; color: #6366f1; border: 1px solid #e5e7eb; cursor: pointer; min-width: 5rem;" disabled>
+          <button type="button" id="prevBtn" class="btn btn-outline-primary" disabled>
             <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.25rem;">
               <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 011.414-1.414L11.293 10 7.707 6.707a1 1 0 011.414-1.414l4 4z" clip-rule="evenodd"/>
             </svg>
             Previous
           </button>
 
-          <button type="button" id="nextBtn" style="display: flex; align-items: center; padding: 0.375rem 0.75rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 500; background: #6366f1; color: white; border: 1px solid #6366f1; cursor: pointer; min-width: 5rem;">
+          <button type="button" id="nextBtn" class="btn btn-primary">
             Next
             <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-left: 0.25rem;">
               <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 01-1.414 1.414L8.707 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4z" clip-rule="evenodd"/>
             </svg>
           </button>
 
-          <button type="submit" id="submitBtn" style="display: none; flex; align-items: center; padding: 0.375rem 0.75rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 500; background: #16a34a; color: white; border: 1px solid #16a34a; cursor: pointer; min-width: 6.5rem;">
+          <button type="submit" id="submitBtn" class="btn btn-success" style="display: none;">
             <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.25rem;">
               <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
             </svg>
@@ -1000,6 +1074,11 @@ function showStep(step) {
   document.getElementById('prevBtn').disabled = step === 1;
   document.getElementById('nextBtn').style.display = step === totalSteps ? 'none' : 'flex';
   document.getElementById('submitBtn').style.display = step === totalSteps ? 'flex' : 'none';
+  
+  // Update review for step 5
+  if (step === 5) {
+    updateReview();
+  }
 }
 
 // Form validation
@@ -1007,22 +1086,45 @@ function validateStep(step) {
   const stepElement = document.getElementById(`step${step}`);
   const requiredFields = stepElement.querySelectorAll('[required]');
   let isValid = true;
+  let firstInvalidField = null;
+  let invalidFields = [];
   
   requiredFields.forEach(field => {
-    if (!field.value.trim()) {
+    const value = field.value.trim();
+    console.log(`Field ${field.id || field.name}: value="${value}", trimmed="${value}", isEmpty=${!value}`);
+    if (!value) {
       field.style.borderColor = '#dc2626';
+      if (!firstInvalidField) firstInvalidField = field;
+      invalidFields.push(field.id || field.name);
       isValid = false;
     } else {
       field.style.borderColor = '#d1d5db';
     }
   });
   
+  console.log('Invalid fields:', invalidFields);
+  
+  if (!isValid) {
+    showToast('Please fill in all required fields before proceeding.', 'error');
+    if (firstInvalidField) firstInvalidField.focus();
+    return false;
+  }
+  
   // Special validation for step 3 (documents)
   if (step === 3) {
-    const qualleturalDocs = document.getElementById('qualleturalDocuments').files.length > 0;
-    const signedForm = document.getElementById('signedApplicationForm').files.length > 0;
-    
+    let qualleturalDocs = false;
+    let signedForm = false;
+    try {
+      const qEl = document.getElementById('qualleturalDocuments');
+      const sEl = document.getElementById('signedApplicationForm');
+      qualleturalDocs = !!(qEl && qEl.files && qEl.files.length > 0);
+      signedForm = !!(sEl && sEl.files && sEl.files.length > 0);
+    } catch (e) {
+      console.error('Error checking file inputs for step 3:', e);
+    }
+    console.log('Step 3 validation:', { qualleturalDocs, signedForm });
     if (!qualleturalDocs && !signedForm) {
+      alert('Please upload at least one document before proceeding. Click the upload area or drag-and-drop a file.');
       showToast('Please upload at least one document before proceeding.', 'error');
       return false;
     }
@@ -1033,7 +1135,7 @@ function validateStep(step) {
     const termsAccepted = document.getElementById('termsAccepted').checked;
     const privacyAccepted = document.getElementById('privacyAccepted').checked;
     const dataConsent = document.getElementById('dataConsent').checked;
-    
+    console.log('Step 4 validation:', { termsAccepted, privacyAccepted, dataConsent });
     if (!termsAccepted || !privacyAccepted || !dataConsent) {
       showToast('Please accept all terms and conditions.', 'error');
       return false;
@@ -1045,15 +1147,55 @@ function validateStep(step) {
 
 // Update review data
 function updateReview() {
-  document.getElementById('reviewName').textContent = `${document.getElementById('firstName').value} ${document.getElementById('lastName').value}`;
-  document.getElementById('reviewEmail').textContent = document.getElementById('email').value;
-  document.getElementById('reviewBranch').textContent = document.getElementById('branch').options[document.getElementById('branch').selectedIndex].text;
-  document.getElementById('reviewAmount').textContent = `MWK ${parseFloat(document.getElementById('loanAmount').value || 0).toLocaleString()}`;
-  document.getElementById('reviewDuration').textContent = `${document.getElementById('duration').value} Week${document.getElementById('duration').value !== '1' ? 's' : ''}`;
+  const firstNameEl = document.getElementById('firstName');
+  const lastNameEl = document.getElementById('lastName');
+  const emailEl = document.getElementById('email');
+  const branchEl = document.getElementById('branch');
+  const loanAmountEl = document.getElementById('loanAmount');
+  const durationEl = document.getElementById('duration');
+  const loanPurposeEl = document.getElementById('loanPurpose');
+  const monthlyIncomeEl = document.getElementById('monthlyIncome');
+
+  if (!firstNameEl || !lastNameEl || !emailEl || !branchEl || !loanAmountEl || !durationEl) {
+    console.error('Some required elements not found for updateReview');
+    return;
+  }
+
+  const branchText = (branchEl && branchEl.options && branchEl.selectedIndex >= 0) ? branchEl.options[branchEl.selectedIndex].text : '';
+
+  const setIfExists = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+
+  setIfExists('reviewName', `${firstNameEl.value} ${lastNameEl.value}`);
+  setIfExists('reviewEmail', emailEl.value);
+  setIfExists('reviewBranch', branchText);
+  setIfExists('reviewAmount', `MWK ${parseFloat(loanAmountEl.value || 0).toLocaleString()}`);
+  setIfExists('reviewDuration', `${durationEl.value} Week${durationEl.value !== '1' ? 's' : ''}`);
+
+  // Update receipt elements (only if present on page)
+  setIfExists('receiptName', `${firstNameEl.value} ${lastNameEl.value}`);
+  setIfExists('receiptEmail', emailEl.value);
+  const phoneEl = document.getElementById('phone');
+  setIfExists('receiptPhone', phoneEl ? phoneEl.value : '');
+  const idNumberEl = document.getElementById('idNumber');
+  setIfExists('receiptIdNumber', idNumberEl ? idNumberEl.value : '');
+  setIfExists('receiptBranch', branchText);
+  setIfExists('receiptLoanPurpose', loanPurposeEl ? (loanPurposeEl.value || 'Not specified') : 'Not specified');
+  setIfExists('receiptMonthlyIncome', monthlyIncomeEl ? (monthlyIncomeEl.value ? `${parseFloat(monthlyIncomeEl.value).toLocaleString()} MWK` : 'Not specified') : 'Not specified');
+  setIfExists('receiptLoanAmount', `MWK ${parseFloat(loanAmountEl.value || 0).toLocaleString()}`);
+  setIfExists('receiptDuration', `${durationEl.value} Week${durationEl.value !== '1' ? 's' : ''}`);
+  
+  // Set dates
+  const now = new Date();
+  const dateStr = now.toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  document.getElementById('generated-date').textContent = dateStr;
+  document.getElementById('submitted-date').textContent = dateStr;
   
   // Calculate and display loan details using API
-  const amount = parseFloat(document.getElementById('loanAmount').value) || 0;
-  const duration = parseInt(document.getElementById('duration').value) || 1;
+  const amount = parseFloat(loanAmountEl.value) || 0;
+  const duration = parseInt(durationEl.value) || 1;
   
   if (amount > 0 && duration > 0) {
     fetch(calculateLoanUrl, {
@@ -1075,35 +1217,45 @@ function updateReview() {
     })
     .then(data => {
       if (data.success) {
-        document.getElementById('reviewWeeklyPayment').textContent = `MWK ${data.weekly_payment.toFixed(0)}`;
-        document.getElementById('reviewTotalAmount').textContent = `MWK ${data.total_repayment.toFixed(0)}`;
-        
-        // Update receipt
-        document.getElementById('receiptName').textContent = `${document.getElementById('firstName').value} ${document.getElementById('lastName').value}`;
-        document.getElementById('receiptEmail').textContent = document.getElementById('email').value;
-        document.getElementById('receiptPhone').textContent = document.getElementById('phone').value;
-        document.getElementById('receiptIdNumber').textContent = document.getElementById('idNumber').value;
-        document.getElementById('receiptLoanAmount').textContent = `MWK ${amount.toLocaleString()}`;
-        document.getElementById('receiptDuration').textContent = `${duration} Week${duration !== 1 ? 's' : ''}`;
-        document.getElementById('receiptWeeklyPayment').textContent = `MWK ${data.weekly_payment.toFixed(0)}`;
-        document.getElementById('receiptTotalAmount').textContent = `MWK ${data.total_repayment.toFixed(0)}`;
+        setIfExists('reviewWeeklyPayment', `MWK ${data.weekly_payment.toFixed(0)}`);
+        setIfExists('reviewTotalAmount', `MWK ${data.total_repayment.toFixed(0)}`);
+
+        // Update receipt (only where elements exist)
+        setIfExists('receiptWeeklyPayment', `MWK ${data.weekly_payment.toFixed(0)}`);
+        setIfExists('receiptTotalAmount', `MWK ${data.total_repayment.toFixed(0)}`);
+        setIfExists('receiptInterestRate', data.interest_rate ? `${data.interest_rate}%` : 'N/A');
+        setIfExists('receiptTotalInterest', `MWK ${data.total_interest.toFixed(0)}`);
+
+        // Update payment schedule
+        setIfExists('receiptWeeklyPaymentSchedule', `MWK ${data.weekly_payment.toFixed(0)}`);
+        setIfExists('receiptTotalInterestSchedule', `MWK ${data.total_interest.toFixed(0)}`);
+        setIfExists('receiptTotalAmountSchedule', `MWK ${data.total_repayment.toFixed(0)}`);
+        setIfExists('receiptDurationText', `Every week for ${duration} week${duration !== 1 ? 's' : ''}`);
       } else {
         // Handle error - use default values or show error
-        document.getElementById('reviewWeeklyPayment').textContent = 'Error';
-        document.getElementById('reviewTotalAmount').textContent = 'Error';
+        setIfExists('reviewWeeklyPayment', 'Error');
+        setIfExists('reviewTotalAmount', 'Error');
         console.error('Review calculation error:', data.error);
       }
     })
     .catch(error => {
       console.error('Error updating review:', error);
       const msg = (error && error.error) ? error.error : (error && error.message) ? error.message : 'An error occurred while calculating review.';
-      document.getElementById('reviewWeeklyPayment').textContent = 'Error';
-      document.getElementById('reviewTotalAmount').textContent = 'Error';
+      setIfExists('reviewWeeklyPayment', 'Error');
+      setIfExists('reviewTotalAmount', 'Error');
       showToast(msg, 'error');
     });
   } else {
     document.getElementById('reviewWeeklyPayment').textContent = 'MWK 0';
     document.getElementById('reviewTotalAmount').textContent = 'MWK 0';
+    document.getElementById('receiptWeeklyPayment').textContent = 'MWK 0';
+    document.getElementById('receiptTotalAmount').textContent = 'MWK 0';
+    document.getElementById('receiptInterestRate').textContent = 'N/A';
+    document.getElementById('receiptTotalInterest').textContent = 'MWK 0';
+    document.getElementById('receiptWeeklyPaymentSchedule').textContent = 'MWK 0';
+    document.getElementById('receiptTotalInterestSchedule').textContent = 'MWK 0';
+    document.getElementById('receiptTotalAmountSchedule').textContent = 'MWK 0';
+    document.getElementById('receiptDurationText').textContent = 'Every week for 0 weeks';
   }
 }
 
@@ -1219,22 +1371,74 @@ function calculateLoan() {
 }
 
 // File upload handling
-function handleFileUpload(inputId, previewId, fileNameId, fileSizeId) {
+function handleFileUpload(inputId, previewId, fileNameId, fileSizeId, uploadAreaId) {
   const input = document.getElementById(inputId);
   const preview = document.getElementById(previewId);
   const fileName = document.getElementById(fileNameId);
   const fileSize = document.getElementById(fileSizeId);
-  
+  const uploadArea = uploadAreaId ? document.getElementById(uploadAreaId) : document.getElementById(inputId.replace(/Documents|ApplicationForm/,'Upload'));
+
+  const showFile = (file) => {
+    if (!file) return;
+    if (fileName) fileName.textContent = file.name;
+    if (fileSize) fileSize.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+    if (preview) preview.style.display = 'block';
+  };
+
+  if (!input) return;
+
   input.addEventListener('change', function(e) {
-    const file = e.target.files[0];
+    const file = e.target.files && e.target.files[0];
     if (file) {
-      fileName.textContent = file.name;
-      fileSize.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
-      preview.style.display = 'block';
+      showFile(file);
     } else {
-      preview.style.display = 'none';
+      if (preview) preview.style.display = 'none';
     }
   });
+
+  // Add drag & drop support to the upload area if present
+  if (uploadArea) {
+    uploadArea.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      uploadArea.style.borderColor = '#6366f1';
+      uploadArea.style.background = '#f8fafc';
+    });
+    uploadArea.addEventListener('dragleave', function(e) {
+      e.preventDefault();
+      uploadArea.style.borderColor = '';
+      uploadArea.style.background = '';
+    });
+    uploadArea.addEventListener('drop', function(e) {
+      e.preventDefault();
+      uploadArea.style.borderColor = '';
+      uploadArea.style.background = '';
+      const dt = e.dataTransfer;
+      if (dt && dt.files && dt.files.length > 0) {
+        try {
+          // Assign the dropped files to the input (works in modern browsers)
+          input.files = dt.files;
+          const file = dt.files[0];
+          showFile(file);
+          // Trigger change event for any other listeners
+          const evt = new Event('change', { bubbles: true });
+          input.dispatchEvent(evt);
+        } catch (err) {
+          // Fallback: create a DataTransfer and set files (some browsers restrict direct assignment)
+          try {
+            const dataTransfer = new DataTransfer();
+            for (let i = 0; i < dt.files.length; i++) dataTransfer.items.add(dt.files[i]);
+            input.files = dataTransfer.files;
+            const file = dataTransfer.files[0];
+            showFile(file);
+            const evt = new Event('change', { bubbles: true });
+            input.dispatchEvent(evt);
+          } catch (e) {
+            console.warn('Drag and drop assignment not supported:', e);
+          }
+        }
+      }
+    });
+  }
 }
 
 // Close success modal
@@ -1249,7 +1453,7 @@ document.getElementById('nextBtn').addEventListener('click', () => {
     if (currentStep === 2) {
       calculateLoan();
     }
-    if (currentStep === 3) {
+    if (currentStep === 3 || currentStep === 4) {
       updateReview();
     }
     currentStep++;
@@ -1267,8 +1471,254 @@ document.getElementById('loanAmount').addEventListener('input', updateDurations)
 document.getElementById('duration').addEventListener('change', calculateLoan);
 
 // File upload event listeners
-handleFileUpload('qualleturalDocuments', 'qualleturalPreview', 'qualleturalFileName', 'qualleturalFileSize');
-handleFileUpload('signedApplicationForm', 'signedFormPreview', 'signedFormFileName', 'signedFormFileSize');
+handleFileUpload('qualleturalDocuments', 'qualleturalPreview', 'qualleturalFileName', 'qualleturalFileSize', 'qualleturalUpload');
+handleFileUpload('signedApplicationForm', 'signedFormPreview', 'signedFormFileName', 'signedFormFileSize', 'signedFormUpload');
+
+// Submit button logging
+document.getElementById('submitBtn').addEventListener('click', () => {
+  console.log('Submit button clicked');
+});
+
+// Intercept form submit to POST via fetch and show success modal + download option
+const loanForm = document.getElementById('loanApplicationForm');
+if (loanForm) {
+  loanForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    // Simple UX: disable submit button while submitting
+    const submitBtn = document.getElementById('submitBtn');
+    if (submitBtn) { submitBtn.disabled = true; }
+
+    try {
+      const formData = new FormData(loanForm);
+      const action = loanForm.getAttribute('action') || window.location.href;
+
+      // Get CSRF token value if present
+      const csrfEl = document.querySelector('[name=csrfmiddlewaretoken]');
+      const csrfToken = csrfEl ? csrfEl.value : null;
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', action);
+      xhr.withCredentials = true;
+      if (csrfToken) {
+        try { xhr.setRequestHeader('X-CSRFToken', csrfToken); } catch (e) { /* some browsers may restrict setting headers on FormData sends */ }
+      }
+
+      xhr.onload = function() {
+        try {
+          let data;
+          try { data = JSON.parse(xhr.responseText); } catch (e) { data = { success: xhr.status >= 200 && xhr.status < 300 }; }
+
+          if (data && data.success) {
+            if (data.application_id) {
+              // Prefer explicit receipt element
+              const receiptIdEl = document.getElementById('receiptApplicationId');
+              if (receiptIdEl) {
+                receiptIdEl.textContent = data.application_id;
+              }
+              // Fallback: replace generic font-mono placeholders
+              const appIdEls = document.querySelectorAll('.font-mono');
+              appIdEls.forEach(el => {
+                if (el.textContent && el.textContent.includes('Pending')) {
+                  el.textContent = data.application_id;
+                }
+              });
+            }
+            try { markSubmissionSuccess(data.application_id); } catch (e) { console.warn('markSubmissionSuccess failed', e); }
+            showSubmissionSuccess(data);
+          } else {
+            const msg = (data && data.error) ? data.error : 'Submission failed. Please try again.';
+            showToast(msg, 'error');
+          }
+        } catch (err) {
+          console.error('Submission parse error:', err);
+          showToast('Submission failed. Unexpected response from server.', 'error');
+        } finally {
+          if (submitBtn) { submitBtn.disabled = false; }
+        }
+      };
+
+      xhr.onerror = function() {
+        console.error('XHR network error');
+        showToast('Submission failed due to network error.', 'error');
+        if (submitBtn) { submitBtn.disabled = false; }
+      };
+
+      xhr.send(formData);
+    } catch (err) {
+      console.error('Submission error:', err);
+      showToast('Submission failed. Please check your connection and try again.', 'error');
+      if (submitBtn) { submitBtn.disabled = false; }
+    }
+  });
+}
+
+// Success modal + download handler
+function showSubmissionSuccess(data) {
+  // Ensure review is up-to-date
+  try { updateReview(); } catch (e) { /* ignore */ }
+
+  // Create modal if not exists
+  let modal = document.getElementById('applicationSuccessModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'applicationSuccessModal';
+    modal.style.position = 'fixed';
+    modal.style.left = '0';
+    modal.style.top = '0';
+    modal.style.width = '100%';
+    modal.style.height = '100%';
+    modal.style.display = 'flex';
+    modal.style.alignItems = 'center';
+    modal.style.justifyContent = 'center';
+    modal.style.background = 'rgba(0,0,0,0.4)';
+    modal.style.zIndex = '99999';
+    modal.innerHTML = `
+      <div style="background:#fff;padding:1.5rem;border-radius:0.75rem;max-width:28rem;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.15);">
+        <h3 style="margin:0 0 0.5rem;font-size:1.125rem;">Application Submitted</h3>
+        <p style="margin:0 0 1rem;color:#374151;font-size:0.95rem;">Your application was submitted successfully. Would you like to download your receipt now?</p>
+        <div style="display:flex;gap:0.5rem;justify-content:center;margin-top:0.5rem;">
+          <button id="modalDownloadBtn" style="background:#2563eb;color:#fff;padding:0.5rem 0.75rem;border-radius:0.5rem;border:none;cursor:pointer;">Download Receipt</button>
+          <button id="modalProceedBtn" style="background:#059669;color:#fff;padding:0.5rem 0.75rem;border-radius:0.5rem;border:none;cursor:pointer;">Proceed</button>
+          <button id="modalCloseBtn" style="background:#e5e7eb;color:#111;padding:0.5rem 0.75rem;border-radius:0.5rem;border:none;cursor:pointer;">Close</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+
+    document.getElementById('modalCloseBtn').addEventListener('click', () => {
+      // On close, redirect to My Loans
+      window.location.href = '/my-loans/';
+    });
+
+    document.getElementById('modalDownloadBtn').addEventListener('click', async () => {
+      try {
+        // Make sure receipt content is visible (show step 5)
+        currentStep = 5;
+        showStep(5);
+        await new Promise(r => setTimeout(r, 120));
+        // Start download and when it starts/finishes, redirect to My Loans
+        await downloadReceipt();
+        // After download has been initiated/completed, navigate to my-loans
+        window.location.href = '/my-loans/';
+      } catch (e) {
+        console.error('Download from modal failed:', e);
+        showToast('Download failed. You will be redirected to your loans page.', 'error');
+        window.location.href = '/my-loans/';
+      }
+    });
+    document.getElementById('modalProceedBtn').addEventListener('click', () => {
+      // redirect to my loans immediately
+      window.location.href = '/my-loans/';
+    });
+  }
+}
+
+// Include html2canvas & jsPDF if not present and provide downloadReceipt
+async function ensurePdfLibs() {
+  if (!window.html2canvas) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
+    });
+  }
+  if (!window.jspdf) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
+    });
+  }
+}
+
+async function downloadReceipt() {
+  try {
+    await ensurePdfLibs();
+    const receiptContent = document.getElementById('receipt-content');
+    if (!receiptContent) throw new Error('Receipt content not found');
+    const canvas = await html2canvas(receiptContent, { scale: 2, useCORS: true, logging: false });
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('portrait', 'mm', 'a4');
+    const pageWidth = 210; const pageHeight = 297; const margin = 8;
+    const maxWidth = pageWidth - margin*2;
+    const imgProps = { width: canvas.width, height: canvas.height };
+    const imgRatio = imgProps.width / imgProps.height;
+    let imgWidth = maxWidth; let imgHeight = imgWidth / imgRatio;
+    if (imgHeight > (pageHeight - margin*2)) { imgHeight = pageHeight - margin*2; imgWidth = imgHeight * imgRatio; }
+    const x = (pageWidth - imgWidth)/2; const y = margin;
+    pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
+    const filename = `clemmoh-receipt-${new Date().toISOString().slice(0,19).replace(/[:T-]/g,'')}.pdf`;
+    pdf.save(filename);
+    showToast('Receipt downloaded', 'success');
+  } catch (e) {
+    console.error('downloadReceipt error', e);
+    showToast('Failed to generate receipt PDF.', 'error');
+  }
+}
+
+// Duplicate-submission prevention helpers (client-side)
+function utf8ToBase64(str) {
+  try { return btoa(unescape(encodeURIComponent(str))); } catch (e) { return btoa(str); }
+}
+
+function submissionFingerprint() {
+  const first = (document.getElementById('firstName') && document.getElementById('firstName').value) || '';
+  const last = (document.getElementById('lastName') && document.getElementById('lastName').value) || '';
+  const email = (document.getElementById('email') && document.getElementById('email').value) || '';
+  const amount = (document.getElementById('loanAmount') && document.getElementById('loanAmount').value) || '';
+  const duration = (document.getElementById('duration') && document.getElementById('duration').value) || '';
+  const purpose = (document.getElementById('loanPurpose') && document.getElementById('loanPurpose').value) || '';
+  const payload = { first, last, email, amount, duration, purpose };
+  return 'loan_sub:' + utf8ToBase64(JSON.stringify(payload));
+}
+
+function markSubmissionSuccess(applicationId) {
+  try {
+    const key = submissionFingerprint();
+    const record = { application_id: applicationId || null, ts: Date.now() };
+    localStorage.setItem(key, JSON.stringify(record));
+  } catch (e) { console.warn('markSubmissionSuccess error', e); }
+}
+
+function clearOldSubmission() {
+  try {
+    const now = Date.now();
+    const expiry = 1000 * 60 * 60 * 24 * 30; // 30 days
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('loan_sub:')) {
+        try {
+          const r = JSON.parse(localStorage.getItem(k));
+          if (!r || !r.ts || (now - r.ts) > expiry) {
+            localStorage.removeItem(k);
+            i--; // adjust index after removal
+          }
+        } catch (e) { localStorage.removeItem(k); i--; }
+      }
+    }
+  } catch (e) { console.warn('clearOldSubmission error', e); }
+}
+
+function isDuplicateSubmission() {
+  try {
+    const key = submissionFingerprint();
+    const rec = localStorage.getItem(key);
+    if (!rec) return false;
+    try { const data = JSON.parse(rec); return !!(data && data.ts); } catch (e) { return true; }
+  } catch (e) { return false; }
+}
+
+// On load, clear old entries and disable submit if duplicate detected
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    clearOldSubmission();
+    if (isDuplicateSubmission()) {
+      showToast('It looks like this loan has already been submitted. Please check My Loans.', 'info');
+      const submitBtn = document.getElementById('submitBtn');
+      if (submitBtn) submitBtn.disabled = true;
+    }
+  } catch (e) { console.warn('duplicate init error', e); }
+});
 
 // Network status listeners
 window.addEventListener('online', updateNetworkStatus);

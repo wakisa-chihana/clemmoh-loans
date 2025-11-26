@@ -601,14 +601,14 @@
                             return out;
                         }
 
-                        // Use provided month labels when available; if no DB rows, synthesize last 6 months and zeros
+                        // Use provided month labels when available
                         let labels, data;
                         if (mt.length) {
                             labels = mt.map((m) => m.month);
                             data = mt.map((m) => Number(m.amount));
                         } else {
-                            labels = getLastNMonths(6);
-                            data = Array(labels.length).fill(0);
+                            labels = [];
+                            data = [];
                         }
 
                         const placeholder = document.getElementById('salesChartPlaceholder');
@@ -639,8 +639,8 @@
                             labels = lp.map((p) => p.loan);
                             data = lp.map((p) => Number(p.progress));
                         } else {
-                            labels = ['Loan #101', 'Loan #102', 'Loan #103'];
-                            data = [67, 0, 50];
+                            labels = [];
+                            data = [];
                         }
 
                         const placeholder = document.getElementById('ordersChartPlaceholder');
