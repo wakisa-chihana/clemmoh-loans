@@ -1,6 +1,7 @@
   {% load static %}
-  {% url 'studentsportal:dashboard' as dashboard_url %}
-  {% url 'studentsportal:personal_detail' as personal_detail_url %}
+  {% url 'users:dashboard' as dashboard_url %}
+  {% url 'users:personal_detail' as personal_detail_url %}
+  {% url 'users:my_loans' as my_loans_url %}
         <nav class="navbar navbar-light navbar-vertical navbar-expand-xl" style="display: none;">
           <script>
             var navbarStyle = localStorage.getItem("navbarStyle");
@@ -27,7 +28,7 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == my_loans_url %}active{% endif %}" href="{% url 'users:my_loans' %}">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-invoice-dollar"></span></span><span class="nav-link-text ps-1">My Loans</span></div>
                     </a>
                     </li>
@@ -68,8 +69,8 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-clipboard-list"></span></span><span class="nav-link-text ps-1">Semester Registration</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == my_loans_url %}active{% endif %}" href="{% url 'users:my_loans' %}">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-invoice-dollar"></span></span><span class="nav-link-text ps-1">My Loans</span></div>
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">

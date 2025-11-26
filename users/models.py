@@ -295,6 +295,7 @@ class VerificationAttempt(models.Model):
 class EmailVerification(models.Model):
 	TOKEN_TYPES = [
 		('email_verification', 'Email Verification'),
+		('email_change', 'Email Change'),
 		('password_reset', 'Password Reset'),
 		('two_factor', 'Two Factor'),
 	]
@@ -354,4 +355,64 @@ class AuditLog(models.Model):
 	def __str__(self):
 		who = self.actor.email if self.actor else 'system'
 		return f"AuditLog {self.action} by {who} at {self.created_at}"
+
+
+class UserDocument(models.Model):
+	DOCUMENT_TYPES = [
+		('national_id', 'National ID'),
+		('passport', 'Passport'),
+		('drivers_license', 'Driver\'s License'),
+		('proof_of_income', 'Proof of Income'),
+		('bank_statement', 'Bank Statement'),
+		('utility_bill', 'Utility Bill'),
+		('other', 'Other'),
+	]
+
+	STATUS_CHOICES = [
+		('pending', 'Pending Review'),
+		('approved', 'Approved'),
+		('rejected', 'Rejected'),
+	]
+
+	id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+	user = models.ForeignKey('User', on_delete=models.CASCADE, related_name='documents')
+	document_type = models.CharField(max_length=50, choices=DOCUMENT_TYPES)
+	document_name = models.CharField(max_length=255)
+	# Store file content in database
+	file_data = models.BinaryField(null=True, blank=True)  # Binary file content
+	file_name = models.CharField(max_length=255, null=True, blank=True)  # Original filename
+	file_size = models.PositiveIntegerField(null=True, blank=True)  # File size in bytes
+	content_type = models.CharField(max_length=100, null=True, blank=True)  # MIME type
+	status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+	uploaded_at = models.DateTimeField(default=timezone.now)
+	reviewed_at = models.DateTimeField(null=True, blank=True)
+	reviewed_by = models.ForeignKey('User', null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_documents')
+	rejection_reason = models.TextField(null=True, blank=True)
+	is_active = models.BooleanField(default=True)
+	metadata = models.JSONField(null=True, blank=True)
+
+	class Meta:
+		db_table = 'user_documents'
+		indexes = [
+			models.Index(fields=['user', 'document_type']),
+			models.Index(fields=['status']),
+			models.Index(fields=['uploaded_at']),
+		]
+		ordering = ['-uploaded_at']
+
+	def __str__(self):
+		return f"{self.document_type} - {self.user.email} ({self.status})"
+
+	def approve(self, reviewer):
+		self.status = 'approved'
+		self.reviewed_at = timezone.now()
+		self.reviewed_by = reviewer
+		self.save()
+
+	def reject(self, reviewer, reason):
+		self.status = 'rejected'
+		self.reviewed_at = timezone.now()
+		self.reviewed_by = reviewer
+		self.rejection_reason = reason
+		self.save()
 

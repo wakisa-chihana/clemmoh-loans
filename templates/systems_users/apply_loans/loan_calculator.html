@@ -1,0 +1,213 @@
+
+  <div class="row">
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">
+          <h4 class="card-title mb-0">Loan Calculator</h4>
+          <p class="card-subtitle mb-0">Calculate your loan payments based on configured interest rates</p>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-lg-6">
+              <div id="calculator-form">
+                {% csrf_token %}
+                <div class="mb-3">
+                  <label for="loan-amount" class="form-label">Loan Amount (MWK)</label>
+                  <input type="number" class="form-control" id="loan-amount" min="1000" step="100" placeholder="Enter loan amount" required>
+                </div>
+
+                <div class="mb-3">
+                  <label for="loan-duration" class="form-label">Duration (Weeks)</label>
+                  <select class="form-select" id="loan-duration" required>
+                    <option value="">Select duration</option>
+                    {% for week, label in duration_options %}
+                    <option value="{{ week }}">{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-6">
+              <div id="results" class="d-none">
+                <div class="card border-primary">
+                  <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Calculation Results</h5>
+                  </div>
+                  <div class="card-body">
+                    <div class="row g-3">
+                      <div class="col-12">
+                        <div class="d-flex justify-content-between">
+                          <span class="fw-semibold">Loan Category:</span>
+                          <span id="category-name">-</span>
+                        </div>
+                      </div>
+                      <div class="col-12">
+                        <div class="d-flex justify-content-between">
+                          <span class="fw-semibold">Interest Rate:</span>
+                          <span id="interest-rate">-</span>
+                        </div>
+                      </div>
+                      <div class="col-12">
+                        <div class="d-flex justify-content-between">
+                          <span class="fw-semibold">Principal Amount:</span>
+                          <span id="principal-amount">-</span>
+                        </div>
+                      </div>
+                      <div class="col-12">
+                        <div class="d-flex justify-content-between">
+                          <span class="fw-semibold">Total Interest:</span>
+                          <span id="total-interest">-</span>
+                        </div>
+                      </div>
+                      <div class="col-12">
+                        <div class="d-flex justify-content-between">
+                          <span class="fw-semibold">Total Repayment:</span>
+                          <span id="total-repayment">-</span>
+                        </div>
+                      </div>
+                      <div class="col-12">
+                        <div class="d-flex justify-content-between">
+                          <span class="fw-semibold">Weekly Payment:</span>
+                          <span id="weekly-payment">-</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// API endpoints
+const calculateLoanUrl = "{% url 'users:api_calculate_loan' %}";
+const getDurationsUrl = "{% url 'users:api_get_durations' %}";
+// Update durations based on amount
+function updateDurations() {
+  const amount = parseFloat(document.getElementById('loan-amount').value) || 0;
+  const durationSelect = document.getElementById('loan-duration');
+  
+  if (amount > 0) {
+    fetch(`${getDurationsUrl}?amount=${amount}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Clear existing options except the first
+        durationSelect.innerHTML = '<option value="">Select duration</option>';
+        
+        // Add new options
+        data.durations.forEach(dur => {
+          const option = document.createElement('option');
+          option.value = dur.value;
+          option.textContent = dur.label;
+          durationSelect.appendChild(option);
+        });
+        
+        // If there's a selected duration, keep it if still available
+        const currentDuration = durationSelect.value;
+        if (currentDuration && data.durations.some(d => d.value == currentDuration)) {
+          durationSelect.value = currentDuration;
+        } else {
+          durationSelect.value = '';
+        }
+      } else {
+        console.error('Error fetching durations:', data.error);
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+    });
+  } else {
+    // Reset to default if no amount
+    durationSelect.innerHTML = '<option value="">Select duration</option>';
+  }
+}
+// Loan calculator - dynamic calculation
+function calculateLoan() {
+  const amount = parseFloat(document.getElementById('loan-amount').value) || 0;
+  const duration = parseInt(document.getElementById('loan-duration').value) || 1;
+  
+  if (amount > 0 && duration > 0) {
+    // Show loading state
+    document.getElementById('results').classList.remove('d-none');
+    document.getElementById('category-name').textContent = 'Calculating...';
+    document.getElementById('interest-rate').textContent = 'Calculating...';
+    document.getElementById('principal-amount').textContent = 'Calculating...';
+    document.getElementById('total-interest').textContent = 'Calculating...';
+    document.getElementById('total-repayment').textContent = 'Calculating...';
+    document.getElementById('weekly-payment').textContent = 'Calculating...';
+    
+    // Make AJAX request to calculate
+    fetch(calculateLoanUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+      },
+      body: JSON.stringify({
+        amount: amount,
+        duration_weeks: duration
+      })
+    })
+    .then(response => {
+      if (!response.ok) {
+        return response.json().then(err => { throw err; });
+      }
+      return response.json();
+    })
+    .then(data => {
+      if (data.success) {
+        displayResults(data);
+      } else {
+        // display API error inside results card
+        document.getElementById('category-name').textContent = 'Error';
+        document.getElementById('interest-rate').textContent = 'Error';
+        document.getElementById('principal-amount').textContent = 'MWK Error';
+        document.getElementById('total-interest').textContent = 'MWK Error';
+        document.getElementById('total-repayment').textContent = 'MWK Error';
+        document.getElementById('weekly-payment').textContent = 'MWK Error';
+        console.error('Calculation error:', data.error || 'Calculation failed');
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      const msg = (error && error.error) ? error.error : (error && error.message) ? error.message : 'An error occurred. Please try again.';
+      document.getElementById('category-name').textContent = 'Error';
+      document.getElementById('interest-rate').textContent = 'Error';
+      document.getElementById('principal-amount').textContent = 'MWK Error';
+      document.getElementById('total-interest').textContent = 'MWK Error';
+      document.getElementById('total-repayment').textContent = 'MWK Error';
+      document.getElementById('weekly-payment').textContent = 'MWK Error';
+      // Optional: show a console message and an alert for visibility
+      alert(msg);
+    });
+  } else {
+    document.getElementById('results').classList.add('d-none');
+  }
+}
+
+// Event listeners for dynamic calculation
+document.getElementById('loan-amount').addEventListener('input', () => {
+  updateDurations();
+  calculateLoan();
+});
+document.getElementById('loan-duration').addEventListener('change', calculateLoan);
+
+function displayResults(data) {
+  document.getElementById('results').classList.remove('d-none');
+  document.getElementById('category-name').textContent = data.category_name || 'N/A';
+  document.getElementById('interest-rate').textContent = data.interest_rate ? `${data.interest_rate}%` : 'N/A';
+  document.getElementById('principal-amount').textContent = `MWK ${data.principal_amount?.toLocaleString() || '0'}`;
+  document.getElementById('total-interest').textContent = `MWK ${data.total_interest?.toLocaleString() || '0'}`;
+  document.getElementById('total-repayment').textContent = `MWK ${data.total_repayment?.toLocaleString() || '0'}`;
+  document.getElementById('weekly-payment').textContent = `MWK ${data.weekly_payment?.toLocaleString() || '0'}`;
+}
+</script>
+
+

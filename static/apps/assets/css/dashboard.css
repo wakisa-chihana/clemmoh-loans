@@ -62,6 +62,21 @@ footer small { color: #6c757d; }
     transform: translateY(-1px);
 }
 
+/* Navigation active states */
+.navbar-nav .nav-link.active {
+    background-color: rgba(13,110,253,0.1);
+    color: #0d6efd;
+    font-weight: 600;
+    border-radius: 0.375rem;
+    box-shadow: 0 2px 8px rgba(13,110,253,0.15);
+}
+.navbar-nav .nav-link:hover {
+    background-color: rgba(13,110,253,0.05);
+    color: #0d6efd;
+    border-radius: 0.375rem;
+    transition: all 0.3s ease;
+}
+
 /* Slightly stronger dash-icon tints for primary/positive contexts */
 .dash-icon.bg-soft.primary { background-color: rgba(13,110,253,0.12); color: #0d6efd; }
 .dash-icon.bg-soft.success { background-color: rgba(25,135,84,0.10); color: #198754; }

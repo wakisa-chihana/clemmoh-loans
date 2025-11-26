@@ -213,10 +213,16 @@ class InterestRateConfig(models.Model):
 		Returns:
 			InterestRateCategory: The matching category, or None
 		"""
-		categories = InterestRateCategory.objects.filter(is_active=True)
+		categories = InterestRateCategory.objects.filter(is_active=True).order_by('min_amount')
 		for category in categories:
 			if category.contains_amount(amount):
 				return category
+		
+		# Fallback: if no category matches, use the one with the highest max_amount
+		fallback = InterestRateCategory.objects.filter(is_active=True, max_amount__isnull=False).order_by('-max_amount').first()
+		if fallback:
+			return fallback
+		
 		return None
 
 

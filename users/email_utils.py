@@ -179,3 +179,82 @@ def send_verification_email(pending, token, verification_code, request=None, asy
         # Send synchronously - exceptions will propagate to caller
         _send_email(subject, html_content, to_email, from_email)
         return True
+
+
+def send_email_change_verification_email(user, new_email, token, verification_code, request=None, async_send=True):
+    """
+    Render and send the email change verification email.
+
+    Args:
+        user: User instance requesting email change
+        new_email: The new email address to verify
+        token: Verification token string
+        verification_code: 6-digit verification code
+        request: Django request object (optional, for building absolute URLs)
+        async_send: If True, send in background thread; if False, send synchronously
+
+    Returns:
+        True if email was queued/sent successfully
+
+    Raises:
+        Exception: If async_send=False and email sending fails
+    """
+    # Build verification link if request is available
+    verification_link = None
+    if request is not None:
+        try:
+            from django.urls import reverse
+            verification_link = request.build_absolute_uri(
+                reverse('users:verify_email_change', args=[token])
+            )
+        except Exception as e:
+            if settings.DEBUG:
+                print(f"Warning: Could not build verification link: {e}")
+            verification_link = None
+
+    # Render email template
+    try:
+        html_content = render_to_string('emails/email_change_verification.html', {
+            'first_name': user.first_name,
+            'verification_code': verification_code,
+            'verification_link': verification_link or '',
+            'current_year': timezone.now().year
+        })
+    except Exception as e:
+        if settings.DEBUG:
+            print(f"Error rendering email change template: {e}")
+        raise
+
+    subject = 'Verify Your New Email Address - Clemmoh Loans'
+    to_email = new_email
+    from_email = settings.DEFAULT_FROM_EMAIL
+
+    if settings.DEBUG:
+        print(f"\n{'='*80}")
+        print(f"PREPARING TO SEND EMAIL CHANGE VERIFICATION EMAIL")
+        print(f"{'='*80}")
+        print(f"To: {to_email}")
+        print(f"From: {from_email}")
+        print(f"Subject: {subject}")
+        print(f"Verification Code: {verification_code}")
+        print(f"Verification Link: {verification_link or 'N/A'}")
+        print(f"Async Send: {async_send}")
+        print(f"{'='*80}\n")
+
+    if async_send:
+        # Send in background thread
+        def send_async():
+            try:
+                _send_email(subject, html_content, to_email, from_email)
+            except Exception as e:
+                # Log async failures
+                if settings.DEBUG:
+                    print(f"Async email change verification send failed: {e}")
+        
+        thread = threading.Thread(target=send_async, daemon=True)
+        thread.start()
+        return True
+    else:
+        # Send synchronously - exceptions will propagate to caller
+        _send_email(subject, html_content, to_email, from_email)
+        return True

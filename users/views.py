@@ -1,5 +1,5 @@
-from django.shortcuts import render, redirect
-from django.http import JsonResponse
+from django.http import HttpResponse, Http404, JsonResponse
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.hashers import make_password
 from django.core.mail import send_mail
@@ -11,13 +11,15 @@ from django.urls import reverse
 from datetime import timedelta
 import random
 import string
-from .models import PendingRegistration, EmailVerification, User, VerificationAttempt
-from loans.models import Loan, LoanSchedule
+import json
+from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument
+from loans.models import Loan, LoanSchedule, InterestRateConfig
 from notifications.models import Notification
-from django.db.models import Sum
+from django.db.models import Sum, Max, Q
 from django.utils import timezone
 import calendar
-from .email_utils import send_verification_email
+from .email_utils import send_verification_email, send_email_change_verification_email
+from django.contrib import messages
 from logs.utils import log_activity
 import phonenumbers
 from phonenumbers import NumberParseException, PhoneNumberFormat
@@ -191,6 +193,355 @@ def dashboard(request):
 
 	template = 'systems_users/dashboard.html'
 	return render(request, template, context)
+
+
+def my_loans(request):
+	"""Render the My Loans page for users."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+
+	user = request.user
+
+	# Get all loans for the user
+	loans_qs = Loan.objects.filter(user=user)
+
+	# Calculate statistics
+	total_loans = loans_qs.count()
+	active_loans = loans_qs.filter(status__in=['active', 'approved']).count()
+	pending_loans = loans_qs.filter(status='pending').count()
+	completed_loans = loans_qs.filter(status='paid').count()
+	overdue_loans = loans_qs.filter(status='overdue').count()
+
+	total_borrowed = loans_qs.aggregate(total=Sum('amount'))['total'] or 0
+	total_paid = loans_qs.aggregate(total=Sum('amount_paid'))['total'] or 0
+	total_outstanding = total_borrowed - total_paid
+
+	# Calculate averages
+	avg_interest_rate = loans_qs.aggregate(avg=Sum('interest_rate') / total_loans)['avg'] or 0 if total_loans > 0 else 0
+	avg_credit_score = loans_qs.aggregate(avg=Sum('credit_score') / total_loans)['avg'] or 0 if total_loans > 0 else 0
+	average_loan_amount = total_borrowed / total_loans if total_loans > 0 else 0
+
+	# Payment completion rate
+	total_schedules = LoanSchedule.objects.filter(loan__user=user).count()
+	paid_schedules = LoanSchedule.objects.filter(loan__user=user, paid=True).count()
+	payment_completion_rate = (paid_schedules / total_schedules * 100) if total_schedules > 0 else 0
+
+	# Total interest paid (simplified calculation)
+	total_interest_paid = sum((loan.amount * loan.interest_rate / 100) for loan in loans_qs)
+
+	# Build loans list with detailed information
+	loans_list = []
+	for loan in loans_qs:
+		# Calculate progress
+		total_repayment = loan.amount + (loan.amount * loan.interest_rate / 100)
+		progress = (loan.amount_paid / total_repayment * 100) if total_repayment > 0 else 0
+
+		# Get schedules
+		schedules = LoanSchedule.objects.filter(loan=loan).order_by('due_date')
+		schedules_data = []
+		for schedule in schedules:
+			schedules_data.append({
+				'schedule_id': schedule.id,
+				'due_date': schedule.due_date.isoformat() if schedule.due_date else None,
+				'principal_due': float(schedule.principal_due or 0),
+				'interest_due': float(schedule.interest_due or 0),
+				'total_due': float(schedule.total_due or 0),
+				'paid': schedule.paid,
+				'paid_at': schedule.paid_at.isoformat() if schedule.paid_at else None,
+			})
+
+		loans_list.append({
+			'loan_id': loan.id,
+			'user_id': user.id,
+			'branch': loan.branch or 'Main',
+			'amount': float(loan.amount or 0),
+			'interest_rate': float(loan.interest_rate or 0),
+			'duration_weeks': int(loan.original_duration_weeks or 0),
+			'duration_months': int((loan.original_duration_weeks or 0) / 4),
+			'status': loan.status or 'pending',
+			'applied_at': loan.applied_at.isoformat() if loan.applied_at else None,
+			'approved_at': loan.approved_at.isoformat() if loan.approved_at else None,
+			'closed_at': loan.closed_at.isoformat() if loan.closed_at else None,
+			'monthly_payment': float(loan.weekly_payment * 4 if loan.weekly_payment else 0),
+			'total_paid': float(loan.amount_paid or 0),
+			'remaining_balance': float(loan.remaining_balance or 0),
+			'next_payment_date': loan.due_date.isoformat() if loan.due_date else None,
+			'payments_made': paid_schedules,
+			'total_payments': total_schedules,
+			'credit_score': int(loan.credit_score or 0),
+			'total_repayment_due': float(total_repayment),
+			'progress': int(progress),
+			'schedules': schedules_data,
+		})
+
+	# Payment history for charts
+	payment_history = []
+	payment_schedules = LoanSchedule.objects.filter(loan__user=user, paid=True).order_by('-paid_at')[:10]
+	for schedule in payment_schedules:
+		payment_history.append({
+			'date': schedule.paid_at.strftime('%b %d') if schedule.paid_at else 'Unknown',
+			'amount': float(schedule.total_due or 0),
+			'loan': f'Loan #{schedule.loan.id}',
+			'branch': schedule.loan.branch or 'Main',
+		})
+
+	# Upcoming payments
+	upcoming_payments = []
+	today = timezone.now().date()
+	upcoming_schedules = LoanSchedule.objects.filter(
+		loan__user=user, 
+		paid=False, 
+		due_date__gte=today
+	).order_by('due_date')[:5]
+
+	for schedule in upcoming_schedules:
+		days_until_due = (schedule.due_date - today).days if schedule.due_date else 0
+		upcoming_payments.append({
+			'schedule_id': schedule.id,
+			'loan_id': schedule.loan.id,
+			'branch': schedule.loan.branch or 'Main',
+			'loan_status': schedule.loan.status or 'pending',
+			'due_date': schedule.due_date.isoformat() if schedule.due_date else None,
+			'principal_due': float(schedule.principal_due or 0),
+			'interest_due': float(schedule.interest_due or 0),
+			'total_due': float(schedule.total_due or 0),
+			'days_until_due': days_until_due,
+			'is_overdue': days_until_due < 0,
+		})
+
+	# Monthly trends for charts
+	monthly_trends = []
+	current_date = timezone.now()
+	for i in range(6):
+		month_date = current_date - timedelta(days=30*i)
+		month_start = month_date.replace(day=1)
+		month_end = (month_date.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+		
+		month_payments = LoanSchedule.objects.filter(
+			loan__user=user, 
+			paid=True, 
+			paid_at__gte=month_start, 
+			paid_at__lte=month_end
+		).aggregate(total=Sum('total_due'))['total'] or 0
+		
+		monthly_trends.append({
+			'month': month_date.strftime('%b %Y'),
+			'amount': float(month_payments),
+			'count': LoanSchedule.objects.filter(
+				loan__user=user, 
+				paid=True, 
+				paid_at__gte=month_start, 
+				paid_at__lte=month_end
+			).count(),
+		})
+
+	# Loan performance data
+	loan_performance = []
+	for loan in loans_qs[:5]:
+		loan_performance.append({
+			'loan': f'Loan #{loan.id}',
+			'branch': loan.branch or 'Main',
+			'status': loan.status or 'pending',
+			'progress': int((loan.amount_paid / (loan.amount + (loan.amount * loan.interest_rate / 100)) * 100) if loan.amount > 0 else 0),
+			'remaining': float(loan.remaining_balance or 0),
+			'paid': float(loan.amount_paid or 0),
+			'amount': float(loan.amount or 0),
+		})
+
+	context = {
+		'now': timezone.now(),
+		'user_data': {
+			'statistics': {
+				'summary': {
+					'total_applied_loans': total_loans,
+					'total_loans': total_loans,
+					'active_loans': active_loans,
+					'pending_loans': pending_loans,
+					'completed_loans': completed_loans,
+					'overdue_loans': overdue_loans,
+					'total_borrowed': float(total_borrowed),
+					'total_paid': float(total_paid),
+					'total_outstanding': float(total_outstanding),
+					'avg_interest_rate': float(avg_interest_rate),
+					'avg_credit_score': float(avg_credit_score),
+				},
+				'charts': {
+					'payment_history': payment_history,
+					'loan_performance': loan_performance,
+					'monthly_trends': monthly_trends,
+					'branch_distribution': [],  # Can be added later if needed
+				},
+				'metrics': {
+					'payment_completion_rate': float(payment_completion_rate),
+					'average_loan_amount': float(average_loan_amount),
+					'total_interest_paid': float(total_interest_paid),
+					'active_loan_percentage': (active_loans / total_loans * 100) if total_loans > 0 else 0,
+				},
+			},
+			'loans': loans_list,
+			'payment_history': payment_history,
+			'upcoming_payments': upcoming_payments,
+		}
+	}
+
+	template = 'systems_users/my_loans.html'
+	return render(request, template, context)
+
+
+def personal_details(request):
+	"""Render and handle the Personal Details page for users."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+
+	user = request.user
+
+	if request.method == 'POST':
+		# Handle profile update
+		if 'update_profile' in request.POST:
+			first_name = request.POST.get('first_name')
+			last_name = request.POST.get('last_name')
+			phone = request.POST.get('phone')
+			
+			# Basic validation
+			if not all([first_name, last_name, phone]):
+				messages.error(request, 'All fields are required.')
+			else:
+				# Update user details (excluding email which is handled separately)
+				user.first_name = first_name
+				user.last_name = last_name
+				user.phone = phone
+				user.save()
+				messages.success(request, 'Profile updated successfully.')
+				return redirect('users:personal_detail')
+		
+		# Handle document upload
+		elif 'upload_document' in request.POST:
+			document_type = request.POST.get('document_type')
+			document_name = request.POST.get('document_name')
+			document_file = request.FILES.get('document_file')
+			
+			if not all([document_type, document_name, document_file]):
+				messages.error(request, 'All document fields are required.')
+			else:
+				# Validate file size (5MB limit)
+				max_size = 5 * 1024 * 1024  # 5MB in bytes
+				if document_file.size > max_size:
+					messages.error(request, 'File size must be less than 5MB.')
+				else:
+					# Read file content
+					file_content = document_file.read()
+					
+					# Create document record with file stored in database
+					UserDocument.objects.create(
+						user=user,
+						document_type=document_type,
+						document_name=document_name,
+						file_data=file_content,
+						file_name=document_file.name,
+						file_size=document_file.size,
+						content_type=document_file.content_type,
+					)
+					messages.success(request, 'Document uploaded successfully and is pending review.')
+					return redirect('users:personal_detail')
+		
+		# Handle account deletion request
+		elif 'delete_account' in request.POST:
+			confirmation = request.POST.get('delete_confirmation')
+			if confirmation == user.email:
+				# Mark user as inactive instead of deleting
+				user.is_active = False
+				user.deleted_at = timezone.now()
+				user.save()
+				auth_logout(request)
+				messages.success(request, 'Your account has been deactivated. You can contact support to reactivate it.')
+				return redirect('users:login')
+			else:
+				messages.error(request, 'Please enter your email address correctly to confirm account deletion.')
+
+	# Get user statistics for display
+	loans_qs = Loan.objects.filter(user=user)
+	total_loans = loans_qs.count()
+	total_borrowed = loans_qs.aggregate(total=Sum('amount'))['total'] or 0
+	total_paid = loans_qs.aggregate(total=Sum('amount_paid'))['total'] or 0
+	
+	# Calculate credit score (average from loans or default)
+	credit_score = loans_qs.aggregate(avg=Sum('credit_score') / total_loans)['avg'] or 0 if total_loans > 0 else 0
+
+	# Get user documents
+	user_documents = UserDocument.objects.filter(user=user, is_active=True).order_by('-uploaded_at')
+	
+	# Get pending email change verifications
+	pending_email_changes = EmailVerification.objects.filter(
+		user=user,
+		token_type='email_change',
+		used=False,
+		expires_at__gt=timezone.now()
+	).order_by('-created_at')
+
+	context = {
+		'now': timezone.now(),
+		'pending_email_change': request.session.get('pending_email_change'),
+		'user_data': {
+			'user': {
+				'id': str(user.id),
+				'first_name': user.first_name,
+				'last_name': user.last_name,
+				'email': user.email,
+				'phone': user.phone,
+				'id_number': user.id_number,
+				'is_verified': user.is_verified,
+				'gamification_points': user.gamification_points,
+				'credit_score': int(credit_score),
+				'date_joined': user.created_at.date() if user.created_at else None,
+			},
+			'stats': {
+				'total_loans': total_loans,
+				'total_borrowed': float(total_borrowed),
+				'total_paid': float(total_paid),
+			},
+			'documents': [{
+				'id': str(doc.id),
+				'document_type': doc.get_document_type_display(),
+				'document_name': doc.document_name,
+				'file_url': f'/users/document/{doc.id}/download/' if doc.file_data else None,
+				'file_size': doc.file_size,
+				'status': doc.status,
+				'uploaded_at': doc.uploaded_at,
+				'rejection_reason': doc.rejection_reason,
+			} for doc in user_documents],
+			'pending_email_changes': [{
+				'id': str(change.id),
+				'created_at': change.created_at,
+				'expires_at': change.expires_at,
+				'metadata': change.metadata or {},
+			} for change in pending_email_changes],
+		}
+	}
+
+	template = 'systems_users/personal_details.html'
+	return render(request, template, context)
+
+
+def download_document(request, document_id):
+	"""Serve a document file from the database."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+	
+	try:
+		document = get_object_or_404(UserDocument, id=document_id, user=request.user, is_active=True)
+		
+		if not document.file_data:
+			raise Http404("Document file not found.")
+		
+		# Create HTTP response with file content
+		response = HttpResponse(document.file_data, content_type=document.content_type or 'application/octet-stream')
+		response['Content-Disposition'] = f'attachment; filename="{document.file_name}"'
+		response['Content-Length'] = len(document.file_data)
+		
+		return response
+		
+	except UserDocument.DoesNotExist:
+		raise Http404("Document not found.")
 
 
 def logout_view(request):
@@ -394,6 +745,406 @@ def verify_email(request, token):
 	return redirect('users:dashboard')
 
 
+def ajax_verify_email_change_code(request):
+	"""Handle AJAX email change verification code submission."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'success': False, 'errors': 'Authentication required'}, status=401)
+
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	verification_code = request.POST.get('verification_code')
+	if not verification_code:
+		return JsonResponse({'success': False, 'errors': 'Verification code is required'}, status=400)
+
+	try:
+		# Find the most recent unused email change verification for this user
+		email_verification = EmailVerification.objects.filter(
+			user=request.user,
+			token_type='email_change',
+			used=False,
+			expires_at__gt=timezone.now()
+		).latest('created_at')
+
+		# Check the verification code
+		if email_verification.verification_code != verification_code:
+			# Log failed attempt
+			VerificationAttempt.objects.create(
+				user=request.user,
+				attempt_type='email',
+				identifier=email_verification.metadata.get('new_email', ''),
+				ip_address=request.META.get('REMOTE_ADDR'),
+				success=False,
+				failure_reason='Invalid verification code'
+			)
+			return JsonResponse({'success': False, 'errors': 'Invalid verification code'}, status=400)
+
+		# Get the new details from metadata
+		metadata = email_verification.metadata or {}
+		new_email = metadata.get('new_email')
+		new_first_name = metadata.get('new_first_name')
+		new_last_name = metadata.get('new_last_name')
+		new_phone = metadata.get('new_phone')
+
+		if not new_email:
+			return JsonResponse({'success': False, 'errors': 'Email change details not found'}, status=400)
+
+		# Check if the new email is still available
+		if User.objects.filter(email=new_email).exclude(id=request.user.id).exists():
+			return JsonResponse({'success': False, 'errors': 'The new email address is no longer available'}, status=400)
+
+		# Update user details
+		request.user.email = new_email
+		request.user.first_name = new_first_name or request.user.first_name
+		request.user.last_name = new_last_name or request.user.last_name
+		request.user.phone = new_phone or request.user.phone
+		request.user.save()
+
+		# Mark verification as used
+		email_verification.mark_used(by_user=request.user)
+
+		# Clear session
+		if 'pending_email_change' in request.session:
+			del request.session['pending_email_change']
+
+		# Log the email change
+		try:
+			log_activity(
+				user=request.user,
+				action='email_changed',
+				obj=request.user,
+				description=f'User changed email from {request.user.email} to {new_email}',
+				metadata={'old_email': request.user.email, 'new_email': new_email},
+				ip=request.META.get('REMOTE_ADDR')
+			)
+		except Exception:
+			pass
+
+		# Log the verification attempt
+		VerificationAttempt.objects.create(
+			user=request.user,
+			attempt_type='email',
+			identifier=new_email,
+			ip_address=request.META.get('REMOTE_ADDR'),
+			success=True
+		)
+
+		return JsonResponse({'success': True, 'message': 'Email address updated successfully'})
+
+	except EmailVerification.DoesNotExist:
+		return JsonResponse({'success': False, 'errors': 'No valid verification request found'}, status=400)
+	except Exception as e:
+		return JsonResponse({'success': False, 'errors': str(e)}, status=500)
+
+
+def ajax_resend_email_change_code(request):
+	"""Handle AJAX request to resend email change verification code."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'success': False, 'errors': 'Authentication required'}, status=401)
+
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	try:
+		# Find the most recent unused email change verification for this user
+		email_verification = EmailVerification.objects.filter(
+			user=request.user,
+			token_type='email_change',
+			used=False,
+			expires_at__gt=timezone.now()
+		).latest('created_at')
+
+		# Generate new verification code
+		verification_code = ''.join(random.choices(string.digits, k=6))
+		email_verification.verification_code = verification_code
+		email_verification.expires_at = timezone.now() + timedelta(hours=24)
+		email_verification.save()
+
+		# Resend verification email
+		send_email_change_verification_email(
+			user=request.user,
+			new_email=email_verification.metadata.get('new_email', ''),
+			token=email_verification.token,
+			verification_code=verification_code,
+			request=request,
+			async_send=(not settings.DEBUG)
+		)
+
+		return JsonResponse({'success': True, 'message': 'Verification code resent successfully'})
+
+	except EmailVerification.DoesNotExist:
+		return JsonResponse({'success': False, 'errors': 'No valid verification request found'}, status=400)
+	except Exception as e:
+		return JsonResponse({'success': False, 'errors': str(e)}, status=500)
+
+
+def clear_pending_email_change(request):
+	"""AJAX view to clear pending email change session variable."""
+	if request.method == 'POST':
+		if 'pending_email_change' in request.session:
+			del request.session['pending_email_change']
+	return JsonResponse({'success': True})
+
+
+def initiate_email_change(request):
+	"""AJAX view to initiate email change process."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'success': False, 'errors': 'Authentication required'}, status=401)
+
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	try:
+		data = json.loads(request.body)
+		new_email = data.get('new_email', '').strip()
+	except (json.JSONDecodeError, KeyError):
+		return JsonResponse({'success': False, 'errors': 'Invalid request data'}, status=400)
+
+	if not new_email:
+		return JsonResponse({'success': False, 'errors': 'New email is required'}, status=400)
+
+	if new_email == request.user.email:
+		return JsonResponse({'success': False, 'errors': 'New email must be different from current email'}, status=400)
+
+	# Check if email is already taken by another user
+	if User.objects.filter(email=new_email).exclude(id=request.user.id).exists():
+		return JsonResponse({'success': False, 'errors': 'Email is already in use by another account'}, status=400)
+
+	try:
+		# Generate 6-digit verification code
+		verification_code = ''.join(random.choices(string.digits, k=6))
+
+		# Create email verification token
+		token = ''.join(random.choices(string.ascii_letters + string.digits, k=64))
+		email_verification = EmailVerification.objects.create(
+			token=token,
+			verification_code=verification_code,
+			token_type='email_change',
+			user=request.user,
+			expires_at=timezone.now() + timedelta(hours=24),
+			metadata={'new_email': new_email}
+		)
+
+		# Send verification email to the NEW email address
+		send_email_change_verification_email(
+			user=request.user,
+			new_email=new_email,
+			token=token,
+			verification_code=verification_code,
+			request=request,
+			async_send=(not settings.DEBUG)
+		)
+
+		# Store in session to show modal on next page load
+		request.session['pending_email_change'] = new_email
+
+		return JsonResponse({'success': True, 'message': 'Verification code sent to new email address'})
+
+	except Exception as e:
+		return JsonResponse({'success': False, 'errors': str(e)}, status=500)
+
+
+def verify_email_change_code(request):
+	"""AJAX view to verify email change with code."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'success': False, 'errors': 'Authentication required'}, status=401)
+
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	try:
+		data = json.loads(request.body)
+		verification_code = data.get('verification_code', '').strip()
+	except (json.JSONDecodeError, KeyError):
+		return JsonResponse({'success': False, 'errors': 'Invalid request data'}, status=400)
+
+	if not verification_code or len(verification_code) != 6:
+		return JsonResponse({'success': False, 'errors': 'Invalid verification code'}, status=400)
+
+	try:
+		# Find the most recent pending email change verification for this user
+		email_verification = EmailVerification.objects.filter(
+			user=request.user,
+			token_type='email_change',
+			used=False,
+			expires_at__gt=timezone.now()
+		).latest('created_at')
+
+		if email_verification.verification_code != verification_code:
+			# Log failed attempt
+			VerificationAttempt.objects.create(
+				user=request.user,
+				attempt_type='email',
+				identifier=email_verification.metadata.get('new_email', ''),
+				ip_address=request.META.get('REMOTE_ADDR'),
+				success=False,
+				failure_reason='Invalid verification code'
+			)
+			return JsonResponse({'success': False, 'errors': 'Invalid verification code'}, status=400)
+
+		# Get the new email from metadata
+		new_email = email_verification.metadata.get('new_email')
+		if not new_email:
+			return JsonResponse({'success': False, 'errors': 'Email change details not found'}, status=400)
+
+		# Double-check email is still available
+		if User.objects.filter(email=new_email).exclude(id=request.user.id).exists():
+			return JsonResponse({'success': False, 'errors': 'Email address is no longer available'}, status=400)
+
+		# Update user email
+		old_email = request.user.email
+		request.user.email = new_email
+		request.user.save()
+
+		# Mark verification as used
+		email_verification.mark_used(by_user=request.user)
+
+		# Log successful email change
+		try:
+			log_activity(
+				user=request.user,
+				action='email_changed',
+				obj=request.user,
+				description=f'User changed email from {old_email} to {new_email}',
+				metadata={'old_email': old_email, 'new_email': new_email},
+				ip=request.META.get('REMOTE_ADDR')
+			)
+		except Exception:
+			pass
+
+		# Log successful verification attempt
+		VerificationAttempt.objects.create(
+			user=request.user,
+			attempt_type='email',
+			identifier=new_email,
+			ip_address=request.META.get('REMOTE_ADDR'),
+			success=True
+		)
+
+		return JsonResponse({'success': True, 'message': 'Email address updated successfully'})
+
+	except EmailVerification.DoesNotExist:
+		return JsonResponse({'success': False, 'errors': 'No pending email change verification found'}, status=400)
+	except Exception as e:
+		return JsonResponse({'success': False, 'errors': str(e)}, status=500)
+
+
+def resend_email_change_code(request):
+	"""AJAX view to resend email change verification code."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'success': False, 'errors': 'Authentication required'}, status=401)
+
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	try:
+		# Find the most recent pending email change verification for this user
+		email_verification = EmailVerification.objects.filter(
+			user=request.user,
+			token_type='email_change',
+			used=False,
+			expires_at__gt=timezone.now()
+		).latest('created_at')
+
+		new_email = email_verification.metadata.get('new_email')
+		if not new_email:
+			return JsonResponse({'success': False, 'errors': 'Email change details not found'}, status=400)
+
+		# Generate new verification code
+		verification_code = ''.join(random.choices(string.digits, k=6))
+		token = ''.join(random.choices(string.ascii_letters + string.digits, k=64))
+
+		# Update existing verification
+		email_verification.verification_code = verification_code
+		email_verification.token = token
+		email_verification.expires_at = timezone.now() + timedelta(hours=24)
+		email_verification.save()
+
+		# Send verification email
+		send_email_change_verification_email(
+			user=request.user,
+			new_email=new_email,
+			token=token,
+			verification_code=verification_code,
+			request=request,
+			async_send=(not settings.DEBUG)
+		)
+
+		return JsonResponse({'success': True, 'message': 'Verification code resent successfully'})
+
+	except EmailVerification.DoesNotExist:
+		return JsonResponse({'success': False, 'errors': 'No pending email change verification found'}, status=400)
+	except Exception as e:
+		return JsonResponse({'success': False, 'errors': str(e)}, status=500)
+
+
+def verify_email_change(request, token):
+	"""Handle email change verification via token link."""
+	try:
+		email_verification = EmailVerification.objects.get(
+			token=token,
+			token_type='email_change',
+			used=False,
+			expires_at__gt=timezone.now()
+		)
+	except EmailVerification.DoesNotExist:
+		return render(request, 'auth/verification_failed.html', {'error': 'Invalid or expired verification link.'})
+
+	user = email_verification.user
+	if not user:
+		return render(request, 'auth/verification_failed.html', {'error': 'User not found.'})
+
+	# Get the new email and other details from metadata
+	metadata = email_verification.metadata or {}
+	new_email = metadata.get('new_email')
+	new_first_name = metadata.get('new_first_name')
+	new_last_name = metadata.get('new_last_name')
+	new_phone = metadata.get('new_phone')
+
+	if not new_email:
+		return render(request, 'auth/verification_failed.html', {'error': 'Email change details not found.'})
+
+	# Check if the new email is still available
+	if User.objects.filter(email=new_email).exclude(id=user.id).exists():
+		return render(request, 'auth/verification_failed.html', {'error': 'The new email address is no longer available.'})
+
+	# Update user details
+	user.email = new_email
+	user.first_name = new_first_name or user.first_name
+	user.last_name = new_last_name or user.last_name
+	user.phone = new_phone or user.phone
+	user.save()
+
+	# Mark verification as used
+	email_verification.mark_used(by_user=user)
+
+	# Log the email change
+	try:
+		log_activity(
+			user=user,
+			action='email_changed',
+			obj=user,
+			description=f'User changed email from {user.email} to {new_email}',
+			metadata={'old_email': user.email, 'new_email': new_email},
+			ip=request.META.get('REMOTE_ADDR')
+		)
+	except Exception:
+		pass
+
+	# Log the verification attempt
+	VerificationAttempt.objects.create(
+		user=user,
+		attempt_type='email',
+		identifier=new_email,
+		ip_address=request.META.get('REMOTE_ADDR'),
+		success=True
+	)
+
+	# Show success message and redirect
+	messages.success(request, 'Your email address has been successfully changed.')
+	return redirect('users:personal_detail')
+
+
 def ajax_verify_code(request):
 	"""Handle AJAX verification code submission.
 
@@ -549,3 +1300,685 @@ def blog_page(request):
 def blog_details_page(request):
 	"""Render a blog details page (landing/blog-details.html)."""
 	return render(request, 'landing/blog-details.html')
+
+
+def my_loans(request):
+	user_data = {
+		"user": {
+			"user_id": 2,
+			"first_name": "John",
+			"last_name": "Banda",
+			"email": "john.banda@example.com",
+			"phone": "+265991234567",
+			"id_number": "MB123456789",
+			"address": "123 Main Street, Lilongwe",
+			"date_of_birth": "1990-05-15",
+			"employment_status": "employed",
+			"monthly_income": 500000,
+			"created_at": "2023-01-15T10:30:00Z",
+			"updated_at": "2024-11-20T14:22:00Z"
+		},
+		"loans": [
+			{
+				"loan_id": 101,
+				"user_id": 2,
+				"branch": "Main Branch",
+				"amount": 100000,
+				"interest_rate": 15.5,
+				"duration_weeks": 12,
+				"duration_months": 3,
+				"status": "approved",
+				"applied_at": "2024-10-01T08:00:00Z",
+				"approved_at": "2024-10-03T10:30:00Z",
+				"closed_at": None,
+				"monthly_payment": 38500,
+				"total_paid": 77000,
+				"remaining_balance": 38500,
+				"next_payment_date": "2024-12-01",
+				"payments_made": 2,
+				"total_payments": 3,
+				"credit_score": 720,
+				"total_repayment_due": 115500,
+				"progress": 67,
+				"schedules": [
+					{
+						"schedule_id": 1001,
+						"due_date": "2024-11-01",
+						"principal_due": 33333,
+						"interest_due": 5167,
+						"total_due": 38500,
+						"paid": True,
+						"paid_at": "2024-11-01T14:20:00Z"
+					},
+					{
+						"schedule_id": 1002,
+						"due_date": "2024-12-01",
+						"principal_due": 33333,
+						"interest_due": 5167,
+						"total_due": 38500,
+						"paid": True,
+						"paid_at": "2024-12-01T09:15:00Z"
+					},
+					{
+						"schedule_id": 1003,
+						"due_date": "2025-01-01",
+						"principal_due": 33334,
+						"interest_due": 5166,
+						"total_due": 38500,
+						"paid": False,
+						"paid_at": None
+					}
+				],
+				"penalties": [
+					{
+						"penalty_id": 5001,
+						"penalty_date": "2024-11-05",
+						"penalty_amount": 2500,
+						"reason": "Late payment fee"
+					}
+				],
+				"audit_trail": [
+					{
+						"event_id": 8001,
+						"event_type": "loan_applied",
+						"event_date": "2024-10-01T08:00:00Z",
+						"notes": "Loan application submitted"
+					},
+					{
+						"event_id": 8002,
+						"event_type": "loan_approved",
+						"event_date": "2024-10-03T10:30:00Z",
+						"notes": "Approved by manager"
+					},
+					{
+						"event_id": 8003,
+						"event_type": "payment_received",
+						"event_date": "2024-11-01T14:20:00Z",
+						"notes": "First payment received"
+					}
+				],
+				"penalty_count": 1,
+				"audit_count": 3
+			},
+			{
+				"loan_id": 102,
+				"user_id": 2,
+				"branch": "Downtown Branch",
+				"amount": 50000,
+				"interest_rate": 12.0,
+				"duration_weeks": 8,
+				"duration_months": 2,
+				"status": "pending",
+				"applied_at": "2024-11-15T09:00:00Z",
+				"approved_at": None,
+				"closed_at": None,
+				"monthly_payment": 28000,
+				"total_paid": 0,
+				"remaining_balance": 56000,
+				"next_payment_date": None,
+				"payments_made": 0,
+				"total_payments": 2,
+				"credit_score": 720,
+				"total_repayment_due": 56000,
+				"progress": 0,
+				"schedules": [],
+				"penalties": [],
+				"audit_trail": [
+					{
+						"event_id": 8004,
+						"event_type": "loan_applied",
+						"event_date": "2024-11-15T09:00:00Z",
+						"notes": "Loan application submitted"
+					}
+				],
+				"penalty_count": 0,
+				"audit_count": 1
+			},
+			{
+				"loan_id": 103,
+				"user_id": 2,
+				"branch": "Main Branch",
+				"amount": 200000,
+				"interest_rate": 18.0,
+				"duration_weeks": 16,
+				"duration_months": 4,
+				"status": "active",
+				"applied_at": "2024-09-01T10:00:00Z",
+				"approved_at": "2024-09-05T11:00:00Z",
+				"closed_at": None,
+				"monthly_payment": 59000,
+				"total_paid": 118000,
+				"remaining_balance": 118000,
+				"next_payment_date": "2024-12-15",
+				"payments_made": 2,
+				"total_payments": 4,
+				"credit_score": 720,
+				"total_repayment_due": 236000,
+				"progress": 50,
+				"schedules": [
+					{
+						"schedule_id": 2001,
+						"due_date": "2024-10-15",
+						"principal_due": 50000,
+						"interest_due": 9000,
+						"total_due": 59000,
+						"paid": True,
+						"paid_at": "2024-10-15T10:00:00Z"
+					},
+					{
+						"schedule_id": 2002,
+						"due_date": "2024-11-15",
+						"principal_due": 50000,
+						"interest_due": 9000,
+						"total_due": 59000,
+						"paid": True,
+						"paid_at": "2024-11-14T16:30:00Z"
+					},
+					{
+						"schedule_id": 2003,
+						"due_date": "2024-12-15",
+						"principal_due": 50000,
+						"interest_due": 9000,
+						"total_due": 59000,
+						"paid": False,
+						"paid_at": None
+					},
+					{
+						"schedule_id": 2004,
+						"due_date": "2025-01-15",
+						"principal_due": 50000,
+						"interest_due": 9000,
+						"total_due": 59000,
+						"paid": False,
+						"paid_at": None
+					}
+				],
+				"penalties": [],
+				"audit_trail": [
+					{
+						"event_id": 8005,
+						"event_type": "loan_applied",
+						"event_date": "2024-09-01T10:00:00Z",
+						"notes": "Loan application submitted"
+					},
+					{
+						"event_id": 8006,
+						"event_type": "loan_approved",
+						"event_date": "2024-09-05T11:00:00Z",
+						"notes": "Approved by senior manager"
+					}
+				],
+				"penalty_count": 0,
+				"audit_count": 2
+			}
+		],
+		"statistics": {
+			"summary": {
+				"total_applied_loans": 3,
+				"total_applied_loan_amount": 350000,
+				"total_loans": 3,
+				"active_loans": 2,
+				"pending_loans": 1,
+				"completed_loans": 0,
+				"overdue_loans": 0,
+				"total_borrowed": 350000,
+				"total_paid": 195000,
+				"total_outstanding": 212500,
+				"avg_interest_rate": 15.17,
+				"avg_credit_score": 720
+			},
+			"charts": {
+				"payment_history": [
+					{
+						"date": "2024-10-15",
+						"amount": 59000,
+						"loan": "Loan #103",
+						"branch": "Main Branch"
+					},
+					{
+						"date": "2024-11-01",
+						"amount": 38500,
+						"loan": "Loan #101",
+						"branch": "Main Branch"
+					},
+					{
+						"date": "2024-11-14",
+						"amount": 59000,
+						"loan": "Loan #103",
+						"branch": "Main Branch"
+					},
+					{
+						"date": "2024-12-01",
+						"amount": 38500,
+						"loan": "Loan #101",
+						"branch": "Main Branch"
+					}
+				],
+				"loan_performance": [
+					{
+						"loan": "Loan #101",
+						"branch": "Main Branch",
+						"status": "approved",
+						"progress": 67,
+						"remaining": 38500,
+						"paid": 77000,
+						"amount": 115500
+					},
+					{
+						"loan": "Loan #102",
+						"branch": "Downtown Branch",
+						"status": "pending",
+						"progress": 0,
+						"remaining": 56000,
+						"paid": 0,
+						"amount": 56000
+					},
+					{
+						"loan": "Loan #103",
+						"branch": "Main Branch",
+						"status": "active",
+						"progress": 50,
+						"remaining": 118000,
+						"paid": 118000,
+						"amount": 236000
+					}
+				],
+				"monthly_trends": [
+					{
+						"month": "Sep 2024",
+						"amount": 0,
+						"count": 0
+					},
+					{
+						"month": "Oct 2024",
+						"amount": 59000,
+						"count": 1
+					},
+					{
+						"month": "Nov 2024",
+						"amount": 97500,
+						"count": 2
+					},
+					{
+						"month": "Dec 2024",
+						"amount": 38500,
+						"count": 1
+					}
+				],
+				"branch_distribution": [
+					{
+						"branch": "Main Branch",
+						"count": 2,
+						"amount": 300000,
+						"paid": 195000
+					},
+					{
+						"branch": "Downtown Branch",
+						"count": 1,
+						"amount": 50000,
+						"paid": 0
+					}
+				]
+			},
+			"metrics": {
+				"payment_completion_rate": 55.71,
+				"average_loan_amount": 116666.67,
+				"total_interest_paid": 57500,
+				"active_loan_percentage": 66.67
+			}
+		},
+		"payment_history": [
+			{
+				"schedule_id": 1001,
+				"loan_id": 101,
+				"branch": "Main Branch",
+				"due_date": "2024-11-01",
+				"paid_at": "2024-11-01T14:20:00Z",
+				"principal_due": 33333,
+				"interest_due": 5167,
+				"total_due": 38500,
+				"paid": True,
+				"loan_status": "approved"
+			},
+			{
+				"schedule_id": 1002,
+				"loan_id": 101,
+				"branch": "Main Branch",
+				"due_date": "2024-12-01",
+				"paid_at": "2024-12-01T09:15:00Z",
+				"principal_due": 33333,
+				"interest_due": 5167,
+				"total_due": 38500,
+				"paid": True,
+				"loan_status": "approved"
+			},
+			{
+				"schedule_id": 2001,
+				"loan_id": 103,
+				"branch": "Main Branch",
+				"due_date": "2024-10-15",
+				"paid_at": "2024-10-15T10:00:00Z",
+				"principal_due": 50000,
+				"interest_due": 9000,
+				"total_due": 59000,
+				"paid": True,
+				"loan_status": "active"
+			},
+			{
+				"schedule_id": 2002,
+				"loan_id": 103,
+				"branch": "Main Branch",
+				"due_date": "2024-11-15",
+				"paid_at": "2024-11-14T16:30:00Z",
+				"principal_due": 50000,
+				"interest_due": 9000,
+				"total_due": 59000,
+				"paid": True,
+				"loan_status": "active"
+			}
+		],
+		"upcoming_payments": [
+			{
+				"schedule_id": 1003,
+				"loan_id": 101,
+				"branch": "Main Branch",
+				"loan_status": "approved",
+				"due_date": "2025-01-01",
+				"principal_due": 33334,
+				"interest_due": 5166,
+				"total_due": 38500,
+				"days_until_due": 38,
+				"is_overdue": False
+			},
+			{
+				"schedule_id": 2003,
+				"loan_id": 103,
+				"branch": "Main Branch",
+				"loan_status": "active",
+				"due_date": "2024-12-15",
+				"principal_due": 50000,
+				"interest_due": 9000,
+				"total_due": 59000,
+				"days_until_due": 21,
+				"is_overdue": False
+			},
+			{
+				"schedule_id": 2004,
+				"loan_id": 103,
+				"branch": "Main Branch",
+				"loan_status": "active",
+				"due_date": "2025-01-15",
+				"principal_due": 50000,
+				"interest_due": 9000,
+				"total_due": 59000,
+				"days_until_due": 52,
+				"is_overdue": False
+			}
+		]
+	}
+	return render(request, 'systems_users/my_loans.html', {'user_data': user_data})
+
+
+def apply_loan(request):
+	"""Render the loan application page for users and handle form submission."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+	
+	# Get branches for the form
+	from .models import Branch
+	branches = Branch.objects.filter(is_active=True).values('id', 'branch_name')
+	
+	# Get maximum duration from InterestRateConfig
+	from loans.models import InterestRateConfig
+	max_duration = InterestRateConfig.objects.filter(is_active=True).aggregate(max_duration=Max('duration_weeks'))['max_duration'] or 52
+	
+	# Create duration options list with labels
+	duration_options = []
+	for week in range(1, max_duration + 1):
+		label = f"{week} week{'s' if week != 1 else ''}"
+		if week % 4 == 0:
+			months = week // 4
+			label += f" ({months} month{'s' if months != 1 else ''})"
+		duration_options.append((week, label))
+	
+	if request.method == 'POST':
+		# Handle form submission
+		try:
+			# Extract form data (matching React component field names)
+			first_name = request.POST.get('firstName')
+			last_name = request.POST.get('lastName')
+			email = request.POST.get('email')
+			phone = request.POST.get('phone')
+			id_number = request.POST.get('idNumber')
+			branch_id = request.POST.get('branch')
+			loan_amount = float(request.POST.get('loanAmount', 0))
+			duration_weeks = int(request.POST.get('duration', 1))
+			loan_purpose = request.POST.get('loanPurpose')
+			employment_status = request.POST.get('employmentStatus')
+			monthly_income = float(request.POST.get('monthlyIncome', 0))
+			
+			# Terms acceptance
+			terms_accepted = request.POST.get('termsAccepted') == 'on'
+			privacy_accepted = request.POST.get('privacyAccepted') == 'on'
+			data_consent = request.POST.get('dataConsent') == 'on'
+			
+			# Calculate loan details using the service
+			from loans.services.loan_calculator import LoanCalculator
+			calc_result = LoanCalculator.calculate(loan_amount, duration_weeks)
+			
+			if not calc_result['success']:
+				messages.error(request, calc_result['error'])
+				return render(request, 'systems_users/apply_loans/apply_loan.html', {'branches': branches, 'max_duration': max_duration, 'duration_options': duration_options})
+			
+			# Extract calculated values
+			interest_rate = calc_result['interest_rate']
+			weekly_payment = calc_result['weekly_payment']
+			total_interest = calc_result['total_interest']
+			total_repayment = calc_result['total_repayment']
+			
+			# Get branch if provided
+			branch = None
+			if branch_id:
+				try:
+					# `branches` values use the `id` key; lookup by PK
+					branch = Branch.objects.get(id=int(branch_id))
+				except Branch.DoesNotExist:
+					pass
+			
+			# Create loan application
+			loan = Loan.objects.create(
+				user=request.user,
+				branch=branch,
+				amount=loan_amount,
+				original_duration_weeks=duration_weeks,
+				original_interest_rate=interest_rate,
+				current_duration_weeks=duration_weeks,
+				current_interest_rate=interest_rate,
+				status='pending',
+				application_id=f"APP-{timezone.now().strftime('%Y%m%d%H%M%S')}",
+				first_name=first_name,
+				last_name=last_name,
+				email=email,
+				phone=phone,
+				id_number=id_number,
+				loan_purpose=loan_purpose,
+				monthly_income=monthly_income,
+				weekly_payment=weekly_payment,
+				total_interest=total_interest,
+				total_amount_to_repay=total_repayment,
+				terms_accepted=terms_accepted,
+				privacy_accepted=privacy_accepted,
+				data_consent=data_consent,
+				base_repayment_amount=total_repayment,
+				total_repayment_due=total_repayment,
+				remaining_balance=total_repayment,
+			)
+			
+			# Handle file uploads (matching React component)
+			files_to_save = [
+				('qualleturalDocuments', 'qualletural'),
+				('signedApplicationForm', 'signed_application'),
+			]
+			
+			for field_name, doc_type in files_to_save:
+				uploaded_file = request.FILES.get(field_name)
+				if uploaded_file:
+					# Read file content
+					file_content = uploaded_file.read()
+					UserDocument.objects.create(
+						user=request.user,
+						document_type=doc_type,
+						document_name=uploaded_file.name,
+						file_data=file_content,
+						file_name=uploaded_file.name,
+						file_size=uploaded_file.size,
+						content_type=uploaded_file.content_type,
+						status='pending',
+					)
+			
+			# Log the application
+			log_activity(
+				user=request.user,
+				action='loan_applied',
+				description=f'Loan application submitted for MWK {loan_amount}',
+				ip=request.META.get('REMOTE_ADDR'),
+			)
+			
+			# Show success page with receipt
+			context = {
+				'application_success': True,
+				'application_id': loan.application_id,
+				'submission_date': timezone.now(),
+				'loan_amount': loan_amount,
+				'duration_weeks': duration_weeks,
+				'weekly_payment': weekly_payment,
+				'total_amount': total_repayment,
+				'branches': branches,
+				'max_duration': max_duration,
+				'duration_options': duration_options,
+			}
+			return render(request, 'systems_users/apply_loans/apply_loan.html', context)
+			
+		except Exception as e:
+			messages.error(request, f'Error submitting application: {str(e)}')
+			return render(request, 'systems_users/apply_loans/apply_loan.html', {'branches': branches, 'max_duration': max_duration, 'duration_options': duration_options})
+			
+	return render(request, 'systems_users/apply_loans/apply_loan.html', {'branches': branches, 'max_duration': max_duration, 'duration_options': duration_options})
+
+
+def loan_calculator(request):
+	"""Render the loan calculator page."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+	
+	# Get maximum duration from InterestRateConfig
+	from loans.models import InterestRateConfig
+	max_duration = InterestRateConfig.objects.filter(is_active=True).aggregate(max_duration=Max('duration_weeks'))['max_duration'] or 52
+	
+	# Create duration options list with labels
+	duration_options = []
+	for week in range(1, max_duration + 1):
+		label = f"{week} week{'s' if week != 1 else ''}"
+		if week % 4 == 0:
+			months = week // 4
+			label += f" ({months} month{'s' if months != 1 else ''})"
+		duration_options.append((week, label))
+	
+	return render(request, 'systems_users/apply_loans/loan_calculator.html', {'duration_options': duration_options})
+
+
+def api_get_durations(request):
+	"""
+	API endpoint to get available loan durations for a given amount.
+	
+	Returns the durations that have configured rates for the category matching the amount.
+	"""
+	try:
+		if request.method != 'GET':
+			return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+
+		amount_str = request.GET.get('amount')
+		if not amount_str:
+			return JsonResponse({'success': False, 'error': 'Amount parameter required'}, status=400)
+
+		try:
+			amount = float(amount_str)
+		except ValueError:
+			return JsonResponse({'success': False, 'error': 'Invalid amount value'}, status=400)
+
+		from decimal import Decimal
+		from loans.models import InterestRateConfig
+		from django.utils import timezone
+
+		category = InterestRateConfig.get_category_for_amount(Decimal(str(amount)))
+		if not category:
+			return JsonResponse({'success': False, 'error': 'No category found for this amount'}, status=400)
+
+		as_of_date = timezone.now().date()
+		durations = InterestRateConfig.objects.filter(
+			category=category,
+			effective_from__lte=as_of_date,
+			is_active=True
+		).filter(
+			Q(effective_to__isnull=True) | Q(effective_to__gte=as_of_date)
+		).values_list('duration_weeks', flat=True).distinct().order_by('duration_weeks')
+
+		duration_options = []
+		for dur in durations:
+			label = f"{dur} Week{'s' if dur != 1 else ''}"
+			duration_options.append({'value': dur, 'label': label})
+
+		return JsonResponse({'success': True, 'durations': duration_options})
+	except Exception as e:
+		return JsonResponse({'success': False, 'error': f'Internal error: {str(e)}'}, status=500)
+
+
+def api_calculate_loan(request):
+	"""
+	API endpoint to calculate loan details based on configured rates.
+	
+	Example usage:
+		from loans.services.loan_calculator import LoanCalculator
+		result = LoanCalculator.calculate(amount=50000, duration_weeks=2)
+		# Returns: {
+		#     "success": True,
+		#     "category_name": "Below 100K",
+		#     "interest_rate": 30.0,
+		#     "principal_amount": 50000.0,
+		#     "total_interest": 15000.0,
+		#     "total_repayment": 65000.0,
+		#     "weekly_payment": 32500.0
+		# }
+	"""
+	# Allow anonymous access for calculator (no authentication required)
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+
+	try:
+		data = json.loads(request.body)
+	except Exception:
+		return JsonResponse({'success': False, 'error': 'Invalid JSON payload'}, status=400)
+
+	amount = data.get('amount')
+	duration_weeks = data.get('duration_weeks')
+
+	# Basic input validation
+	try:
+		# Allow numeric strings as well
+		amount_val = float(amount)
+		duration_val = int(duration_weeks)
+	except Exception:
+		return JsonResponse({'success': False, 'error': 'Invalid amount or duration values'}, status=400)
+
+	try:
+		from loans.services.loan_calculator import LoanCalculator
+		result = LoanCalculator.calculate(amount_val, duration_val)
+
+		if result.get('success'):
+			return JsonResponse(result)
+		else:
+			# Return 400 with error details from calculator service
+			return JsonResponse({'success': False, 'error': result.get('error', 'Calculation failed')}, status=400)
+
+	except Exception as e:
+		return JsonResponse({'success': False, 'error': f'Internal error: {str(e)}'}, status=500)

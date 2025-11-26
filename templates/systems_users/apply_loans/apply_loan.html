@@ -1,0 +1,1286 @@
+{% extends "systems_users/base.html" %}
+{% load static %}
+<!-- Dashboard styles (static) -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
+{% block content %}
+
+{% include "systems_users/includes/mobile_header.html" %}
+
+{% include "systems_users/includes/script.html" %}
+
+<style>
+/* Modern gradient backgrounds and styling */
+.min-h-screen {
+  min-height: 100vh;
+}
+
+.bg-gradient-to-br {
+  background: linear-gradient(to bottom right, var(--tw-gradient-stops));
+}
+
+.from-gray-50 {
+  --tw-gradient-from: #f9fafb;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(249, 250, 251, 0));
+}
+
+.via-blue-50\/30 {
+  --tw-gradient-via: rgba(239, 246, 255, 0.3);
+}
+
+.to-indigo-100\/40 {
+  --tw-gradient-to: rgba(238, 242, 255, 0.4);
+}
+
+/* Backdrop blur effect */
+.backdrop-blur-sm {
+  backdrop-filter: blur(4px);
+}
+
+.backdrop-blur-lg {
+  backdrop-filter: blur(16px);
+}
+
+/* Toast positioning */
+.fixed.inset-x-0.top-2 {
+  position: fixed;
+  top: 0.5rem;
+  left: 0;
+  right: 0;
+}
+
+.z-\[9999\] {
+  z-index: 9999;
+}
+
+/* Form styling */
+.peer {
+  position: relative;
+}
+
+.peer:focus ~ label,
+.peer:not(:placeholder-shown) ~ label {
+  top: -0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Stepper styling */
+.step-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 9999px;
+  transition: all 0.3s;
+}
+
+.step-circle {
+  width: 1rem;
+  height: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Hide number input arrows */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* File upload styling */
+.file-upload-area {
+  border: 2px dashed #d1d5db;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  text-align: center;
+  transition: border-color 0.3s;
+  cursor: pointer;
+}
+
+.file-upload-area:hover {
+  border-color: #6366f1;
+}
+
+/* Success modal */
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.modal-content {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.75rem;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  max-width: 28rem;
+  width: 100%;
+  margin: 1rem;
+}
+
+/* Progress bar */
+.progress-bar {
+  height: 0.25rem;
+  background: #6366f1;
+  border-radius: 9999px;
+  transition: width 0.5s ease-in-out;
+}
+
+/* Network status */
+.network-status {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.network-status.online {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+/* Toast notifications */
+.toast-notification {
+  background: #dc2626;
+  color: white;
+  border-radius: 0.375rem;
+  padding: 0.5rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+  max-width: 28rem;
+  margin: 0.5rem auto;
+}
+
+.toast-notification.success {
+  background: #16a34a;
+}
+
+.toast-notification.info {
+  background: #2563eb;
+}
+</style>
+
+<!-- Success Modal -->
+{% if application_success %}
+<div id="successModal" class="modal-backdrop">
+  <div class="modal-content">
+    <div style="padding: 2rem; text-align: center; position: relative;">
+      <button onclick="closeModal()" style="position: absolute; top: 1rem; right: 1rem; padding: 0.5rem; border-radius: 9999px; background: rgba(0,0,0,0.1); border: none; cursor: pointer;">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+        </svg>
+      </button>
+      <div style="width: 5rem; height: 5rem; background: #f0fdf4; border-radius: 9999px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+        <svg width="32" height="32" viewBox="0 0 20 20" fill="#16a34a">
+          <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+        </svg>
+      </div>
+      <h2 style="font-size: 1.5rem; font-weight: 700; color: #111827; margin-bottom: 1rem;">Application Submitted!</h2>
+      <p style="color: #6b7280; margin-bottom: 1.5rem;">
+        Your loan application has been successfully submitted. We'll review it and get back to you within 24-48 hours.
+      </p>
+      <div style="background: #fef3c7; border-radius: 0.5rem; padding: 1rem; margin-bottom: 1.5rem;">
+        <p style="font-size: 0.75rem; color: #92400e;">
+          <strong>Submitted:</strong> {{ submission_date|date:"M j, Y g:i A" }}
+        </p>
+      </div>
+      <a href="{% url 'users:my_loans' %}" style="display: inline-block; width: 100%; background: #6366f1; color: white; padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 500; text-decoration: none; transition: background-color 0.2s;">
+        View My Loans
+      </a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Toast Container -->
+<div id="toastContainer" style="position: fixed; top: 0.5rem; left: 0; right: 0; z-index: 9999; pointer-events: none;"></div>
+
+<div class="min-h-screen flex flex-col">
+  <div class="flex-grow p-3 md:p-6 lg:p-8">
+    <div class="max-w-7xl mx-auto">
+      <!-- Back Button -->
+      <div style="margin-bottom: 1rem;">
+        <a href="{% url 'users:my_loans' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; background: linear-gradient(to bottom right, rgba(255,255,255,0.95), rgba(255,255,255,0.9), rgba(255,255,255,0.85)); backdrop-filter: blur(8px); border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid rgba(255, 255, 255, 0.3); color: #6366f1; transition: all 0.3s; text-decoration: none;" title="Go Back">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Network Status (if offline) -->
+      <div id="networkStatus" class="network-status" style="display: none; margin-bottom: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <div style="width: 0.5rem; height: 0.5rem; background: #dc2626; border-radius: 9999px; animation: pulse 2s infinite;"></div>
+          <p style="font-size: 0.875rem; color: #dc2626; font-weight: 500;">You're currently offline</p>
+          <button onclick="window.location.reload()" style="margin-left: auto; font-size: 0.75rem; background: #fecaca; color: #dc2626; padding: 0.25rem 0.5rem; border-radius: 0.25rem; border: none; cursor: pointer;">Refresh</button>
+        </div>
+        <p style="font-size: 0.75rem; color: #dc2626; margin-top: 0.25rem;">
+          You can continue filling the form. Your data will be saved locally and submitted when connection is restored.
+        </p>
+      </div>
+
+      <!-- Professional Header -->
+      <header style="margin-bottom: 1rem;">
+        <div style="border-radius: 0.5rem; overflow: hidden; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0;">
+            <!-- Left: Hero -->
+            <div style="background: linear-gradient(to right, #6366f1, #3b82f6, #06b6d4); color: white; padding: 1rem 1.5rem;">
+              <div style="display: flex; align-items: start; gap: 0.75rem;">
+                <div style="flex-shrink: 0; background: rgba(255,255,255,0.1); border-radius: 0.375rem; padding: 0.5rem;">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
+                  </svg>
+                </div>
+                <div>
+                  <h1 style="font-size: 1.875rem; font-weight: 600; line-height: 1.2;">Loan Application</h1>
+                  <p style="margin-top: 0.5rem; font-size: 0.875rem; color: #bfdbfe; max-width: 32rem;">
+                    Apply for a loan with clear terms and fast processing. Provide accurate details and upload supporting documents.
+                  </p>
+                  <div style="margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                    <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.1); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.25rem 0.75rem; border-radius: 9999px;">Secure & Encrypted</span>
+                    <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.1); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.25rem 0.75rem; border-radius: 9999px;">Transparent Fees</span>
+                    <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.1); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.25rem 0.75rem; border-radius: 9999px;">Support 24/7</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Quick Summary Card -->
+            <div style="padding: 1.5rem 2rem; display: flex; flex-direction: column; justify-content: center;">
+              <div style="background: #f9fafb; border-radius: 0.5rem; border: 1px solid #e5e7eb; padding: 1rem; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+                  <div>
+                    <p style="font-size: 0.75rem; color: #6b7280;">Estimated weekly payment</p>
+                    <p style="font-size: 1.125rem; font-weight: 600; color: #111827;">MWK <span id="estimatedPayment">3,600</span></p>
+                  </div>
+                  <div style="text-align: right;">
+                    <p style="font-size: 0.75rem; color: #6b7280;">Interest rate</p>
+                    <p style="font-size: 0.875rem; font-weight: 500; color: #374151;">18% p.a.</p>
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; font-size: 0.75rem; color: #6b7280;">
+                  <div>
+                    <p style="font-weight: 500; color: #111827;">Min Amount</p>
+                    <p>MWK 50,000</p>
+                  </div>
+                  <div>
+                    <p style="font-weight: 500; color: #111827;">Max Amount</p>
+                    <p>MWK 1,000,000</p>
+                  </div>
+                </div>
+
+                <button type="button" onclick="document.getElementById('loanAmount').focus()" style="margin-top: 1rem; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 0.375rem; background: #6366f1; color: white; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer;">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 016 6H2a6 6 0 016-6zM16 7a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1z"/>
+                  </svg>
+                  Use Calculator
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Ultra Compact Pill Stepper -->
+      <div style="margin-bottom: 1rem;">
+        <div style="background: #fef3c7; border-radius: 9999px; padding: 0.5rem; border: 1px solid #fbbf24;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.25rem;">
+            <div id="step1-indicator" class="step-indicator" style="background: #6366f1; color: white;">
+              <div class="step-circle">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                </svg>
+              </div>
+              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Personal Info</span>
+            </div>
+            <div style="height: 0.25rem; width: 1rem; border-radius: 9999px; background: #fbbf24;"></div>
+            <div id="step2-indicator" class="step-indicator" style="background: white; color: #6b7280;">
+              <div class="step-circle">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+                  <path d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4z"/>
+                </svg>
+              </div>
+              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Loan Details</span>
+            </div>
+            <div style="height: 0.25rem; width: 1rem; border-radius: 9999px; background: #e5e7eb;"></div>
+            <div id="step3-indicator" class="step-indicator" style="background: white; color: #6b7280;">
+              <div class="step-circle">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586 11.293 8.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                </svg>
+              </div>
+              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Documents</span>
+            </div>
+            <div style="height: 0.25rem; width: 1rem; border-radius: 9999px; background: #e5e7eb;"></div>
+            <div id="step4-indicator" class="step-indicator" style="background: white; color: #6b7280;">
+              <div class="step-circle">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                </svg>
+              </div>
+              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Review</span>
+            </div>
+            <div style="height: 0.25rem; width: 1rem; border-radius: 9999px; background: #e5e7eb;"></div>
+            <div id="step5-indicator" class="step-indicator" style="background: white; color: #6b7280;">
+              <div class="step-circle">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
+                </svg>
+              </div>
+              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Receipt</span>
+            </div>
+          </div>
+          
+          <!-- Progress indicator -->
+          <div style="margin-top: 0.5rem; height: 0.25rem; background: #fef3c7; border-radius: 9999px; overflow: hidden;">
+            <div id="progressBar" class="progress-bar" style="width: 20%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Container -->
+      <form id="loanApplicationForm" method="post" enctype="multipart/form-data" style="background: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); overflow: hidden; border: 1px solid #e5e7eb;">
+        {% csrf_token %}
+
+        <!-- Step 1: Personal Information -->
+        <div id="step1" class="form-step" style="padding: 1.25rem 1.5rem;">
+          <div style="margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.75rem; background: #fef3c7; border-radius: 0.5rem; padding: 0.5rem;">
+              <div style="width: 1.5rem; height: 1.5rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center;">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                  <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                </svg>
+              </div>
+              <h2 style="font-size: 1rem; font-weight: 600; color: #1f2937;">Personal Information</h2>
+            </div>
+            <p style="font-size: 0.875rem; color: #6b7280; text-align: center;">Please verify your personal details</p>
+          </div>
+
+          <div style="background: #f9fafb; border-radius: 0.75rem; padding: 1.5rem; border: 1px solid #e5e7eb;">
+            <h3 style="font-size: 0.875rem; font-weight: 600; color: #1f2937; margin-bottom: 1rem;">Your Information</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
+                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                  </svg>
+                </div>
+                <div style="flex: 1;">
+                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">First Name</p>
+                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.first_name }}</p>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
+                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                  </svg>
+                </div>
+                <div style="flex: 1;">
+                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">Last Name</p>
+                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.last_name }}</p>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top: 1rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
+                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                    <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
+                    <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
+                  </svg>
+                </div>
+                <div style="flex: 1;">
+                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">Email Address</p>
+                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.email }}</p>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
+                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                    <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"/>
+                  </svg>
+                </div>
+                <div style="flex: 1;">
+                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">Phone Number</p>
+                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.phone }}</p>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
+                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                    <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                  </svg>
+                </div>
+                <div style="flex: 1;">
+                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">ID Number</p>
+                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.id_number }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden inputs to submit the user data -->
+          <input type="hidden" name="firstName" value="{{ user.first_name }}">
+          <input type="hidden" name="lastName" value="{{ user.last_name }}">
+          <input type="hidden" name="email" value="{{ user.email }}">
+          <input type="hidden" name="phone" value="{{ user.phone }}">
+          <input type="hidden" name="idNumber" value="{{ user.id_number }}">
+        </div>
+
+        <!-- Step 2: Loan Details -->
+        <div id="step2" class="form-step" style="padding: 1.25rem 1.5rem; display: none;">
+          <div style="margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.75rem; background: #fef3c7; border-radius: 0.5rem; padding: 0.5rem;">
+              <div style="width: 1.5rem; height: 1.5rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center;">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                  <path d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4z"/>
+                </svg>
+              </div>
+              <h2 style="font-size: 1rem; font-weight: 600; color: #1f2937;">Loan Details</h2>
+            </div>
+            <p style="font-size: 0.875rem; color: #6b7280; text-align: center;">Tell us about the loan you need</p>
+          </div>
+
+          <!-- Quick Loan Info Banner -->
+          <div style="background: linear-gradient(to right, #f0f9ff, #e0f2fe); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1.5rem; border: 1px solid #bae6fd;">
+            <div style="display: flex; align-items: start; gap: 0.75rem;">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="#0ea5e9" style="margin-top: 0.125rem; flex-shrink: 0;">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 000 16zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+              </svg>
+              <div>
+                <h3 style="font-size: 0.875rem; font-weight: 600; color: #0c4a6e; margin-bottom: 0.25rem;">Loan Requirements</h3>
+                <ul style="font-size: 0.75rem; color: #0369a1; list-style: none; padding: 0; margin: 0;">
+                  <li>• Loan amounts: Based on configured categories</li>
+                  <li>• Repayment terms: 1-52 weeks</li>
+                  <li>• Interest rates: Configured per category and duration</li>
+                  <li>• Weekly payments calculated automatically</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+            <div style="position: relative;">
+              <select
+                id="branch"
+                name="branch"
+                required
+                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; color: #374151;"
+              >
+                <option value="" style="color: #6b7280;">Select Branch</option>
+                {% for branch in branches %}
+                <option value="{{ branch.branch_id }}">{{ branch.branch_name }}</option>
+                {% endfor %}
+              </select>
+              <label for="branch" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Branch *</label>
+            </div>
+
+            <div style="position: relative;">
+              <select
+                id="duration"
+                name="duration"
+                required
+                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; color: #374151;"
+              >
+                <option value="" style="color: #6b7280;">Select Duration</option>
+                {% for week, label in duration_options %}
+                <option value="{{ week }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+              <label for="duration" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Duration *</label>
+            </div>
+
+            <div style="position: relative;">
+              <input
+                id="loanAmount"
+                name="loanAmount"
+                type="number"
+                min="1000"
+                max="10000000"
+                required
+                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white;"
+                placeholder="Enter loan amount"
+              />
+              <label for="loanAmount" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Loan Amount (MWK) *</label>
+              <p style="margin-top: 0.25rem; font-size: 0.75rem; color: #6b7280;">Amount will be validated against configured categories</p>
+            </div>
+          </div>
+
+          <div style="position: relative;">
+            <textarea
+              id="loanPurpose"
+              name="loanPurpose"
+              rows="4"
+              required
+              style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; resize: none;"
+              placeholder="Describe the purpose of your loan (minimum 10 characters)..."
+            ></textarea>
+            <label for="loanPurpose" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Loan Purpose *</label>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+            <div style="position: relative;">
+              <select
+                id="employmentStatus"
+                name="employmentStatus"
+                required
+                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; color: #374151;"
+              >
+                <option value="" style="color: #6b7280;">Select Employment Status</option>
+                <option value="employed">Employed</option>
+                <option value="self-employed">Self-Employed</option>
+                <option value="student">Student</option>
+                <option value="unemployed">Unemployed</option>
+              </select>
+              <label for="employmentStatus" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Employment Status *</label>
+            </div>
+
+            <div style="position: relative;">
+              <input
+                id="monthlyIncome"
+                name="monthlyIncome"
+                type="number"
+                min="10000"
+                required
+                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white;"
+                placeholder="Enter monthly income (e.g., 350000)"
+              />
+              <label for="monthlyIncome" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Monthly Income (MWK) *</label>
+              <p style="margin-top: 0.25rem; font-size: 0.75rem; color: #6b7280;">Used to calculate affordable weekly payments</p>
+            </div>
+          </div>
+
+          <!-- Loan Calculator -->
+          <div id="loanCalculator" style="background: #f9fafb; border-radius: 0.75rem; padding: 1rem; margin-top: 1.5rem; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1); display: none;">
+            <h4 style="font-size: 0.875rem; font-weight: 600; color: #1f2937; margin-bottom: 0.75rem;">Loan Calculator</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; font-size: 0.75rem; color: #6b7280;">
+              <div>
+                <p style="font-weight: 500; color: #111827;">Category</p>
+                <p id="calcCategory">-</p>
+              </div>
+              <div>
+                <p style="font-weight: 500; color: #111827;">Interest Rate</p>
+                <p id="calcInterestRate">-</p>
+              </div>
+              <div>
+                <p style="font-weight: 500; color: #111827;">Principal</p>
+                <p>MWK <span id="calcPrincipal">0</span></p>
+              </div>
+              <div>
+                <p style="font-weight: 500; color: #111827;">Weekly Payment</p>
+                <p>MWK <span id="calcWeeklyPayment">0</span></p>
+              </div>
+              <div>
+                <p style="font-weight: 500; color: #111827;">Total Interest</p>
+                <p>MWK <span id="calcTotalInterest">0</span></p>
+              </div>
+              <div>
+                <p style="font-weight: 500; color: #111827;">Total Amount</p>
+                <p>MWK <span id="calcTotalAmount">0</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Document Upload -->
+        <div id="step3" class="form-step" style="padding: 1.25rem 1.5rem; display: none;">
+          <div style="margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.75rem; background: #fef3c7; border-radius: 0.5rem; padding: 0.5rem;">
+              <div style="width: 1.5rem; height: 1.5rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center;">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                  <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586 11.293 8.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                </svg>
+              </div>
+              <h2 style="font-size: 1rem; font-weight: 600; color: #1f2937;">Document Upload</h2>
+            </div>
+            <p style="font-size: 0.875rem; color: #6b7280; text-align: center;">Please upload the required documents</p>
+          </div>
+
+          <!-- Qualletural Documents Upload -->
+          <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; margin-bottom: 0.75rem;">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="#6366f1" style="margin-right: 0.75rem;">
+                <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
+              </svg>
+              <div>
+                <h3 style="font-size: 1rem; font-weight: 600; color: #111827;">Qualletural Documents</h3>
+                <p style="font-size: 0.75rem; color: #6b7280;">Qualletural image or PDF document</p>
+              </div>
+            </div>
+
+            <div class="file-upload-area" id="qualleturalUpload">
+              <input type="file" id="qualleturalDocuments" name="qualleturalDocuments" accept=".pdf,image/*" style="display: none;">
+              <label for="qualleturalDocuments" style="cursor: pointer;">
+                <svg width="40" height="40" viewBox="0 0 20 20" fill="#6b7280" style="margin: 0 auto 1rem; display: block;">
+                  <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586 11.293 8.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                </svg>
+                <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">Click to upload or drag and drop</p>
+                <p style="font-size: 0.75rem; color: #9ca3af;">PDF, JPG, PNG (Max 10MB)</p>
+              </label>
+            </div>
+
+            <div id="qualleturalPreview" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 0.5rem; padding: 1rem; margin-top: 0.75rem; display: none;">
+              <div style="display: flex; align-items: center;">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="#16a34a" style="margin-right: 0.75rem;">
+                  <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
+                </svg>
+                <div>
+                  <p style="font-size: 0.75rem; font-weight: 500; color: #166534;" id="qualleturalFileName"></p>
+                  <p style="font-size: 0.75rem; color: #16a34a;" id="qualleturalFileSize"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Signed Application Form Upload -->
+          <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; margin-bottom: 0.75rem;">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="#6366f1" style="margin-right: 0.75rem;">
+                <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
+              </svg>
+              <div>
+                <h3 style="font-size: 1rem; font-weight: 600; color: #111827;">Signed Application Form</h3>
+                <p style="font-size: 0.75rem; color: #6b7280;">Upload your signed application form (optional)</p>
+              </div>
+            </div>
+
+            <div class="file-upload-area" id="signedFormUpload">
+              <input type="file" id="signedApplicationForm" name="signedApplicationForm" accept=".pdf,image/*" style="display: none;">
+              <label for="signedApplicationForm" style="cursor: pointer;">
+                <svg width="40" height="40" viewBox="0 0 20 20" fill="#6b7280" style="margin: 0 auto 1rem; display: block;">
+                  <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586 11.293 8.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                </svg>
+                <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">Click to upload or drag and drop</p>
+                <p style="font-size: 0.75rem; color: #9ca3af;">PDF, JPG, PNG (Max 10MB)</p>
+              </label>
+            </div>
+
+            <div id="signedFormPreview" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 0.5rem; padding: 1rem; margin-top: 0.75rem; display: none;">
+              <div style="display: flex; align-items: center;">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="#16a34a" style="margin-right: 0.75rem;">
+                  <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
+                </svg>
+                <div>
+                  <p style="font-size: 0.75rem; font-weight: 500; color: #166534;" id="signedFormFileName"></p>
+                  <p style="font-size: 0.75rem; color: #16a34a;" id="signedFormFileSize"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload Guidelines -->
+          <div style="background: #eff6ff; border-radius: 0.5rem; padding: 1rem; border: 1px solid #bfdbfe;">
+            <h4 style="font-size: 0.75rem; font-weight: 600; color: #1e40af; margin-bottom: 0.5rem;">Upload Guidelines:</h4>
+            <ul style="font-size: 0.75rem; color: #1e40af; list-style: none; padding: 0; margin: 0;">
+              <li>• Ensure documents are clear and readable</li>
+              <li>• File size should not exceed 10MB per document</li>
+              <li>• Supported formats: PDF, JPG, PNG, DOC, DOCX</li>
+              <li>• Documents are securely encrypted and stored</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 4: Review & Terms -->
+        <div id="step4" class="form-step" style="padding: 1.25rem 1.5rem; display: none;">
+          <div style="margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.75rem; background: #fef3c7; border-radius: 0.5rem; padding: 0.5rem;">
+              <div style="width: 1.5rem; height: 1.5rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center;">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                </svg>
+              </div>
+              <h2 style="font-size: 1rem; font-weight: 600; color: #1f2937;">Review & Terms</h2>
+            </div>
+            <p style="font-size: 0.875rem; color: #6b7280; text-align: center;">Please review your application and accept the terms</p>
+          </div>
+
+          <!-- Application Summary -->
+          <div style="background: #f9fafb; border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #111827; margin-bottom: 1rem;">Application Summary</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+              <div>
+                <p style="font-size: 0.875rem; color: #6b7280;">Full Name</p>
+                <p style="font-weight: 500; color: #111827;" id="reviewName">-</p>
+              </div>
+              <div>
+                <p style="font-size: 0.875rem; color: #6b7280;">Email</p>
+                <p style="font-weight: 500; color: #111827;" id="reviewEmail">-</p>
+              </div>
+              <div>
+                <p style="font-size: 0.875rem; color: #6b7280;">Branch</p>
+                <p style="font-weight: 500; color: #111827;" id="reviewBranch">-</p>
+              </div>
+              <div>
+                <p style="font-size: 0.875rem; color: #6b7280;">Loan Amount</p>
+                <p style="font-weight: 500; color: #111827;" id="reviewAmount">-</p>
+              </div>
+              <div>
+                <p style="font-size: 0.875rem; color: #6b7280;">Duration</p>
+                <p style="font-weight: 500; color: #111827;" id="reviewDuration">-</p>
+              </div>
+              <div>
+                <p style="font-size: 0.875rem; color: #6b7280;">Weekly Payment</p>
+                <p style="font-weight: 500; color: #111827;" id="reviewWeeklyPayment">-</p>
+              </div>
+              <div>
+                <p style="font-size: 0.875rem; color: #6b7280;">Total Amount</p>
+                <p style="font-weight: 500; color: #111827;" id="reviewTotalAmount">-</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Terms and Conditions -->
+          <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: start; margin-bottom: 0.75rem;">
+              <input id="termsAccepted" name="termsAccepted" type="checkbox" style="margin-top: 0.25rem; width: 1rem; height: 1rem; color: #6366f1; border: 1px solid #d1d5db; border-radius: 0.25rem;" required>
+              <label for="termsAccepted" style="margin-left: 0.75rem; font-size: 0.875rem; color: #374151;">I agree to the <a href="#" style="color: #6366f1; text-decoration: underline;">Terms and Conditions</a> of Clemo Loans</label>
+            </div>
+
+            <div style="display: flex; align-items: start; margin-bottom: 0.75rem;">
+              <input id="privacyAccepted" name="privacyAccepted" type="checkbox" style="margin-top: 0.25rem; width: 1rem; height: 1rem; color: #6366f1; border: 1px solid #d1d5db; border-radius: 0.25rem;" required>
+              <label for="privacyAccepted" style="margin-left: 0.75rem; font-size: 0.875rem; color: #374151;">I agree to the <a href="#" style="color: #6366f1; text-decoration: underline;">Privacy Policy</a> and data processing terms</label>
+            </div>
+
+            <div style="display: flex; align-items: start;">
+              <input id="dataConsent" name="dataConsent" type="checkbox" style="margin-top: 0.25rem; width: 1rem; height: 1rem; color: #6366f1; border: 1px solid #d1d5db; border-radius: 0.25rem;" required>
+              <label for="dataConsent" style="margin-left: 0.75rem; font-size: 0.875rem; color: #374151;">I consent to the collection and processing of my personal data for loan processing purposes</label>
+            </div>
+          </div>
+
+          <!-- Security Notice -->
+          <div style="background: #eff6ff; border-radius: 0.5rem; padding: 1rem; border: 1px solid #bfdbfe;">
+            <div style="display: flex; align-items: start;">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="#1e40af" style="margin-top: 0.125rem; margin-right: 0.75rem; flex-shrink: 0;">
+                <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/>
+              </svg>
+              <div>
+                <h4 style="font-size: 0.75rem; font-weight: 600; color: #1e40af; margin-bottom: 0.25rem;">Secure Application</h4>
+                <p style="font-size: 0.75rem; color: #1e40af;">Your application data is encrypted and secure. We comply with all data protection regulations.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5: Review Receipt -->
+        <div id="step5" class="form-step" style="padding: 1.25rem 1.5rem; display: none;">
+          <div style="margin-bottom: 1.25rem;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.75rem; background: #fef3c7; border-radius: 0.5rem; padding: 0.5rem;">
+              <div style="width: 1.5rem; height: 1.5rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center;">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
+                  <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
+                </svg>
+              </div>
+              <h2 style="font-size: 1rem; font-weight: 600; color: #1f2937;">Review Receipt</h2>
+            </div>
+            <p style="font-size: 0.875rem; color: #6b7280; text-align: center;">Please review your application details and confirm submission</p>
+          </div>
+
+          <!-- Receipt Preview -->
+          <div style="background: white; border-radius: 0.75rem; overflow: hidden; border: 1px solid #e5e7eb;">
+            <div style="padding: 1.5rem;">
+              <div style="text-align: center; margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1.125rem; font-weight: 600; color: #111827;">Clemo Loans</h3>
+                <p style="font-size: 0.875rem; color: #6b7280;">Loan Application Receipt</p>
+              </div>
+
+              <div style="border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; margin-bottom: 1rem;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.875rem;">
+                  <div>
+                    <p style="color: #6b7280;">Application ID</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptApplicationId">{{ application_id|default:'APP-XXXXXX' }}</p>
+                  </div>
+                  <div>
+                    <p style="color: #6b7280;">Date</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptDate">{{ submission_date|date:"M j, Y"|default:'Today' }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-bottom: 1.5rem;">
+                <h4 style="font-size: 0.875rem; font-weight: 600; color: #111827; margin-bottom: 0.75rem;">Applicant Details</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.875rem;">
+                  <div>
+                    <p style="color: #6b7280;">Name</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptName">-</p>
+                  </div>
+                  <div>
+                    <p style="color: #6b7280;">Email</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptEmail">-</p>
+                  </div>
+                  <div>
+                    <p style="color: #6b7280;">Phone</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptPhone">-</p>
+                  </div>
+                  <div>
+                    <p style="color: #6b7280;">ID Number</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptIdNumber">-</p>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-bottom: 1.5rem;">
+                <h4 style="font-size: 0.875rem; font-weight: 600; color: #111827; margin-bottom: 0.75rem;">Loan Details</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.875rem;">
+                  <div>
+                    <p style="color: #6b7280;">Loan Amount</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptLoanAmount">-</p>
+                  </div>
+                  <div>
+                    <p style="color: #6b7280;">Duration</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptDuration">-</p>
+                  </div>
+                  <div>
+                    <p style="color: #6b7280;">Weekly Payment</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptWeeklyPayment">-</p>
+                  </div>
+                  <div>
+                    <p style="color: #6b7280;">Total Amount</p>
+                    <p style="font-weight: 500; color: #111827;" id="receiptTotalAmount">-</p>
+                  </div>
+                </div>
+              </div>
+
+              <div style="text-align: center; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+                <p style="font-size: 0.75rem; color: #6b7280;">This receipt confirms your loan application has been received.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div style="display: flex; justify-content: space-between; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+          <button type="button" id="prevBtn" style="display: flex; align-items: center; padding: 0.375rem 0.75rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 500; transition: all 0.2s; background: #f9fafb; color: #6366f1; border: 1px solid #e5e7eb; cursor: pointer; min-width: 5rem;" disabled>
+            <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.25rem;">
+              <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 011.414-1.414L11.293 10 7.707 6.707a1 1 0 011.414-1.414l4 4z" clip-rule="evenodd"/>
+            </svg>
+            Previous
+          </button>
+
+          <button type="button" id="nextBtn" style="display: flex; align-items: center; padding: 0.375rem 0.75rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 500; background: #6366f1; color: white; border: 1px solid #6366f1; cursor: pointer; min-width: 5rem;">
+            Next
+            <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-left: 0.25rem;">
+              <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 01-1.414 1.414L8.707 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4z" clip-rule="evenodd"/>
+            </svg>
+          </button>
+
+          <button type="submit" id="submitBtn" style="display: none; flex; align-items: center; padding: 0.375rem 0.75rem; border-radius: 0.375rem; font-size: 0.75rem; font-weight: 500; background: #16a34a; color: white; border: 1px solid #16a34a; cursor: pointer; min-width: 6.5rem;">
+            <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.25rem;">
+              <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
+            </svg>
+            Confirm & Submit
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+// Multi-step form functionality
+// API endpoints
+const calculateLoanUrl = "{% url 'users:api_calculate_loan' %}";
+const getDurationsUrl = "{% url 'users:api_get_durations' %}";
+let currentStep = 1;
+const totalSteps = 5;
+
+// Network status detection
+function updateNetworkStatus() {
+  const isOnline = navigator.onLine;
+  const networkStatus = document.getElementById('networkStatus');
+  if (!isOnline) {
+    networkStatus.style.display = 'block';
+  } else {
+    networkStatus.style.display = 'none';
+  }
+}
+
+// Toast notification system
+function showToast(message, type = 'info', duration = 5000) {
+  const toastContainer = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast-notification ${type}`;
+  toast.innerHTML = `
+    <div style="display: flex; align-items: start; gap: 0.5rem;">
+      <div style="flex-shrink: 0;">
+        ${type === 'error' ? 
+          '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>' :
+          '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>'
+        }
+      </div>
+      <div style="flex-1;">
+        <p style="font-weight: 500; margin: 0;">${type === 'error' ? 'Error' : type === 'success' ? 'Success' : 'Notice'}</p>
+        <p style="margin: 0.125rem 0 0 0; font-size: 0.75rem;">${message}</p>
+      </div>
+      <button onclick="this.parentElement.parentElement.remove()" style="flex-shrink: 0; background: none; border: none; color: inherit; cursor: pointer; padding: 0.25rem;">
+        <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+        </svg>
+      </button>
+    </div>
+  `;
+  toastContainer.appendChild(toast);
+  setTimeout(() => {
+    if (toast.parentElement) {
+      toast.remove();
+    }
+  }, duration);
+}
+
+// Step navigation
+function showStep(step) {
+  // Hide all steps
+  document.querySelectorAll('.form-step').forEach(el => el.style.display = 'none');
+  // Show current step
+  document.getElementById(`step${step}`).style.display = 'block';
+  
+  // Update progress bar
+  const progress = ((step - 1) / (totalSteps - 1)) * 100;
+  document.getElementById('progressBar').style.width = `${progress}%`;
+  
+  // Update step indicators
+  for (let i = 1; i <= totalSteps; i++) {
+    const indicator = document.getElementById(`step${i}-indicator`);
+    indicator.className = 'step-indicator';
+    if (i < step) {
+      indicator.className += ' completed';
+      indicator.style.background = '#16a34a';
+      indicator.style.color = 'white';
+    } else if (i === step) {
+      indicator.className += ' active';
+      indicator.style.background = '#6366f1';
+      indicator.style.color = 'white';
+    } else {
+      indicator.style.background = 'white';
+      indicator.style.color = '#6b7280';
+    }
+  }
+  
+  // Update buttons
+  document.getElementById('prevBtn').disabled = step === 1;
+  document.getElementById('nextBtn').style.display = step === totalSteps ? 'none' : 'flex';
+  document.getElementById('submitBtn').style.display = step === totalSteps ? 'flex' : 'none';
+}
+
+// Form validation
+function validateStep(step) {
+  const stepElement = document.getElementById(`step${step}`);
+  const requiredFields = stepElement.querySelectorAll('[required]');
+  let isValid = true;
+  
+  requiredFields.forEach(field => {
+    if (!field.value.trim()) {
+      field.style.borderColor = '#dc2626';
+      isValid = false;
+    } else {
+      field.style.borderColor = '#d1d5db';
+    }
+  });
+  
+  // Special validation for step 3 (documents)
+  if (step === 3) {
+    const qualleturalDocs = document.getElementById('qualleturalDocuments').files.length > 0;
+    const signedForm = document.getElementById('signedApplicationForm').files.length > 0;
+    
+    if (!qualleturalDocs && !signedForm) {
+      showToast('Please upload at least one document before proceeding.', 'error');
+      return false;
+    }
+  }
+  
+  // Special validation for step 4 (terms)
+  if (step === 4) {
+    const termsAccepted = document.getElementById('termsAccepted').checked;
+    const privacyAccepted = document.getElementById('privacyAccepted').checked;
+    const dataConsent = document.getElementById('dataConsent').checked;
+    
+    if (!termsAccepted || !privacyAccepted || !dataConsent) {
+      showToast('Please accept all terms and conditions.', 'error');
+      return false;
+    }
+  }
+  
+  return isValid;
+}
+
+// Update review data
+function updateReview() {
+  document.getElementById('reviewName').textContent = `${document.getElementById('firstName').value} ${document.getElementById('lastName').value}`;
+  document.getElementById('reviewEmail').textContent = document.getElementById('email').value;
+  document.getElementById('reviewBranch').textContent = document.getElementById('branch').options[document.getElementById('branch').selectedIndex].text;
+  document.getElementById('reviewAmount').textContent = `MWK ${parseFloat(document.getElementById('loanAmount').value || 0).toLocaleString()}`;
+  document.getElementById('reviewDuration').textContent = `${document.getElementById('duration').value} Week${document.getElementById('duration').value !== '1' ? 's' : ''}`;
+  
+  // Calculate and display loan details using API
+  const amount = parseFloat(document.getElementById('loanAmount').value) || 0;
+  const duration = parseInt(document.getElementById('duration').value) || 1;
+  
+  if (amount > 0 && duration > 0) {
+    fetch(calculateLoanUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+      },
+      body: JSON.stringify({
+        amount: amount,
+        duration_weeks: duration
+      })
+    })
+    .then(response => {
+      if (!response.ok) {
+        return response.json().then(err => { throw err; });
+      }
+      return response.json();
+    })
+    .then(data => {
+      if (data.success) {
+        document.getElementById('reviewWeeklyPayment').textContent = `MWK ${data.weekly_payment.toFixed(0)}`;
+        document.getElementById('reviewTotalAmount').textContent = `MWK ${data.total_repayment.toFixed(0)}`;
+        
+        // Update receipt
+        document.getElementById('receiptName').textContent = `${document.getElementById('firstName').value} ${document.getElementById('lastName').value}`;
+        document.getElementById('receiptEmail').textContent = document.getElementById('email').value;
+        document.getElementById('receiptPhone').textContent = document.getElementById('phone').value;
+        document.getElementById('receiptIdNumber').textContent = document.getElementById('idNumber').value;
+        document.getElementById('receiptLoanAmount').textContent = `MWK ${amount.toLocaleString()}`;
+        document.getElementById('receiptDuration').textContent = `${duration} Week${duration !== 1 ? 's' : ''}`;
+        document.getElementById('receiptWeeklyPayment').textContent = `MWK ${data.weekly_payment.toFixed(0)}`;
+        document.getElementById('receiptTotalAmount').textContent = `MWK ${data.total_repayment.toFixed(0)}`;
+      } else {
+        // Handle error - use default values or show error
+        document.getElementById('reviewWeeklyPayment').textContent = 'Error';
+        document.getElementById('reviewTotalAmount').textContent = 'Error';
+        console.error('Review calculation error:', data.error);
+      }
+    })
+    .catch(error => {
+      console.error('Error updating review:', error);
+      const msg = (error && error.error) ? error.error : (error && error.message) ? error.message : 'An error occurred while calculating review.';
+      document.getElementById('reviewWeeklyPayment').textContent = 'Error';
+      document.getElementById('reviewTotalAmount').textContent = 'Error';
+      showToast(msg, 'error');
+    });
+  } else {
+    document.getElementById('reviewWeeklyPayment').textContent = 'MWK 0';
+    document.getElementById('reviewTotalAmount').textContent = 'MWK 0';
+  }
+}
+
+// Update durations based on amount
+function updateDurations() {
+  const amount = parseFloat(document.getElementById('loanAmount').value) || 0;
+  const durationSelect = document.getElementById('duration');
+  
+  if (amount > 0) {
+    fetch(`${getDurationsUrl}?amount=${amount}`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Clear existing options except the first
+        durationSelect.innerHTML = '<option value="">Select duration</option>';
+        
+        // Add new options
+        data.durations.forEach(dur => {
+          const option = document.createElement('option');
+          option.value = dur.value;
+          option.textContent = dur.label;
+          durationSelect.appendChild(option);
+        });
+        
+        // Reset duration selection since amount changed
+        durationSelect.value = '';
+        
+        // Hide calculator since duration needs to be reselected
+        document.getElementById('loanCalculator').style.display = 'none';
+      } else {
+        console.error('Error fetching durations:', data.error);
+        showToast('Error loading available durations.', 'error');
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      showToast('Error loading available durations.', 'error');
+    });
+  } else {
+    // Reset to default if no amount
+    durationSelect.innerHTML = '<option value="">Select duration</option>';
+    durationSelect.value = '';
+    document.getElementById('loanCalculator').style.display = 'none';
+  }
+}
+
+// Loan calculator
+function calculateLoan() {
+  const amount = parseFloat(document.getElementById('loanAmount').value) || 0;
+  const duration = parseInt(document.getElementById('duration').value) || 0;
+  
+  if (duration === 0) {
+    document.getElementById('loanCalculator').style.display = 'none';
+    return;
+  }
+  
+  if (amount > 0 && duration > 0) {
+    // Show loading state
+    document.getElementById('loanCalculator').style.display = 'block';
+    document.getElementById('calcCategory').textContent = 'Calculating...';
+    document.getElementById('calcInterestRate').textContent = 'Calculating...';
+    document.getElementById('calcPrincipal').textContent = 'Calculating...';
+    document.getElementById('calcWeeklyPayment').textContent = 'Calculating...';
+    document.getElementById('calcTotalInterest').textContent = 'Calculating...';
+    document.getElementById('calcTotalAmount').textContent = 'Calculating...';
+    
+    // Make AJAX request to get configured rate
+    fetch(calculateLoanUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+      },
+      body: JSON.stringify({
+        amount: amount,
+        duration_weeks: duration
+      })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        document.getElementById('calcCategory').textContent = data.category_name || 'N/A';
+        document.getElementById('calcInterestRate').textContent = data.interest_rate ? `${data.interest_rate}%` : 'N/A';
+        document.getElementById('calcPrincipal').textContent = data.principal_amount.toLocaleString();
+        document.getElementById('calcWeeklyPayment').textContent = data.weekly_payment.toFixed(0);
+        document.getElementById('calcTotalInterest').textContent = data.total_interest.toFixed(0);
+        document.getElementById('calcTotalAmount').textContent = data.total_repayment.toFixed(0);
+        
+        // Update estimated payment in header
+        document.getElementById('estimatedPayment').textContent = data.weekly_payment.toFixed(0);
+      } else {
+        document.getElementById('calcCategory').textContent = 'Error';
+        document.getElementById('calcInterestRate').textContent = 'Error';
+        document.getElementById('calcPrincipal').textContent = 'Error';
+        document.getElementById('calcWeeklyPayment').textContent = 'Error';
+        document.getElementById('calcTotalInterest').textContent = 'Error';
+        document.getElementById('calcTotalAmount').textContent = 'Error';
+        console.error('Calculation error:', data.error);
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      document.getElementById('calcCategory').textContent = 'Error';
+      document.getElementById('calcInterestRate').textContent = 'Error';
+      document.getElementById('calcPrincipal').textContent = 'Error';
+      document.getElementById('calcWeeklyPayment').textContent = 'Error';
+      document.getElementById('calcTotalInterest').textContent = 'Error';
+      document.getElementById('calcTotalAmount').textContent = 'Error';
+    });
+  } else {
+    document.getElementById('loanCalculator').style.display = 'none';
+  }
+}
+
+// File upload handling
+function handleFileUpload(inputId, previewId, fileNameId, fileSizeId) {
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  const fileName = document.getElementById(fileNameId);
+  const fileSize = document.getElementById(fileSizeId);
+  
+  input.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+      fileName.textContent = file.name;
+      fileSize.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+      preview.style.display = 'block';
+    } else {
+      preview.style.display = 'none';
+    }
+  });
+}
+
+// Close success modal
+function closeModal() {
+  document.getElementById('successModal').style.display = 'none';
+  window.location.href = "{% url 'users:my_loans' %}";
+}
+
+// Event listeners
+document.getElementById('nextBtn').addEventListener('click', () => {
+  if (validateStep(currentStep)) {
+    if (currentStep === 2) {
+      calculateLoan();
+    }
+    if (currentStep === 3) {
+      updateReview();
+    }
+    currentStep++;
+    showStep(currentStep);
+    showToast(`Step ${currentStep} completed successfully!`, 'success');
+  }
+});
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+  currentStep--;
+  showStep(currentStep);
+});
+
+document.getElementById('loanAmount').addEventListener('input', updateDurations);
+document.getElementById('duration').addEventListener('change', calculateLoan);
+
+// File upload event listeners
+handleFileUpload('qualleturalDocuments', 'qualleturalPreview', 'qualleturalFileName', 'qualleturalFileSize');
+handleFileUpload('signedApplicationForm', 'signedFormPreview', 'signedFormFileName', 'signedFormFileSize');
+
+// Network status listeners
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+  showStep(1);
+  updateNetworkStatus();
+  updateDurations();
+  calculateLoan();
+});
+</script>
+
+{% endblock %}
