@@ -13,6 +13,7 @@ import random
 import string
 import json
 from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument, Device
+from .email_utils import send_two_factor_email
 from loans.models import Loan, LoanSchedule, InterestRateConfig
 from notifications.models import Notification
 from django.db.models import Sum, Max, Q, Avg, Count
@@ -28,6 +29,13 @@ from phonenumbers import NumberParseException, PhoneNumberFormat
 def login_page(request):
 	"""Render the login page used as the authentication entry point."""
 	return render(request, 'auth/login.html')
+
+
+def csrf_failure(request, reason=""):
+	"""Handle CSRF failures with appropriate response format for AJAX vs regular requests."""
+	if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
+		return JsonResponse({'success': False, 'errors': 'CSRF token missing or invalid'}, status=403)
+	return render(request, '403csrf.html', status=403)
 
 
 def ajax_login(request):
@@ -233,197 +241,6 @@ def dashboard(request):
 	return render(request, template, context)
 
 
-def my_loans(request):
-	"""Render the My Loans page for users."""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-
-	user = request.user
-
-	# Get all loans for the user
-	loans_qs = Loan.objects.filter(user=user)
-
-	# Calculate statistics
-	total_loans = loans_qs.count()
-	active_loans = loans_qs.filter(status__in=['active', 'approved']).count()
-	pending_loans = loans_qs.filter(status='pending').count()
-	completed_loans = loans_qs.filter(status='paid').count()
-	overdue_loans = loans_qs.filter(status='overdue').count()
-
-	total_borrowed = loans_qs.aggregate(total=Sum('amount'))['total'] or 0
-	total_paid = loans_qs.aggregate(total=Sum('amount_paid'))['total'] or 0
-	total_outstanding = total_borrowed - total_paid
-
-	# Calculate averages
-	avg_interest_rate = loans_qs.aggregate(avg=Sum('interest_rate') / total_loans)['avg'] or 0 if total_loans > 0 else 0
-	avg_credit_score = loans_qs.aggregate(avg=Sum('credit_score') / total_loans)['avg'] or 0 if total_loans > 0 else 0
-	average_loan_amount = total_borrowed / total_loans if total_loans > 0 else 0
-
-	# Payment completion rate
-	total_schedules = LoanSchedule.objects.filter(loan__user=user).count()
-	paid_schedules = LoanSchedule.objects.filter(loan__user=user, paid=True).count()
-	payment_completion_rate = (paid_schedules / total_schedules * 100) if total_schedules > 0 else 0
-
-	# Total interest paid (simplified calculation)
-	total_interest_paid = sum((loan.amount * loan.interest_rate / 100) for loan in loans_qs)
-
-	# Build loans list with detailed information
-	loans_list = []
-	for loan in loans_qs:
-		# Calculate progress
-		total_repayment = loan.amount + (loan.amount * loan.interest_rate / 100)
-		progress = (loan.amount_paid / total_repayment * 100) if total_repayment > 0 else 0
-
-		# Get schedules
-		schedules = LoanSchedule.objects.filter(loan=loan).order_by('due_date')
-		schedules_data = []
-		for schedule in schedules:
-			schedules_data.append({
-				'schedule_id': schedule.id,
-				'due_date': schedule.due_date.isoformat() if schedule.due_date else None,
-				'principal_due': float(schedule.principal_due or 0),
-				'interest_due': float(schedule.interest_due or 0),
-				'total_due': float(schedule.total_due or 0),
-				'paid': schedule.paid,
-				'paid_at': schedule.paid_at.isoformat() if schedule.paid_at else None,
-			})
-
-		loans_list.append({
-			'loan_id': loan.id,
-			'user_id': user.id,
-			'branch': loan.branch or 'Main',
-			'amount': float(loan.amount or 0),
-			'interest_rate': float(loan.interest_rate or 0),
-			'duration_weeks': int(loan.original_duration_weeks or 0),
-			'duration_months': int((loan.original_duration_weeks or 0) / 4),
-			'status': loan.status or 'pending',
-			'applied_at': loan.applied_at.isoformat() if loan.applied_at else None,
-			'approved_at': loan.approved_at.isoformat() if loan.approved_at else None,
-			'closed_at': loan.closed_at.isoformat() if loan.closed_at else None,
-			'monthly_payment': float(loan.weekly_payment * 4 if loan.weekly_payment else 0),
-			'total_paid': float(loan.amount_paid or 0),
-			'remaining_balance': float(loan.remaining_balance or 0),
-			'next_payment_date': loan.due_date.isoformat() if loan.due_date else None,
-			'payments_made': paid_schedules,
-			'total_payments': total_schedules,
-			'credit_score': int(loan.credit_score or 0),
-			'total_repayment_due': float(total_repayment),
-			'progress': int(progress),
-			'schedules': schedules_data,
-		})
-
-	# Payment history for charts
-	payment_history = []
-	payment_schedules = LoanSchedule.objects.filter(loan__user=user, paid=True).order_by('-paid_at')[:10]
-	for schedule in payment_schedules:
-		payment_history.append({
-			'date': schedule.paid_at.strftime('%b %d') if schedule.paid_at else 'Unknown',
-			'amount': float(schedule.total_due or 0),
-			'loan': f'Loan #{schedule.loan.id}',
-			'branch': schedule.loan.branch or 'Main',
-		})
-
-	# Upcoming payments
-	upcoming_payments = []
-	today = timezone.now().date()
-	upcoming_schedules = LoanSchedule.objects.filter(
-		loan__user=user, 
-		paid=False, 
-		due_date__gte=today
-	).order_by('due_date')[:5]
-
-	for schedule in upcoming_schedules:
-		days_until_due = (schedule.due_date - today).days if schedule.due_date else 0
-		upcoming_payments.append({
-			'schedule_id': schedule.id,
-			'loan_id': schedule.loan.id,
-			'branch': schedule.loan.branch or 'Main',
-			'loan_status': schedule.loan.status or 'pending',
-			'due_date': schedule.due_date.isoformat() if schedule.due_date else None,
-			'principal_due': float(schedule.principal_due or 0),
-			'interest_due': float(schedule.interest_due or 0),
-			'total_due': float(schedule.total_due or 0),
-			'days_until_due': days_until_due,
-			'is_overdue': days_until_due < 0,
-		})
-
-	# Monthly trends for charts
-	monthly_trends = []
-	current_date = timezone.now()
-	for i in range(6):
-		month_date = current_date - timedelta(days=30*i)
-		month_start = month_date.replace(day=1)
-		month_end = (month_date.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-		
-		month_payments = LoanSchedule.objects.filter(
-			loan__user=user, 
-			paid=True, 
-			paid_at__gte=month_start, 
-			paid_at__lte=month_end
-		).aggregate(total=Sum('total_due'))['total'] or 0
-		
-		monthly_trends.append({
-			'month': month_date.strftime('%b %Y'),
-			'amount': float(month_payments),
-			'count': LoanSchedule.objects.filter(
-				loan__user=user, 
-				paid=True, 
-				paid_at__gte=month_start, 
-				paid_at__lte=month_end
-			).count(),
-		})
-
-	# Loan performance data
-	loan_performance = []
-	for loan in loans_qs[:5]:
-		loan_performance.append({
-			'loan': f'Loan #{loan.id}',
-			'branch': loan.branch or 'Main',
-			'status': loan.status or 'pending',
-			'progress': int((loan.amount_paid / (loan.amount + (loan.amount * loan.interest_rate / 100)) * 100) if loan.amount > 0 else 0),
-			'remaining': float(loan.remaining_balance or 0),
-			'paid': float(loan.amount_paid or 0),
-			'amount': float(loan.amount or 0),
-		})
-
-	context = {
-		'now': timezone.now(),
-		'user_data': {
-			'statistics': {
-				'summary': {
-					'total_applied_loans': total_loans,
-					'total_loans': total_loans,
-					'active_loans': active_loans,
-					'pending_loans': pending_loans,
-					'completed_loans': completed_loans,
-					'overdue_loans': overdue_loans,
-					'total_borrowed': float(total_borrowed),
-					'total_paid': float(total_paid),
-					'total_outstanding': float(total_outstanding),
-					'avg_interest_rate': float(avg_interest_rate),
-					'avg_credit_score': float(avg_credit_score),
-				},
-				'charts': {
-					'payment_history': payment_history,
-					'loan_performance': loan_performance,
-					'monthly_trends': monthly_trends,
-					'branch_distribution': [],  # Can be added later if needed
-				},
-				'metrics': {
-					'payment_completion_rate': float(payment_completion_rate),
-					'average_loan_amount': float(average_loan_amount),
-					'total_interest_paid': float(total_interest_paid),
-					'active_loan_percentage': (active_loans / total_loans * 100) if total_loans > 0 else 0,
-				},
-			},
-			'loans': loans_list,
-			'payment_history': payment_history,
-			'upcoming_payments': upcoming_payments,
-		}
-	}
-
-	template = 'systems_users/my_loans.html'
-	return render(request, template, context)
 
 
 def personal_details(request):
@@ -541,8 +358,10 @@ def personal_details(request):
 				'id': str(doc.id),
 				'document_type': doc.get_document_type_display(),
 				'document_name': doc.document_name,
-				'file_url': f'/users/document/{doc.id}/download/' if doc.file_data else None,
+				# Build preview URL using reverse() to avoid hard-coded prefixes
+				'file_url': (reverse('users:preview_document', args=[str(doc.id)]) if doc.file_data else None),
 				'file_size': doc.file_size,
+				'content_type': doc.content_type,
 				'status': doc.status,
 				'uploaded_at': doc.uploaded_at,
 				'rejection_reason': doc.rejection_reason,
@@ -578,6 +397,41 @@ def download_document(request, document_id):
 		
 		return response
 		
+	except UserDocument.DoesNotExist:
+		raise Http404("Document not found.")
+
+
+def preview_document(request, document_id):
+	"""Serve the document inline for embedding in iframes/objects.
+
+	This returns the raw file bytes with `Content-Disposition:inline` and ensures
+	the response is same-origin so the browser can embed it. Only authenticated
+	owners can preview their documents.
+	"""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+
+	try:
+		document = get_object_or_404(UserDocument, id=document_id, user=request.user, is_active=True)
+
+		if not document.file_data:
+			raise Http404("Document file not found.")
+
+		content_type = document.content_type or 'application/octet-stream'
+		response = HttpResponse(document.file_data, content_type=content_type)
+		# Ask browser to render inline instead of forcing download
+		filename = document.file_name or "document"
+		response['Content-Disposition'] = f'inline; filename="{filename}"'
+		response['Content-Length'] = len(document.file_data)
+
+		# Set headers to allow same-origin embedding and restrict other policies
+		# This helps when middleware or hosting set stricter defaults.
+		response['X-Frame-Options'] = 'SAMEORIGIN'
+		# Restrict frame-ancestors to self so browsers that enforce CSP allow embedding
+		response['Content-Security-Policy'] = "frame-ancestors 'self';"
+
+		return response
+
 	except UserDocument.DoesNotExist:
 		raise Http404("Document not found.")
 
@@ -1533,498 +1387,39 @@ def blog_details_page(request):
 	return render(request, 'landing/blog-details.html')
 
 
-def my_loans(request):
-	"""Render the user's loans dashboard with real database data."""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-	
-	user = request.user
-	
-	# Get user's loans with related data
-	loans = Loan.objects.filter(user=user).select_related('branch').prefetch_related('schedules', 'penalties')
-	
-	# Build loans data
-	loans_data = []
-	for loan in loans:
-		schedules = loan.schedules.all().order_by('due_date')
-		penalties = loan.penalties.all()
-		
-		loan_data = {
-			"loan_id": loan.id,
-			"user_id": user.id,
-			"branch": loan.branch.branch_name if loan.branch else None,
-			"amount": float(loan.amount),
-			"interest_rate": float(loan.current_interest_rate),
-			"duration_weeks": loan.current_duration_weeks,
-			"duration_months": loan.duration_months,
-			"status": loan.status,
-			"applied_at": loan.applied_at.isoformat(),
-			"approved_at": loan.approved_at.isoformat() if loan.approved_at else None,
-			"closed_at": loan.closed_at.isoformat() if loan.closed_at else None,
-			"monthly_payment": float(loan.monthly_payment),
-			"total_paid": float(loan.total_paid),
-			"remaining_balance": float(loan.remaining_balance),
-			"next_payment_date": loan.next_payment_date.isoformat() if loan.next_payment_date else None,
-			"payments_made": loan.payments_made,
-			"total_payments": loan.total_payments,
-			"credit_score": loan.credit_score,
-			"total_repayment_due": float(loan.total_repayment_due),
-			"progress": int((loan.amount_paid / loan.total_repayment_due) * 100) if loan.total_repayment_due > 0 else 0,
-			"schedules": [
-				{
-					"schedule_id": schedule.id,
-					"due_date": schedule.due_date.isoformat(),
-					"principal_due": float(schedule.principal_due),
-					"interest_due": float(schedule.interest_due),
-					"total_due": float(schedule.total_due),
-					"paid": schedule.paid,
-					"paid_at": schedule.paid_at.isoformat() if schedule.paid_at else None
-				} for schedule in schedules
-			],
-			"penalties": [
-				{
-					"penalty_id": penalty.id,
-					"penalty_date": penalty.penalty_date.isoformat(),
-					"penalty_amount": float(penalty.penalty_amount),
-					"reason": penalty.reason
-				} for penalty in penalties
-			],
-			"audit_trail": [],  # TODO: Implement audit trail if needed
-			"penalty_count": penalties.count(),
-			"audit_count": 0  # TODO: Implement audit count if needed
-		}
-		loans_data.append(loan_data)
-	
-	# Calculate statistics
-	total_loans = loans.count()
-	active_loans = loans.filter(status='active').count()
-	pending_loans = loans.filter(status='pending').count()
-	completed_loans = loans.filter(status__in=['paid', 'cancelled']).count()
-	overdue_loans = loans.filter(status='overdue').count()
-	
-	total_borrowed = loans.aggregate(total=Sum('amount'))['total'] or 0
-	total_paid = loans.aggregate(total=Sum('amount_paid'))['total'] or 0
-	total_outstanding = loans.aggregate(total=Sum('remaining_balance'))['total'] or 0
-	
-	avg_interest_rate = loans.aggregate(avg=Avg('current_interest_rate'))['avg'] or 0
-	avg_credit_score = loans.aggregate(avg=Avg('credit_score'))['avg'] or 0
-	
-	# Monthly trends - payments by month
-	from django.db.models.functions import TruncMonth
-	monthly_payments = LoanSchedule.objects.filter(
-		loan__user=user, 
-		paid=True
-	).annotate(
-		month=TruncMonth('paid_at')
-	).values('month').annotate(
-		amount=Sum('payment_amount'),
-		count=Count('id')
-	).order_by('month')
-	
-	monthly_trends = [
-		{
-			"month": payment['month'].strftime('%b %Y'),
-			"amount": float(payment['amount']),
-			"count": payment['count']
-		} for payment in monthly_payments
-	]
-	
-	# Loan performance data
-	loan_performance = [
-		{
-			"loan": f"Loan #{loan.id}",
-			"branch": loan.branch.branch_name if loan.branch else "Unknown",
-			"status": loan.status,
-			"progress": int((loan.amount_paid / loan.total_repayment_due) * 100) if loan.total_repayment_due > 0 else 0,
-			"remaining": float(loan.remaining_balance),
-			"paid": float(loan.amount_paid),
-			"amount": float(loan.total_repayment_due)
-		} for loan in loans
-	]
-	
-	# Branch distribution
-	branch_stats = loans.values('branch__branch_name').annotate(
-		count=Count('id'),
-		amount=Sum('amount'),
-		paid=Sum('amount_paid')
-	).order_by('branch__branch_name')
-	
-	branch_distribution = [
-		{
-			"branch": stat['branch__branch_name'] or "Unknown",
-			"count": stat['count'],
-			"amount": float(stat['amount']),
-			"paid": float(stat['paid'] or 0)
-		} for stat in branch_stats
-	]
-	
-	# Payment history - recent payments
-	payment_history = LoanSchedule.objects.filter(
-		loan__user=user, 
-		paid=True
-	).select_related('loan', 'loan__branch').order_by('-paid_at')[:10]
-	
-	payment_history_data = [
-		{
-			"schedule_id": payment.id,
-			"loan_id": payment.loan.id,
-			"branch": payment.loan.branch.branch_name if payment.loan.branch else "Unknown",
-			"due_date": payment.due_date.isoformat(),
-			"paid_at": payment.paid_at.isoformat(),
-			"principal_due": float(payment.principal_due),
-			"interest_due": float(payment.interest_due),
-			"total_due": float(payment.total_due),
-			"paid": True,
-			"loan_status": payment.loan.status
-		} for payment in payment_history
-	]
-	
-	# Upcoming payments
-	today = timezone.now().date()
-	upcoming_schedules = LoanSchedule.objects.filter(
-		loan__user=user,
-		paid=False,
-		due_date__gte=today
-	).select_related('loan', 'loan__branch').order_by('due_date')[:5]
-	
-	upcoming_payments = []
-	for schedule in upcoming_schedules:
-		days_until_due = (schedule.due_date - today).days
-		upcoming_payments.append({
-			"schedule_id": schedule.id,
-			"loan_id": schedule.loan.id,
-			"branch": schedule.loan.branch.branch_name if schedule.loan.branch else "Unknown",
-			"loan_status": schedule.loan.status,
-			"due_date": schedule.due_date.isoformat(),
-			"principal_due": float(schedule.principal_due),
-			"interest_due": float(schedule.interest_due),
-			"total_due": float(schedule.total_due),
-			"days_until_due": days_until_due,
-			"is_overdue": days_until_due < 0
-		})
-	
-	# Build user data
-	user_data = {
-		"user": {
-			"user_id": str(user.id),
-			"first_name": user.first_name,
-			"last_name": user.last_name,
-			"email": user.email,
-			"phone": getattr(user, 'phone', ''),
-			"id_number": getattr(user, 'id_number', ''),
-			"address": getattr(user, 'address', ''),
-			"date_of_birth": getattr(user, 'date_of_birth', None),
-			"employment_status": getattr(user, 'employment_status', ''),
-			"monthly_income": getattr(user, 'monthly_income', 0),
-			"created_at": user.created_at.isoformat(),
-			"updated_at": user.updated_at.isoformat()
-		},
-		"loans": loans_data,
-		"statistics": {
-			"summary": {
-				"total_applied_loans": total_loans,
-				"total_applied_loan_amount": float(total_borrowed),
-				"total_loans": total_loans,
-				"active_loans": active_loans,
-				"pending_loans": pending_loans,
-				"completed_loans": completed_loans,
-				"overdue_loans": overdue_loans,
-				"total_borrowed": float(total_borrowed),
-				"total_paid": float(total_paid),
-				"total_outstanding": float(total_outstanding),
-				"avg_interest_rate": float(avg_interest_rate),
-				"avg_credit_score": float(avg_credit_score)
-			},
-			"charts": {
-				"monthly_trends": monthly_trends,
-				"loan_performance": loan_performance,
-				"branch_distribution": branch_distribution
-			},
-			"metrics": {
-				"payment_completion_rate": (total_paid / total_borrowed * 100) if total_borrowed > 0 else 0,
-				"average_loan_amount": float(total_borrowed / total_loans) if total_loans > 0 else 0,
-				"total_interest_paid": float(loans.aggregate(total=Sum('total_interest'))['total'] or 0),
-				"active_loan_percentage": (active_loans / total_loans * 100) if total_loans > 0 else 0
-			}
-		},
-		"payment_history": payment_history_data,
-		"upcoming_payments": upcoming_payments
-	}
-	
-	return render(request, 'systems_users/my_loans.html', {'user_data': user_data})
 
-
-def apply_loan(request):
-	"""Render the loan application page for users and handle form submission."""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-	
-	# Get branches for the form
-	from .models import Branch
-	branches = Branch.objects.filter(is_active=True).values('id', 'branch_name')
-	
-	# Get maximum duration from InterestRateConfig
-	from loans.models import InterestRateConfig
-	max_duration = InterestRateConfig.objects.filter(is_active=True).aggregate(max_duration=Max('duration_weeks'))['max_duration'] or 52
-	
-	# Create duration options list with labels
-	duration_options = []
-	for week in range(1, max_duration + 1):
-		label = f"{week} week{'s' if week != 1 else ''}"
-		if week % 4 == 0:
-			months = week // 4
-			label += f" ({months} month{'s' if months != 1 else ''})"
-		duration_options.append((week, label))
-	
-	if request.method == 'POST':
-		# Handle form submission
-		try:
-			# Extract form data (matching React component field names)
-			first_name = request.POST.get('firstName')
-			last_name = request.POST.get('lastName')
-			email = request.POST.get('email')
-			phone = request.POST.get('phone')
-			id_number = request.POST.get('idNumber')
-			branch_id = request.POST.get('branch')
-			loan_amount = float(request.POST.get('loanAmount', 0))
-			duration_weeks = int(request.POST.get('duration', 1))
-			loan_purpose = request.POST.get('loanPurpose')
-			employment_status = request.POST.get('employmentStatus')
-			monthly_income = float(request.POST.get('monthlyIncome', 0))
-			
-			# Terms acceptance
-			terms_accepted = request.POST.get('termsAccepted') == 'on'
-			privacy_accepted = request.POST.get('privacyAccepted') == 'on'
-			data_consent = request.POST.get('dataConsent') == 'on'
-			
-			# Calculate loan details using the service
-			from loans.services.loan_calculator import LoanCalculator
-			calc_result = LoanCalculator.calculate(loan_amount, duration_weeks)
-			
-			if not calc_result['success']:
-				messages.error(request, calc_result['error'])
-				return render(request, 'systems_users/apply_loans/apply_loan.html', {'branches': branches, 'max_duration': max_duration, 'duration_options': duration_options})
-			
-			# Extract calculated values
-			interest_rate = calc_result['interest_rate']
-			weekly_payment = calc_result['weekly_payment']
-			total_interest = calc_result['total_interest']
-			total_repayment = calc_result['total_repayment']
-			
-			# Get branch if provided
-			branch = None
-			if branch_id:
-				try:
-					# `branches` values use the `id` key; lookup by PK
-					branch = Branch.objects.get(id=int(branch_id))
-				except Branch.DoesNotExist:
-					pass
-			
-			# Create loan application
-			loan = Loan.objects.create(
-				user=request.user,
-				branch=branch,
-				amount=loan_amount,
-				original_duration_weeks=duration_weeks,
-				original_interest_rate=interest_rate,
-				current_duration_weeks=duration_weeks,
-				current_interest_rate=interest_rate,
-				status='pending',
-				application_id=f"APP-{timezone.now().strftime('%Y%m%d%H%M%S')}",
-				first_name=first_name,
-				last_name=last_name,
-				email=email,
-				phone=phone,
-				id_number=id_number,
-				loan_purpose=loan_purpose,
-				monthly_income=monthly_income,
-				weekly_payment=weekly_payment,
-				total_interest=total_interest,
-				total_amount_to_repay=total_repayment,
-				terms_accepted=terms_accepted,
-				privacy_accepted=privacy_accepted,
-				data_consent=data_consent,
-				base_repayment_amount=total_repayment,
-				total_repayment_due=total_repayment,
-				remaining_balance=total_repayment,
-			)
-			
-			# Handle file uploads (matching React component)
-			files_to_save = [
-				('qualleturalDocuments', 'qualletural'),
-				('signedApplicationForm', 'signed_application'),
-			]
-			
-			for field_name, doc_type in files_to_save:
-				uploaded_file = request.FILES.get(field_name)
-				if uploaded_file:
-					# Read file content
-					file_content = uploaded_file.read()
-					UserDocument.objects.create(
-						user=request.user,
-						document_type=doc_type,
-						document_name=uploaded_file.name,
-						file_data=file_content,
-						file_name=uploaded_file.name,
-						file_size=uploaded_file.size,
-						content_type=uploaded_file.content_type,
-						status='pending',
-					)
-			
-			# Log the application
-			log_activity(
-				user=request.user,
-				action='loan_applied',
-				description=f'Loan application submitted for MWK {loan_amount}',
-				ip=request.META.get('REMOTE_ADDR'),
-			)
-			
-			# Show success page with receipt
-			application_data = {
-				'first_name': loan.first_name,
-				'last_name': loan.last_name,
-				'email': loan.email,
-				'phone': loan.phone,
-				'id_number': loan.id_number,
-				'branch': branch.branch_name if branch else 'N/A',
-				'amount': loan.amount,
-				'duration_weeks': loan.original_duration_weeks,
-				'loan_purpose': loan.loan_purpose,
-				'monthly_income': loan.monthly_income,
-			}
-			calculation_data = {
-				'interest_rate': loan.original_interest_rate,
-				'weekly_payment': loan.weekly_payment,
-				'total_interest': loan.total_interest,
-				'total_amount': loan.total_amount_to_repay,
-			}
-			context = {
-				'application_data': application_data,
-				'calculation_data': calculation_data,
-				'application_id': loan.application_id,
-			}
-			return render(request, 'systems_users/apply_loans/receipt.html', context)
-			
-		except Exception as e:
-			messages.error(request, f'Error submitting application: {str(e)}')
-			return render(request, 'systems_users/apply_loans/apply_loan.html', {'branches': branches, 'max_duration': max_duration, 'duration_options': duration_options})
-			
-	return render(request, 'systems_users/apply_loans/apply_loan.html', {'branches': branches, 'max_duration': max_duration, 'duration_options': duration_options})
-
-
-def loan_calculator(request):
-	"""Render the loan calculator page."""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-	
-	# Get maximum duration from InterestRateConfig
-	from loans.models import InterestRateConfig
-	max_duration = InterestRateConfig.objects.filter(is_active=True).aggregate(max_duration=Max('duration_weeks'))['max_duration'] or 52
-	
-	# Create duration options list with labels
-	duration_options = []
-	for week in range(1, max_duration + 1):
-		label = f"{week} week{'s' if week != 1 else ''}"
-		if week % 4 == 0:
-			months = week // 4
-			label += f" ({months} month{'s' if months != 1 else ''})"
-		duration_options.append((week, label))
-	
-	return render(request, 'systems_users/apply_loans/loan_calculator.html', {'duration_options': duration_options})
-
-
-def api_get_durations(request):
-	"""
-	API endpoint to get available loan durations for a given amount.
-	
-	Returns the durations that have configured rates for the category matching the amount.
-	"""
-	try:
-		if request.method != 'GET':
-			return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
-
-		amount_str = request.GET.get('amount')
-		if not amount_str:
-			return JsonResponse({'success': False, 'error': 'Amount parameter required'}, status=400)
-
-		try:
-			amount = float(amount_str)
-		except ValueError:
-			return JsonResponse({'success': False, 'error': 'Invalid amount value'}, status=400)
-
-		from decimal import Decimal
-		from loans.models import InterestRateConfig
-		from django.utils import timezone
-
-		category = InterestRateConfig.get_category_for_amount(Decimal(str(amount)))
-		if not category:
-			return JsonResponse({'success': False, 'error': 'No category found for this amount'}, status=400)
-
-		as_of_date = timezone.now().date()
-		durations = InterestRateConfig.objects.filter(
-			category=category,
-			effective_from__lte=as_of_date,
-			is_active=True
-		).filter(
-			Q(effective_to__isnull=True) | Q(effective_to__gte=as_of_date)
-		).values_list('duration_weeks', flat=True).distinct().order_by('duration_weeks')
-
-		duration_options = []
-		for dur in durations:
-			label = f"{dur} Week{'s' if dur != 1 else ''}"
-			duration_options.append({'value': dur, 'label': label})
-
-		return JsonResponse({'success': True, 'durations': duration_options})
-	except Exception as e:
-		return JsonResponse({'success': False, 'error': f'Internal error: {str(e)}'}, status=500)
-
-
-def api_calculate_loan(request):
-	"""
-	API endpoint to calculate loan details based on configured rates.
-	
-	Example usage:
-		from loans.services.loan_calculator import LoanCalculator
-		result = LoanCalculator.calculate(amount=50000, duration_weeks=2)
-		# Returns: {
-		#     "success": True,
-		#     "category_name": "Below 100K",
-		#     "interest_rate": 30.0,
-		#     "principal_amount": 50000.0,
-		#     "total_interest": 15000.0,
-		#     "total_repayment": 65000.0,
-		#     "weekly_payment": 32500.0
-		# }
-	"""
-	# Allow anonymous access for calculator (no authentication required)
+def resend_2fa(request):
+	"""Resend 2FA verification code via AJAX."""
 	if request.method != 'POST':
-		return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+		return JsonResponse({'success': False, 'message': 'Invalid request method'}, status=405)
+
+	token = request.session.get('2fa_token')
+	if not token:
+		return JsonResponse({'success': False, 'message': 'No active 2FA session'}, status=400)
 
 	try:
-		data = json.loads(request.body)
-	except Exception:
-		return JsonResponse({'success': False, 'error': 'Invalid JSON payload'}, status=400)
+		# Get the existing verification
+		verification = EmailVerification.objects.get(
+			token=token,
+			token_type='two_factor',
+			used=False,
+			expires_at__gt=timezone.now()
+		)
 
-	amount = data.get('amount')
-	duration_weeks = data.get('duration_weeks')
+		# Generate new code
+		verification_code = ''.join(random.choices(string.digits, k=6))
+		verification.verification_code = verification_code
+		verification.expires_at = timezone.now() + timedelta(minutes=10)  # Reset expiry
+		verification.save()
 
-	# Basic input validation
-	try:
-		# Allow numeric strings as well
-		amount_val = float(amount)
-		duration_val = int(duration_weeks)
-	except Exception:
-		return JsonResponse({'success': False, 'error': 'Invalid amount or duration values'}, status=400)
+		# Resend email
+		try:
+			send_two_factor_email(verification.user, verification_code, request, async_send=(not settings.DEBUG))
+			return JsonResponse({'success': True, 'message': 'Verification code sent successfully'})
+		except Exception as e:
+			if settings.DEBUG:
+				print(f"Failed to resend 2FA email: {e}")
+			return JsonResponse({'success': False, 'message': 'Failed to send verification code'}, status=500)
 
-	try:
-		from loans.services.loan_calculator import LoanCalculator
-		result = LoanCalculator.calculate(amount_val, duration_val)
-
-		if result.get('success'):
-			return JsonResponse(result)
-		else:
-			# Return 400 with error details from calculator service
-			return JsonResponse({'success': False, 'error': result.get('error', 'Calculation failed')}, status=400)
-
-	except Exception as e:
-		return JsonResponse({'success': False, 'error': f'Internal error: {str(e)}'}, status=500)
+	except EmailVerification.DoesNotExist:
+		return JsonResponse({'success': False, 'message': 'Verification session expired'}, status=400)

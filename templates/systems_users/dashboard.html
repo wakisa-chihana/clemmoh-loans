@@ -86,16 +86,7 @@
               </div>
           </div>
           <hr style="border: none; height: 3px; background: linear-gradient(90deg, #e9ecef 0%, #d1ecf1 50%, #e9ecef 100%); margin: 3rem 0; border-radius: 1.5px;"/>  
-                    {% if messages %}
-                            <div class="messages">
-                                    {% for message in messages %}
-                                            <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
-                                                    <small class="mb-0 flex-1">{{ message }}</small>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                                            </div>
-                                    {% endfor %}
-                            </div>
-                {% endif %}
+                   
 
                 <!-- App-specific dashboard content -->
                 <div class="mt-4">
@@ -176,12 +167,20 @@
                                                                     <div>
                                                                         <div class="loan-id">Loan #{{ l.id }}</div>
                                                                         <div class="meta">Borrowed: MK {{ l.amountBorrowed|floatformat:0 }} • Remaining: MK {{ l.remainingBalance|floatformat:0 }}</div>
+                                                                        <div class="mt-2">
+                                                                            <small class="text-success fw-medium">
+                                                                                <i class="bi bi-check-circle me-1"></i>
+                                                                                Active loan in progress
+                                                                            </small>
+                                                                        </div>
                                                                     </div>
                                                                 </div>
                                                                 <div class="loan-actions">
-                                                                    <small class="loan-row-muted">Next: {% if l.nextPaymentDue %}{{ l.nextPaymentDue|date:"Y-m-d" }}{% else %}-{% endif %}</small>
-                                                                    <a href="#" class="btn btn-sm btn-outline-primary" title="View detailed loan information">View</a>
-                                                                    <a href="#" class="btn btn-sm btn-primary" title="Make a payment for this loan">Pay</a>
+                                                                    <small class="loan-row-muted">Next: {% if l.nextPaymentDue %}{{ l.nextPaymentDue|date:"M j, Y" }}{% else %}-{% endif %}</small>
+                                                                    <div class="d-flex gap-1">
+                                                                        <a href="#" class="btn btn-sm btn-outline-primary" title="View detailed loan information"><i class="bi bi-eye"></i> View</a>
+                                                                        <a href="#" class="btn btn-sm btn-primary" title="Make a payment for this loan"><i class="bi bi-credit-card"></i> Pay</a>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         {% endif %}
@@ -249,12 +248,34 @@
                     </footer>
                 </div>
 
-                                <!-- Charts: Chart.js CDN + inline sample data (front-end only) -->
                                 <style>
                                 /* Small runtime transitions kept inline for quick load */
                                 .card, .list-group-item, .modal-content, .alert, .progress, .table, .table tbody tr {
                                         transition: transform .28s ease, box-shadow .28s ease, opacity .32s ease, background-color .18s ease;
                                         will-change: transform, opacity;
+                                }
+
+                                /* Active loans scrollbar */
+                                #active-loans {
+                                        max-height: 300px;
+                                        overflow-y: hidden;
+                                }
+                                #active-loans:hover {
+                                        overflow-y: auto;
+                                }
+                                #active-loans::-webkit-scrollbar {
+                                        width: 6px;
+                                }
+                                #active-loans::-webkit-scrollbar-track {
+                                        background: #f8f9fa;
+                                        border-radius: 3px;
+                                }
+                                #active-loans::-webkit-scrollbar-thumb {
+                                        background: #6c757d;
+                                        border-radius: 3px;
+                                }
+                                #active-loans::-webkit-scrollbar-thumb:hover {
+                                        background: #495057;
                                 }
 
                                 .card { opacity: 0; transform: translateY(8px); border-radius: 0.75rem; }

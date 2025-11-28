@@ -1,6 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 from . import views
+from loans import views as loan_views
 
 app_name = 'users'
 
@@ -26,14 +27,18 @@ urlpatterns = [
     path('forgot-password/', views.forgot_password_page, name='forgot_password'),
     path('dashboard/', views.dashboard, name='dashboard'),
     path('system-admin/dashboard/', views.dashboard, name='system_admin_dashboard'),
-    path('my-loans/', views.my_loans, name='my_loans'),
-    path('my-loans/apply-loan/', views.apply_loan, name='apply_loan'),
-    path('loan-calculator/', views.loan_calculator, name='loan_calculator'),
-    path('api/calculate-loan/', views.api_calculate_loan, name='api_calculate_loan'),
-    path('api/get-durations/', views.api_get_durations, name='api_get_durations'),
+    path('my-loans/', loan_views.my_loans, name='my_loans'),
+    path('my-loans/apply-loan/', loan_views.apply_loan, name='apply_loan'),
+    path('my-loans/loan-details/<int:loan_id>/', loan_views.loan_details, name='loan_details'),
+    path('my-loans/unsubmit/<int:loan_id>/', loan_views.delete_pending_loan, name='delete_pending_loan'),
+    path('loan-calculator/', loan_views.loan_calculator, name='loan_calculator'),
+    path('api/calculate-loan/', loan_views.api_calculate_loan, name='api_calculate_loan'),
+    path('api/get-durations/', loan_views.api_get_durations, name='api_get_durations'),
     path('personal-details/', views.personal_details, name='personal_detail'),
     path('settings/', views.account_settings, name='account_settings'),
     path('2fa-verify/', views.two_factor_verify, name='two_factor_verify'),
+    path('resend-2fa/', views.resend_2fa, name='resend_2fa'),
     path('document/<uuid:document_id>/download/', views.download_document, name='download_document'),
+    path('document/<uuid:document_id>/preview/', views.preview_document, name='preview_document'),
     path('logout/', views.logout_view, name='logout'),
 ]

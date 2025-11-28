@@ -655,18 +655,23 @@
                     // removed demo doughnut chart — all data is DB-driven
                 });
 
-                // Check pending loans for apply button
-                const applyBtn = document.getElementById('applyLoanBtn');
-                if (applyBtn) {
-                    const pendingLoans = (dashboardData.statistics && dashboardData.statistics.summary && dashboardData.statistics.summary.pending_loans) || 0;
-                    if (pendingLoans > 3) {
-                        applyBtn.disabled = true;
-                        applyBtn.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
-                        applyBtn.title = 'Too Many Pending Loans';
-                        applyBtn.classList.remove('btn-primary');
-                        applyBtn.classList.add('btn-warning');
+                // Check if Bootstrap is loaded
+                document.addEventListener('DOMContentLoaded', function () {
+                    console.log('DOM loaded, checking Bootstrap...');
+                    if (typeof bootstrap !== 'undefined') {
+                        console.log('Bootstrap is loaded');
+                    } else {
+                        console.error('Bootstrap is not loaded');
                     }
-                }
+
+                    // Check if modal exists
+                    const modalEl = document.getElementById('unsubmitModal');
+                    if (modalEl) {
+                        console.log('Unsubmit modal found');
+                    } else {
+                        console.error('Unsubmit modal not found');
+                    }
+                });
 
                 // Initialize tooltips
                 const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
@@ -714,19 +719,75 @@
                 });
                 </script>
 
+                <!-- Confirmation Modals -->
+                <!-- Unsubmit Loan Modal -->
+                <div class="modal fade" id="unsubmitModal" tabindex="-1" aria-labelledby="unsubmitModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="unsubmitModalLabel">
+                                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>Unsubmit Loan
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p>Are you sure you want to unsubmit this loan application?</p>
+                                <div class="alert alert-warning">
+                                    <small><i class="bi bi-info-circle me-1"></i>This action cannot be undone. The loan application will be permanently removed.</small>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-danger" id="confirmUnsubmitBtn">
+                                    <i class="bi bi-trash me-1"></i>Yes, Unsubmit
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Make Payment Modal -->
+                <div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="paymentModalLabel">
+                                    <i class="bi bi-credit-card text-primary me-2"></i>Confirm Payment
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p>Are you ready to proceed with the payment for this loan?</p>
+                                <div class="alert alert-info">
+                                    <small><i class="bi bi-info-circle me-1"></i>You will be redirected to the secure payment page.</small>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <button type="button" class="btn btn-primary" id="confirmPaymentBtn">
+                                    <i class="bi bi-credit-card me-1"></i>Proceed to Payment
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Action Functions -->
                 <script>
+                let currentLoanId = null;
+
                 function unsubmitLoan(loanId) {
-                    if (confirm('Are you sure you want to unsubmit this loan?')) {
-                        // Implement unsubmit logic
-                        console.log('Unsubmitting loan:', loanId);
-                        // You can add AJAX call here
-                    }
+                    console.log('unsubmitLoan called with loanId:', loanId);
+                    currentLoanId = loanId;
+                    const modal = new bootstrap.Modal(document.getElementById('unsubmitModal'));
+                    console.log('Modal element:', document.getElementById('unsubmitModal'));
+                    modal.show();
                 }
 
                 function makePayment(loanId) {
-                    // Redirect to payment page
-                    window.location.href = `/make-payment?loan_id=${loanId}`;
+                    currentLoanId = loanId;
+                    const modal = new bootstrap.Modal(document.getElementById('paymentModal'));
+                    modal.show();
                 }
 
                 function downloadReceipt(loanId) {
@@ -737,13 +798,136 @@
 
                 function viewLoanDetails(loanId) {
                     // Redirect to loan details page
-                    window.location.href = `/loan-details/${loanId}`;
+                    window.location.href = `/my-loans/loan-details/${loanId}`;
                 }
 
                 function applyForLoan() {
                     // Redirect to apply loan page
                     window.location.href = '/my-loans/apply-loan';
                 }
-                </script>
+
+                // Modal event handlers
+                document.getElementById('confirmUnsubmitBtn').addEventListener('click', function() {
+                    console.log('Confirm unsubmit button clicked, currentLoanId:', currentLoanId);
+                    if (currentLoanId) {
+                        // Show loading state
+                        const btn = document.getElementById('confirmUnsubmitBtn');
+                        const originalText = btn.innerHTML;
+                        btn.innerHTML = '<i class="bi bi-spinner bi-spin me-1"></i>Deleting...';
+                        btn.disabled = true;
+
+                        // Make AJAX request to delete the loan
+                        const csrfToken = getCsrfToken();
+                        console.log('CSRF Token:', csrfToken);
+                        console.log('Making request to:', `/my-loans/unsubmit/${currentLoanId}/`);
+                        fetch(`/my-loans/unsubmit/${currentLoanId}/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': csrfToken
+                            },
+                            body: JSON.stringify({
+                                'loan_id': currentLoanId
+                            })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            const modal = bootstrap.Modal.getInstance(document.getElementById('unsubmitModal'));
+                            modal.hide();
+
+                            if (data.success) {
+                                // Remove the loan card from DOM
+                                const loanCard = document.querySelector(`[data-id="${currentLoanId}"]`);
+                                if (loanCard) {
+                                    loanCard.remove();
+                                }
+
+                                // Update filter counts if needed
+                                updateFilterCounts();
+
+                                // Show success message
+                                showAlert('Loan application deleted successfully!', 'success');
+                            } else {
+                                showAlert(data.error || 'Failed to delete loan application.', 'danger');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            const modal = bootstrap.Modal.getInstance(document.getElementById('unsubmitModal'));
+                            modal.hide();
+                            showAlert('An error occurred while deleting the loan.', 'danger');
+                        })
+                        .finally(() => {
+                            // Reset button state
+                            btn.innerHTML = originalText;
+                            btn.disabled = false;
+                        });
+                    }
+                });
+
+                // Helper functions
+                function getCsrfToken() {
+                    // Get CSRF token from cookie
+                    const name = 'csrftoken';
+                    let cookieValue = null;
+                    if (document.cookie && document.cookie !== '') {
+                        const cookies = document.cookie.split(';');
+                        for (let i = 0; i < cookies.length; i++) {
+                            const cookie = cookies[i].trim();
+                            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                                break;
+                            }
+                        }
+                    }
+                    return cookieValue;
+                }
+                function updateFilterCounts() {
+                    // Update the filter button counts after loan deletion
+                    const loanCards = document.querySelectorAll('.loan-card:not(.hidden)');
+                    const counts = {
+                        all: loanCards.length,
+                        pending: 0,
+                        active: 0,
+                        paid: 0,
+                        overdue: 0
+                    };
+
+                    loanCards.forEach(card => {
+                        const status = card.getAttribute('data-status');
+                        if (counts.hasOwnProperty(status)) {
+                            counts[status]++;
+                        }
+                    });
+
+                    // Update button text
+                    Object.keys(counts).forEach(status => {
+                        const button = document.querySelector(`[data-filter="${status}"]`);
+                        if (button) {
+                            const text = status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1);
+                            button.innerHTML = `${text} (${counts[status]})`;
+                        }
+                    });
+                }
+
+                function showAlert(message, type = 'info') {
+                    // Create and show a Bootstrap alert
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+                    alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+                    alertDiv.innerHTML = `
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    `;
+
+                    document.body.appendChild(alertDiv);
+
+                    // Auto-remove after 5 seconds
+                    setTimeout(() => {
+                        if (alertDiv.parentNode) {
+                            alertDiv.remove();
+                        }
+                    }, 5000);
+                }
 
 {% endblock content %}

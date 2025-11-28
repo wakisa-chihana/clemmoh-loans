@@ -39,7 +39,82 @@ footer small { color: #6c757d; }
 
 /* Loan item accents */
 .loan-item-pending { border-left: 4px solid #ffc107; }
-.loan-item-active { border-left: 4px solid #198754; }
+.loan-item-active {
+    border-left: 4px solid #198754;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fff8 100%);
+    position: relative;
+    overflow: hidden;
+}
+.loan-item-active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 60px;
+    height: 60px;
+    background: radial-gradient(circle, rgba(25,135,84,0.08) 0%, transparent 70%);
+    border-radius: 50%;
+    transform: translate(30px, -30px);
+}
+
+/* Enhanced active loan styling */
+.loan-item-active {
+    animation: slideInUp 0.5s ease-out forwards;
+    opacity: 0;
+    transform: translateY(20px);
+}
+.loan-item-active:nth-child(1) { animation-delay: 0.1s; }
+.loan-item-active:nth-child(2) { animation-delay: 0.2s; }
+.loan-item-active:nth-child(3) { animation-delay: 0.3s; }
+.loan-item-active:nth-child(4) { animation-delay: 0.4s; }
+.loan-item-active:nth-child(5) { animation-delay: 0.5s; }
+
+@keyframes slideInUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.loan-item-active .loan-id {
+    font-weight: 600;
+    color: #198754;
+    font-size: 0.95rem;
+}
+.loan-item-active .meta {
+    color: #6c757d;
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+}
+.loan-item-active .loan-amount {
+    font-weight: 700;
+    color: #198754;
+}
+.loan-item-active .loan-actions {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+}
+.loan-item-active .loan-row-muted {
+    color: #8e9297;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+.loan-item-active .btn {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+.loan-item-active .btn-outline-primary:hover {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: white;
+}
+.loan-item-active .btn-primary:hover {
+    background-color: #0056b3;
+    border-color: #0056b3;
+}
 
 .no-loans-placeholder { color: #6c757d; background: rgba(13,110,253,0.02); border-radius: .375rem; }
 

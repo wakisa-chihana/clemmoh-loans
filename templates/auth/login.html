@@ -274,7 +274,7 @@
 	</script>
 <!--===============================================================================================-->
 	<script src="{% static 'login_static/js/main.js' %}"></script>
-	<script src="{% static 'login_static/js/ajax_login.js' %}"></script>
+	<script src="{% static 'login_static/js/ajax_login.js' %}?v=2"></script>
 
 	<script>
 		// Show small spinner inside submit button on form submit and during jQuery AJAX requests
@@ -291,6 +291,18 @@
 			function hideButtonSpinner($btn){
 				$btn.removeClass('loading');
 				$btn.prop('disabled', false);
+			}
+
+			function showSuccessToast(message) {
+				$('#success-message').text(message);
+				var toast = new bootstrap.Toast(document.getElementById('success-toast'));
+				toast.show();
+			}
+
+			function showErrorToast(message) {
+				$('#error-message').text(message);
+				var toast = new bootstrap.Toast(document.getElementById('error-toast'));
+				toast.show();
 			}
 
 			function showError(message, title){
@@ -313,10 +325,48 @@
 				$errorMsg.text('');
 			}
 
-			$form.on('submit', function(){
+			$form.on('submit', function(e){
+				e.preventDefault();
 				hideError();
 				var $btn = $(this).find('button[type=submit]');
 				showButtonSpinner($btn);
+				
+				// Get CSRF token
+				var csrftoken = $form.find('[name=csrfmiddlewaretoken]').val();
+				
+				// Submit via AJAX
+				$.ajax({
+					url: '{% url "users:ajax_login" %}',
+					type: 'POST',
+					data: $form.serialize(),
+					headers: {
+						'X-CSRFToken': csrftoken
+					},
+					success: function(response) {
+						if (response.success) {
+							if (response.requires_2fa) {
+								window.location.href = '{% url "users:two_factor_verify" %}';
+							} else {
+								showSuccessToast('Login successful! Redirecting...');
+								setTimeout(function() {
+									window.location.href = response.redirect || '/dashboard';
+								}, 2000);
+							}
+						} else {
+							showErrorToast(response.errors || 'Login failed.');
+							hideButtonSpinner($btn);
+						}
+					},
+					error: function(xhr) {
+						hideButtonSpinner($btn);
+						var errorMsg = 'Login failed. Please try again.';
+						try {
+							var data = JSON.parse(xhr.responseText);
+							if (data.errors) errorMsg = data.errors;
+						} catch(e) {}
+						showErrorToast(errorMsg);
+					}
+				});
 			});
 
 			// Global AJAX handlers — show spinner on the active submit button if AJAX starts
@@ -345,7 +395,7 @@
 					else msg = 'Request failed. Please try again.';
 				}
 				hideButtonSpinner($form.find('button[type=submit]'));
-				showError(msg);
+				showErrorToast(msg);
 			});
 		});
 
@@ -374,8 +424,10 @@
 					'X-CSRFToken': csrftoken
 				},
 				success: function(response) {
-					// Redirect to dashboard
-					window.location.href = response.redirect || '/dashboard';
+					showSuccessToast('Login successful! Redirecting to dashboard...');
+					setTimeout(function() {
+						window.location.href = response.redirect || '/dashboard';
+					}, 2000);
 				},
 				error: function(xhr) {
 					$btn.prop('disabled', false).html('Verify & Login');
@@ -384,11 +436,31 @@
 						var data = JSON.parse(xhr.responseText);
 						if (data.message) errorMsg = data.message;
 					} catch(e) {}
-					$errorDiv.text(errorMsg).show();
+					showErrorToast(errorMsg);
 				}
 			});
 		});
 	</script>
+
+	<!-- Toast Notifications -->
+	<div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 9999;">
+		<div id="success-toast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+			<div class="d-flex">
+				<div class="toast-body">
+					<i class="fa fa-check-circle me-2"></i><span id="success-message">Success!</span>
+				</div>
+				<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+			</div>
+		</div>
+		<div id="error-toast" class="toast align-items-center text-white bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+			<div class="d-flex">
+				<div class="toast-body">
+					<i class="fa fa-exclamation-triangle me-2"></i><span id="error-message">Error!</span>
+				</div>
+				<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+			</div>
+		</div>
+	</div>
 
 </body>
 </html>

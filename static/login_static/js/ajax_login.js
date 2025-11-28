@@ -65,18 +65,35 @@
             method: 'POST',
             headers: {
                 'X-CSRFToken': getCookie('csrftoken'),
-                'Accept': 'application/json'
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
             },
             body: data,
             credentials: 'same-origin'
         }).then(function (res) {
-            return res.json().then(function (json) {
-                return {status: res.status, json: json};
+            // Defensive handling: don't assume the response will be JSON.
+            // If the server returns an HTML error page (eg. a 403/500 or redirect page),
+            // res.json() will throw a SyntaxError (Unexpected token '<').
+            // First check the content type header and only parse JSON if appropriate.
+            var contentType = (res.headers && res.headers.get) ? res.headers.get('content-type') || '' : '';
+            if (contentType.indexOf('application/json') !== -1) {
+                return res.json().then(function (json) {
+                    return {status: res.status, json: json};
+                }).catch(function (parseErr) {
+                    // Parsing error despite header set; fallback to text
+                    return res.text().then(function (txt) {
+                        return {status: res.status, text: txt};
+                    });
+                });
+            }
+            // Not JSON: fallback to text body so the caller can handle and display an informative message
+            return res.text().then(function (txt) {
+                return {status: res.status, text: txt};
             });
         }).then(function (resp) {
             // error box/message elements are available in outer scope
 
-            if (resp.status >= 200 && resp.status < 300 && resp.json.success) {
+            if (resp.status >= 200 && resp.status < 300 && resp.json && resp.json.success) {
                 if ($errorBox) { $errorBox.style.display = 'none'; $errorBox.setAttribute('aria-hidden', 'true'); }
                 stopSpinner();
                 
@@ -158,6 +175,17 @@
             stopSpinner();
             // Display error and auto-hide after 2s
             showLocalError(err);
+            return;
+        }
+
+        // If we got here it was a non-JSON response (most likely HTML). Log a descriptive error and show a generic message.
+        if (resp.text) {
+            // If text begins with DOCTYPE or <html, likely an HTML error page. Log a single-line preview.
+            var preview = resp.text.slice(0, 300).replace(/\s+/g, ' ');
+            console.error('Login error: non-JSON response from server (status=' + resp.status + ')', preview);
+            showLocalError('An unexpected server response was received. Please try again.');
+        }
+        return;
         }).catch(function (err) {
             console.error('Login error', err);
             stopSpinner();

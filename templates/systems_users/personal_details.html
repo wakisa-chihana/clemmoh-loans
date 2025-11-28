@@ -146,9 +146,14 @@
                                           </div>
                                           {% if document.file_url %}
                                           <div class="mt-3">
-                                              <a href="{{ document.file_url }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                                                  <button type="button" class="btn btn-outline-primary btn-sm" 
+                                                      data-url="{{ document.file_url }}" 
+                                                      data-name="{{ document.document_name }}" 
+                                                      data-type="{{ document.document_type }}"
+                                                      data-mime="{{ document.content_type }}"
+                                                      onclick="openDocumentPreview(this)">
                                                   <i class="bi bi-eye me-1"></i>View Document
-                                              </a>
+                                              </button>
                                           </div>
                                           {% endif %}
                                       </div>
@@ -963,5 +968,135 @@ document.getElementById('emailChangeVerificationModal').addEventListener('hidden
     document.getElementById('verifyEmailBtn').innerHTML = '<i class="bi bi-check-circle me-1"></i>Verify & Update';
 });
 </script>
+<!-- Document preview modal -->
+<div class="modal fade" id="documentPreviewModal" tabindex="-1" aria-labelledby="documentPreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="documentPreviewModalLabel">Document Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="documentPreviewContainer" style="min-height:60vh;">
+                <div id="documentPreviewContent" class="w-100 text-center">
+                    <!-- Preview content injected here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a id="documentDownloadLink" class="btn btn-outline-primary" href="#" target="_blank" download>
+                    <i class="bi bi-download me-1"></i>Download
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
+<script>
+function openDocumentPreview(buttonOrElement) {
+    var el = buttonOrElement;
+    if (typeof el === 'object' && el.currentTarget) el = el.currentTarget;
+
+    var url = el.getAttribute('data-url') || (el.dataset && el.dataset.url) || '';
+    var name = el.getAttribute('data-name') || (el.dataset && el.dataset.name) || '';
+    var mime = el.getAttribute('data-mime') || (el.dataset && el.dataset.mime) || '';
+    var content = document.getElementById('documentPreviewContent');
+    var downloadLink = document.getElementById('documentDownloadLink');
+    content.innerHTML = '';
+    downloadLink.href = url || '#';
+    downloadLink.setAttribute('download', name || 'document');
+    downloadLink.setAttribute('rel', 'noopener');
+    downloadLink.setAttribute('target', '_blank');
+
+    if (!url) {
+        content.innerHTML = '<div class="text-danger">No document available for preview.</div>';
+    } else {
+        // Determine file type: prefer MIME when available, else fall back to extension
+        var ext = '';
+        if (mime) {
+            ext = mime.split('/').pop().toLowerCase();
+        } else {
+            ext = url.split('.').pop().split(/[#?]/)[0].toLowerCase();
+        }
+
+        // show a spinner while loading
+        var spinner = document.createElement('div');
+        spinner.className = 'd-flex justify-content-center align-items-center';
+        spinner.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>';
+        content.appendChild(spinner);
+
+        // Image preview
+        if (['png','jpg','jpeg','gif','webp','bmp'].indexOf(ext) !== -1) {
+            var img = new Image();
+            img.className = 'img-fluid';
+            img.alt = name || 'Document image';
+            img.onload = function() {
+                content.innerHTML = '';
+                img.style.maxHeight = '75vh';
+                img.style.objectFit = 'contain';
+                content.appendChild(img);
+            };
+            img.onerror = function() {
+                content.innerHTML = '<div class="text-danger">Unable to load image. You can download it instead.</div>';
+            };
+            img.src = url;
+
+            // click to open full tab
+            img.style.cursor = 'zoom-in';
+            img.addEventListener('click', function() { window.open(url, '_blank', 'noopener'); });
+        }
+        // PDF preview: use iframe (more reliable across browsers)
+        else if (ext === 'pdf') {
+            console.log('Opening PDF preview:', url);
+            var iframe = document.createElement('iframe');
+            iframe.src = url;
+            iframe.style.width = '100%';
+            iframe.style.height = '75vh';
+            iframe.frameBorder = 0;
+            iframe.loading = 'lazy';
+
+            // Replace spinner with iframe
+            setTimeout(function() { content.innerHTML = ''; content.appendChild(iframe); }, 150);
+        }
+        // Office and other types: try Google Docs viewer, else show download prompt
+        else {
+            var officeExt = ['doc','docx','ppt','pptx','xls','xlsx','odp','ods','odt'];
+            if (officeExt.indexOf(ext) !== -1) {
+                // Use Google Docs viewer which can preview many office formats
+                var iframe = document.createElement('iframe');
+                iframe.style.width = '100%';
+                iframe.style.height = '75vh';
+                iframe.frameBorder = 0;
+                iframe.src = 'https://docs.google.com/gview?embedded=true&url=' + encodeURIComponent(url);
+                // Replace spinner
+                setTimeout(function() { content.innerHTML = ''; content.appendChild(iframe); }, 300);
+            } else {
+                // Unknown type — show message and download link
+                content.innerHTML = '<div class="text-center">' +
+                                    '<p class="mb-3">This file type cannot be previewed in the browser.</p>' +
+                                    '<a class="btn btn-primary" href="'+ url +'" target="_blank" rel="noopener">Open / Download</a>' +
+                                    '</div>';
+            }
+        }
+    }
+
+    var title = document.getElementById('documentPreviewModalLabel');
+    if (title) title.textContent = name || 'Document Preview';
+
+    var modalEl = document.getElementById('documentPreviewModal');
+    var modal = new bootstrap.Modal(modalEl);
+    // Ensure aria-hidden isn't present before showing to avoid accessibility warnings
+    try { modalEl.removeAttribute('aria-hidden'); } catch (e) { /* noop */ }
+    modal.show();
+
+    // After modal is visible, move focus into a safe element to avoid aria-hidden conflicts
+    modalEl.addEventListener('shown.bs.modal', function onShown() {
+        modalEl.removeEventListener('shown.bs.modal', onShown);
+        // Prefer focusing iframe if present, else the download link, else the close button
+        var focusTarget = document.getElementById('documentPreviewContent').querySelector('iframe')
+            || document.getElementById('documentDownloadLink')
+            || modalEl.querySelector('.btn-close');
+        try { if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus(); } catch (e) { console.warn(e); }
+    });
+}
+</script>
 {% endblock content %}

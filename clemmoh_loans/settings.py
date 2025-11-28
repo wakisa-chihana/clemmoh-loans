@@ -178,3 +178,6 @@ DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', (EMAIL_HOST_USER or 'norepl
 # Optionally set PHONENUMBER_DEFAULT_REGION in your environment (e.g. 'UG' or 'US').
 PHONENUMBER_DEFAULT_REGION = os.getenv('PHONENUMBER_DEFAULT_REGION') or None
 PHONENUMBER_DB_FORMAT = 'E164'
+
+# CSRF settings
+CSRF_FAILURE_VIEW = 'users.views.csrf_failure'

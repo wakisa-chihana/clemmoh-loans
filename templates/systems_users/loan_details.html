@@ -1,0 +1,656 @@
+{% extends "systems_users/base.html" %}
+{% load static %}
+<!-- Dashboard styles (static) -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
+<!-- Chart.js for charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Animate.css for animations -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+{% block content %}
+
+          {% include "systems_users/includes/mobile_header.html" %}
+
+          {% include "systems_users/includes/script.html" %}
+
+<div class="container-fluid">
+    <!-- API Error Banner (if any error in context) -->
+    {% if error_message %}
+    <div class="alert alert-danger alert-dismissible fade show animate__animated animate__fadeInDown" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        <strong>Error:</strong> {{ error_message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endif %}
+
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex align-items-center justify-content-between">
+                <!-- Left: Back Button & Title -->
+                <div class="d-flex align-items-center">
+                    <button onclick="window.history.back()" class="btn btn-outline-secondary btn-sm me-3">
+                        <i class="fas fa-arrow-left me-2"></i>Back
+                    </button>
+                    <div>
+                        <h4 class="mb-1">Loan #{{ loan.loan_id }}</h4>
+                        <small class="text-muted">{{ loan.branch|default:"Main" }} Branch • Applied: {{ loan.applied_at|date:"M d, Y" }}</small>
+                    </div>
+                </div>
+
+                <!-- Right: Status & Actions -->
+                <div class="d-flex align-items-center">
+                    <span class="badge bg-{% if loan.status == 'approved' %}success{% elif loan.status == 'pending' %}warning{% elif loan.status == 'overdue' %}danger{% else %}secondary{% endif %} me-3">{{ loan.status|title }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Borrower & Financials -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom-0">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-user text-primary me-2"></i>
+                        Borrower & Financials
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <!-- Personal Details -->
+                        <div class="col-12 col-md-6">
+                            <div class="border rounded p-3 bg-light">
+                                <h6 class="mb-3">Personal Details</h6>
+                                <div class="row g-2">
+                                    <div class="col-6"><small class="text-muted">Application ID:</small></div>
+                                    <div class="col-6"><small class="fw-medium">{{ loan.application_id|default:"N/A" }}</small></div>
+                                    <div class="col-6"><small class="text-muted">Full Name:</small></div>
+                                    <div class="col-6"><small class="fw-medium">{{ loan.first_name }} {{ loan.last_name }}</small></div>
+                                    <div class="col-6"><small class="text-muted">ID Number:</small></div>
+                                    <div class="col-6"><small class="fw-medium">{{ loan.id_number|default:"N/A" }}</small></div>
+                                    <div class="col-6"><small class="text-muted">Date of Birth:</small></div>
+                                    <div class="col-6"><small class="fw-medium">{% if loan.date_of_birth %}{{ loan.date_of_birth|date:"M d, Y" }}{% else %}N/A{% endif %}</small></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Contact Details -->
+                        <div class="col-12 col-md-6">
+                            <div class="border rounded p-3 bg-light">
+                                <h6 class="mb-3">Contact Details</h6>
+                                <div class="row g-2">
+                                    <div class="col-6"><small class="text-muted">Email:</small></div>
+                                    <div class="col-6"><small class="fw-medium">{{ loan.email|default:"N/A" }}</small></div>
+                                    <div class="col-6"><small class="text-muted">Phone:</small></div>
+                                    <div class="col-6"><small class="fw-medium">{{ loan.phone|default:"N/A" }}</small></div>
+                                    <div class="col-6"><small class="text-muted">Employment:</small></div>
+                                    <div class="col-6"><small class="fw-medium">{{ loan.employment_status|default:"N/A" }}</small></div>
+                                    <div class="col-6"><small class="text-muted">Monthly Income:</small></div>
+                                    <div class="col-6"><small class="fw-medium">{% if loan.monthly_income %}MWK {{ loan.monthly_income|floatformat:0 }}{% else %}N/A{% endif %}</small></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Loan Purpose -->
+                    <div class="mt-4 p-3 bg-primary bg-opacity-10 rounded">
+                        <h6 class="mb-2">Loan Purpose</h6>
+                        <p class="mb-0 small">{{ loan.loan_purpose|default:"N/A" }}</p>
+                    </div>
+
+                    <!-- Payment Details -->
+                    <div class="mt-4">
+                        <h6 class="mb-3">Payment Details</h6>
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded p-3 bg-light text-center">
+                                    <small class="text-muted">Weekly Payment</small>
+                                    <div class="h6 mb-0">{% if display_weekly_payment %}MWK {{ display_weekly_payment|floatformat:0 }}{% elif loan.weekly_payment %}MWK {{ loan.weekly_payment|floatformat:0 }}{% else %}N/A{% endif %}</div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded p-3 bg-light text-center">
+                                    <small class="text-muted">Monthly Payment <small class="text-muted">(approx.)</small></small>
+                                    <div class="h6 mb-0">{% if display_monthly_payment %}MWK {{ display_monthly_payment|floatformat:0 }}{% elif loan.monthly_payment %}MWK {{ loan.monthly_payment|floatformat:0 }}{% else %}N/A{% endif %}</div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded p-3 bg-light text-center">
+                                    <small class="text-muted">Next Payment Date</small>
+                                    <div class="h6 mb-0">{% if loan.next_payment_date %}{{ loan.next_payment_date|date:"M d, Y" }}{% else %}N/A{% endif %}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Summary -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom-0">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-bar text-success me-2"></i>
+                        Financial Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-3">
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <small class="text-muted">Base Repayment</small>
+                                <small class="fw-medium">{% if loan.base_repayment_amount %}MWK {{ loan.base_repayment_amount|floatformat:0 }}{% else %}N/A{% endif %}</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <small class="text-muted">Total Interest</small>
+                                <small class="fw-medium">{% if loan.total_interest %}MWK {{ loan.total_interest|floatformat:0 }}{% else %}N/A{% endif %}</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <small class="text-muted">Total Penalties</small>
+                                <small class="fw-medium">{% if loan.total_penalties %}MWK {{ loan.total_penalties|floatformat:0 }}{% else %}N/A{% endif %}</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <small class="text-muted">Total Repayment Due</small>
+                                <small class="fw-medium">{% if loan.total_repayment_due %}MWK {{ loan.total_repayment_due|floatformat:0 }}{% else %}N/A{% endif %}</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <small class="text-muted">Total Paid</small>
+                                <small class="fw-medium text-success">{% if loan.total_paid %}MWK {{ loan.total_paid|floatformat:0 }}{% else %}N/A{% endif %}</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <small class="text-muted">Payments Made</small>
+                                <small class="fw-medium">{{ loan.payments_made|default:0 }}</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <div class="d-flex justify-content-between py-2 border-bottom">
+                                <small class="text-muted">Total Scheduled Payments</small>
+                                <small class="fw-medium">{{ loan.total_payments|default:schedules|length }}</small>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <div class="d-flex justify-content-between py-2">
+                                <small class="text-muted">Days Overdue</small>
+                                <small class="fw-medium">{{ loan.days_overdue|default:0 }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small opacity-75">Loan Amount</div>
+                            <div class="h5 mb-0">MWK {{ loan.amount|floatformat:0 }}</div>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                            <i class="fas fa-money-bill-wave text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small opacity-75">Amount Paid</div>
+                            <div class="h5 mb-0 text-success">MWK {{ loan.amount_paid|default:0|floatformat:0 }}</div>
+                        </div>
+                        <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                            <i class="fas fa-check-circle text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small opacity-75">Remaining</div>
+                            <div class="h5 mb-0 text-danger">MWK {{ loan.remaining_balance|default:0|floatformat:0 }}</div>
+                        </div>
+                        <div class="bg-danger bg-opacity-10 rounded-circle p-3">
+                            <i class="fas fa-credit-card text-danger"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="small opacity-75">Total Repayment</div>
+                            <div class="h5 mb-0">MWK {{ loan.total_amount_to_repay|default:0|floatformat:0 }}</div>
+                        </div>
+                        <div class="bg-warning bg-opacity-10 rounded-circle p-3">
+                            <i class="fas fa-calculator text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loan Information -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom-0">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-info-circle text-info me-2"></i>
+                        Loan Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-12 col-md-3">
+                            <label class="form-label">Branch</label>
+                            <p class="form-control-plaintext">{{ loan.branch|default:"Main" }}</p>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label">Interest Rate</label>
+                            <p class="form-control-plaintext">{{ loan.current_interest_rate|default:loan.original_interest_rate }}%</p>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label">Duration (Weeks)</label>
+                            <p class="form-control-plaintext">{{ loan.current_duration_weeks|default:loan.original_duration_weeks }}</p>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label">Applied Date</label>
+                            <p class="form-control-plaintext">{{ loan.applied_at|date:"M d, Y" }}</p>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label">Approved Date</label>
+                            <p class="form-control-plaintext">{% if loan.approved_at %}{{ loan.approved_at|date:"M d, Y" }}{% else %}N/A{% endif %}</p>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label">Disbursed Date</label>
+                            <p class="form-control-plaintext">{% if loan.disbursed_at %}{{ loan.disbursed_at|date:"M d, Y" }}{% else %}N/A{% endif %}</p>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label">Duration (Months)</label>
+                            <p class="form-control-plaintext">{{ loan.duration_months|default:"N/A" }}</p>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label">Terms Accepted</label>
+                            <p class="form-control-plaintext">{{ loan.terms_accepted|yesno:"Yes,No" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <!-- Tabs -->
+                <div class="card-header bg-white border-bottom">
+                    <ul class="nav nav-tabs card-header-tabs" id="loanTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">
+                                <i class="fas fa-chart-line me-2"></i>Overview
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="payments-tab" data-bs-toggle="tab" data-bs-target="#payments" type="button" role="tab">
+                                <i class="fas fa-credit-card me-2"></i>Payment History
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="schedule-tab" data-bs-toggle="tab" data-bs-target="#schedule" type="button" role="tab">
+                                <i class="fas fa-calendar me-2"></i>Repayment Schedule
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="penalties-tab" data-bs-toggle="tab" data-bs-target="#penalties" type="button" role="tab">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Penalties
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="audit-tab" data-bs-toggle="tab" data-bs-target="#audit" type="button" role="tab">
+                                <i class="fas fa-history me-2"></i>Audit Trail
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="documents-tab" data-bs-toggle="tab" data-bs-target="#documents" type="button" role="tab">
+                                <i class="fas fa-file-alt me-2"></i>Documents
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Tab Content -->
+                <div class="card-body">
+                    <div class="tab-content" id="loanTabsContent">
+                        <!-- Overview Tab -->
+                        <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                            <div class="row g-4">
+                                <!-- Payment History Chart -->
+                                <div class="col-12 col-md-6">
+                                    <h6 class="mb-3">Payment History</h6>
+                                    <canvas id="paymentHistoryChart"></canvas>
+                                </div>
+
+                                <!-- Payment Status Distribution -->
+                                <div class="col-12 col-md-6">
+                                    <h6 class="mb-3">Payment Status</h6>
+                                    <canvas id="paymentStatusChart"></canvas>
+                                </div>
+
+                                <!-- Repayment Progress -->
+                                <div class="col-12">
+                                    <h6 class="mb-3">Repayment Progress</h6>
+                                    <canvas id="repaymentProgressChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payments Tab -->
+                        <div class="tab-pane fade" id="payments" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Amount</th>
+                                            <th>Method</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for payment in payments %}
+                                        <tr>
+                                            <td>{{ payment.payment_date|date:"M d, Y" }}</td>
+                                            <td class="fw-medium">MWK {{ payment.amount|floatformat:0 }}</td>
+                                            <td>{{ payment.payment_method|default:"N/A" }}</td>
+                                            <td><span class="badge bg-success">{{ payment.status|default:"Paid"|title }}</span></td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="4" class="text-center">No payment records found</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Schedule Tab -->
+                        <div class="tab-pane fade" id="schedule" role="tabpanel">
+                            <div class="row g-3">
+                                {% for schedule in schedules %}
+                                <div class="col-12">
+                                    <div class="card border {% if schedule.paid %}border-success{% elif schedule.due_date and schedule.due_date|date:'U' < now|date:'U' %}border-danger{% else %}border-warning{% endif %}">
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-3">
+                                                    <strong>Payment #{{ forloop.counter }}</strong><br>
+                                                    <small>Due: {% if schedule.due_date %}{{ schedule.due_date|date:"M d, Y" }}{% else %}N/A{% endif %}</small>
+                                                </div>
+                                                <div class="col-md-3">Principal: MWK {{ schedule.principal_due|floatformat:0 }}</div>
+                                                <div class="col-md-3">Interest: MWK {{ schedule.interest_due|floatformat:0 }}</div>
+                                                <div class="col-md-3">Total: MWK {{ schedule.total_due|floatformat:0 }}</div>
+                                            </div>
+                                            <div class="mt-2">
+                                                <span class="badge {% if schedule.paid %}bg-success{% elif schedule.due_date and schedule.due_date|date:'U' < now|date:'U' %}bg-danger{% else %}bg-warning{% endif %}">{{ schedule.paid|yesno:"Paid,Pending" }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="col-12 text-center">No repayment schedule found</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Penalties Tab -->
+                        <div class="tab-pane fade" id="penalties" role="tabpanel">
+                            <div class="row g-3">
+                                {% for penalty in penalties %}
+                                <div class="col-12">
+                                    <div class="card border-danger">
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <strong>Penalty #{{ penalty.penalty_id }}</strong><br>
+                                                    <small>Date: {{ penalty.penalty_date|date:"M d, Y" }}</small>
+                                                </div>
+                                                <div class="col-md-6 text-end">
+                                                    <strong>MWK {{ penalty.penalty_amount|floatformat:0 }}</strong>
+                                                </div>
+                                            </div>
+                                            {% if penalty.reason %}
+                                            <div class="mt-2">{{ penalty.reason }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="col-12 text-center">No penalties applied</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Audit Tab -->
+                        <div class="tab-pane fade" id="audit" role="tabpanel">
+                            <div class="row g-3">
+                                {% for event in audit_trail %}
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-8">
+                                                    <strong>{{ event.event_type|title }}</strong><br>
+                                                    <small>{{ event.event_date|date:"M d, Y H:i" }}</small>
+                                                </div>
+                                                <div class="col-md-4 text-end">
+                                                    <small>{{ event.notes|default:"" }}</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="col-12 text-center">No audit trail available</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Documents Tab -->
+                        <div class="tab-pane fade" id="documents" role="tabpanel">
+                            <div class="row g-3">
+                                {% if documents %}
+                                    {% for doc in documents %}
+                                    <div class="col-12 col-md-6">
+                                        <div class="d-flex align-items-center p-3 border rounded hover-shadow" style="cursor: pointer;" onclick="openDocumentPreview(this)" data-url="{{ doc.url }}" data-name="{{ doc.name }}" data-mime="{{ doc.mime }}">
+                                            <i class="fas fa-file-pdf text-danger me-3 fs-4"></i>
+                                            <div>
+                                                <div class="fw-medium">{{ doc.name }}</div>
+                                                <small class="text-muted">{{ doc.mime|default:'File' }}</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                <div class="col-12 text-center">
+                                    <p class="mb-2">No documents available for this loan.</p>
+                                    <small class="text-muted">Sources checked: Collateral Field: {{ doc_source_collateral_field|yesno:"Yes,No" }}, Signed Form Field: {{ doc_source_signed_form_field|yesno:"Yes,No" }}, Webhook attachments: {{ doc_source_webhook_count }}, Static files: {{ doc_source_static_count }}.</small>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Document preview modal -->
+<div class="modal fade" id="documentPreviewModal" tabindex="-1" aria-labelledby="documentPreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="documentPreviewModalLabel">Document Preview</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="documentPreviewContainer" style="min-height:60vh;">
+                <div id="documentPreviewContent" class="w-100 text-center">
+                    <!-- Preview content injected here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a id="documentDownloadLink" class="btn btn-outline-primary" href="#" target="_blank" download>
+                    <i class="bi bi-download me-1"></i>Download
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ payments|json_script:"payment-data" }}
+{{ schedules|json_script:"schedule-data" }}
+<script>
+// Chart.js scripts for overview charts
+document.addEventListener('DOMContentLoaded', function() {
+    // Payment History Chart
+    const paymentCtx = document.getElementById('paymentHistoryChart').getContext('2d');
+    const paymentData = JSON.parse(document.getElementById('payment-data').textContent);
+    new Chart(paymentCtx, {
+        type: 'bar',
+        data: {
+            labels: paymentData.map(p => new Date(p.payment_date).toLocaleDateString()),
+            datasets: [{
+                label: 'Amount',
+                data: paymentData.map(p => p.amount),
+                backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        }
+    });
+
+    // Payment Status Chart
+    const statusCtx = document.getElementById('paymentStatusChart').getContext('2d');
+    const scheduleData = JSON.parse(document.getElementById('schedule-data').textContent);
+    const paid = scheduleData.filter(s => s.paid).length;
+    const unpaid = scheduleData.filter(s => !s.paid).length;
+    new Chart(statusCtx, {
+        type: 'pie',
+        data: {
+            labels: ['Paid', 'Unpaid'],
+            datasets: [{
+                data: [paid, unpaid],
+                backgroundColor: ['#10B981', '#F59E0B']
+            }]
+        }
+    });
+
+    // Repayment Progress Chart
+    const progressCtx = document.getElementById('repaymentProgressChart').getContext('2d');
+    new Chart(progressCtx, {
+        type: 'bar',
+        data: {
+            labels: scheduleData.map((s, i) => `Week ${i+1}`),
+            datasets: [{
+                label: 'Due',
+                data: scheduleData.map(s => s.total_due),
+                backgroundColor: 'rgba(239, 68, 68, 0.5)'
+            }, {
+                label: 'Paid',
+                data: scheduleData.map(s => s.paid ? s.total_due : 0),
+                backgroundColor: 'rgba(16, 185, 129, 0.5)'
+            }]
+        }
+    });
+});
+
+function openDocumentPreview(buttonOrElement) {
+    var el = buttonOrElement;
+    if (typeof el === 'object' && el.currentTarget) el = el.currentTarget;
+
+    var url = el.getAttribute('data-url') || (el.dataset && el.dataset.url) || '';
+    var name = el.getAttribute('data-name') || (el.dataset && el.dataset.name) || '';
+    var mime = el.getAttribute('data-mime') || (el.dataset && el.dataset.mime) || '';
+    var content = document.getElementById('documentPreviewContent');
+    var downloadLink = document.getElementById('documentDownloadLink');
+    content.innerHTML = '';
+    downloadLink.href = url || '#';
+    downloadLink.setAttribute('download', name || 'document');
+    downloadLink.setAttribute('rel', 'noopener');
+    downloadLink.setAttribute('target', '_blank');
+
+    if (!url) {
+        content.innerHTML = '<div class="text-danger">No document available for preview.</div>';
+    } else {
+        var ext = mime.split('/').pop().toLowerCase();
+
+        var spinner = document.createElement('div');
+        spinner.className = 'd-flex justify-content-center align-items-center';
+        spinner.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>';
+        content.appendChild(spinner);
+
+        if (ext === 'pdf') {
+            console.log('Opening PDF preview:', url);
+            var iframe = document.createElement('iframe');
+            iframe.src = url;
+            iframe.style.width = '100%';
+            iframe.style.height = '75vh';
+            iframe.frameBorder = 0;
+            iframe.loading = 'lazy';
+
+            setTimeout(function() { content.innerHTML = ''; content.appendChild(iframe); }, 150);
+        } else {
+            content.innerHTML = '<div class="text-center"><p>This file type cannot be previewed in the browser.</p><a class="btn btn-primary" href="'+ url +'" target="_blank" rel="noopener">Open / Download</a></div>';
+        }
+    }
+
+    var title = document.getElementById('documentPreviewModalLabel');
+    if (title) title.textContent = name || 'Document Preview';
+
+    var modalEl = document.getElementById('documentPreviewModal');
+    var modal = new bootstrap.Modal(modalEl);
+    try { modalEl.removeAttribute('aria-hidden'); } catch (e) { /* noop */ }
+    modal.show();
+
+    modalEl.addEventListener('shown.bs.modal', function onShown() {
+        modalEl.removeEventListener('shown.bs.modal', onShown);
+        var focusTarget = document.getElementById('documentPreviewContent').querySelector('iframe')
+            || document.getElementById('documentDownloadLink')
+            || modalEl.querySelector('.btn-close');
+        try { if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus(); } catch (e) { console.warn(e); }
+    });
+}
+</script>
+
+{% endblock %}
