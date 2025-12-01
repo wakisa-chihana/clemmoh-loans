@@ -1,0 +1,1048 @@
+{% extends "systems_admins/base.html" %}
+{% load static %}
+{% block content %}
+
+          {% include "systems_admins/includes/mobile_header.html" %}
+
+          {% include "systems_admins/includes/script.html" %}
+
+ 
+<hr/>  
+
+<div class="container-fluid p-0">
+  <!-- Toast Notification -->
+  <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 1060;"></div>
+
+  <!-- Header -->
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h3 class="mb-0">Loan Details</h3>
+          <p class="text-muted small" id="loan-subtitle">Application ID: Loading...</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{% url 'users:assigned_loans' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>Back to Loans
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div id="loading-state" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-2 text-muted">Loading loan details...</p>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main-content" style="display: none;">
+    <!-- Loan Status Card -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div class="row align-items-center">
+              <div class="col-md-8">
+                <div class="d-flex align-items-center">
+                  <div class="avatar-lg me-3">
+                    <div class="avatar-title bg-light text-primary rounded-circle" id="applicant-avatar">
+                      <!-- Initials will be inserted here -->
+                    </div>
+                  </div>
+                  <div>
+                    <h4 class="mb-1" id="applicant-name">Loading...</h4>
+                    <div class="d-flex align-items-center gap-3">
+                      <span class="text-muted" id="loan-amount">MWK 0</span>
+                      <span class="badge" id="loan-status">Loading</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4 text-md-end">
+                <div id="action-buttons" class="d-flex gap-2 justify-content-md-end">
+                  <!-- Action buttons will be inserted here based on loan status -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loan Details Tabs -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-transparent border-bottom">
+            <ul class="nav nav-tabs card-header-tabs" id="loanDetailsTabs">
+              <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#basic-info">
+                  <i class="fas fa-info-circle me-1"></i>Basic Information
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#financial">
+                  <i class="fas fa-calculator me-1"></i>Financial Details
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#schedule">
+                  <i class="fas fa-calendar me-1"></i>Repayment Schedule
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#payments">
+                  <i class="fas fa-credit-card me-1"></i>Payment History
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#documents">
+                  <i class="fas fa-file-alt me-1"></i>Documents
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#audit">
+                  <i class="fas fa-history me-1"></i>Audit Trail
+                </button>
+              </li>
+            </ul>
+          </div>
+          <div class="card-body">
+            <div class="tab-content">
+              <!-- Basic Information Tab -->
+              <div class="tab-pane fade show active" id="basic-info">
+                <div class="row">
+                  <div class="col-lg-6">
+                    <h5 class="mb-3">Personal Information</h5>
+                    <div class="table-responsive">
+                      <table class="table table-borderless">
+                        <tbody id="basic-info-table">
+                          <!-- Basic info will be inserted here -->
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="col-lg-6">
+                    <h5 class="mb-3">Contact Information</h5>
+                    <div class="table-responsive">
+                      <table class="table table-borderless">
+                        <tbody id="contact-info-table">
+                          <!-- Contact info will be inserted here -->
+                        </tbody>
+                      </table>
+                    </div>
+                    
+                    <h5 class="mb-3 mt-4">Important Dates</h5>
+                    <div class="table-responsive">
+                      <table class="table table-borderless">
+                        <tbody id="dates-table">
+                          <!-- Dates will be inserted here -->
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Financial Details Tab -->
+              <div class="tab-pane fade" id="financial">
+                <div class="row">
+                  <div class="col-lg-4">
+                    <div class="card bg-light border-0">
+                      <div class="card-body text-center">
+                        <h5 class="text-success" id="total-amount">MWK 0</h5>
+                        <p class="text-muted mb-0">Total Loan Amount</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-lg-4">
+                    <div class="card bg-light border-0">
+                      <div class="card-body text-center">
+                        <h5 class="text-primary" id="total-payable">MWK 0</h5>
+                        <p class="text-muted mb-0">Total Payable</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-lg-4">
+                    <div class="card bg-light border-0">
+                      <div class="card-body text-center">
+                        <h5 class="text-info" id="total-interest">MWK 0</h5>
+                        <p class="text-muted mb-0">Total Interest</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row mt-4">
+                  <div class="col-lg-6">
+                    <h5 class="mb-3">Loan Terms</h5>
+                    <div class="table-responsive">
+                      <table class="table table-borderless">
+                        <tbody id="loan-terms-table">
+                          <!-- Loan terms will be inserted here -->
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="col-lg-6">
+                    <h5 class="mb-3">Payment Status</h5>
+                    <div class="table-responsive">
+                      <table class="table table-borderless">
+                        <tbody id="payment-status-table">
+                          <!-- Payment status will be inserted here -->
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Repayment Schedule Tab -->
+              <div class="tab-pane fade" id="schedule">
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Due Date</th>
+                        <th>Principal</th>
+                        <th>Interest</th>
+                        <th>Penalties</th>
+                        <th>Total Due</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="schedule-table">
+                      <tr>
+                        <td colspan="6" class="text-center text-muted">No repayment schedule available</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Payment History Tab -->
+              <div class="tab-pane fade" id="payments">
+                <div class="table-responsive">
+                  <table class="table table-hover">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Transaction ID</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody id="payments-table">
+                      <tr>
+                        <td colspan="6" class="text-center text-muted">No payment history available</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Documents Tab -->
+              <div class="tab-pane fade" id="documents">
+                <div class="row" id="documents-container">
+                  <div class="col-12 text-center text-muted py-5">
+                    <i class="fas fa-file-alt fa-3x mb-3"></i>
+                    <p>No documents available</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Audit Trail Tab -->
+              <div class="tab-pane fade" id="audit">
+                <div id="audit-container">
+                  <div class="text-center text-muted py-5">
+                    <i class="fas fa-history fa-3x mb-3"></i>
+                    <p>No audit trail available</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div id="error-state" class="text-center py-5" style="display: none;">
+    <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+    <h5 class="text-danger">Error Loading Loan Details</h5>
+    <p class="text-muted">Please try refreshing the page or contact support if the problem persists.</p>
+    <button onclick="loadLoanDetails()" class="btn btn-primary">Try Again</button>
+  </div>
+</div>
+
+<!-- Document Viewer Modal -->
+<div class="modal fade" id="documentModal" tabindex="-1" aria-labelledby="documentModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header bg-gradient bg-primary text-white border-0">
+        <div class="d-flex align-items-center">
+          <div class="modal-icon me-3">
+            <i class="fas fa-file-alt fa-2x"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0" id="documentModalLabel">Document Viewer</h5>
+            <small class="opacity-75">View and download document</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0 bg-light">
+        <div id="document-viewer" class="border-0 rounded-0" style="height: 80vh; background: #f8f9fa;">
+          <!-- Document content will be loaded here -->
+        </div>
+      </div>
+      <div class="modal-footer border-0 bg-light">
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">
+          <i class="fas fa-times me-2"></i>Close
+        </button>
+        <button type="button" class="btn btn-primary shadow-sm" id="download-doc-btn">
+          <i class="fas fa-download me-2"></i>Download
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loan Action Modal -->
+<div class="modal fade" id="actionModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content border-0 shadow-lg" style="background: white; backdrop-filter: blur(10px);">
+      <div class="modal-header border-0 text-dark" id="modal-header-action">
+        <div class="d-flex align-items-center">
+          <div class="modal-icon me-3" id="modal-icon-action">
+            <i class="fas fa-check-circle fa-2x"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0" id="actionModalTitle">Loan Action</h5>
+            <small class="opacity-75">Confirm your decision</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="alert border-0 mb-4" id="action-alert">
+          <div class="d-flex align-items-center">
+            <i class="fas fa-info-circle me-2"></i>
+            <span id="action-confirmation-text">Are you sure you want to perform this action?</span>
+          </div>
+        </div>
+        
+        <div class="mb-3" id="reason-container" style="display: none;">
+          <div class="card border-0 bg-light-warning">
+            <div class="card-header bg-transparent border-0">
+              <h6 class="text-warning mb-0">
+                <i class="fas fa-edit me-2"></i>Reason for Action
+                <span class="badge bg-warning ms-2">Required</span>
+              </h6>
+            </div>
+            <div class="card-body">
+              <label for="action-reason" class="form-label fw-semibold">Please provide your reason:</label>
+              <textarea class="form-control border-0 shadow-sm" id="action-reason" rows="4" 
+                       placeholder="Enter detailed reason for this action..."></textarea>
+              <small class="text-muted mt-1 d-block">
+                <i class="fas fa-lightbulb me-1"></i>Be specific and professional in your explanation.
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 bg-light">
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">
+          <i class="fas fa-times me-2"></i>Cancel
+        </button>
+        <button type="button" class="btn shadow-sm" id="confirm-action-btn">
+          <i class="fas fa-check me-2"></i>Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentLoanData = null;
+let loanId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Get loan ID from URL
+    const pathParts = window.location.pathname.split('/');
+    loanId = pathParts[pathParts.length - 2]; // Assuming URL like /system-admin/loans/123/
+    
+    if (loanId) {
+        loadLoanDetails();
+    } else {
+        showError('Invalid loan ID');
+    }
+
+    // Setup event listeners
+    // No refresh button in this version
+});
+
+async function loadLoanDetails() {
+    document.getElementById('loading-state').style.display = 'block';
+    document.getElementById('main-content').style.display = 'none';
+    document.getElementById('error-state').style.display = 'none';
+
+    try {
+        const response = await fetch(`/api/admin/loan-details/${loanId}/`);
+        if (!response.ok) throw new Error('Failed to fetch loan details');
+        
+        const data = await response.json();
+        currentLoanData = data;
+        
+        // Populate all sections
+        populateHeader(data);
+        populateBasicInfo(data);
+        populateFinancialDetails(data);
+        populateSchedule(data);
+        populatePayments(data);
+        populateDocuments(data);
+        populateAuditTrail(data);
+        
+        document.getElementById('loading-state').style.display = 'none';
+        document.getElementById('main-content').style.display = 'block';
+        
+    } catch (error) {
+        console.error('Error loading loan details:', error);
+        showError(error.message);
+    }
+}
+
+function populateHeader(data) {
+    // Update header information
+    document.getElementById('loan-subtitle').textContent = `Application ID: ${data.application_id || 'N/A'}`;
+    document.getElementById('applicant-name').textContent = `${data.first_name || ''} ${data.last_name || ''}`.trim();
+    document.getElementById('loan-amount').textContent = `MWK ${data.amount ? data.amount.toLocaleString() : '0'}`;
+    
+    // Update avatar
+    const initials = `${(data.first_name || '').charAt(0)}${(data.last_name || '').charAt(0)}`;
+    document.getElementById('applicant-avatar').textContent = initials;
+    
+    // Update status badge
+    const statusBadge = document.getElementById('loan-status');
+    statusBadge.textContent = data.status ? data.status.charAt(0).toUpperCase() + data.status.slice(1) : 'Unknown';
+    statusBadge.className = `badge bg-${getStatusColor(data.status)}`;
+    
+    // Update action buttons
+    const actionButtons = document.getElementById('action-buttons');
+    if (data.status === 'pending') {
+        actionButtons.innerHTML = `
+            <button class="btn btn-success btn-sm" onclick="showActionModal('approve')">
+                <i class="fas fa-check me-1"></i>Approve
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="showActionModal('reject')">
+                <i class="fas fa-times me-1"></i>Reject
+            </button>
+        `;
+    } else {
+        actionButtons.innerHTML = `
+            <span class="badge bg-secondary">No actions available</span>
+        `;
+    }
+}
+
+function populateBasicInfo(data) {
+    const basicInfoTable = document.getElementById('basic-info-table');
+    basicInfoTable.innerHTML = `
+        <tr>
+            <th style="width: 40%;">Full Name</th>
+            <td>${data.first_name || ''} ${data.last_name || ''}</td>
+        </tr>
+        <tr>
+            <th>ID Number</th>
+            <td>${data.id_number || 'N/A'}</td>
+        </tr>
+        <tr>
+            <th>Credit Score</th>
+            <td><span class="badge bg-${data.credit_score >= 700 ? 'success' : data.credit_score >= 600 ? 'warning' : 'danger'}">${data.credit_score || 'N/A'}</span></td>
+        </tr>
+        <tr>
+            <th>Loan Purpose</th>
+            <td>${data.loan_purpose || 'N/A'}</td>
+        </tr>
+        <tr>
+            <th>Employment Status</th>
+            <td>${data.employment_status || 'N/A'}</td>
+        </tr>
+        <tr>
+            <th>Monthly Income</th>
+            <td>${data.monthly_income ? 'MWK ' + data.monthly_income.toLocaleString() : 'N/A'}</td>
+        </tr>
+    `;
+
+    const contactInfoTable = document.getElementById('contact-info-table');
+    contactInfoTable.innerHTML = `
+        <tr>
+            <th style="width: 40%;">Email</th>
+            <td>${data.email || 'N/A'}</td>
+        </tr>
+        <tr>
+            <th>Phone</th>
+            <td>${data.phone || 'N/A'}</td>
+        </tr>
+        <tr>
+            <th>Branch</th>
+            <td>${data.branch_name || 'N/A'}</td>
+        </tr>
+    `;
+
+    const datesTable = document.getElementById('dates-table');
+    datesTable.innerHTML = `
+        <tr>
+            <th style="width: 40%;">Applied Date</th>
+            <td>${data.applied_at ? new Date(data.applied_at).toLocaleDateString() : 'N/A'}</td>
+        </tr>
+        <tr>
+            <th>Approved Date</th>
+            <td>${data.approved_at ? new Date(data.approved_at).toLocaleDateString() : 'N/A'}</td>
+        </tr>
+        <tr>
+            <th>Disbursed Date</th>
+            <td>${data.disbursed_at ? new Date(data.disbursed_at).toLocaleDateString() : 'N/A'}</td>
+        </tr>
+        <tr>
+            <th>Due Date</th>
+            <td>${data.due_date ? new Date(data.due_date).toLocaleDateString() : 'N/A'}</td>
+        </tr>
+    `;
+}
+
+function populateFinancialDetails(data) {
+    document.getElementById('total-amount').textContent = `MWK ${data.amount ? data.amount.toLocaleString() : '0'}`;
+    document.getElementById('total-payable').textContent = `MWK ${data.total_amount_to_repay ? data.total_amount_to_repay.toLocaleString() : '0'}`;
+    document.getElementById('total-interest').textContent = `MWK ${data.total_interest ? data.total_interest.toLocaleString() : '0'}`;
+
+    const loanTermsTable = document.getElementById('loan-terms-table');
+    loanTermsTable.innerHTML = `
+        <tr>
+            <th style="width: 40%;">Duration</th>
+            <td>${data.original_duration_weeks || 0} weeks</td>
+        </tr>
+        <tr>
+            <th>Interest Rate</th>
+            <td>${data.current_interest_rate || 0}%</td>
+        </tr>
+        <tr>
+            <th>Weekly Payment</th>
+            <td>MWK ${data.weekly_payment ? data.weekly_payment.toLocaleString() : '0'}</td>
+        </tr>
+    `;
+
+    const paymentStatusTable = document.getElementById('payment-status-table');
+    paymentStatusTable.innerHTML = `
+        <tr>
+            <th style="width: 40%;">Amount Paid</th>
+            <td class="text-success">MWK ${data.amount_paid ? data.amount_paid.toLocaleString() : '0'}</td>
+        </tr>
+        <tr>
+            <th>Remaining Balance</th>
+            <td class="text-danger">MWK ${data.remaining_balance ? data.remaining_balance.toLocaleString() : '0'}</td>
+        </tr>
+        <tr>
+            <th>Penalties</th>
+            <td class="text-warning">MWK ${data.total_penalties ? data.total_penalties.toLocaleString() : '0'}</td>
+        </tr>
+        <tr>
+            <th>Days Overdue</th>
+            <td>${data.days_overdue || 0} days</td>
+        </tr>
+    `;
+}
+
+function populateSchedule(data) {
+    const scheduleTable = document.getElementById('schedule-table');
+    
+    if (data.repayment_schedules && data.repayment_schedules.length > 0) {
+        scheduleTable.innerHTML = data.repayment_schedules.map(schedule => `
+            <tr>
+                <td>${schedule.due_date ? new Date(schedule.due_date).toLocaleDateString() : 'N/A'}</td>
+                <td>MWK ${schedule.principal_due ? schedule.principal_due.toLocaleString() : '0'}</td>
+                <td>MWK ${schedule.interest_due ? schedule.interest_due.toLocaleString() : '0'}</td>
+                <td>MWK ${schedule.penalties_due ? schedule.penalties_due.toLocaleString() : '0'}</td>
+                <td class="fw-bold">MWK ${schedule.total_due ? schedule.total_due.toLocaleString() : '0'}</td>
+                <td><span class="badge bg-${schedule.status === 'paid' ? 'success' : 'warning'}">${schedule.status || 'pending'}</span></td>
+            </tr>
+        `).join('');
+    } else {
+        scheduleTable.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No repayment schedule available</td></tr>';
+    }
+}
+
+function populatePayments(data) {
+    const paymentsTable = document.getElementById('payments-table');
+    
+    if (data.payments && data.payments.length > 0) {
+        paymentsTable.innerHTML = data.payments.map(payment => `
+            <tr>
+                <td>${payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : 'N/A'}</td>
+                <td class="fw-bold text-success">MWK ${payment.amount ? payment.amount.toLocaleString() : '0'}</td>
+                <td>${payment.payment_method || 'N/A'}</td>
+                <td class="font-monospace small">${payment.transaction_id || 'N/A'}</td>
+                <td><span class="badge bg-${payment.status === 'completed' ? 'success' : 'warning'}">${payment.status || 'pending'}</span></td>
+                <td>${payment.notes || 'N/A'}</td>
+            </tr>
+        `).join('');
+    } else {
+        paymentsTable.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No payment history available</td></tr>';
+    }
+}
+
+function populateDocuments(data) {
+    const documentsContainer = document.getElementById('documents-container');
+    const documents = [];
+    
+    if (data.collateral_document) {
+        documents.push({
+            title: 'Collateral Document',
+            data: data.collateral_document,
+            type: 'collateral'
+        });
+    }
+    
+    if (data.signed_application_form) {
+        documents.push({
+            title: 'Signed Application Form',
+            data: data.signed_application_form,
+            type: 'application'
+        });
+    }
+    
+    if (documents.length > 0) {
+        documentsContainer.innerHTML = documents.map(doc => `
+            <div class="col-md-6 mb-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-file-alt text-primary me-2"></i>
+                            ${doc.title}
+                        </h5>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-primary btn-sm" onclick="viewDocument('${doc.title}', '${doc.data}')">
+                                <i class="fas fa-eye me-1"></i>View
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="downloadDocument('${doc.title}', '${doc.data}')">
+                                <i class="fas fa-download me-1"></i>Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    } else {
+        documentsContainer.innerHTML = `
+            <div class="col-12 text-center text-muted py-5">
+                <i class="fas fa-file-alt fa-3x mb-3"></i>
+                <p>No documents available</p>
+            </div>
+        `;
+    }
+}
+
+function populateAuditTrail(data) {
+    const auditContainer = document.getElementById('audit-container');
+    
+    if (data.audit_trail && data.audit_trail.length > 0) {
+        auditContainer.innerHTML = data.audit_trail.map(audit => {
+            const isRejectionEvent = audit.event_type && (audit.event_type.toLowerCase().includes('reject') || audit.event_type.toLowerCase().includes('cancel'));
+            const borderColor = isRejectionEvent ? 'danger' : 
+                                audit.event_type && audit.event_type.toLowerCase().includes('approve') ? 'success' : 'primary';
+            const iconClass = isRejectionEvent ? 'fa-times-circle text-danger' :
+                             audit.event_type && audit.event_type.toLowerCase().includes('approve') ? 'fa-check-circle text-success' : 'fa-info-circle text-primary';
+            
+            let rejectionReasonHtml = '';
+            if (isRejectionEvent && audit.rejection_reason) {
+                rejectionReasonHtml = `
+                    <div class="alert alert-warning mt-2 mb-0">
+                        <div class="d-flex align-items-start">
+                            <i class="fas fa-exclamation-triangle me-2 mt-1"></i>
+                            <div>
+                                <strong>Rejection Reason:</strong>
+                                <p class="mb-0 mt-1">${audit.rejection_reason}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            return `
+                <div class="card border-start border-${borderColor} border-3 mb-3">
+                    <div class="card-body py-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-1">
+                                    <i class="fas ${iconClass} me-2"></i>
+                                    <h6 class="mb-0">${audit.event_type || 'Unknown Event'}</h6>
+                                </div>
+                                <p class="text-muted mb-1 small">${audit.notes || 'No notes'}</p>
+                                ${audit.performed_by ? `<small class="text-muted">By: ${audit.performed_by}</small>` : ''}
+                                ${rejectionReasonHtml}
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted">${audit.event_date ? new Date(audit.event_date).toLocaleString() : 'N/A'}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } else {
+        auditContainer.innerHTML = `
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-history fa-3x mb-3"></i>
+                <p>No audit trail available</p>
+            </div>
+        `;
+    }
+}
+
+function getStatusColor(status) {
+    const colors = {
+        pending: 'warning',
+        approved: 'success',
+        active: 'primary',
+        overdue: 'danger',
+        paid: 'success',
+        declined: 'secondary'
+    };
+    return colors[status] || 'secondary';
+}
+
+function showActionModal(action) {
+    const modal = document.getElementById('actionModal');
+    if (!modal) {
+        console.error('Action modal not found');
+        return;
+    }
+
+    const modalInstance = new bootstrap.Modal(modal);
+    const title = action === 'approve' ? 'Approve Loan' : 'Reject Loan';
+    const btnClass = action === 'approve' ? 'btn-success' : 'btn-danger';
+
+    const modalTitle = document.getElementById('actionModalTitle');
+    const confirmBtn = document.getElementById('confirm-action-btn');
+
+    if (modalTitle) modalTitle.textContent = title;
+    if (confirmBtn) {
+        confirmBtn.className = `btn ${btnClass}`;
+        confirmBtn.textContent = title;
+    }
+
+    // Update modal header styling based on action
+    const modalHeader = document.getElementById('modal-header-action');
+    const modalIcon = document.getElementById('modal-icon-action');
+    const actionAlert = document.getElementById('action-alert');
+
+    if (modalHeader && modalIcon && actionAlert) {
+        if (action === 'approve') {
+            modalHeader.className = 'modal-header border-0 text-dark';
+            modalIcon.innerHTML = '<i class="fas fa-check-circle fa-2x"></i>';
+            actionAlert.className = 'alert border-0 mb-4 alert-success bg-light-success';
+            const iconElement = actionAlert.querySelector('i');
+            if (iconElement) {
+                iconElement.className = 'fas fa-check-circle text-success me-2';
+            }
+        } else {
+            modalHeader.className = 'modal-header border-0 text-dark';
+            modalIcon.innerHTML = '<i class="fas fa-times-circle fa-2x"></i>';
+            actionAlert.className = 'alert border-0 mb-4 alert-danger bg-light-danger';
+            const iconElement = actionAlert.querySelector('i');
+            if (iconElement) {
+                iconElement.className = 'fas fa-exclamation-triangle text-danger me-2';
+            }
+        }
+    }
+
+    const reasonContainer = document.getElementById('reason-container');
+    if (reasonContainer) {
+        reasonContainer.style.display = action === 'reject' ? 'block' : 'none';
+    }
+
+    const confirmationText = document.getElementById('action-confirmation-text');
+    if (confirmationText) {
+        confirmationText.textContent = `Are you sure you want to ${action} this loan application?`;
+    }
+
+    if (confirmBtn) {
+        confirmBtn.onclick = function() {
+            const reason = document.getElementById('action-reason')?.value || '';
+            confirmLoanAction(action, reason);
+            modalInstance.hide();
+        };
+    }
+
+    modalInstance.show();
+}
+
+async function confirmLoanAction(action, reason = '') {
+    try {
+        const response = await fetch(`/api/admin/loans/${loanId}/action/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+            },
+            body: JSON.stringify({
+                action: action,
+                reason: reason
+            })
+        });
+
+        if (response.ok) {
+            showToast(`Loan ${action}d successfully`, 'success');
+            loadLoanDetails(); // Refresh the data
+        } else {
+            throw new Error('Action failed');
+        }
+    } catch (error) {
+        showToast(`Failed to ${action} loan`, 'error');
+    }
+}
+
+function viewDocument(title, data) {
+    const modal = new bootstrap.Modal(document.getElementById('documentModal'));
+    const viewer = document.getElementById('document-viewer');
+    
+    document.getElementById('documentModalLabel').textContent = title;
+    
+    // Detect file type and display accordingly
+    const fileType = detectFileType(data);
+    
+    if (fileType === 'pdf') {
+        viewer.innerHTML = `<embed src="data:application/pdf;base64,${data}" type="application/pdf" width="100%" height="100%" />`;
+    } else if (['png', 'jpg', 'jpeg', 'gif'].includes(fileType)) {
+        viewer.innerHTML = `<img src="data:image/${fileType};base64,${data}" class="img-fluid" alt="${title}" />`;
+    } else {
+        viewer.innerHTML = `
+            <div class="d-flex align-items-center justify-content-center h-100">
+                <div class="text-center">
+                    <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                    <p>This file type cannot be previewed. Please download to view.</p>
+                </div>
+            </div>
+        `;
+    }
+    
+    document.getElementById('download-doc-btn').onclick = () => downloadDocument(title, data);
+    modal.show();
+}
+
+function downloadDocument(title, data) {
+    const fileType = detectFileType(data);
+    const extension = fileType === 'pdf' ? 'pdf' : fileType === 'png' ? 'png' : 'jpg';
+    const mimeType = fileType === 'pdf' ? 'application/pdf' : `image/${extension}`;
+    
+    const link = document.createElement('a');
+    link.href = `data:${mimeType};base64,${data}`;
+    link.download = `${title.toLowerCase().replace(/\s+/g, '_')}.${extension}`;
+    link.click();
+}
+
+function detectFileType(base64Data) {
+    try {
+        const binaryString = atob(base64Data.slice(0, 100));
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+            bytes[i] = binaryString.charCodeAt(i);
+        }
+        
+        if (bytes.length >= 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) {
+            return 'pdf';
+        }
+        if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
+            return 'png';
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xD8) {
+            return 'jpeg';
+        }
+        return 'unknown';
+    } catch (error) {
+        return 'unknown';
+    }
+}
+
+function showError(message) {
+    document.getElementById('loading-state').style.display = 'none';
+    document.getElementById('main-content').style.display = 'none';
+    document.getElementById('error-state').style.display = 'block';
+}
+
+function showToast(message, type = 'info') {
+    const toastContainer = document.getElementById('toast-container');
+    const toastId = 'toast-' + Date.now();
+    
+    const bgColor = type === 'success' ? 'bg-success' : type === 'error' ? 'bg-danger' : 'bg-primary';
+    
+    const toastHTML = `
+        <div class="toast align-items-center text-white ${bgColor} border-0" id="${toastId}" role="alert">
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    `;
+    
+    toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+    const toast = new bootstrap.Toast(document.getElementById(toastId));
+    toast.show();
+    
+    setTimeout(() => {
+        const toastElement = document.getElementById(toastId);
+        if (toastElement) toastElement.remove();
+    }, 5000);
+}
+</script>
+
+<style>
+.avatar-lg {
+    height: 4rem;
+    width: 4rem;
+}
+
+.avatar-title {
+    align-items: center;
+    background-color: #6c757d;
+    color: #fff;
+    display: flex;
+    font-size: 1.25rem;
+    font-weight: 500;
+    height: 100%;
+    justify-content: center;
+    width: 100%;
+}
+
+.nav-tabs .nav-link {
+    border: 1px solid transparent;
+    border-top-left-radius: 0.375rem;
+    border-top-right-radius: 0.375rem;
+}
+
+.nav-tabs .nav-link.active {
+    background-color: #fff;
+    border-color: #dee2e6 #dee2e6 #fff;
+    color: #495057;
+}
+
+.table th {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.table td {
+    font-size: 0.875rem;
+}
+
+.card.border-start {
+    border-left-width: 3px !important;
+}
+
+/* Enhanced Modal Styles */
+.modal-content {
+    border-radius: 1rem;
+    overflow: hidden;
+}
+
+.modal-header.bg-gradient {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.modal-header.bg-gradient.bg-success {
+    background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+}
+
+.modal-header.bg-gradient.bg-danger {
+    background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+}
+
+.modal-header.bg-gradient.bg-warning {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.modal-header.bg-gradient.bg-primary {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+.modal-icon {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(10px);
+}
+
+.bg-light-info {
+    background-color: rgba(13, 202, 240, 0.1) !important;
+    border-left: 4px solid #0dcaf0;
+}
+
+.bg-light-warning {
+    background-color: rgba(255, 193, 7, 0.1) !important;
+    border-left: 4px solid #ffc107;
+}
+
+.bg-light-success {
+    background-color: rgba(25, 135, 84, 0.1) !important;
+    border-left: 4px solid #198754;
+}
+
+.bg-light-danger {
+    background-color: rgba(220, 53, 69, 0.1) !important;
+    border-left: 4px solid #dc3545;
+}
+
+.modal-body .card {
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25);
+}
+
+.btn-close-white {
+    filter: brightness(0) invert(1);
+}
+
+#document-viewer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+}
+
+#document-viewer embed,
+#document-viewer img {
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal.fade .modal-dialog {
+    animation: modalSlideIn 0.3s ease-out;
+}
+</style>
+{% endblock %}

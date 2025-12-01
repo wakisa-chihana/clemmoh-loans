@@ -1,6 +1,8 @@
   {% load static %}
-  {% url 'studentsportal:dashboard' as dashboard_url %}
-  {% url 'studentsportal:personal_detail' as personal_detail_url %}
+  {% url 'users:system_admin_dashboard' as dashboard_url %}
+  {% url 'users:personal_detail' as personal_detail_url %}
+  {% url 'users:assigned_loans' as assigned_loans_url %}
+  {% url 'users:account_settings' as account_settings_url %}
         <nav class="navbar navbar-light navbar-vertical navbar-expand-xl" style="display: none;">
           <script>
             var navbarStyle = localStorage.getItem("navbarStyle");
@@ -27,23 +29,23 @@
                       <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-clipboard-list"></span></span><span class="nav-link-text ps-1">Semester Registration</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == assigned_loans_url or '/system-admin/loans/' in request.path %}active{% endif %}" href="{{ assigned_loans_url }}">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-clipboard-list"></span></span><span class="nav-link-text ps-1">Assigned Loans</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-book-open"></span></span><span class="nav-link-text ps-1">My Courses</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="#">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-money-bill-wave"></span></span><span class="nav-link-text ps-1">Payments</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-signature"></span></span><span class="nav-link-text ps-1">Exam Registration</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="#">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-bell"></span></span><span class="nav-link-text ps-1">Notifications</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-credit-card"></span></span><span class="nav-link-text ps-1">Financials</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="#">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-chart-bar"></span></span><span class="nav-link-text ps-1">Reports</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == account_settings_url %}active{% endif %}" href="{{ account_settings_url }}">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user-cog"></span></span><span class="nav-link-text ps-1">Account Settings</span></div>
                     </a>
                     </li>
@@ -68,12 +70,12 @@
                       <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-clipboard-list"></span></span><span class="nav-link-text ps-1">Semester Registration</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == assigned_loans_url or '/system-admin/loans/' in request.path %}active{% endif %}" href="{{ assigned_loans_url }}">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-clipboard-list"></span></span><span class="nav-link-text ps-1">Assigned Loans</span></div>
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-book-open"></span></span><span class="nav-link-text ps-1">My Courses</span></div>
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-book-open"></span></span><span class="nav-link-text ps-1">Transactions</span></div>
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">

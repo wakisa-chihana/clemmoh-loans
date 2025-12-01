@@ -23,130 +23,127 @@
             {% endfor %}
         </div>
     {% endif %}
-    <!-- Enhanced Metrics Cards -->
+    <!-- Enhanced Metrics Cards - Admin Dashboard Style -->
     <div class="row g-3 mb-4">
         <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm bg-white text-dark">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="small opacity-75">Total Borrowed</div>
-                            <div class="h5 mb-1">MK {{ user_data.statistics.summary.total_borrowed|floatformat:0 }}</div>
-                            <div class="small opacity-75">Avg: MK {{ user_data.statistics.summary.average_loan_amount|floatformat:0 }}</div>
-                        </div>
-                        <div class="bg-light rounded-circle p-3">
-                            <i class="bi bi-cash h4 mb-0 text-dark"></i>
-                        </div>
-                    </div>
+            <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+                <div class="card-body position-relative">
+                    <h6 class="mb-1" style="font-size: 0.7rem;">Total Borrowed<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;">MWK</span></h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;">{{ user_data.statistics.summary.total_borrowed|floatformat:0 }}</div>
+                    <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#loans">Avg: MK {{ user_data.statistics.summary.average_loan_amount|floatformat:0 }}<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
             </div>
         </div>
         <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm bg-white text-dark">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="small opacity-75">Total Paid</div>
-                            <div class="h5 mb-1">MK {{ user_data.statistics.summary.total_paid|floatformat:0 }}</div>
-                            <div class="small opacity-75">{{ user_data.statistics.summary.payment_completion_rate }}% completion</div>
-                        </div>
-                        <div class="bg-light rounded-circle p-3">
-                            <i class="bi bi-check-circle h4 mb-0 text-dark"></i>
-                        </div>
-                    </div>
+            <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
+                <div class="card-body position-relative">
+                    <h6 class="mb-1" style="font-size: 0.7rem;">Total Paid<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">{{ user_data.statistics.summary.payment_completion_rate }}%</span></h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;">{{ user_data.statistics.summary.total_paid|floatformat:0 }}</div>
+                    <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#loans">Completion rate<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
             </div>
         </div>
         <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm bg-white text-dark">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="small opacity-75">Outstanding</div>
-                            <div class="h5 mb-1">MK {{ user_data.statistics.summary.total_outstanding|floatformat:0 }}</div>
-                            <div class="small opacity-75">Interest: MK {{ user_data.statistics.summary.total_interest_paid|floatformat:0 }}</div>
-                        </div>
-                        <div class="bg-light rounded-circle p-3">
-                            <i class="bi bi-credit-card h4 mb-0 text-dark"></i>
-                        </div>
-                    </div>
+            <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
+                <div class="card-body position-relative">
+                    <h6 class="mb-1" style="font-size: 0.7rem;">Outstanding Balance<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">Due</span></h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;">{{ user_data.statistics.summary.total_outstanding|floatformat:0 }}</div>
+                    <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#loans">Interest: MK {{ user_data.statistics.summary.total_interest_paid|floatformat:0 }}<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
             </div>
         </div>
         <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm bg-white text-dark">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="small opacity-75">Total Loans</div>
-                            <div class="h5 mb-1">{{ user_data.statistics.summary.total_loans }}</div>
-                            <div class="small opacity-75">{{ user_data.statistics.summary.active_loan_percentage }}% active</div>
-                        </div>
-                        <div class="bg-light rounded-circle p-3">
-                            <i class="bi bi-file-earmark-text h4 mb-0 text-dark"></i>
-                        </div>
-                    </div>
+            <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
+                <div class="card-body position-relative">
+                    <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;">{{ user_data.statistics.summary.active_loan_percentage }}%</span></h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;">{{ user_data.statistics.summary.total_loans }}</div>
+                    <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#loans">Active loans<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Secondary Metrics -->
+    <!-- Financial Metrics - Admin Dashboard Style -->
     <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <button class="btn btn-primary rounded-circle p-2 me-3" onclick="applyForLoan()" id="applyLoanBtn" data-bs-toggle="tooltip" data-bs-placement="top" title="Apply Now"><i class="bi bi-plus"></i></button>
-                        <div>
-                            <div class="small text-muted">Total Applied</div>
-                            <div class="h6 mb-1">{{ user_data.statistics.summary.total_applied_loans }}</div>
-                            <div class="small text-muted">Loan + Interest</div>
+        <div class="col-md-6 col-xxl-3">
+            <div class="card h-md-100">
+                <div class="card-header pb-0">
+                    <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Total Applied</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-end">
+                    <div class="row justify-content-between">
+                        <div class="col-auto align-self-end">
+                            <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;">{{ user_data.statistics.summary.total_applied_loans }}</div>
+                            <button class="btn btn-primary btn-sm rounded-pill" onclick="applyForLoan()" id="applyLoanBtn" style="font-size: 0.65rem;">
+                                <span class="fas fa-plus me-1"></span> Apply Now
+                            </button>
+                        </div>
+                        <div class="col-auto ps-0 mt-n4">
+                            <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[20,40,100,120,90,150,130]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="bg-light rounded-circle p-3 me-3">
-                            <i class="bi bi-graph-up text-dark h5 mb-0"></i>
+        <div class="col-md-6 col-xxl-3">
+            <div class="card h-md-100">
+                <div class="card-header pb-0">
+                    <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Credit Score</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-end">
+                    <div class="row justify-content-between">
+                        <div class="col-auto align-self-end">
+                            <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;">{{ user_data.statistics.summary.avg_credit_score|floatformat:0 }}</div>
+                            <span class="badge rounded-pill badge-subtle-success" style="font-size: 0.65rem;">
+                                <span class="fas fa-caret-up"></span> Rating
+                            </span>
                         </div>
-                        <div>
-                            <div class="small text-muted">Credit Score</div>
-                            <div class="h6 mb-1">{{ user_data.statistics.summary.avg_credit_score|floatformat:0 }}</div>
+                        <div class="col-auto ps-0 mt-n4">
+                            <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[10,30,70,90,95,100,95]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="bg-light rounded-circle p-3 me-3">
-                            <i class="bi bi-percent text-dark h5 mb-0"></i>
+        <div class="col-md-6 col-xxl-3">
+            <div class="card h-md-100">
+                <div class="card-header pb-0">
+                    <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Interest Rate</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-end">
+                    <div class="row justify-content-between">
+                        <div class="col-auto align-self-end">
+                            <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;">{{ user_data.statistics.summary.avg_interest_rate|floatformat:1 }}%</div>
+                            <span class="badge rounded-pill badge-subtle-warning" style="font-size: 0.65rem;">
+                                <span class="fas fa-percent"></span> Avg Rate
+                            </span>
                         </div>
-                        <div>
-                            <div class="small text-muted">Interest Rate</div>
-                            <div class="h6 mb-1">{{ user_data.statistics.summary.avg_interest_rate|floatformat:1 }}%</div>
+                        <div class="col-auto ps-0 mt-n4">
+                            <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[15,14,13,12,11,10,10]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="bg-light rounded-circle p-3 me-3">
-                            <i class="bi bi-bell text-dark h5 mb-0"></i>
+        <div class="col-md-6 col-xxl-3">
+            <div class="card h-md-100">
+                <div class="card-header pb-0">
+                    <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Upcoming Payments</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-end">
+                    <div class="row justify-content-between">
+                        <div class="col-auto align-self-end">
+                            <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;">{{ user_data.upcoming_payments|length }}</div>
+                            <span class="badge rounded-pill badge-subtle-info" style="font-size: 0.65rem;">
+                                <span class="fas fa-bell"></span> Due Soon
+                            </span>
                         </div>
-                        <div>
-                            <div class="small text-muted">Upcoming Payments</div>
-                            <div class="h6 mb-1">{{ user_data.upcoming_payments|length }}</div>
+                        <div class="col-auto ps-0 mt-n4">
+                            <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[5,8,12,8,5,3,2]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
                         </div>
                     </div>
                 </div>
@@ -673,11 +670,17 @@
                     }
                 });
 
-                // Initialize tooltips
-                const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-                const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                    return new bootstrap.Tooltip(tooltipTriggerEl);
-                });
+                // Initialize tooltips (guard if Bootstrap missing)
+                try {
+                    if (typeof bootstrap !== 'undefined') {
+                        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+                        tooltipTriggerList.map(function (tooltipTriggerEl) {
+                            return new bootstrap.Tooltip(tooltipTriggerEl);
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Tooltip init skipped:', e);
+                }
 
                 // Search and Filter Functionality
                 const searchInput = document.getElementById('loanSearch');
@@ -685,7 +688,7 @@
                 const loanCards = document.querySelectorAll('.loan-card');
 
                 function filterLoans() {
-                    const searchTerm = searchInput.value.toLowerCase();
+                    const searchTerm = (searchInput?.value || '').toLowerCase();
                     const activeFilter = document.querySelector('[data-filter].active')?.getAttribute('data-filter') || 'all';
 
                     loanCards.forEach(card => {
@@ -706,17 +709,21 @@
                     });
                 }
 
-                // Search functionality
-                searchInput.addEventListener('input', filterLoans);
+                // Search functionality (guard if input missing)
+                if (searchInput) {
+                    searchInput.addEventListener('input', filterLoans);
+                }
 
                 // Filter functionality
-                filterButtons.forEach(button => {
-                    button.addEventListener('click', function() {
-                        filterButtons.forEach(btn => btn.classList.remove('active'));
-                        this.classList.add('active');
-                        filterLoans();
+                if (filterButtons && filterButtons.length) {
+                    filterButtons.forEach(button => {
+                        button.addEventListener('click', function() {
+                            filterButtons.forEach(btn => btn.classList.remove('active'));
+                            this.classList.add('active');
+                            filterLoans();
+                        });
                     });
-                });
+                }
                 </script>
 
                 <!-- Confirmation Modals -->
@@ -806,8 +813,9 @@
                     window.location.href = '/my-loans/apply-loan';
                 }
 
-                // Modal event handlers
-                document.getElementById('confirmUnsubmitBtn').addEventListener('click', function() {
+                // Modal event handlers (guard if button missing)
+                const confirmUnsubmitBtn = document.getElementById('confirmUnsubmitBtn');
+                if (confirmUnsubmitBtn) confirmUnsubmitBtn.addEventListener('click', function() {
                     console.log('Confirm unsubmit button clicked, currentLoanId:', currentLoanId);
                     if (currentLoanId) {
                         // Show loading state
@@ -919,15 +927,17 @@
                         ${message}
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     `;
-
-                    document.body.appendChild(alertDiv);
+                    // Add to DOM
+                    try { document.body.appendChild(alertDiv); } catch (e) { console.warn('Could not append alert to body', e); }
 
                     // Auto-remove after 5 seconds
                     setTimeout(() => {
-                        if (alertDiv.parentNode) {
-                            alertDiv.remove();
-                        }
+                        try {
+                            if (alertDiv.parentNode) alertDiv.remove();
+                        } catch (e) { /* silent */ }
                     }, 5000);
                 }
+
+                </script>
 
 {% endblock content %}

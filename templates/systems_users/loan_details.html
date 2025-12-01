@@ -1,68 +1,151 @@
 {% extends "systems_users/base.html" %}
 {% load static %}
-<!-- Dashboard styles (static) -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Preload critical resources -->
+<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" as="style">
+<link rel="preload" href="{% static 'apps/assets/css/dashboard.css' %}" as="style">
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/chart.js" as="script">
+
+<!-- Enhanced styles -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
-<!-- Chart.js for charts -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<!-- Animate.css for animations -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+<!-- Chart.js for enhanced charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+<!-- Compact page-specific styles -->
+<style>
+.card { border: none; box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075); transition: all 0.3s ease; }
+.card:hover { box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15); transform: translateY(-2px); }
+.status-badge { padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-weight: 600; font-size: 0.65rem; text-transform: uppercase; }
+.chart-container { position: relative; height: 250px; margin: 0.5rem 0; }
+.loading-spinner { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; }
+.quick-action-btn { transition: all 0.2s; font-size: 0.7rem; }
+.quick-action-btn:hover { transform: translateY(-1px); box-shadow: 0 0.125rem 0.5rem rgba(0,0,0,0.15); }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.scrollbar { overflow-y: auto; }
+.scrollbar::-webkit-scrollbar { width: 6px; }
+.scrollbar::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 10px; }
+/* Dashboard-style badge and bg-holder styles */
+.bg-holder { position: absolute; width: 100%; min-height: 100%; top: 0; left: 0; background-size: cover; background-position: center; overflow: hidden; }
+.bg-holder.bg-card { background-size: auto; background-position: right bottom; opacity: 0.7; }
+.badge-subtle-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+.badge-subtle-success { background-color: rgba(25, 135, 84, 0.1); color: #198754; }
+.badge-subtle-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; }
+.badge-subtle-warning { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; }
+.badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
+.badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; }
+</style>
 {% block content %}
 
           {% include "systems_users/includes/mobile_header.html" %}
 
           {% include "systems_users/includes/script.html" %}
 
-<div class="container-fluid">
-    <!-- API Error Banner (if any error in context) -->
+<div class="container-fluid loan-details-container">
+    <!-- Enhanced API Error Banner -->
     {% if error_message %}
     <div class="alert alert-danger alert-dismissible fade show animate__animated animate__fadeInDown" role="alert">
-        <i class="fas fa-exclamation-triangle me-2"></i>
-        <strong>Error:</strong> {{ error_message }}
+        <div class="d-flex align-items-center">
+            <i class="bi bi-exclamation-triangle-fill me-3 fs-4"></i>
+            <div>
+                <strong>Error:</strong> {{ error_message }}
+                <div class="small text-muted mt-1">Please try refreshing the page or contact support if the issue persists.</div>
+            </div>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
     {% endif %}
 
-    <!-- Header Section -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="d-flex align-items-center justify-content-between">
-                <!-- Left: Back Button & Title -->
-                <div class="d-flex align-items-center">
-                    <button onclick="window.history.back()" class="btn btn-outline-secondary btn-sm me-3">
-                        <i class="fas fa-arrow-left me-2"></i>Back
-                    </button>
-                    <div>
-                        <h4 class="mb-1">Loan #{{ loan.loan_id }}</h4>
-                        <small class="text-muted">{{ loan.branch|default:"Main" }} Branch • Applied: {{ loan.applied_at|date:"M d, Y" }}</small>
-                    </div>
-                </div>
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-2">
+        <ol class="breadcrumb" style="font-size: 0.9rem;">
+            <li class="breadcrumb-item"><a href="{% url 'users:dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'loans:my_loans' %}">My Loans</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Loan #{{ loan.loan_id|default:loan.pk }}</li>
+        </ol>
+    </nav>
 
-                <!-- Right: Status & Actions -->
-                <div class="d-flex align-items-center">
-                    <span class="badge bg-{% if loan.status == 'approved' %}success{% elif loan.status == 'pending' %}warning{% elif loan.status == 'overdue' %}danger{% else %}secondary{% endif %} me-3">{{ loan.status|title }}</span>
+    <!-- Header Section -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body p-2">
+                    <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center justify-content-between">
+                        <!-- Left: Navigation & Title -->
+                        <div class="d-flex align-items-center mb-2 mb-lg-0">
+                            <button onclick="window.history.back()" class="btn btn-outline-primary btn-sm me-2 quick-action-btn">
+                                <i class="bi bi-arrow-left me-1"></i>Back
+                            </button>
+                            <div>
+                                <div class="d-flex align-items-center mb-1">
+                                    <h6 class="mb-0 me-2" style="font-size: 0.9rem;">Loan #{{ loan.loan_id|default:loan.pk }}</h6>
+                                    <span class="status-badge bg-{% if loan.status == 'approved' %}success{% elif loan.status == 'pending' %}warning{% elif loan.status == 'overdue' %}danger{% elif loan.status == 'active' %}info{% elif loan.status == 'paid' %}success{% else %}secondary{% endif %}">
+                                        <i class="bi bi-{% if loan.status == 'approved' %}check-circle{% elif loan.status == 'pending' %}clock{% elif loan.status == 'overdue' %}exclamation-triangle{% elif loan.status == 'active' %}play-circle{% elif loan.status == 'paid' %}check2-all{% else %}question-circle{% endif %} me-1"></i>
+                                        {{ loan.status|title }}
+                                    </span>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 text-muted" style="font-size: 0.9rem;">
+                                    <span><i class="bi bi-building me-1"></i>{{ loan.branch|default:"Main" }}</span>
+                                    <span><i class="bi bi-calendar3 me-1"></i>{{ loan.applied_at|date:"M d, Y" }}</span>
+                                    {% if loan.approved_at %}
+                                        <span><i class="bi bi-check-circle me-1 text-success"></i>Approved: {{ loan.approved_at|date:"M d, Y" }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Quick Actions -->
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if loan.status == 'active' %}
+                                <button class="btn btn-outline-success btn-sm quick-action-btn" onclick="makePayment()">
+                                    <i class="bi bi-credit-card me-1"></i>Make Payment
+                                </button>
+                            {% endif %}
+                            <button class="btn btn-outline-primary btn-sm quick-action-btn" onclick="downloadLoanStatement()">
+                                <i class="bi bi-download me-1"></i>Download Statement
+                            </button>
+                            <button class="btn btn-outline-info btn-sm quick-action-btn" onclick="shareLoans()">
+                                <i class="bi bi-share me-1"></i>Share
+                            </button>
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle quick-action-btn" type="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-three-dots me-1"></i>More
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" href="#" onclick="printLoanDetails()"><i class="bi bi-printer me-2"></i>Print Details</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="exportToPDF()"><i class="bi bi-file-earmark-pdf me-2"></i>Export PDF</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" href="#" onclick="contactSupport()"><i class="bi bi-headset me-2"></i>Contact Support</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Borrower & Financials -->
-    <div class="row mb-4">
+    <div class="row mb-3">
         <div class="col-12">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom-0">
-                    <h5 class="card-title mb-0">
-                        <i class="fas fa-user text-primary me-2"></i>
+            <div class="card">
+                <div class="card-header bg-body-tertiary py-2">
+                    <h6 class="mb-0" style="font-size: 1rem;">
+                        <i class="fas fa-user text-primary me-1"></i>
                         Borrower & Financials
-                    </h5>
+                    </h6>
                 </div>
-                <div class="card-body">
+                <div class="card-body p-2">
                     <div class="row g-4">
                         <!-- Personal Details -->
                         <div class="col-12 col-md-6">
-                            <div class="border rounded p-3 bg-light">
-                                <h6 class="mb-3">Personal Details</h6>
-                                <div class="row g-2">
+                            <div class="border rounded p-2 bg-light">
+                                <h6 class="mb-2" style="font-size: 1rem;">Personal Details</h6>
+                                <div class="row g-1" style="font-size: 1rem;">
                                     <div class="col-6"><small class="text-muted">Application ID:</small></div>
                                     <div class="col-6"><small class="fw-medium">{{ loan.application_id|default:"N/A" }}</small></div>
                                     <div class="col-6"><small class="text-muted">Full Name:</small></div>
@@ -77,9 +160,9 @@
 
                         <!-- Contact Details -->
                         <div class="col-12 col-md-6">
-                            <div class="border rounded p-3 bg-light">
-                                <h6 class="mb-3">Contact Details</h6>
-                                <div class="row g-2">
+                            <div class="border rounded p-2 bg-light">
+                                <h6 class="mb-2" style="font-size: 1rem;">Contact Details</h6>
+                                <div class="row g-1" style="font-size: 1rem;">
                                     <div class="col-6"><small class="text-muted">Email:</small></div>
                                     <div class="col-6"><small class="fw-medium">{{ loan.email|default:"N/A" }}</small></div>
                                     <div class="col-6"><small class="text-muted">Phone:</small></div>
@@ -94,19 +177,19 @@
                     </div>
 
                     <!-- Loan Purpose -->
-                    <div class="mt-4 p-3 bg-primary bg-opacity-10 rounded">
-                        <h6 class="mb-2">Loan Purpose</h6>
-                        <p class="mb-0 small">{{ loan.loan_purpose|default:"N/A" }}</p>
+                    <div class="mt-2 p-2 bg-primary bg-opacity-10 rounded">
+                        <h6 class="mb-1" style="font-size: 0.9rem;">Loan Purpose</h6>
+                        <p class="mb-0" style="font-size: 0.9rem;">{{ loan.loan_purpose|default:"N/A" }}</p>
                     </div>
 
                     <!-- Payment Details -->
-                    <div class="mt-4">
-                        <h6 class="mb-3">Payment Details</h6>
-                        <div class="row g-3">
+                    <div class="mt-2">
+                        <h6 class="mb-2" style="font-size: 0.7rem;">Payment Details</h6>
+                        <div class="row g-2">
                             <div class="col-12 col-md-4">
-                                <div class="border rounded p-3 bg-light text-center">
-                                    <small class="text-muted">Weekly Payment</small>
-                                    <div class="h6 mb-0">{% if display_weekly_payment %}MWK {{ display_weekly_payment|floatformat:0 }}{% elif loan.weekly_payment %}MWK {{ loan.weekly_payment|floatformat:0 }}{% else %}N/A{% endif %}</div>
+                                <div class="border rounded p-2 bg-light text-center">
+                                    <small class="text-muted" style="font-size: 0.65rem;">Weekly Payment</small>
+                                    <div class="mb-0" style="font-size: 0.85rem;">{% if display_weekly_payment %}MWK {{ display_weekly_payment|floatformat:0 }}{% elif loan.weekly_payment %}MWK {{ loan.weekly_payment|floatformat:0 }}{% else %}N/A{% endif %}</div>
                                 </div>
                             </div>
                             <div class="col-12 col-md-4">
@@ -129,17 +212,17 @@
     </div>
 
     <!-- Financial Summary -->
-    <div class="row mb-4">
+    <div class="row mb-3">
         <div class="col-12">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom-0">
-                    <h5 class="card-title mb-0">
-                        <i class="fas fa-chart-bar text-success me-2"></i>
+            <div class="card">
+                <div class="card-header bg-body-tertiary py-2">
+                    <h6 class="mb-0" style="font-size: 1rem;">
+                        <i class="fas fa-chart-bar text-success me-1"></i>
                         Financial Summary
-                    </h5>
+                    </h6>
                 </div>
-                <div class="card-body">
-                    <div class="row g-3">
+                <div class="card-body p-2">
+                    <div class="row g-2" style="font-size: 1rem;">
                         <div class="col-12 col-md-3">
                             <div class="d-flex justify-content-between py-2 border-bottom">
                                 <small class="text-muted">Base Repayment</small>
@@ -194,63 +277,106 @@
         </div>
     </div>
 
-    <!-- Key Metrics -->
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="small opacity-75">Loan Amount</div>
-                            <div class="h5 mb-0">MWK {{ loan.amount|floatformat:0 }}</div>
-                        </div>
-                        <div class="bg-primary bg-opacity-10 rounded-circle p-3">
-                            <i class="fas fa-money-bill-wave text-primary"></i>
-                        </div>
-                    </div>
+    <!-- Key Metrics - Dashboard Style -->
+    <div class="row g-3 mb-3">
+        <!-- Loan Amount -->
+        <div class="col-sm-6 col-md-3">
+            <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+                <div class="card-body position-relative">
+                    <h6 class="mb-1" style="font-size: 0.9rem;">Loan Amount</h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.3rem;">MWK {{ loan.amount|floatformat:0 }}</div>
+                    <span class="badge badge-subtle-warning rounded-pill" style="font-size: 0.85rem;">Principal</span>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="small opacity-75">Amount Paid</div>
-                            <div class="h5 mb-0 text-success">MWK {{ loan.amount_paid|default:0|floatformat:0 }}</div>
-                        </div>
-                        <div class="bg-success bg-opacity-10 rounded-circle p-3">
-                            <i class="fas fa-check-circle text-success"></i>
-                        </div>
-                    </div>
+
+        <!-- Amount Paid -->
+        <div class="col-sm-6 col-md-3">
+            <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
+                <div class="card-body position-relative">
+                    <h6 class="mb-1" style="font-size: 0.9rem;">Amount Paid<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.85rem;">{{ loan.payments_made|default:0 }} payments</span></h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.3rem;">MWK {{ loan.amount_paid|default:0|floatformat:0 }}</div>
+                    {% with paid_percentage=loan.amount_paid|default:0 total=loan.total_amount_to_repay|default:1 %}
+                        {% widthratio paid_percentage total 100 as progress %}
+                        <span class="badge badge-subtle-success rounded-pill" style="font-size: 0.85rem;"><span class="fas fa-check me-1"></span>{{ progress|default:0 }}% completed</span>
+                    {% endwith %}
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="small opacity-75">Remaining</div>
-                            <div class="h5 mb-0 text-danger">MWK {{ loan.remaining_balance|default:0|floatformat:0 }}</div>
-                        </div>
-                        <div class="bg-danger bg-opacity-10 rounded-circle p-3">
-                            <i class="fas fa-credit-card text-danger"></i>
-                        </div>
-                    </div>
+
+        <!-- Remaining Balance -->
+        <div class="col-sm-6 col-md-3">
+            <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
+                <div class="card-body position-relative">
+                    <h6 class="mb-1" style="font-size: 0.9rem;">Remaining</h6>
+                    {% if loan.status == 'cancelled' or loan.status == 'canceled' %}
+                        <div class="mb-2 fw-normal font-sans-serif text-secondary" style="font-size: 1.3rem;">MWK 0</div>
+                        <span class="badge badge-subtle-secondary rounded-pill" style="font-size: 0.85rem;"><span class="fas fa-times me-1"></span>Cancelled</span>
+                    {% else %}
+                        <div class="mb-2 fw-normal font-sans-serif text-danger" style="font-size: 1.3rem;">MWK {{ loan.remaining_balance|default:0|floatformat:0 }}</div>
+                        {% if loan.next_payment_date %}
+                            <span class="badge badge-subtle-danger rounded-pill" style="font-size: 0.85rem;"><span class="fas fa-clock me-1"></span>Due: {{ loan.next_payment_date|date:"M d" }}</span>
+                        {% else %}
+                            <span class="badge badge-subtle-danger rounded-pill" style="font-size: 0.85rem;">Outstanding</span>
+                        {% endif %}
+                    {% endif %}
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <div class="small opacity-75">Total Repayment</div>
-                            <div class="h5 mb-0">MWK {{ loan.total_amount_to_repay|default:0|floatformat:0 }}</div>
+
+        <!-- Total Repayment -->
+        <div class="col-sm-6 col-md-3">
+            <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
+                <div class="card-body position-relative">
+                    <h6 class="mb-1" style="font-size: 0.9rem;">Total Repayment</h6>
+                    {% if loan.status == 'cancelled' or loan.status == 'canceled' %}
+                        <div class="mb-2 fw-normal font-sans-serif text-secondary" style="font-size: 1.3rem;">MWK {{ loan.amount|default:0|floatformat:0 }}</div>
+                        <span class="badge badge-subtle-secondary rounded-pill" style="font-size: 0.85rem;"><span class="fas fa-ban me-1"></span>Cancelled</span>
+                    {% else %}
+                        <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.3rem;">MWK {{ loan.total_amount_to_repay|default:0|floatformat:0 }}</div>
+                        <span class="badge badge-subtle-info rounded-pill" style="font-size: 0.85rem;"><span class="fas fa-calendar me-1"></span>{{ loan.current_duration_weeks|default:0 }} weeks</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loan Progress Summary -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body p-2">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h6 class="mb-2" style="font-size: 0.8rem;"><i class="bi bi-graph-up text-primary me-1"></i>Repayment Progress</h6>
+                            <div class="progress" style="height: 12px;">
+                                {% with paid_amount=loan.amount_paid|default:0 total_amount=loan.total_amount_to_repay|default:1 %}
+                                    {% widthratio paid_amount total_amount 100 as overall_progress %}
+                                    <div class="progress-bar bg-gradient" style="width: {{ overall_progress|default:0 }}%; background: linear-gradient(45deg, #28a745, #20c997);"></div>
+                                {% endwith %}
+                            </div>
+                            <div class="d-flex justify-content-between mt-2">
+                                <small class="text-muted">MWK {{ loan.amount_paid|default:0|floatformat:0 }} paid</small>
+                                <small class="text-muted">MWK {{ loan.total_amount_to_repay|default:0|floatformat:0 }} total</small>
+                            </div>
                         </div>
-                        <div class="bg-warning bg-opacity-10 rounded-circle p-3">
-                            <i class="fas fa-calculator text-warning"></i>
+                        <div class="col-md-4 text-center">
+                            <div class="position-relative d-inline-block">
+                                <svg width="120" height="120" class="progress-ring">
+                                    <circle cx="60" cy="60" r="54" fill="transparent" stroke="#e9ecef" stroke-width="8"></circle>
+                                    <circle cx="60" cy="60" r="54" fill="transparent" stroke="#28a745" stroke-width="8" 
+                                            stroke-dasharray="339.292" stroke-dashoffset="169" 
+                                            stroke-linecap="round"></circle>
+                                </svg>
+                                <div class="position-absolute top-50 start-50 translate-middle text-center">
+                                    <div class="h4 mb-0 fw-bold text-success">{{ overall_progress|default:0 }}%</div>
+                                    <small class="text-muted">Complete</small>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -259,20 +385,20 @@
     </div>
 
     <!-- Loan Information -->
-    <div class="row mb-4">
+    <div class="row mb-3">
         <div class="col-12">
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom-0">
-                    <h5 class="card-title mb-0">
-                        <i class="fas fa-info-circle text-info me-2"></i>
+            <div class="card">
+                <div class="card-header bg-body-tertiary py-2">
+                    <h6 class="mb-0" style="font-size: 0.8rem;">
+                        <i class="fas fa-info-circle text-info me-1"></i>
                         Loan Information
-                    </h5>
+                    </h6>
                 </div>
-                <div class="card-body">
-                    <div class="row g-4">
+                <div class="card-body p-2">
+                    <div class="row g-2" style="font-size: 0.9rem;">
                         <div class="col-12 col-md-3">
-                            <label class="form-label">Branch</label>
-                            <p class="form-control-plaintext">{{ loan.branch|default:"Main" }}</p>
+                            <label class="form-label mb-0" style="font-size: 0.85rem;">Branch</label>
+                            <p class="form-control-plaintext mb-0" style="font-size: 0.9rem;">{{ loan.branch|default:"Main" }}</p>
                         </div>
                         <div class="col-12 col-md-3">
                             <label class="form-label">Interest Rate</label>
@@ -311,125 +437,412 @@
     <!-- Tabs -->
     <div class="row">
         <div class="col-12">
-            <div class="card border-0 shadow-sm">
+            <div class="card">
                 <!-- Tabs -->
-                <div class="card-header bg-white border-bottom">
-                    <ul class="nav nav-tabs card-header-tabs" id="loanTabs" role="tablist">
+                <div class="card-header bg-body-tertiary border-bottom py-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 text-primary" style="font-size: 0.8rem;">Loan Details</h6>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button class="btn btn-outline-primary" onclick="refreshLoanData()" title="Refresh Data">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                            <button class="btn btn-outline-primary" onclick="toggleFullscreen()" title="Toggle Fullscreen">
+                                <i class="bi bi-fullscreen"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <ul class="nav nav-tabs card-header-tabs border-0 mt-2" id="loanTabs" role="tablist" style="font-size: 0.75rem;">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">
-                                <i class="fas fa-chart-line me-2"></i>Overview
+                            <button class="nav-link active position-relative" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab" style="font-size: 0.7rem;">
+                                <i class="bi bi-graph-up me-1"></i>Overview
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size: 0.6em;">Live</span>
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="payments-tab" data-bs-toggle="tab" data-bs-target="#payments" type="button" role="tab">
-                                <i class="fas fa-credit-card me-2"></i>Payment History
+                                <i class="bi bi-credit-card me-2"></i>Payment History
+                                <span class="badge bg-info ms-1">{{ payments|length }}</span>
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="schedule-tab" data-bs-toggle="tab" data-bs-target="#schedule" type="button" role="tab">
-                                <i class="fas fa-calendar me-2"></i>Repayment Schedule
+                                <i class="bi bi-calendar3 me-2"></i>Repayment Schedule
+                                <span class="badge bg-warning ms-1">{{ schedules|length }}</span>
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="penalties-tab" data-bs-toggle="tab" data-bs-target="#penalties" type="button" role="tab">
-                                <i class="fas fa-exclamation-triangle me-2"></i>Penalties
+                                <i class="bi bi-exclamation-triangle me-2"></i>Penalties
+                                {% if penalties|length > 0 %}
+                                    <span class="badge bg-danger ms-1">{{ penalties|length }}</span>
+                                {% endif %}
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="audit-tab" data-bs-toggle="tab" data-bs-target="#audit" type="button" role="tab">
-                                <i class="fas fa-history me-2"></i>Audit Trail
+                                <i class="bi bi-clock-history me-2"></i>Audit Trail
+                                <span class="badge bg-secondary ms-1">{{ audit_trail|length }}</span>
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="documents-tab" data-bs-toggle="tab" data-bs-target="#documents" type="button" role="tab">
-                                <i class="fas fa-file-alt me-2"></i>Documents
+                                <i class="bi bi-file-earmark me-2"></i>Documents
+                                <span class="badge bg-success ms-1">{{ documents|length|default:0 }}</span>
                             </button>
                         </li>
                     </ul>
                 </div>
 
                 <!-- Tab Content -->
-                <div class="card-body">
-                    <div class="tab-content" id="loanTabsContent">
-                        <!-- Overview Tab -->
+                <div class="card-body p-2">
+                    <div class="tab-content" id="loanTabsContent" style="font-size: 0.9rem;">
+                        <!-- Enhanced Overview Tab -->
                         <div class="tab-pane fade show active" id="overview" role="tabpanel">
                             <div class="row g-4">
-                                <!-- Payment History Chart -->
-                                <div class="col-12 col-md-6">
-                                    <h6 class="mb-3">Payment History</h6>
-                                    <canvas id="paymentHistoryChart"></canvas>
+                                <!-- Payment Trends -->
+                                <div class="col-12 col-lg-6">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-body-tertiary py-2 d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0" style="font-size: 0.75rem;"><i class="bi bi-graph-up me-1"></i>Payment Trends</h6>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" onclick="refreshChart('paymentHistory')"><i class="bi bi-arrow-clockwise"></i></button>
+                                                <button class="btn btn-outline-primary" onclick="exportChart('paymentHistory')"><i class="bi bi-download"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <div id="paymentHistoryLoader" class="loading-spinner">
+                                                    <div class="spinner-border text-primary" role="status">
+                                                        <span class="visually-hidden">Loading...</span>
+                                                    </div>
+                                                </div>
+                                                <canvas id="paymentHistoryChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <!-- Payment Status Distribution -->
-                                <div class="col-12 col-md-6">
-                                    <h6 class="mb-3">Payment Status</h6>
-                                    <canvas id="paymentStatusChart"></canvas>
+                                <div class="col-12 col-lg-6">
+                                    <div class="card border-0 shadow-sm h-100">
+                                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0 fw-semibold text-primary"><i class="bi bi-pie-chart me-2"></i>Payment Distribution</h6>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" onclick="refreshChart('paymentStatus')"><i class="bi bi-arrow-clockwise"></i></button>
+                                                <button class="btn btn-outline-primary" onclick="toggleChartType('paymentStatus')"><i class="bi bi-bar-chart"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <div id="paymentStatusLoader" class="loading-spinner d-none">
+                                                    <div class="spinner-border text-primary" role="status">
+                                                        <span class="visually-hidden">Loading...</span>
+                                                    </div>
+                                                </div>
+                                                <canvas id="paymentStatusChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <!-- Repayment Progress -->
+                                <!-- Repayment Timeline -->
                                 <div class="col-12">
-                                    <h6 class="mb-3">Repayment Progress</h6>
-                                    <canvas id="repaymentProgressChart"></canvas>
+                                    <div class="card border-0 shadow-sm">
+                                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0 fw-semibold text-primary"><i class="bi bi-calendar3 me-2"></i>Repayment Timeline</h6>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" onclick="refreshChart('repaymentProgress')"><i class="bi bi-arrow-clockwise"></i></button>
+                                                <button class="btn btn-outline-primary" onclick="toggleTimelineView()"><i class="bi bi-calendar2-week"></i></button>
+                                                <button class="btn btn-outline-primary" onclick="exportChart('repaymentProgress')"><i class="bi bi-download"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="chart-container">
+                                                <div id="repaymentProgressLoader" class="loading-spinner d-none">
+                                                    <div class="spinner-border text-primary" role="status">
+                                                        <span class="visually-hidden">Loading...</span>
+                                                    </div>
+                                                </div>
+                                                <canvas id="repaymentProgressChart"></canvas>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Quick Stats -->
+                                <div class="col-12">
+                                    <div class="card border-0 shadow-sm">
+                                        <div class="card-header bg-transparent">
+                                            <h6 class="mb-0 fw-semibold text-primary"><i class="bi bi-speedometer2 me-2"></i>Quick Statistics</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row g-3">
+                                                <div class="col-md-3">
+                                                    <div class="text-center p-3 bg-light rounded">
+                                                        <i class="bi bi-calendar-check text-success fs-3 mb-2"></i>
+                                                        <div class="h5 mb-0 text-success">{{ loan.payments_made|default:0 }}</div>
+                                                        <small class="text-muted">Payments Made</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="text-center p-3 bg-light rounded">
+                                                        <i class="bi bi-clock text-warning fs-3 mb-2"></i>
+                                                        <div class="h5 mb-0 text-warning">{{ loan.days_overdue|default:0 }}</div>
+                                                        <small class="text-muted">Days Overdue</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="text-center p-3 bg-light rounded">
+                                                        <i class="bi bi-percent text-info fs-3 mb-2"></i>
+                                                        <div class="h5 mb-0 text-info">{{ loan.current_interest_rate|default:0 }}%</div>
+                                                        <small class="text-muted">Interest Rate</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="text-center p-3 bg-light rounded">
+                                                        <i class="bi bi-calendar2-week text-primary fs-3 mb-2"></i>
+                                                        <div class="h5 mb-0 text-primary">{{ loan.current_duration_weeks|default:0 }}</div>
+                                                        <small class="text-muted">Duration (Weeks)</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Payments Tab -->
+                        <!-- Enhanced Payments Tab -->
                         <div class="tab-pane fade" id="payments" role="tabpanel">
+                            <div class="row mb-2">
+                                <div class="col-md-6">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                        <input type="text" class="form-control" id="paymentSearch" placeholder="Search..." style="font-size: 0.9rem;">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" id="paymentFilter">
+                                        <option value="all">All Payments</option>
+                                        <option value="completed">Completed</option>
+                                        <option value="pending">Pending</option>
+                                        <option value="failed">Failed</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-outline-primary w-100" onclick="exportPayments()">
+                                        <i class="bi bi-download me-1"></i>Export
+                                    </button>
+                                </div>
+                            </div>
+                            
                             <div class="table-responsive">
-                                <table class="table table-hover">
-                                    <thead>
+                                <table class="table table-sm table-hover align-middle" id="paymentsTable" style="font-size: 0.9rem;">
+                                    <thead class="table-light">
                                         <tr>
-                                            <th>Date</th>
-                                            <th>Amount</th>
-                                            <th>Method</th>
-                                            <th>Status</th>
+                                            <th style="font-size: 0.9rem;"><i class="bi bi-calendar3 me-1"></i>Date</th>
+                                            <th><i class="bi bi-currency-exchange me-1"></i>Amount</th>
+                                            <th><i class="bi bi-credit-card me-1"></i>Method</th>
+                                            <th><i class="bi bi-check-circle me-1"></i>Status</th>
+                                            <th><i class="bi bi-hash me-1"></i>Transaction ID</th>
+                                            <th class="text-center">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {% for payment in payments %}
-                                        <tr>
-                                            <td>{{ payment.payment_date|date:"M d, Y" }}</td>
-                                            <td class="fw-medium">MWK {{ payment.amount|floatformat:0 }}</td>
-                                            <td>{{ payment.payment_method|default:"N/A" }}</td>
-                                            <td><span class="badge bg-success">{{ payment.status|default:"Paid"|title }}</span></td>
+                                        <tr class="payment-row" data-status="{{ payment.status|default:'completed'|lower }}">
+                                            <td>
+                                                <div class="fw-medium">{{ payment.payment_date|date:"M d, Y" }}</div>
+                                                <small class="text-muted">{{ payment.payment_date|date:"g:i A" }}</small>
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold text-primary">MWK {{ payment.amount|floatformat:0 }}</span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-light text-dark">
+                                                    <i class="bi bi-{% if payment.payment_method == 'mobile_money' %}phone{% elif payment.payment_method == 'bank' %}bank{% elif payment.payment_method == 'cash' %}cash-coin{% else %}credit-card{% endif %} me-1"></i>
+                                                    {{ payment.payment_method|default:"Unknown"|title }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-{% if payment.status == 'completed' %}success{% elif payment.status == 'pending' %}warning{% elif payment.status == 'failed' %}danger{% else %}secondary{% endif %}">
+                                                    <i class="bi bi-{% if payment.status == 'completed' %}check-circle{% elif payment.status == 'pending' %}clock{% elif payment.status == 'failed' %}x-circle{% else %}question-circle{% endif %} me-1"></i>
+                                                    {{ payment.status|default:"Paid"|title }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {% if payment.transaction_id %}
+                                                    <code class="text-muted small">{{ payment.transaction_id|truncatechars:20 }}</code>
+                                                {% else %}
+                                                    <span class="text-muted">-</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-center">
+                                                <div class="btn-group btn-group-sm">
+                                                    <button class="btn btn-outline-primary" onclick="viewPaymentDetails('{{ payment.payment_id }}')"
+                                                            title="View Details">
+                                                        <i class="bi bi-eye"></i>
+                                                    </button>
+                                                    <button class="btn btn-outline-secondary" onclick="downloadReceipt('{{ payment.payment_id }}')"
+                                                            title="Download Receipt">
+                                                        <i class="bi bi-receipt"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
                                         </tr>
                                         {% empty %}
                                         <tr>
-                                            <td colspan="4" class="text-center">No payment records found</td>
+                                            <td colspan="6" class="text-center py-4">
+                                                <div class="d-flex flex-column align-items-center">
+                                                    <i class="bi bi-inbox text-muted fs-1 mb-3"></i>
+                                                    <h6 class="text-muted">No payment records found</h6>
+                                                    <small class="text-muted">Payment history will appear here once payments are made.</small>
+                                                </div>
+                                            </td>
                                         </tr>
                                         {% endfor %}
                                     </tbody>
                                 </table>
                             </div>
+                            
+                            {% if payments|length > 0 %}
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-info-circle text-primary me-2"></i>
+                                        <small class="text-muted">Showing {{ payments|length }} payment(s)</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 text-end">
+                                    <small class="text-muted">Last updated: <span id="lastUpdated">{{ "now"|date:"M d, Y g:i A" }}</span></small>
+                                </div>
+                            </div>
+                            {% endif %}
                         </div>
 
-                        <!-- Schedule Tab -->
+                        <!-- Enhanced Schedule Tab -->
                         <div class="tab-pane fade" id="schedule" role="tabpanel">
-                            <div class="row g-3">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                        <input type="text" class="form-control" id="scheduleSearch" placeholder="Search schedule...">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" id="scheduleFilter">
+                                        <option value="all">All Payments</option>
+                                        <option value="paid">Paid</option>
+                                        <option value="pending">Pending</option>
+                                        <option value="overdue">Overdue</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="btn-group w-100">
+                                        <button class="btn btn-outline-primary" onclick="toggleScheduleView()">
+                                            <i class="bi bi-list-ul me-1"></i><span id="viewToggleText">Grid</span>
+                                        </button>
+                                        <button class="btn btn-outline-success" onclick="exportSchedule()">
+                                            <i class="bi bi-download"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="scheduleListView" class="row g-3">
                                 {% for schedule in schedules %}
-                                <div class="col-12">
-                                    <div class="card border {% if schedule.paid %}border-success{% elif schedule.due_date and schedule.due_date|date:'U' < now|date:'U' %}border-danger{% else %}border-warning{% endif %}">
+                                <div class="col-12 schedule-item" data-status="{% if schedule.paid %}paid{% else %}pending{% endif %}">
+                                    <div class="card border-{% if schedule.paid %}success{% else %}warning{% endif %} shadow-sm h-100">
                                         <div class="card-body">
-                                            <div class="row">
-                                                <div class="col-md-3">
-                                                    <strong>Payment #{{ forloop.counter }}</strong><br>
-                                                    <small>Due: {% if schedule.due_date %}{{ schedule.due_date|date:"M d, Y" }}{% else %}N/A{% endif %}</small>
+                                            <div class="row align-items-center">
+                                                <div class="col-md-2">
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="bg-{% if schedule.paid %}success{% else %}warning{% endif %} bg-opacity-10 rounded-circle p-3 me-3">
+                                                            <i class="bi bi-{% if schedule.paid %}check-circle-fill text-success{% else %}clock-fill text-warning{% endif %} fs-4"></i>
+                                                        </div>
+                                                        <div>
+                                                            <div class="fw-bold">Payment #{{ forloop.counter }}</div>
+                                                            <small class="text-muted">{% if schedule.due_date %}Due: {{ schedule.due_date|date:"M d, Y" }}{% else %}TBD{% endif %}</small>
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <div class="col-md-3">Principal: MWK {{ schedule.principal_due|floatformat:0 }}</div>
-                                                <div class="col-md-3">Interest: MWK {{ schedule.interest_due|floatformat:0 }}</div>
-                                                <div class="col-md-3">Total: MWK {{ schedule.total_due|floatformat:0 }}</div>
+                                                <div class="col-md-2 text-center">
+                                                    <small class="text-muted d-block">Principal</small>
+                                                    <span class="fw-medium">MWK {{ schedule.principal_due|floatformat:0 }}</span>
+                                                </div>
+                                                <div class="col-md-2 text-center">
+                                                    <small class="text-muted d-block">Interest</small>
+                                                    <span class="fw-medium">MWK {{ schedule.interest_due|floatformat:0 }}</span>
+                                                </div>
+                                                <div class="col-md-2 text-center">
+                                                    <small class="text-muted d-block">Penalties</small>
+                                                    <span class="fw-medium {% if schedule.penalties_due > 0 %}text-danger{% endif %}">MWK {{ schedule.penalties_due|default:0|floatformat:0 }}</span>
+                                                </div>
+                                                <div class="col-md-2 text-center">
+                                                    <small class="text-muted d-block">Total Due</small>
+                                                    <span class="fw-bold text-primary">MWK {{ schedule.total_due|floatformat:0 }}</span>
+                                                </div>
+                                                <div class="col-md-2 text-center">
+                                                    <span class="badge bg-{% if schedule.paid %}success{% else %}warning{% endif %} p-2">
+                                                        <i class="bi bi-{% if schedule.paid %}check-circle{% else %}clock{% endif %} me-1"></i>
+                                                        {% if schedule.paid %}Paid{% else %}Pending{% endif %}
+                                                    </span>
+                                                    {% if schedule.paid and schedule.paid_at %}
+                                                        <div class="small text-muted mt-1">{{ schedule.paid_at|date:"M d" }}</div>
+                                                    {% endif %}
+                                                </div>
                                             </div>
-                                            <div class="mt-2">
-                                                <span class="badge {% if schedule.paid %}bg-success{% elif schedule.due_date and schedule.due_date|date:'U' < now|date:'U' %}bg-danger{% else %}bg-warning{% endif %}">{{ schedule.paid|yesno:"Paid,Pending" }}</span>
-                                            </div>
+                                            {% if not schedule.paid and schedule.due_date %}
+                                                <div class="mt-3">
+                                                    <div class="progress" style="height: 6px;">
+                                                        <div class="progress-bar bg-success" style="width: 80%"></div>
+                                                    </div>
+                                                </div>
+                                            {% endif %}
                                         </div>
                                     </div>
                                 </div>
                                 {% empty %}
-                                <div class="col-12 text-center">No repayment schedule found</div>
+                                <div class="col-12 text-center py-5">
+                                    <div class="d-flex flex-column align-items-center">
+                                        <i class="bi bi-calendar-x text-muted fs-1 mb-3"></i>
+                                        <h6 class="text-muted">No repayment schedule found</h6>
+                                        <small class="text-muted">The repayment schedule will be generated once the loan is approved.</small>
+                                    </div>
+                                </div>
                                 {% endfor %}
                             </div>
+                            
+                            <!-- Schedule Summary -->
+                            {% if schedules|length > 0 %}
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="card bg-light border-0">
+                                        <div class="card-body">
+                                            <h6 class="mb-3"><i class="bi bi-graph-up text-primary me-2"></i>Schedule Summary</h6>
+                                            <div class="row g-3">
+                                                <div class="col-md-3 text-center">
+                                                    <div class="h4 mb-0 text-success">{{ schedules|length }}</div>
+                                                    <small class="text-muted">Total Payments</small>
+                                                </div>
+                                                <div class="col-md-3 text-center">
+                                                    <div class="h4 mb-0 text-primary">{{ schedules|length }}</div>
+                                                    <small class="text-muted">Scheduled</small>
+                                                </div>
+                                                <div class="col-md-3 text-center">
+                                                    <div class="h4 mb-0 text-warning">{{ schedules|length }}</div>
+                                                    <small class="text-muted">Pending</small>
+                                                </div>
+                                                <div class="col-md-3 text-center">
+                                                    <div class="h4 mb-0 text-info">{{ loan.current_duration_weeks|default:0 }}</div>
+                                                    <small class="text-muted">Duration (Weeks)</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
                         </div>
 
                         <!-- Penalties Tab -->
@@ -465,22 +878,85 @@
                             <div class="row g-3">
                                 {% for event in audit_trail %}
                                 <div class="col-12">
-                                    <div class="card">
+                                    <div class="card border-start border-{% if 'reject' in event.event_type|lower or 'decline' in event.event_type|lower %}danger{% elif 'approve' in event.event_type|lower %}success{% elif 'cancel' in event.event_type|lower %}secondary{% else %}primary{% endif %} border-3">
                                         <div class="card-body">
-                                            <div class="row">
-                                                <div class="col-md-8">
-                                                    <strong>{{ event.event_type|title }}</strong><br>
-                                                    <small>{{ event.event_date|date:"M d, Y H:i" }}</small>
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div class="flex-grow-1">
+                                                    <div class="d-flex align-items-center mb-2">
+                                                        <i class="bi bi-{% if 'reject' in event.event_type|lower or 'decline' in event.event_type|lower %}x-circle-fill text-danger{% elif 'approve' in event.event_type|lower %}check-circle-fill text-success{% elif 'cancel' in event.event_type|lower %}dash-circle-fill text-secondary{% else %}info-circle-fill text-primary{% endif %} me-2"></i>
+                                                        <strong class="text-{% if 'reject' in event.event_type|lower or 'decline' in event.event_type|lower %}danger{% elif 'approve' in event.event_type|lower %}success{% elif 'cancel' in event.event_type|lower %}secondary{% else %}primary{% endif %}">{{ event.event_type|title }}</strong>
+                                                    </div>
+                                                    <small class="text-muted d-block mb-2">{{ event.event_date|date:"M d, Y H:i" }}</small>
+                                                    {% if event.notes %}
+                                                        <div class="alert alert-light border-0 bg-light mt-2 mb-0">
+                                                            <small>{{ event.notes }}</small>
+                                                        </div>
+                                                    {% endif %}
+                                                    {% if 'reject' in event.event_type|lower or 'decline' in event.event_type|lower or 'cancel' in event.event_type|lower %}
+                                                        {% if event.rejection_reason or loan.rejection_reason %}
+                                                            <div class="alert alert-{% if 'reject' in event.event_type|lower or 'decline' in event.event_type|lower %}warning{% else %}info{% endif %} mt-2 mb-0">
+                                                                <div class="d-flex align-items-start">
+                                                                    <i class="bi bi-exclamation-triangle-fill me-2 mt-1"></i>
+                                                                    <div>
+                                                                        <strong>{% if 'cancel' in event.event_type|lower %}Cancellation{% else %}Rejection{% endif %} Reason:</strong>
+                                                                        <p class="mb-0 mt-1">{{ event.rejection_reason|default:loan.rejection_reason }}</p>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        {% endif %}
+                                                    {% endif %}
                                                 </div>
-                                                <div class="col-md-4 text-end">
-                                                    <small>{{ event.notes|default:"" }}</small>
+                                                <div class="text-end">
+                                                    <span class="badge bg-{% if 'reject' in event.event_type|lower or 'decline' in event.event_type|lower %}danger{% elif 'approve' in event.event_type|lower %}success{% elif 'cancel' in event.event_type|lower %}secondary{% else %}primary{% endif %}">{{ event.event_type|title }}</span>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                                 {% empty %}
-                                <div class="col-12 text-center">No audit trail available</div>
+                                <div class="col-12 text-center">
+                                    <div class="card border-0 bg-light">
+                                        <div class="card-body py-4">
+                                            <i class="bi bi-clock-history text-muted fs-1 mb-3"></i>
+                                            <h6 class="text-muted mb-2">No audit trail available</h6>
+                                            {% if loan.status == 'declined' or loan.status == 'rejected' %}
+                                                {% if loan.rejection_reason %}
+                                                    <div class="alert alert-warning mt-3">
+                                                        <div class="d-flex align-items-start">
+                                                            <i class="bi bi-exclamation-triangle-fill me-2 mt-1"></i>
+                                                            <div>
+                                                                <strong>Loan Rejection Reason:</strong>
+                                                                <p class="mb-0 mt-1">{{ loan.rejection_reason }}</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                {% else %}
+                                                    <div class="alert alert-info mt-3">
+                                                        <i class="bi bi-info-circle me-2"></i>
+                                                        This loan application was declined. Please contact support for more details.
+                                                    </div>
+                                                {% endif %}
+                                            {% elif loan.status == 'cancelled' or loan.status == 'canceled' %}
+                                                {% if loan.rejection_reason %}
+                                                    <div class="alert alert-secondary mt-3">
+                                                        <div class="d-flex align-items-start">
+                                                            <i class="bi bi-x-circle-fill me-2 mt-1"></i>
+                                                            <div>
+                                                                <strong>Loan Cancellation Reason:</strong>
+                                                                <p class="mb-0 mt-1">{{ loan.rejection_reason }}</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                {% else %}
+                                                    <div class="alert alert-info mt-3">
+                                                        <i class="bi bi-info-circle me-2"></i>
+                                                        This loan application was cancelled. Please contact support for more details.
+                                                    </div>
+                                                {% endif %}
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
                                 {% endfor %}
                             </div>
                         </div>
@@ -490,20 +966,65 @@
                             <div class="row g-3">
                                 {% if documents %}
                                     {% for doc in documents %}
-                                    <div class="col-12 col-md-6">
-                                        <div class="d-flex align-items-center p-3 border rounded hover-shadow" style="cursor: pointer;" onclick="openDocumentPreview(this)" data-url="{{ doc.url }}" data-name="{{ doc.name }}" data-mime="{{ doc.mime }}">
-                                            <i class="fas fa-file-pdf text-danger me-3 fs-4"></i>
-                                            <div>
-                                                <div class="fw-medium">{{ doc.name }}</div>
-                                                <small class="text-muted">{{ doc.mime|default:'File' }}</small>
+                                    <div class="col-12 col-md-6 col-lg-4">
+                                        <div class="card border-0 shadow-sm overflow-hidden h-100">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex align-items-start justify-content-between mb-2">
+                                                    <div class="d-flex align-items-center">
+                                                        {% if doc.icon_class %}
+                                                            <i class="{{ doc.icon_class }} text-primary fs-4 me-3"></i>
+                                                        {% elif doc.mime == 'application/pdf' %}
+                                                            <i class="fas fa-file-pdf text-danger fs-4 me-3"></i>
+                                                        {% elif 'image' in doc.mime %}
+                                                            <i class="fas fa-file-image text-success fs-4 me-3"></i>
+                                                        {% elif 'word' in doc.mime or 'document' in doc.mime %}
+                                                            <i class="fas fa-file-word text-primary fs-4 me-3"></i>
+                                                        {% else %}
+                                                            <i class="fas fa-file-alt text-secondary fs-4 me-3"></i>
+                                                        {% endif %}
+                                                        <div>
+                                                            <div class="fw-medium text-truncate" style="max-width: 150px;" title="{{ doc.name }}">{{ doc.name }}</div>
+                                                            <small class="text-muted badge bg-light text-dark">
+                                                                {% if doc.document_type %}
+                                                                    {{ doc.document_type }}
+                                                                {% elif doc.mime == 'application/pdf' %}
+                                                                    PDF Document
+                                                                {% elif 'image' in doc.mime %}
+                                                                    Image File
+                                                                {% elif 'word' in doc.mime %}
+                                                                    Word Document
+                                                                {% else %}
+                                                                    {{ doc.mime|default:'File' }}
+                                                                {% endif %}
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex gap-2 mt-3">
+                                                    <button class="btn btn-sm btn-outline-primary flex-fill" onclick="openDocumentPreview(this)" data-url="{{ doc.url }}" data-name="{{ doc.name }}" data-mime="{{ doc.mime }}">
+                                                        <i class="fas fa-eye me-1"></i>View
+                                                    </button>
+                                                    <a href="{{ doc.url }}" target="_blank" class="btn btn-sm btn-outline-secondary flex-fill" download="{{ doc.name }}">
+                                                        <i class="fas fa-download me-1"></i>Download
+                                                    </a>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                     {% endfor %}
                                 {% else %}
-                                <div class="col-12 text-center">
-                                    <p class="mb-2">No documents available for this loan.</p>
-                                    <small class="text-muted">Sources checked: Collateral Field: {{ doc_source_collateral_field|yesno:"Yes,No" }}, Signed Form Field: {{ doc_source_signed_form_field|yesno:"Yes,No" }}, Webhook attachments: {{ doc_source_webhook_count }}, Static files: {{ doc_source_static_count }}.</small>
+                                <div class="col-12">
+                                    <div class="text-center py-5">
+                                        <i class="fas fa-folder-open text-muted fs-1 mb-3"></i>
+                                        <h6 class="text-muted">No documents available for this loan</h6>
+                                        <small class="text-muted">
+                                            Sources checked: 
+                                            Collateral Field: {{ doc_source_collateral_field|yesno:"Yes,No" }}, 
+                                            Signed Form Field: {{ doc_source_signed_form_field|yesno:"Yes,No" }}, 
+                                            Webhook attachments: {{ doc_source_webhook_count }}, 
+                                            Static files: {{ doc_source_static_count }}.
+                                        </small>
+                                    </div>
                                 </div>
                                 {% endif %}
                             </div>
@@ -541,116 +1062,768 @@
 {{ payments|json_script:"payment-data" }}
 {{ schedules|json_script:"schedule-data" }}
 <script>
-// Chart.js scripts for overview charts
+// Enhanced Chart.js scripts with better configurations and interactivity
+let charts = {};
+let chartConfigs = {};
+
 document.addEventListener('DOMContentLoaded', function() {
-    // Payment History Chart
-    const paymentCtx = document.getElementById('paymentHistoryChart').getContext('2d');
-    const paymentData = JSON.parse(document.getElementById('payment-data').textContent);
-    new Chart(paymentCtx, {
-        type: 'bar',
-        data: {
-            labels: paymentData.map(p => new Date(p.payment_date).toLocaleDateString()),
-            datasets: [{
-                label: 'Amount',
-                data: paymentData.map(p => p.amount),
-                backgroundColor: 'rgba(54, 162, 235, 0.5)',
-                borderColor: 'rgba(54, 162, 235, 1)',
-                borderWidth: 1
-            }]
+    try {
+        // Parse data with fallbacks for empty data
+        let paymentData = [];
+        let scheduleData = [];
+        
+        try {
+            const paymentScript = document.getElementById('payment-data');
+            if (paymentScript && paymentScript.textContent) {
+                paymentData = JSON.parse(paymentScript.textContent);
+            }
+        } catch (e) {
+            console.warn('Could not parse payment data:', e);
         }
-    });
-
-    // Payment Status Chart
-    const statusCtx = document.getElementById('paymentStatusChart').getContext('2d');
-    const scheduleData = JSON.parse(document.getElementById('schedule-data').textContent);
-    const paid = scheduleData.filter(s => s.paid).length;
-    const unpaid = scheduleData.filter(s => !s.paid).length;
-    new Chart(statusCtx, {
-        type: 'pie',
-        data: {
-            labels: ['Paid', 'Unpaid'],
-            datasets: [{
-                data: [paid, unpaid],
-                backgroundColor: ['#10B981', '#F59E0B']
-            }]
+        
+        try {
+            const scheduleScript = document.getElementById('schedule-data');
+            if (scheduleScript && scheduleScript.textContent) {
+                scheduleData = JSON.parse(scheduleScript.textContent);
+            }
+        } catch (e) {
+            console.warn('Could not parse schedule data:', e);
         }
-    });
-
-    // Repayment Progress Chart
-    const progressCtx = document.getElementById('repaymentProgressChart').getContext('2d');
-    new Chart(progressCtx, {
-        type: 'bar',
-        data: {
-            labels: scheduleData.map((s, i) => `Week ${i+1}`),
-            datasets: [{
-                label: 'Due',
-                data: scheduleData.map(s => s.total_due),
-                backgroundColor: 'rgba(239, 68, 68, 0.5)'
-            }, {
-                label: 'Paid',
-                data: scheduleData.map(s => s.paid ? s.total_due : 0),
-                backgroundColor: 'rgba(16, 185, 129, 0.5)'
-            }]
-        }
-    });
+        
+        // Hide initial loaders
+        setTimeout(() => {
+            document.getElementById('paymentHistoryLoader')?.classList.add('d-none');
+            document.getElementById('paymentStatusLoader')?.classList.add('d-none');
+            document.getElementById('repaymentProgressLoader')?.classList.add('d-none');
+        }, 500);
+        
+        // Initialize charts with fallback data
+        initPaymentHistoryChart(paymentData);
+        initPaymentStatusChart(scheduleData);
+        initRepaymentProgressChart(scheduleData);
+        
+    } catch (error) {
+        console.error('Error initializing charts:', error);
+        showChartError();
+    }
 });
 
-function openDocumentPreview(buttonOrElement) {
-    var el = buttonOrElement;
-    if (typeof el === 'object' && el.currentTarget) el = el.currentTarget;
-
-    var url = el.getAttribute('data-url') || (el.dataset && el.dataset.url) || '';
-    var name = el.getAttribute('data-name') || (el.dataset && el.dataset.name) || '';
-    var mime = el.getAttribute('data-mime') || (el.dataset && el.dataset.mime) || '';
-    var content = document.getElementById('documentPreviewContent');
-    var downloadLink = document.getElementById('documentDownloadLink');
-    content.innerHTML = '';
-    downloadLink.href = url || '#';
-    downloadLink.setAttribute('download', name || 'document');
-    downloadLink.setAttribute('rel', 'noopener');
-    downloadLink.setAttribute('target', '_blank');
-
-    if (!url) {
-        content.innerHTML = '<div class="text-danger">No document available for preview.</div>';
-    } else {
-        var ext = mime.split('/').pop().toLowerCase();
-
-        var spinner = document.createElement('div');
-        spinner.className = 'd-flex justify-content-center align-items-center';
-        spinner.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>';
-        content.appendChild(spinner);
-
-        if (ext === 'pdf') {
-            console.log('Opening PDF preview:', url);
-            var iframe = document.createElement('iframe');
-            iframe.src = url;
-            iframe.style.width = '100%';
-            iframe.style.height = '75vh';
-            iframe.frameBorder = 0;
-            iframe.loading = 'lazy';
-
-            setTimeout(function() { content.innerHTML = ''; content.appendChild(iframe); }, 150);
-        } else {
-            content.innerHTML = '<div class="text-center"><p>This file type cannot be previewed in the browser.</p><a class="btn btn-primary" href="'+ url +'" target="_blank" rel="noopener">Open / Download</a></div>';
-        }
+function initPaymentHistoryChart(paymentData) {
+    const ctx = document.getElementById('paymentHistoryChart')?.getContext('2d');
+    if (!ctx) return;
+    
+    // Create fallback data if no payments exist
+    if (!paymentData || paymentData.length === 0) {
+        paymentData = [
+            { payment_date: new Date().toISOString(), amount: 0 }
+        ];
     }
+    
+    // Ensure payment data has correct structure
+    const chartData = paymentData.map((p, index) => {
+        const date = p.payment_date || p.date || new Date().toISOString();
+        const amount = parseFloat(p.amount || p.payment_amount || 0);
+        return { date, amount, label: `Payment ${index + 1}` };
+    });
+    
+    const config = {
+        type: 'line',
+        data: {
+            labels: chartData.map(p => new Date(p.date).toLocaleDateString('en-US', {month: 'short', day: 'numeric'})),
+            datasets: [{
+                label: 'Payment Amount (MWK)',
+                data: chartData.map(p => p.amount),
+                borderColor: 'rgb(13, 110, 253)',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: 'rgb(13, 110, 253)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    titleColor: 'white',
+                    bodyColor: 'white',
+                    borderColor: 'rgb(13, 110, 253)',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: function(context) {
+                            return `Amount: MWK ${context.parsed.y.toLocaleString()}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'MWK ' + value.toLocaleString();
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(0,0,0,0.1)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            },
+            interaction: {
+                mode: 'nearest',
+                axis: 'x',
+                intersect: false
+            },
+            animation: {
+                duration: 2000,
+                easing: 'easeInOutQuart'
+            }
+        }
+    };
+    
+    charts.paymentHistory = new Chart(ctx, config);
+    chartConfigs.paymentHistory = config;
+}
 
-    var title = document.getElementById('documentPreviewModalLabel');
-    if (title) title.textContent = name || 'Document Preview';
+function initPaymentStatusChart(scheduleData) {
+    const ctx = document.getElementById('paymentStatusChart')?.getContext('2d');
+    if (!ctx) return;
+    
+    // Create fallback data if no schedule exists
+    if (!scheduleData || scheduleData.length === 0) {
+        scheduleData = [
+            { paid: false, due_date: new Date().toISOString() }
+        ];
+    }
+    
+    const paid = scheduleData.filter(s => s.paid === true || s.paid === 'true' || s.status === 'paid').length;
+    const unpaid = scheduleData.filter(s => s.paid === false || s.paid === 'false' || s.status !== 'paid').length;
+    const overdue = scheduleData.filter(s => {
+        const isPaid = s.paid === true || s.paid === 'true' || s.status === 'paid';
+        const dueDate = s.due_date || s.date;
+        return !isPaid && dueDate && new Date(dueDate) < new Date();
+    }).length;
+    const upcoming = unpaid - overdue;
+    
+    const config = {
+        type: 'doughnut',
+        data: {
+            labels: ['Paid', 'Upcoming', 'Overdue'],
+            datasets: [{
+                data: [paid, upcoming, overdue],
+                backgroundColor: [
+                    '#10B981',
+                    '#3B82F6', 
+                    '#EF4444'
+                ],
+                borderWidth: 2,
+                borderColor: '#fff',
+                hoverBorderWidth: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.parsed / total) * 100).toFixed(1);
+                            return `${context.label}: ${context.parsed} (${percentage}%)`;
+                        }
+                    }
+                }
+            },
+            cutout: '60%',
+            animation: {
+                animateScale: true,
+                duration: 2000
+            }
+        }
+    };
+    
+    charts.paymentStatus = new Chart(ctx, config);
+    chartConfigs.paymentStatus = config;
+}
 
-    var modalEl = document.getElementById('documentPreviewModal');
-    var modal = new bootstrap.Modal(modalEl);
-    try { modalEl.removeAttribute('aria-hidden'); } catch (e) { /* noop */ }
-    modal.show();
+function initRepaymentProgressChart(scheduleData) {
+    const ctx = document.getElementById('repaymentProgressChart')?.getContext('2d');
+    if (!ctx) return;
+    
+    // Create fallback data if no schedule exists
+    if (!scheduleData || scheduleData.length === 0) {
+        scheduleData = [
+            { total_due: 0, paid: false }
+        ];
+    }
+    
+    // Ensure schedule data has correct structure
+    const chartData = scheduleData.map((s, index) => {
+        const totalDue = parseFloat(s.total_due || s.amount_due || s.amount || 0);
+        const isPaid = s.paid === true || s.paid === 'true' || s.status === 'paid';
+        return {
+            week: `Week ${index + 1}`,
+            totalDue,
+            paidAmount: isPaid ? totalDue : 0
+        };
+    });
+    
+    const config = {
+        type: 'bar',
+        data: {
+            labels: chartData.map(s => s.week),
+            datasets: [{
+                label: 'Amount Due',
+                data: chartData.map(s => s.totalDue),
+                backgroundColor: 'rgba(239, 68, 68, 0.6)',
+                borderColor: 'rgb(239, 68, 68)',
+                borderWidth: 1
+            }, {
+                label: 'Amount Paid',
+                data: chartData.map(s => s.paidAmount),
+                backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                borderColor: 'rgb(16, 185, 129)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top'
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.dataset.label}: MWK ${context.parsed.y.toLocaleString()}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    stacked: false,
+                    ticks: {
+                        callback: function(value) {
+                            return 'MWK ' + value.toLocaleString();
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            },
+            animation: {
+                delay: (context) => context.dataIndex * 100,
+                duration: 1500
+            }
+        }
+    };
+    
+    charts.repaymentProgress = new Chart(ctx, config);
+    chartConfigs.repaymentProgress = config;
+}
 
-    modalEl.addEventListener('shown.bs.modal', function onShown() {
-        modalEl.removeEventListener('shown.bs.modal', onShown);
-        var focusTarget = document.getElementById('documentPreviewContent').querySelector('iframe')
-            || document.getElementById('documentDownloadLink')
-            || modalEl.querySelector('.btn-close');
-        try { if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus(); } catch (e) { console.warn(e); }
+// Chart interaction functions
+function refreshChart(chartName) {
+    if (charts[chartName]) {
+        charts[chartName].update('active');
+        showToast('Chart refreshed successfully', 'success');
+    }
+}
+
+function exportChart(chartName) {
+    if (charts[chartName]) {
+        const canvas = charts[chartName].canvas;
+        const url = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = `${chartName}_chart.png`;
+        link.href = url;
+        link.click();
+        showToast('Chart exported successfully', 'success');
+    }
+}
+
+function toggleChartType(chartName) {
+    if (chartName === 'paymentStatus' && charts[chartName]) {
+        const currentType = charts[chartName].config.type;
+        const newType = currentType === 'doughnut' ? 'bar' : 'doughnut';
+        
+        charts[chartName].config.type = newType;
+        charts[chartName].update();
+        showToast(`Switched to ${newType} chart`, 'info');
+    }
+}
+
+function toggleTimelineView() {
+    // Implementation for timeline view toggle
+    showToast('Timeline view toggled', 'info');
+}
+
+function showChartError() {
+    const errorMsg = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>Unable to load chart data</div>';
+    document.querySelectorAll('.chart-container').forEach(container => {
+        container.innerHTML = errorMsg;
     });
 }
+
+// Utility functions
+function showToast(message, type = 'info') {
+    // Simple toast notification
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} position-fixed top-0 end-0 m-3`;
+    toast.style.zIndex = '9999';
+    toast.innerHTML = `<i class="bi bi-info-circle me-2"></i>${message}`;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+
+// Quick action functions
+function makePayment() {
+    showToast('Redirecting to payment page...', 'info');
+    // Implementation for payment redirect
+}
+
+function downloadLoanStatement() {
+    showToast('Generating loan statement...', 'info');
+    // Implementation for statement download
+}
+
+function shareLoans() {
+    if (navigator.share) {
+        navigator.share({
+            title: 'Loan Details',
+            text: 'Check out my loan details',
+            url: window.location.href
+        }).catch(console.error);
+    } else {
+        // Fallback for browsers without Web Share API
+        navigator.clipboard.writeText(window.location.href)
+            .then(() => showToast('Link copied to clipboard', 'success'))
+            .catch(() => showToast('Unable to copy link', 'error'));
+    }
+}
+
+function printLoanDetails() {
+    window.print();
+}
+
+function exportToPDF() {
+    showToast('PDF export feature coming soon', 'info');
+}
+
+function contactSupport() {
+    showToast('Redirecting to support...', 'info');
+}
+
+function refreshLoanData() {
+    showToast('Refreshing loan data...', 'info');
+    location.reload();
+}
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+// Tab initialization function
+function initializeTabs() {
+    // Initialize all Bootstrap tab triggers
+    const triggerTabList = document.querySelectorAll('#loanTabs button[data-bs-toggle="tab"]');
+    const tabList = [...triggerTabList].map(triggerEl => new bootstrap.Tab(triggerEl));
+    
+    // Add click event listeners for better tab handling
+    triggerTabList.forEach(triggerEl => {
+        triggerEl.addEventListener('click', function(e) {
+            e.preventDefault();
+            const tab = new bootstrap.Tab(this);
+            tab.show();
+            
+            // Update URL hash without page reload
+            const target = this.getAttribute('data-bs-target');
+            if (target) {
+                window.history.replaceState(null, null, target);
+            }
+            
+            // Trigger resize for charts when switching to overview tab
+            if (target === '#overview') {
+                setTimeout(() => {
+                    Object.keys(charts).forEach(chartName => {
+                        if (charts[chartName]) {
+                            charts[chartName].resize();
+                        }
+                    });
+                }, 100);
+            }
+        });
+    });
+    
+    // Activate tab based on URL hash
+    const hash = window.location.hash;
+    if (hash) {
+        const targetTab = document.querySelector(`#loanTabs button[data-bs-target="${hash}"]`);
+        if (targetTab) {
+            const tab = new bootstrap.Tab(targetTab);
+            tab.show();
+        }
+    }
+}
+
+// Enhanced search and filter functions
+function initializeSearchAndFilters() {
+    // Payment search
+    const paymentSearch = document.getElementById('paymentSearch');
+    const paymentFilter = document.getElementById('paymentFilter');
+    
+    if (paymentSearch) {
+        paymentSearch.addEventListener('input', filterPayments);
+    }
+    
+    if (paymentFilter) {
+        paymentFilter.addEventListener('change', filterPayments);
+    }
+    
+    // Schedule search
+    const scheduleSearch = document.getElementById('scheduleSearch');
+    const scheduleFilter = document.getElementById('scheduleFilter');
+    
+    if (scheduleSearch) {
+        scheduleSearch.addEventListener('input', filterSchedule);
+    }
+    
+    if (scheduleFilter) {
+        scheduleFilter.addEventListener('change', filterSchedule);
+    }
+}
+
+function filterPayments() {
+    const searchTerm = document.getElementById('paymentSearch')?.value.toLowerCase() || '';
+    const filterStatus = document.getElementById('paymentFilter')?.value || 'all';
+    const rows = document.querySelectorAll('#paymentsTable .payment-row');
+    
+    rows.forEach(row => {
+        const rowText = row.textContent.toLowerCase();
+        const rowStatus = row.dataset.status || '';
+        
+        const matchesSearch = rowText.includes(searchTerm);
+        const matchesFilter = filterStatus === 'all' || rowStatus === filterStatus;
+        
+        row.style.display = matchesSearch && matchesFilter ? '' : 'none';
+    });
+    
+    updatePaymentCount();
+}
+
+function filterSchedule() {
+    const searchTerm = document.getElementById('scheduleSearch')?.value.toLowerCase() || '';
+    const filterStatus = document.getElementById('scheduleFilter')?.value || 'all';
+    const items = document.querySelectorAll('.schedule-item');
+    
+    items.forEach(item => {
+        const itemText = item.textContent.toLowerCase();
+        const itemStatus = item.dataset.status || '';
+        
+        const matchesSearch = itemText.includes(searchTerm);
+        const matchesFilter = filterStatus === 'all' || itemStatus === filterStatus;
+        
+        item.style.display = matchesSearch && matchesFilter ? '' : 'none';
+    });
+}
+
+function updatePaymentCount() {
+    const visibleRows = document.querySelectorAll('#paymentsTable .payment-row:not([style*="display: none"])');
+    const countElement = document.querySelector('.payment-count');
+    if (countElement) {
+        countElement.textContent = `Showing ${visibleRows.length} payment(s)`;
+    }
+}
+
+// Payment and schedule related functions
+function viewPaymentDetails(paymentId) {
+    showToast(`Loading payment details for ID: ${paymentId}`, 'info');
+    // Implementation for payment details modal
+}
+
+function downloadReceipt(paymentId) {
+    showToast(`Downloading receipt for payment ID: ${paymentId}`, 'info');
+    // Implementation for receipt download
+}
+
+function exportPayments() {
+    const table = document.getElementById('paymentsTable');
+    if (table) {
+        const csv = tableToCSV(table);
+        downloadCSV(csv, 'loan_payments.csv');
+        showToast('Payments exported successfully', 'success');
+    }
+}
+
+function exportSchedule() {
+    showToast('Exporting repayment schedule...', 'info');
+    // Implementation for schedule export
+}
+
+function toggleScheduleView() {
+    const listView = document.getElementById('scheduleListView');
+    const toggleText = document.getElementById('viewToggleText');
+    
+    // This would toggle between list and grid/calendar view
+    showToast('Schedule view toggled', 'info');
+}
+
+// Utility functions
+function tableToCSV(table) {
+    let csv = [];
+    const rows = table.querySelectorAll('tr');
+    
+    for (let i = 0; i < rows.length; i++) {
+        const row = [];
+        const cols = rows[i].querySelectorAll('td, th');
+        
+        for (let j = 0; j < cols.length - 1; j++) { // Exclude actions column
+            let data = cols[j].textContent.trim();
+            data = data.replace(/(",\s*)/g, '""'); // Handle commas in data
+            row.push('"' + data + '"');
+        }
+        csv.push(row.join(','));
+    }
+    
+    return csv.join('\n');
+}
+
+function downloadCSV(csv, filename) {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Document preview: fetch as blob and render inline to avoid automatic downloads
+let __currentPreviewBlobUrl = null;
+async function openDocumentPreview(buttonOrElement) {
+    try {
+        let el = buttonOrElement;
+        if (typeof el === 'object' && el.currentTarget) el = el.currentTarget;
+
+        const url = (el && (el.getAttribute('data-url') || el.dataset?.url)) || '';
+        const name = (el && (el.getAttribute('data-name') || el.dataset?.name)) || 'document';
+        const mimeHint = (el && (el.getAttribute('data-mime') || el.dataset?.mime)) || '';
+        const content = document.getElementById('documentPreviewContent');
+        const downloadLink = document.getElementById('documentDownloadLink');
+
+        if (!content) {
+            showToast('Preview container not found', 'error');
+            return;
+        }
+
+        // Reset preview area
+        content.innerHTML = '';
+        if (downloadLink) {
+            downloadLink.href = '#';
+            downloadLink.removeAttribute('download');
+            downloadLink.removeAttribute('target');
+        }
+
+        if (!url) {
+            content.innerHTML = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>No document available for preview.</div>';
+        } else {
+            // show spinner
+            const spinner = document.createElement('div');
+            spinner.className = 'd-flex justify-content-center align-items-center p-5';
+            spinner.innerHTML = '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>';
+            content.appendChild(spinner);
+
+            try {
+                // Fetch resource as blob (include credentials for same-origin auth)
+                const resp = await fetch(url, { credentials: 'same-origin' });
+                if (!resp.ok) throw new Error('Failed to fetch document: ' + resp.status);
+
+                const blob = await resp.blob();
+                const objectUrl = URL.createObjectURL(blob);
+
+                // Revoke previous blob url if present
+                if (__currentPreviewBlobUrl) {
+                    try { URL.revokeObjectURL(__currentPreviewBlobUrl); } catch (e) { /* noop */ }
+                    __currentPreviewBlobUrl = null;
+                }
+                __currentPreviewBlobUrl = objectUrl;
+
+                // Determine mime/type: prefer response header, then hint, then blob.type
+                const respMime = (resp.headers.get('content-type') || mimeHint || blob.type || '').toLowerCase();
+
+                // Wire download link to the blob URL so user can explicitly download
+                if (downloadLink) {
+                    downloadLink.href = objectUrl;
+                    downloadLink.setAttribute('download', name);
+                    downloadLink.setAttribute('rel', 'noopener');
+                    downloadLink.setAttribute('target', '_blank');
+                }
+
+                // Render inline for supported types
+                content.innerHTML = '';
+                if (respMime.includes('pdf') || objectUrl.toLowerCase().endsWith('.pdf')) {
+                    const iframe = document.createElement('iframe');
+                    iframe.src = objectUrl;
+                    iframe.style.width = '100%';
+                    iframe.style.height = '75vh';
+                    iframe.frameBorder = 0;
+                    iframe.loading = 'lazy';
+
+                    iframe.onload = function() { /* loaded */ };
+                    iframe.onerror = function() {
+                        content.innerHTML = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i>Error displaying PDF. Use the Download button.</div>';
+                    };
+                    content.appendChild(iframe);
+                } else if (respMime.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.src = objectUrl;
+                    img.className = 'img-fluid';
+                    img.style.maxHeight = '75vh';
+                    img.alt = name;
+                    img.onload = function() { /* ok */ };
+                    img.onerror = function() {
+                        content.innerHTML = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i>Error displaying image. Use the Download button.</div>';
+                    };
+                    content.appendChild(img);
+                } else if (respMime.startsWith('text/') || respMime.includes('json')) {
+                    // show text content
+                    const text = await blob.text();
+                    const pre = document.createElement('pre');
+                    pre.style.maxHeight = '75vh';
+                    pre.style.overflow = 'auto';
+                    pre.textContent = text;
+                    content.appendChild(pre);
+                } else {
+                    // Not previewable: provide clear action to open/download
+                    content.innerHTML = '<div class="text-center p-5"><i class="bi bi-file-earmark text-muted fs-1 mb-3"></i><p class="mb-3">This file type cannot be previewed inline.</p><a class="btn btn-primary me-2" href="' + objectUrl + '" target="_blank" rel="noopener" download>Open / Download</a></div>';
+                }
+
+            } catch (fetchErr) {
+                console.error('Preview fetch error:', fetchErr);
+                content.innerHTML = '<div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i> Unable to load document preview. Please download to view.</div>';
+            }
+        }
+
+        // Set modal title and show
+        const titleEl = document.getElementById('documentPreviewModalLabel');
+        if (titleEl) titleEl.textContent = name || 'Document Preview';
+
+        const modalEl = document.getElementById('documentPreviewModal');
+        if (modalEl) {
+            const modal = new bootstrap.Modal(modalEl);
+            try { modalEl.removeAttribute('aria-hidden'); } catch (e) { /* noop */ }
+            modal.show();
+
+            // Revoke blob url when modal closes to avoid memory leaks
+            modalEl.addEventListener('hidden.bs.modal', function onHidden() {
+                try {
+                    if (__currentPreviewBlobUrl) {
+                        URL.revokeObjectURL(__currentPreviewBlobUrl);
+                        __currentPreviewBlobUrl = null;
+                    }
+                } catch (e) { /* noop */ }
+                modalEl.removeEventListener('hidden.bs.modal', onHidden);
+            });
+
+            // Focus first actionable element
+            modalEl.addEventListener('shown.bs.modal', function onShown() {
+                modalEl.removeEventListener('shown.bs.modal', onShown);
+                const focusTarget = document.getElementById('documentPreviewContent').querySelector('iframe, img, pre') || document.getElementById('documentDownloadLink') || modalEl.querySelector('.btn-close');
+                try { if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus(); } catch (e) { console.warn(e); }
+            });
+        }
+    } catch (error) {
+        console.error('Error in openDocumentPreview unified:', error);
+        showToast('Error opening document preview', 'error');
+    }
+}
+
+// Initialize everything when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize Bootstrap tabs
+    initializeTabs();
+    
+    // Initialize search and filters
+    setTimeout(initializeSearchAndFilters, 100);
+    
+    // Add smooth scrolling for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        });
+    });
+    
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Ctrl/Cmd + R for refresh
+        if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+            e.preventDefault();
+            refreshLoanData();
+        }
+        
+        // Ctrl/Cmd + P for print
+        if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+            e.preventDefault();
+            printLoanDetails();
+        }
+    });
+    
+    // Auto-refresh last updated time
+    setInterval(function() {
+        const lastUpdatedEl = document.getElementById('lastUpdated');
+        if (lastUpdatedEl) {
+            lastUpdatedEl.textContent = new Date().toLocaleString();
+        }
+    }, 60000); // Update every minute
+});
 </script>
 
 {% endblock %}

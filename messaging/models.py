@@ -38,3 +38,36 @@ class MessageAttachment(models.Model):
 
 	def __str__(self):
 		return f"Attachment {self.pk} for Message {self.message_id}"
+
+
+class LoanRejectionReason(models.Model):
+	"""
+	Stores predefined and custom reasons for rejecting a loan.
+	This helps in standardizing communication and logging.
+	"""
+	key = models.CharField(
+		max_length=50,
+		unique=True,
+		help_text="A unique key for the reason (e.g., 'incomplete_documents')."
+	)
+	title = models.CharField(
+		max_length=100,
+		help_text="A short, descriptive title for the reason."
+	)
+	message_template = models.TextField(
+		help_text="The template for the message sent to the user. Can include placeholders like {loan_id}."
+	)
+	is_active = models.BooleanField(
+		default=True,
+		help_text="Whether this reason is available for use."
+	)
+	created_at = models.DateTimeField(auto_now_add=True)
+	updated_at = models.DateTimeField(auto_now=True)
+
+	class Meta:
+		ordering = ['title']
+		verbose_name = "Loan Rejection Reason"
+		verbose_name_plural = "Loan Rejection Reasons"
+
+	def __str__(self):
+		return self.title

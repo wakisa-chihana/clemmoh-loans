@@ -1,0 +1,1181 @@
+{% extends "systems_admins/base.html" %}
+{% load static %}
+{% block content %}
+
+          {% include "systems_admins/includes/mobile_header.html" %}
+
+          {% include "systems_admins/includes/script.html" %}
+<div class="container-fluid p-3">
+  <!-- CSRF Token for AJAX requests -->
+  {% csrf_token %}
+  
+  <!-- Toast Notification -->
+  <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 1060;"></div>
+
+  
+
+  <!-- Filters and Search -->
+  <div class="row mb-3">
+    <div class="col-12">
+      <div class="card border-0" style="box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);">
+        <div class="card-body p-3">
+          <div class="row align-items-center g-3">
+            <div class="col-md-6">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-transparent border-end-0" style="font-size: 0.7rem;">
+                  <i class="fas fa-search text-muted"></i>
+                </span>
+                <input type="text" id="search-input" class="form-control border-start-0" placeholder="Search by name, ID, email..." style="font-size: 0.75rem;">
+              </div>
+            </div>
+            <div class="col-md-3">
+              <select id="status-filter" class="form-select form-select-sm" style="font-size: 0.75rem;">
+                <option value="">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="active">Active</option>
+                <option value="overdue">Overdue</option>
+                <option value="paid">Paid</option>
+                <option value="defaulted">Defaulted</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <select id="page-size" class="form-select form-select-sm" style="font-size: 0.75rem;">
+                <option value="10">10 per page</option>
+                <option value="25">25 per page</option>
+                <option value="50">50 per page</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Tabs -->
+  <div class="row mb-3">
+    <div class="col-12">
+      <div class="nav nav-pills gap-2" id="status-tabs" style="background: none;">
+        <button class="nav-link active" data-status="all" type="button" style="font-size: 0.7rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem;">
+          <i class="fas fa-list me-1"></i>All
+          <span class="badge badge-subtle-secondary ms-1" id="count-all" style="font-size: 0.65rem;">0</span>
+        </button>
+        <button class="nav-link" data-status="pending" type="button" style="font-size: 0.7rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem;">
+          <i class="fas fa-clock me-1"></i>Pending
+          <span class="badge badge-subtle-warning ms-1" id="count-pending" style="font-size: 0.65rem;">0</span>
+        </button>
+        <button class="nav-link" data-status="approved" type="button" style="font-size: 0.7rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem;">
+          <i class="fas fa-check-circle me-1"></i>Approved
+          <span class="badge badge-subtle-success ms-1" id="count-approved" style="font-size: 0.65rem;">0</span>
+        </button>
+        <button class="nav-link" data-status="active" type="button" style="font-size: 0.7rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem;">
+          <i class="fas fa-credit-card me-1"></i>Active
+          <span class="badge badge-subtle-primary ms-1" id="count-active" style="font-size: 0.65rem;">0</span>
+        </button>
+        <button class="nav-link" data-status="overdue" type="button" style="font-size: 0.7rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem;">
+          <i class="fas fa-exclamation-triangle me-1"></i>Overdue
+          <span class="badge badge-subtle-danger ms-1" id="count-overdue" style="font-size: 0.65rem;">0</span>
+        </button>
+        <button class="nav-link" data-status="paid" type="button" style="font-size: 0.7rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem;">
+          <i class="fas fa-check-double me-1"></i>Paid
+          <span class="badge badge-subtle-success ms-1" id="count-paid" style="font-size: 0.65rem;">0</span>
+        </button>
+        <button class="nav-link" data-status="cancelled" type="button" style="font-size: 0.7rem; padding: 0.4rem 0.8rem; border-radius: 0.5rem;">
+          <i class="fas fa-times-circle me-1"></i>Cancelled
+          <span class="badge badge-subtle-secondary ms-1" id="count-cancelled" style="font-size: 0.65rem;">0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Table Card -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card border-0" style="box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);">
+        <div class="card-header bg-transparent border-bottom py-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <h6 class="mb-0" style="font-size: 0.8rem; font-weight: 600;">Loan Applications</h6>
+            <div class="d-flex align-items-center gap-2">
+              <small class="text-muted" id="results-info" style="font-size: 0.7rem;">Loading...</small>
+              <button class="btn btn-sm btn-outline-primary" id="refresh-btn" onclick="refreshLoans()" style="font-size: 0.65rem;">
+                <i id="refresh-icon" class="fas fa-refresh me-1"></i>
+                <span id="refresh-text">Refresh</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <!-- Loading State -->
+          <div id="loading-state" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2 text-muted">Loading loan applications...</p>
+          </div>
+
+          <!-- Table -->
+          <div id="table-container" class="table-responsive" style="display: none;">
+            <table class="table table-hover mb-0" style="font-size: 0.75rem;">
+              <thead class="table-light">
+                <tr style="border-bottom: 2px solid #dee2e6;">
+                  <th class="sortable" data-sort="loan_id" style="width: 80px; font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-hashtag me-1"></i>ID
+                    <i class="fas fa-sort text-muted ms-1"></i>
+                  </th>
+                  <th class="sortable" data-sort="applicant" style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-user me-1"></i>Applicant
+                    <i class="fas fa-sort text-muted ms-1"></i>
+                  </th>
+                  <th class="sortable text-end" data-sort="amount" style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-money-bill-wave me-1"></i>Amount
+                    <i class="fas fa-sort text-muted ms-1"></i>
+                  </th>
+                  <th class="sortable" data-sort="phone" style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-phone me-1"></i>Phone
+                    <i class="fas fa-sort text-muted ms-1"></i>
+                  </th>
+                  <th class="sortable text-center" data-sort="credit_score" style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-star me-1"></i>Score
+                    <i class="fas fa-sort text-muted ms-1"></i>
+                  </th>
+                  <th class="sortable" data-sort="applied" style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-calendar me-1"></i>Applied
+                    <i class="fas fa-sort text-muted ms-1"></i>
+                  </th>
+                  <th class="sortable" data-sort="status" style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-flag me-1"></i>Status
+                    <i class="fas fa-sort text-muted ms-1"></i>
+                  </th>
+                  <th style="width: 120px; font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="loans-tbody">
+                <!-- Dynamic content will be inserted here -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="text-center py-5" style="display: none;">
+            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No loans found</h5>
+            <p class="text-muted">Try adjusting your search criteria or filters</p>
+          </div>
+
+          <!-- Pagination -->
+          <div id="pagination-container" class="card-footer bg-transparent border-top-0">
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="text-muted small" id="pagination-info">
+                Showing 0 of 0 entries
+              </div>
+              <nav>
+                <ul class="pagination pagination-sm mb-0" id="pagination-nav">
+                  <!-- Pagination will be dynamically generated -->
+                </ul>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loan Action Modal -->
+<div class="modal fade" id="actionModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content border-0 shadow-lg" style="background: white; backdrop-filter: blur(10px);">
+      <div class="modal-header border-0 text-dark" id="modal-header">
+        <div class="d-flex align-items-center">
+          <div class="modal-icon me-3" id="modal-icon">
+            <i class="fas fa-check-circle fa-2x"></i>
+          </div>
+          <div>
+            <h5 class="modal-title mb-0" id="actionModalTitle">Loan Action</h5>
+            <small class="opacity-75" id="modal-subtitle">Review and confirm your action</small>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="alert alert-info border-0 bg-light-info mb-4" id="action-confirmation">
+          <div class="d-flex align-items-center">
+            <i class="fas fa-info-circle text-info me-2"></i>
+            <span>Are you sure you want to <strong id="action-name">...</strong> this loan application?</span>
+          </div>
+        </div>
+        
+        <div id="loan-details" class="card border-0 bg-light mb-4">
+          <div class="card-header bg-transparent border-0 pb-0">
+            <h6 class="text-muted mb-0"><i class="fas fa-file-invoice me-2"></i>Loan Details</h6>
+          </div>
+          <div class="card-body pt-2">
+            <!-- Loan details will be populated here -->
+          </div>
+        </div>
+        
+        <!-- Reason for rejection -->
+        <div id="reason-container" class="mb-3" style="display: none;">
+          <div class="card border-0 bg-light-warning">
+            <div class="card-header bg-transparent border-0">
+              <h6 class="text-warning mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Rejection Reason Required</h6>
+            </div>
+            <div class="card-body">
+              <div class="mb-3">
+                <label for="rejection-reason-select" class="form-label fw-semibold">Select Reason</label>
+                <select id="rejection-reason-select" class="form-select border-0 shadow-sm">
+                  <option value="">-- Select a reason --</option>
+                  <!-- Predefined reasons will be populated here -->
+                  <option value="other">Other (please specify)</option>
+                </select>
+              </div>
+              <div class="mb-0">
+                <label for="action-reason" class="form-label fw-semibold">Additional Details</label>
+                <textarea id="action-reason" class="form-control border-0 shadow-sm" rows="3" 
+                         placeholder="Please provide detailed reason for rejection..."></textarea>
+                <div id="reason-validation-error" class="text-danger mt-2" style="display: none;">
+                  <i class="fas fa-exclamation-circle me-1"></i>A reason is required for rejection.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 bg-light">
+        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">
+          <i class="fas fa-times me-2"></i>Cancel
+        </button>
+        <button type="button" class="btn shadow-sm" id="confirm-action-btn">
+          <i class="fas fa-check me-2"></i>Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let currentData = [];
+    let filteredData = [];
+    let currentPage = 1;
+    let pageSize = 10;
+    let sortField = null;
+    let sortDirection = 'asc';
+    let currentStatus = 'all';
+    
+    // Initialize
+    loadLoans();
+    setupEventListeners();
+
+    function setupEventListeners() {
+        // Search input
+        document.getElementById('search-input').addEventListener('input', debounce(handleSearch, 300));
+        
+        // Status filter
+        document.getElementById('status-filter').addEventListener('change', handleFilterChange);
+        
+        // Page size
+        document.getElementById('page-size').addEventListener('change', handlePageSizeChange);
+        
+        // Refresh button - check if it exists
+        const refreshBtn = document.getElementById('refresh-btn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', refreshLoans);
+        }
+        
+        // Status tabs
+        document.querySelectorAll('[data-status]').forEach(tab => {
+            tab.addEventListener('click', function() {
+                handleTabChange(this.dataset.status);
+            });
+        });
+        
+        // Sortable headers
+        document.querySelectorAll('.sortable').forEach(header => {
+            header.addEventListener('click', function() {
+                handleSort(this.dataset.sort);
+            });
+        });
+    }
+
+    // Export functionality
+    window.exportData = function() {
+        const csvContent = [
+            ['ID', 'Applicant', 'Email', 'Phone', 'Amount', 'Status', 'Credit Score', 'Applied Date', 'Branch'].join(','),
+            ...filteredData.map(loan => [
+                loan.loan_id,
+                `"${loan.first_name} ${loan.last_name}"`,
+                loan.email,
+                loan.phone,
+                loan.amount,
+                loan.status,
+                loan.credit_score,
+                new Date(loan.applied_at).toLocaleDateString(),
+                `"${loan.branch_name || 'N/A'}"`
+            ].join(','))
+        ].join('\n');
+        
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `loans-export-${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        showToast('Data exported successfully', 'success');
+    };
+
+    async function loadLoans(isRefresh = false) {
+        if (isRefresh) {
+            document.getElementById('refresh-icon').classList.add('fa-spin');
+            document.getElementById('refresh-text').textContent = 'Refreshing...';
+        } else {
+            document.getElementById('loading-state').style.display = 'block';
+            document.getElementById('table-container').style.display = 'none';
+        }
+
+        try {
+            // Load branches first if not loaded
+            // await loadBranches();
+            
+            // Fetch loans from the admin API endpoint
+            const response = await fetch('/api/admin/loans/', {
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const result = await response.json();
+            let data = result.loans || result.results || result || [];
+            
+            // Process and normalize the data
+            currentData = data.map(loan => ({
+                loan_id: loan.id || loan.loan_id,
+                first_name: loan.first_name || '',
+                last_name: loan.last_name || '',
+                email: loan.email || '',
+                phone: loan.phone || '',
+                amount: parseFloat(loan.amount || 0),
+                status: loan.status || 'pending',
+                credit_score: loan.credit_score || 0,
+                loan_purpose: loan.loan_purpose || loan.purpose || 'General',
+                applied_at: loan.applied_at || new Date().toISOString(),
+                application_id: loan.application_id || `LOAN-${loan.id}`,
+                branch_name: loan.branch_name || 'Not Assigned',
+                branch_id: loan.branch_id || null
+            }));
+            
+            updateStatusCounts();
+            applyFilters();
+            
+            if (isRefresh) {
+                showToast('Data refreshed successfully', 'success');
+            }
+            
+        } catch (error) {
+            console.error('Error loading loans:', error);
+            showToast(`Error loading loans: ${error.message}`, 'error');
+            currentData = [];
+            updateStatusCounts();
+            applyFilters();
+            
+        } finally {
+            if (isRefresh) {
+                document.getElementById('refresh-icon').classList.remove('fa-spin');
+                document.getElementById('refresh-text').textContent = 'Refresh';
+            } else {
+                document.getElementById('loading-state').style.display = 'none';
+                document.getElementById('table-container').style.display = 'block';
+            }
+        }
+    }
+
+    async function loadBranches() {
+        // Removed branch loading functionality
+    }
+
+    function applyFilters() {
+        let filtered = [...currentData];
+        
+        // Apply status filter
+        if (currentStatus !== 'all') {
+            filtered = filtered.filter(loan => loan.status === currentStatus);
+        }
+        
+        // Apply branch filter
+        // Removed branch filtering as admins see loans based on their branch
+        
+        // Apply search filter
+        const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
+        if (searchTerm) {
+            filtered = filtered.filter(loan => 
+                loan.first_name.toLowerCase().includes(searchTerm) ||
+                loan.last_name.toLowerCase().includes(searchTerm) ||
+                loan.email.toLowerCase().includes(searchTerm) ||
+                loan.phone.includes(searchTerm) ||
+                loan.application_id.toLowerCase().includes(searchTerm) ||
+                loan.loan_id.toString().includes(searchTerm) ||
+                (loan.branch_name && loan.branch_name.toLowerCase().includes(searchTerm))
+            );
+        }
+        
+        // Apply sorting
+        if (sortField) {
+            filtered.sort((a, b) => {
+                let aVal = a[sortField];
+                let bVal = b[sortField];
+                
+                if (sortField === 'applicant') {
+                    aVal = `${a.first_name} ${a.last_name}`;
+                    bVal = `${b.first_name} ${b.last_name}`;
+                }
+                
+                if (typeof aVal === 'string') {
+                    return sortDirection === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+                }
+                
+                return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+            });
+        }
+        
+        filteredData = filtered;
+        currentPage = 1;
+        renderTable();
+        renderPagination();
+        updateResultsInfo();
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('loans-tbody');
+        const startIndex = (currentPage - 1) * pageSize;
+        const endIndex = Math.min(startIndex + pageSize, filteredData.length);
+        const pageData = filteredData.slice(startIndex, endIndex);
+        
+        if (pageData.length === 0) {
+            document.getElementById('table-container').style.display = 'none';
+            document.getElementById('empty-state').style.display = 'block';
+            return;
+        }
+        
+        document.getElementById('table-container').style.display = 'block';
+        document.getElementById('empty-state').style.display = 'none';
+        
+        tbody.innerHTML = pageData.map((loan, index) => `
+            <tr data-loan-id="${loan.loan_id}" style="font-size: 0.75rem; border-bottom: 1px solid #dee2e6; cursor: pointer;" 
+                onclick="viewLoan(${loan.loan_id})" title="Click to view loan details">
+                <td style="padding: 0.75rem 0.5rem; vertical-align: middle;">
+                    <span class="font-monospace fw-semibold text-primary" style="font-size: 0.7rem;">${loan.loan_id}</span>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; vertical-align: middle;">
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-sm me-2" style="height: 1.8rem; width: 1.8rem;">
+                            <div class="avatar-title bg-light text-primary rounded-circle" style="font-size: 0.65rem;">
+                                ${loan.first_name.charAt(0)}${loan.last_name.charAt(0)}
+                            </div>
+                        </div>
+                        <div>
+                            <div class="fw-semibold" style="font-size: 0.75rem;">${loan.first_name} ${loan.last_name}</div>
+                            <div class="text-muted" style="font-size: 0.65rem;">${loan.email}</div>
+                            ${loan.branch_name ? `<div class="text-muted" style="font-size: 0.6rem;"><i class="fas fa-map-marker-alt me-1"></i>${loan.branch_name}</div>` : ''}
+                        </div>
+                    </div>
+                </td>
+                <td class="text-end" style="padding: 0.75rem 0.5rem; vertical-align: middle;">
+                    <div class="fw-bold text-success" style="font-size: 0.75rem;">MWK ${loan.amount.toLocaleString()}</div>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; vertical-align: middle;">
+                    <span class="text-muted" style="font-size: 0.7rem;">${loan.phone}</span>
+                </td>
+                <td class="text-center" style="padding: 0.75rem 0.5rem; vertical-align: middle;">
+                    <span class="badge badge-subtle-${loan.credit_score >= 700 ? 'success' : loan.credit_score >= 600 ? 'warning' : 'danger'}" style="font-size: 0.65rem;">${loan.credit_score}</span>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; vertical-align: middle;">
+                    <div class="text-muted" style="font-size: 0.7rem;">${new Date(loan.applied_at).toLocaleDateString()}</div>
+                    <div class="text-muted" style="font-size: 0.6rem;">${new Date(loan.applied_at).toLocaleTimeString()}</div>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; vertical-align: middle;">
+                    <span class="badge badge-subtle-${getStatusColor(loan.status)}" style="font-size: 0.65rem;">${capitalizeFirst(loan.status)}</span>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; vertical-align: middle;">
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-primary" onclick="event.stopPropagation(); viewLoan(${loan.loan_id})" 
+                                style="font-size: 0.65rem; padding: 0.25rem 0.4rem;" title="View loan details">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        ${loan.status === 'pending' ? `
+                            <button class="btn btn-outline-success" onclick="event.stopPropagation(); approveLoan(${loan.loan_id})" 
+                                    style="font-size: 0.65rem; padding: 0.25rem 0.4rem;" title="Approve loan">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="btn btn-outline-danger" onclick="event.stopPropagation(); rejectLoan(${loan.loan_id})" 
+                                    style="font-size: 0.65rem; padding: 0.25rem 0.4rem;" title="Reject loan">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderPagination() {
+        const totalPages = Math.ceil(filteredData.length / pageSize);
+        const paginationNav = document.getElementById('pagination-nav');
+        
+        if (totalPages <= 1) {
+            paginationNav.innerHTML = '';
+            return;
+        }
+        
+        let paginationHTML = `
+            <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                <button class="page-link" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>
+            </li>
+        `;
+        
+        for (let i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                paginationHTML += `
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <button class="page-link" onclick="goToPage(${i})">${i}</button>
+                    </li>
+                `;
+            } else if (i === currentPage - 3 || i === currentPage + 3) {
+                paginationHTML += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+            }
+        }
+        
+        paginationHTML += `
+            <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                <button class="page-link" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>
+            </li>
+        `;
+        
+        paginationNav.innerHTML = paginationHTML;
+    }
+
+    function updateStatusCounts() {
+        const counts = {
+            all: currentData.length,
+            pending: currentData.filter(l => l.status === 'pending').length,
+            approved: currentData.filter(l => l.status === 'approved').length,
+            active: currentData.filter(l => l.status === 'active').length,
+            overdue: currentData.filter(l => l.status === 'overdue').length,
+            paid: currentData.filter(l => l.status === 'paid').length,
+            cancelled: currentData.filter(l => l.status === 'cancelled').length,
+            defaulted: currentData.filter(l => l.status === 'defaulted').length
+        };
+        
+        Object.keys(counts).forEach(status => {
+            const badge = document.getElementById(`count-${status}`);
+            if (badge) badge.textContent = counts[status];
+        });
+    }
+
+    function updateResultsInfo() {
+        const info = `Showing ${filteredData.length} results`;
+        document.getElementById('results-info').textContent = info;
+        
+        const startIndex = (currentPage - 1) * pageSize + 1;
+        const endIndex = Math.min(currentPage * pageSize, filteredData.length);
+        document.getElementById('pagination-info').textContent = 
+            `Showing ${startIndex} to ${endIndex} of ${filteredData.length} entries`;
+    }
+
+    function handleTabChange(status) {
+        currentStatus = status;
+        
+        // Update active tab
+        document.querySelectorAll('[data-status]').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        document.querySelector(`[data-status="${status}"]`).classList.add('active');
+        
+        applyFilters();
+    }
+
+    function handleSearch() {
+        applyFilters();
+    }
+
+    function handleFilterChange() {
+        applyFilters();
+    }
+
+    function handlePageSizeChange() {
+        pageSize = parseInt(document.getElementById('page-size').value);
+        applyFilters();
+    }
+
+    function handleSort(field) {
+        if (sortField === field) {
+            sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            sortField = field;
+            sortDirection = 'asc';
+        }
+        
+        // Update sort icons
+        document.querySelectorAll('.sortable i.fa-sort, .sortable i.fa-sort-up, .sortable i.fa-sort-down').forEach(icon => {
+            icon.className = 'fas fa-sort text-muted ms-1';
+        });
+        
+        const header = document.querySelector(`[data-sort="${field}"] i.fa-sort`);
+        if (header) {
+            header.className = `fas fa-sort-${sortDirection === 'asc' ? 'up' : 'down'} text-primary ms-1`;
+        }
+        
+        applyFilters();
+    }
+
+    function refreshLoans() {
+        loadLoans(true);
+    }
+
+    function getStatusColor(status) {
+        const colors = {
+            pending: 'warning',
+            approved: 'success', 
+            active: 'primary',
+            overdue: 'danger',
+            paid: 'success',
+            defaulted: 'danger',
+            cancelled: 'secondary'
+        };
+        return colors[status] || 'secondary';
+    }
+
+    function capitalizeFirst(str) {
+        return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
+    function showToast(message, type = 'info') {
+        const toastContainer = document.getElementById('toast-container');
+        const toastId = 'toast-' + Date.now();
+        
+        let bgColor, icon;
+        switch(type) {
+            case 'success':
+                bgColor = 'bg-success';
+                icon = 'fa-check-circle';
+                break;
+            case 'error':
+                bgColor = 'bg-danger';
+                icon = 'fa-exclamation-triangle';
+                break;
+            case 'warning':
+                bgColor = 'bg-warning';
+                icon = 'fa-exclamation-triangle';
+                break;
+            default:
+                bgColor = 'bg-primary';
+                icon = 'fa-info-circle';
+        }
+        
+        const toastHTML = `
+            <div class="toast align-items-center text-white ${bgColor} border-0" id="${toastId}" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <i class="fas ${icon} me-2"></i>${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        `;
+        
+        toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+        const toastElement = document.getElementById(toastId);
+        const toast = new bootstrap.Toast(toastElement, {
+            autohide: true,
+            delay: type === 'error' ? 7000 : 4000
+        });
+        toast.show();
+        
+        // Clean up after toast is hidden
+        toastElement.addEventListener('hidden.bs.toast', () => {
+            toastElement.remove();
+        });
+    }
+
+    // Global functions for button actions
+    window.goToPage = function(page) {
+        currentPage = page;
+        renderTable();
+        renderPagination();
+        updateResultsInfo();
+    };
+
+    window.viewLoan = function(loanId) {
+        // Navigate to the loan details page using Django URL pattern
+        window.location.href = "{% url 'users:loan_details_admin' 0 %}".replace('0', loanId);
+    };
+
+    window.approveLoan = function(loanId) {
+        showActionModal(loanId, 'approve');
+    };
+
+    window.rejectLoan = function(loanId) {
+        showActionModal(loanId, 'reject');
+    };
+
+    let rejectionReasons = []; // Cache for rejection reasons
+
+    async function loadRejectionReasons() {
+        if (rejectionReasons.length > 0) {
+            return; // Already loaded
+        }
+        try {
+            const response = await fetch('/api/loan-rejection-reasons/');
+            if (!response.ok) {
+                throw new Error('Failed to load rejection reasons');
+            }
+            rejectionReasons = await response.json();
+        } catch (error) {
+            console.error('Error loading rejection reasons:', error);
+            showToast(error.message, 'error');
+            // Add a default reason if loading fails
+            rejectionReasons = [{id: 'error', title: 'Could not load reasons', message_template: ''}];
+        }
+    }
+
+    async function showActionModal(loanId, action) {
+        const loan = currentData.find(l => l.loan_id === loanId);
+        if (!loan) {
+            showToast('Loan not found.', 'error');
+            return;
+        }
+
+        const modal = document.getElementById('actionModal');
+        if (!modal) {
+            console.error('Action modal not found');
+            return;
+        }
+
+        const modalInstance = new bootstrap.Modal(modal);
+        const title = action === 'approve' ? 'Approve Loan Application' : 'Reject Loan Application';
+        const btnClass = action === 'approve' ? 'btn-success' : 'btn-danger';
+        const btnText = action === 'approve' ? 'Approve' : 'Reject';
+
+        const modalTitle = document.getElementById('actionModalTitle');
+        const confirmBtn = document.getElementById('confirm-action-btn');
+
+        if (modalTitle) modalTitle.textContent = title;
+        if (confirmBtn) {
+            confirmBtn.className = `btn ${btnClass}`;
+            confirmBtn.textContent = btnText;
+        }
+
+        // Update modal header styling based on action
+        const modalHeader = document.getElementById('modal-header');
+        const modalIcon = document.getElementById('modal-icon');
+        const modalSubtitle = document.getElementById('modal-subtitle');
+        const actionAlert = document.getElementById('action-confirmation');
+
+        if (modalHeader && modalIcon && modalSubtitle && actionAlert) {
+            if (action === 'approve') {
+                modalHeader.className = 'modal-header border-0 text-dark';
+                modalIcon.innerHTML = '<i class="fas fa-check-circle fa-2x"></i>';
+                modalSubtitle.textContent = 'Approve this loan application';
+                actionAlert.className = 'alert alert-success border-0 bg-light-success mb-4';
+                const iconElement = actionAlert.querySelector('i');
+                if (iconElement) {
+                    iconElement.className = 'fas fa-check-circle text-success me-2';
+                }
+            } else {
+                modalHeader.className = 'modal-header border-0 text-dark';
+                modalIcon.innerHTML = '<i class="fas fa-times-circle fa-2x"></i>';
+                modalSubtitle.textContent = 'Reject this loan application';
+                actionAlert.className = 'alert alert-danger border-0 bg-light-danger mb-4';
+                const iconElement = actionAlert.querySelector('i');
+                if (iconElement) {
+                    iconElement.className = 'fas fa-exclamation-triangle text-danger me-2';
+                }
+            }
+        }
+
+        const loanDetails = document.getElementById('loan-details');
+        if (loanDetails) {
+            loanDetails.innerHTML = `
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="fw-semibold">Applicant:</span>
+                        <span>${loan.first_name} ${loan.last_name}</span>
+                    </li>
+                    <li class="d-flex justify-content-between py-2 border-bottom">
+                        <span class="fw-semibold">Amount:</span>
+                        <span class="text-success fw-bold">MWK ${loan.amount.toLocaleString()}</span>
+                    </li>
+                    <li class="d-flex justify-content-between py-2">
+                        <span class="fw-semibold">Status:</span>
+                        <span class="badge bg-${getStatusColor(loan.status)}">${capitalizeFirst(loan.status)}</span>
+                    </li>
+                </ul>
+            `;
+        }
+
+        const reasonContainer = document.getElementById('reason-container');
+        const reasonSelect = document.getElementById('rejection-reason-select');
+        const reasonTextarea = document.getElementById('action-reason');
+        const reasonValidationError = document.getElementById('reason-validation-error');
+
+        if (reasonValidationError) {
+            reasonValidationError.style.display = 'none'; // Hide validation error initially
+        }
+
+        if (action === 'reject') {
+            if (reasonContainer) reasonContainer.style.display = 'block';
+            if (reasonTextarea) {
+                reasonTextarea.style.display = 'none'; // Hide textarea initially
+                reasonTextarea.value = '';
+            }
+            if (reasonSelect) reasonSelect.value = '';
+
+            await loadRejectionReasons();
+
+            // Populate select options
+            if (reasonSelect) {
+                reasonSelect.innerHTML = '<option value="">-- Select a reason --</option>';
+                rejectionReasons.forEach(reason => {
+                    const option = document.createElement('option');
+                    option.value = reason.id;
+                    option.textContent = reason.title;
+                    reasonSelect.appendChild(option);
+                });
+                reasonSelect.innerHTML += '<option value="other">Other (please specify)</option>';
+
+                reasonSelect.onchange = function() {
+                    if (this.value === 'other') {
+                        if (reasonTextarea) {
+                            reasonTextarea.style.display = 'block';
+                            reasonTextarea.setAttribute('required', 'required');
+                            reasonTextarea.focus();
+                        }
+                    } else {
+                        if (reasonTextarea) {
+                            reasonTextarea.style.display = 'none';
+                            reasonTextarea.removeAttribute('required');
+                        }
+                    }
+                };
+            }
+
+        } else {
+            if (reasonContainer) reasonContainer.style.display = 'none';
+        }
+
+        if (confirmBtn) {
+            confirmBtn.onclick = function() {
+                let reason = '';
+                let isValid = true;
+
+                if (action === 'reject') {
+                    const selectedReasonId = reasonSelect ? reasonSelect.value : '';
+                    if (!selectedReasonId) {
+                        isValid = false;
+                        if (reasonValidationError) {
+                            reasonValidationError.textContent = 'Please select a reason.';
+                            reasonValidationError.style.display = 'block';
+                        }
+                    } else if (selectedReasonId === 'other') {
+                        reason = reasonTextarea ? reasonTextarea.value.trim() : '';
+                        if (!reason) {
+                            isValid = false;
+                            if (reasonValidationError) {
+                                reasonValidationError.textContent = 'Please specify the reason.';
+                                reasonValidationError.style.display = 'block';
+                            }
+                        }
+                    } else {
+                        const selectedReason = rejectionReasons.find(r => r.id.toString() === selectedReasonId);
+                        reason = selectedReason ? selectedReason.message_template : 'Reason not found.';
+                    }
+                }
+
+                if (isValid) {
+                    if (reasonValidationError) reasonValidationError.style.display = 'none';
+                    confirmLoanAction(loanId, action, reason);
+                }
+            };
+        }
+
+        modalInstance.show();
+    }
+
+    async function confirmLoanAction(loanId, action, reason = '') {
+        // Show loading state
+        const confirmBtn = document.getElementById('confirm-action-btn');
+        const originalText = confirmBtn.textContent;
+        confirmBtn.disabled = true;
+        confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Processing...';
+        
+        // Get CSRF token
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        try {
+            const response = await fetch(`/api/admin/loans/${loanId}/action/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({ 
+                    action: action,
+                    reason: reason // Send reason for rejection
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                showToast(result.message || `Loan successfully ${action}ed.`, 'success');
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('actionModal'));
+                modal.hide();
+                // Refresh data
+                loadLoans(true);
+            } else {
+                throw new Error(result.error || `Failed to ${action} loan.`);
+            }
+            
+        } catch (error) {
+            console.error(`Error ${action}ing loan:`, error);
+            showToast(`Network error: Failed to ${action} loan. Please check your connection and try again.`, 'error');
+        } finally {
+            // Restore button state
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = originalText;
+        }
+    }
+});
+</script>
+
+<style>
+.avatar-sm {
+    height: 2rem;
+    width: 2rem;
+}
+
+.avatar-title {
+    align-items: center;
+    background-color: #6c757d;
+    color: #fff;
+    display: flex;
+    font-size: .75rem;
+    font-weight: 500;
+    height: 100%;
+    justify-content: center;
+    width: 100%;
+}
+
+.sortable {
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease;
+}
+
+.sortable:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.table th {
+    border-bottom: 2px solid #dee2e6;
+    font-weight: 600;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+.table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+.table tbody tr:hover {
+    background-color: rgba(13, 110, 253, 0.05);
+}
+
+.table tbody tr[style*="cursor: pointer"]:hover {
+    background-color: rgba(13, 110, 253, 0.1);
+}
+
+.nav-pills .nav-link {
+    border-radius: 0.5rem;
+    transition: all 0.15s ease;
+}
+
+.nav-pills .nav-link.active {
+    background-color: #0d6efd;
+    color: white;
+}
+
+.nav-pills .nav-link:not(.active):hover {
+    background-color: rgba(13, 110, 253, 0.1);
+}
+
+.btn-group-sm > .btn, .btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 0.25rem;
+}
+
+.badge {
+    font-size: 0.75em;
+    font-weight: 500;
+}
+
+/* Badge subtle classes for modern styling */
+.badge-subtle-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+.badge-subtle-success { background-color: rgba(25, 135, 84, 0.1); color: #198754; }
+.badge-subtle-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; }
+.badge-subtle-warning { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; }
+.badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
+.badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; }
+
+/* Enhanced Modal Styles */
+.modal-content {
+    border-radius: 1rem;
+    overflow: hidden;
+}
+
+.modal-header.bg-gradient {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.modal-header.bg-gradient.bg-success {
+    background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+}
+
+.modal-header.bg-gradient.bg-danger {
+    background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+}
+
+.modal-header.bg-gradient.bg-warning {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.modal-header.bg-gradient.bg-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.modal-icon {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(10px);
+}
+
+.bg-light-info {
+    background-color: rgba(13, 202, 240, 0.1) !important;
+    border-left: 4px solid #0dcaf0;
+}
+
+.bg-light-warning {
+    background-color: rgba(255, 193, 7, 0.1) !important;
+    border-left: 4px solid #ffc107;
+}
+
+.bg-light-success {
+    background-color: rgba(25, 135, 84, 0.1) !important;
+    border-left: 4px solid #198754;
+}
+
+.bg-light-danger {
+    background-color: rgba(220, 53, 69, 0.1) !important;
+    border-left: 4px solid #dc3545;
+}
+
+.modal-body .card {
+    transition: all 0.3s ease;
+}
+
+.modal-body .card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25);
+}
+
+.btn-close-white {
+    filter: brightness(0) invert(1);
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal.fade .modal-dialog {
+    animation: modalSlideIn 0.3s ease-out;
+}
+
+.card {
+    border-radius: 0.75rem;
+    transition: box-shadow 0.15s ease;
+}
+
+.card:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+.btn {
+    transition: all 0.15s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+@media (max-width: 768px) {
+    .table-responsive {
+        font-size: 0.7rem;
+    }
+    
+    .nav-pills {
+        flex-wrap: wrap;
+    }
+    
+    .btn-group {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .btn-group .btn {
+        margin-bottom: 0.25rem;
+    }
+}
+</style>
+{% endblock %}

@@ -1,4 +1,4 @@
-from django.http import HttpResponse, Http404, JsonResponse
+from django.http import HttpResponse, Http404, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.hashers import make_password
@@ -17,6 +17,7 @@ from .email_utils import send_two_factor_email
 from loans.models import Loan, LoanSchedule, InterestRateConfig
 from notifications.models import Notification
 from django.db.models import Sum, Max, Q, Avg, Count
+from django.db import models
 from django.utils import timezone
 import calendar
 from .email_utils import send_verification_email, send_email_change_verification_email, send_two_factor_email
@@ -127,6 +128,188 @@ def ajax_login(request):
 		pass
 
 	return JsonResponse({'success': True, 'redirect': redirect_url})
+
+
+def admin_dashboard_api(request):
+	"""API endpoint for admin dashboard statistics."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Unauthorized'}, status=401)
+	
+	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+		return JsonResponse({'error': 'Forbidden'}, status=403)
+	
+	from django.db.models import Count, Sum, Avg
+	from datetime import datetime, timedelta
+	
+	# Get admin's branch (if applicable)
+	admin_branch = None
+	if hasattr(request.user, 'admin_profile') and request.user.admin_profile.branch:
+		admin_branch = request.user.admin_profile.branch
+	
+	# Base loan queryset - filter by branch if admin has one assigned
+	loan_queryset = Loan.objects.all()
+	if admin_branch and not request.user.is_superuser:
+		loan_queryset = loan_queryset.filter(branch=admin_branch)
+	
+	# Loan statistics
+	total_loans = loan_queryset.count()
+	pending_count = loan_queryset.filter(status='pending').count()
+	active_count = loan_queryset.filter(status='active').count()
+	overdue_count = loan_queryset.filter(status='overdue').count()
+	
+	# Financial metrics
+	total_outstanding = loan_queryset.filter(status__in=['active', 'overdue']).aggregate(
+		total=Sum('remaining_balance'))['total'] or 0
+	total_repaid = loan_queryset.aggregate(total=Sum('amount_paid'))['total'] or 0
+	total_penalties = loan_queryset.aggregate(total=Sum('total_penalties'))['total'] or 0
+	
+	# User statistics - filter by branch if applicable
+	user_queryset = User.objects.filter(is_active=True)
+	if admin_branch and not request.user.is_superuser:
+		# Users associated with loans in this branch
+		branch_user_ids = loan_queryset.values_list('user_id', flat=True).distinct()
+		user_queryset = user_queryset.filter(id__in=branch_user_ids)
+	
+	total_users = user_queryset.count()
+	
+	# System overview
+	from users.models import UserDocument, PendingRegistration
+	from notifications.models import Notification
+	
+	# Filter documents by branch users if applicable
+	pending_documents_queryset = UserDocument.objects.filter(status='pending')
+	if admin_branch and not request.user.is_superuser:
+		pending_documents_queryset = pending_documents_queryset.filter(user__in=user_queryset)
+	pending_documents = pending_documents_queryset.count()
+	
+	seven_days_ago = timezone.now() - timedelta(days=7)
+	new_registrations = user_queryset.filter(created_at__gte=seven_days_ago).count()
+	
+	# Filter notifications by branch if applicable
+	notifications_queryset = Notification.objects.filter(created_at__gte=seven_days_ago)
+	if admin_branch and not request.user.is_superuser:
+		notifications_queryset = notifications_queryset.filter(user__in=user_queryset)
+	notifications_sent = notifications_queryset.count()
+	
+	avg_interest_rate = loan_queryset.aggregate(avg=Avg('current_interest_rate'))['avg'] or 0
+	
+	# Recent applications (last 10 pending) - filtered by branch
+	recent_applications = []
+	for loan in loan_queryset.filter(status='pending').order_by('-applied_at')[:10]:
+		recent_applications.append({
+			'id': loan.pk,
+			'user_name': f"{loan.first_name or loan.user.first_name} {loan.last_name or loan.user.last_name}",
+			'amount': float(loan.amount),
+			'duration': loan.original_duration_weeks,
+			'status': loan.status,
+			'applied_date': loan.applied_at.strftime('%Y-%m-%d %H:%M') if loan.applied_at else ''
+		})
+	
+	# Recent activity (from logs) - filtered by branch context
+	from logs.models import ActivityLog
+	recent_activity = []
+	activity_queryset = ActivityLog.objects.order_by('-created_at')[:10]
+	if admin_branch and not request.user.is_superuser:
+		# Filter activities related to branch users or loans
+		branch_loan_ids = loan_queryset.values_list('id', flat=True)
+		branch_user_ids = user_queryset.values_list('id', flat=True)
+		activity_queryset = ActivityLog.objects.filter(
+			models.Q(user__in=branch_user_ids) | 
+			models.Q(object_id__in=[str(id) for id in branch_loan_ids])
+		).order_by('-created_at')[:10]
+	
+	for activity in activity_queryset:
+		icon_map = {
+			'loan_created': 'file-alt',
+			'loan_approved': 'check-circle',
+			'loan_rejected': 'times-circle',
+			'payment_received': 'money-bill-wave',
+			'user_registered': 'user-plus',
+		}
+		color_map = {
+			'loan_created': 'info',
+			'loan_approved': 'success',
+			'loan_rejected': 'danger',
+			'payment_received': 'success',
+			'user_registered': 'primary',
+		}
+		recent_activity.append({
+			'description': activity.description or activity.action,
+			'time': activity.created_at.strftime('%Y-%m-%d %H:%M'),
+			'icon': icon_map.get(activity.action, 'circle'),
+			'color': color_map.get(activity.action, 'secondary')
+		})
+	
+	# Recent payments - filtered by branch loans
+	from payments.models import Payment
+	recent_payments = []
+	payment_queryset = Payment.objects.order_by('-payment_date')[:10]
+	if admin_branch and not request.user.is_superuser:
+		payment_queryset = Payment.objects.filter(
+			loan__in=loan_queryset
+		).order_by('-payment_date')[:10]
+	
+	for payment in payment_queryset:
+		recent_payments.append({
+			'date': payment.payment_date.strftime('%Y-%m-%d'),
+			'user_name': f"{payment.loan.user.first_name} {payment.loan.user.last_name}",
+			'amount': float(payment.amount),
+			'status': payment.status
+		})
+	
+	# Loan status distribution - filtered by branch
+	loan_status_distribution = {
+		'pending': loan_queryset.filter(status='pending').count(),
+		'approved': loan_queryset.filter(status='approved').count(),
+		'active': loan_queryset.filter(status='active').count(),
+		'overdue': loan_queryset.filter(status='overdue').count(),
+		'paid': loan_queryset.filter(status='paid').count(),
+		'defaulted': loan_queryset.filter(status='defaulted').count(),
+	}
+	
+	return JsonResponse({
+		'total_loans': total_loans,
+		'pending_count': pending_count,
+		'active_count': active_count,
+		'overdue_count': overdue_count,
+		'total_outstanding': float(total_outstanding),
+		'total_repaid': float(total_repaid),
+		'total_penalties': float(total_penalties),
+		'total_users': total_users,
+		'pending_documents': pending_documents,
+		'new_registrations': new_registrations,
+		'notifications_sent': notifications_sent,
+		'avg_interest_rate': float(avg_interest_rate),
+		'recent_applications': recent_applications,
+		'recent_activity': recent_activity,
+		'recent_payments': recent_payments,
+		'loan_status_distribution': loan_status_distribution,
+	})
+
+
+def assigned_loans(request):
+	"""Display assigned loans for admin users."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+	
+	# Check if user is staff/admin
+	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+		return HttpResponseForbidden('Access denied')
+	
+	return render(request, 'systems_admins/assigned_loans.html')
+
+
+def loan_details_admin(request, loan_id):
+	"""Display loan details for admin users."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+	
+	# Check if user is staff/admin
+	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+		return HttpResponseForbidden('Access denied')
+	
+	return render(request, 'systems_admins/loan_details.html', {'loan_id': loan_id})
+
 
 
 def dashboard(request):

@@ -4,15 +4,16 @@ from django.contrib import messages
 from django.utils import timezone
 from django.db.models import Max, Q, Sum, Avg, Count
 from django.db.models.functions import TruncMonth
+from django.views.decorators.http import require_http_methods
+from django.contrib.auth.decorators import login_required
 from .models import Loan, LoanSchedule
 from loans.services.loan_calculator import LoanCalculator
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.urls import reverse
-from users.models import Branch
+from users.models import Branch, AdminProfile
 import os, json
-from users.models import Branch, UserDocument
 from logs.utils import log_activity  # Assuming log_activity is in logs.utils
 
 
@@ -152,6 +153,7 @@ def loan_details(request, loan_id):
 			'event_type': audit.action,
 			'event_date': audit.created_at.isoformat(),
 			'notes': audit.details,
+			'rejection_reason': loan.rejection_reason if ('reject' in audit.action.lower() or 'cancel' in audit.action.lower()) else None,
 		})
 
 	# Build documents list for template (FileFields + webhook data attachments)
@@ -161,24 +163,34 @@ def loan_details(request, loan_id):
 	webhook_attachments_count = 0
 	static_files_count = 0
 
-	# FileField entries
-	if getattr(loan, 'collateral_documents', None):
+	# Database-stored documents
+	if getattr(loan, 'collateral_documents_data', None) and loan.collateral_documents_data:
 		has_collateral_field = True
-		try:
-			url = loan.collateral_documents.url
-			if url:
-				documents.append({'name': 'Collateral Document', 'url': url, 'mime': 'application/pdf'})
-		except Exception:
-			# silently ignore storage access errors
-			pass
-	if getattr(loan, 'signed_application_form', None):
+		# Create download URL for database-stored document
+		url = f'/loans/{loan.id}/download/collateral_documents/'
+		doc_name = getattr(loan, 'collateral_documents_name', 'Collateral Documents')
+		doc_type = getattr(loan, 'collateral_documents_type', 'application/pdf')
+		documents.append({
+			'name': doc_name, 
+			'url': url, 
+			'mime': doc_type,
+			'document_type': 'Collateral Documents',
+			'icon_class': 'fas fa-file-shield'
+		})
+	
+	if getattr(loan, 'signed_application_form_data', None) and loan.signed_application_form_data:
 		has_signed_form_field = True
-		try:
-			url = loan.signed_application_form.url
-			if url:
-				documents.append({'name': 'Signed Application', 'url': url, 'mime': 'application/pdf'})
-		except Exception:
-			pass
+		# Create download URL for database-stored document
+		url = f'/loans/{loan.id}/download/signed_application_form/'
+		doc_name = getattr(loan, 'signed_application_form_name', 'Signed Application Form')
+		doc_type = getattr(loan, 'signed_application_form_type', 'application/pdf')
+		documents.append({
+			'name': doc_name, 
+			'url': url, 
+			'mime': doc_type,
+			'document_type': 'Application Form',
+			'icon_class': 'fas fa-file-signature'
+		})
 
 	# Check payment_webhook_data for any file/url attachments (common structure: {'attachments': [{'url':..., 'name':...}]})
 	try:
@@ -187,7 +199,15 @@ def loan_details(request, loan_id):
 			attachments = webhook.get('attachments') or webhook.get('files') or []
 			for att in attachments:
 				if isinstance(att, dict) and att.get('url'):
-					documents.append({'name': att.get('name') or 'Attachment', 'url': att.get('url'), 'mime': att.get('mime') or ''})
+					doc_name = att.get('name') or 'Webhook Attachment'
+					doc_mime = att.get('mime') or 'application/octet-stream'
+					documents.append({
+						'name': doc_name, 
+						'url': att.get('url'), 
+						'mime': doc_mime,
+						'document_type': 'Payment Attachment',
+						'icon_class': 'fas fa-file-invoice'
+					})
 					webhook_attachments_count += 1
 	except Exception:
 		pass
@@ -199,7 +219,13 @@ def loan_details(request, loan_id):
 			prefix = f'loan_{loan.pk}'
 			for fname in os.listdir(static_dir):
 				if fname.startswith(prefix):
-					documents.append({'name': fname, 'url': settings.STATIC_URL + 'documents/' + fname, 'mime': ''})
+					documents.append({
+						'name': fname, 
+						'url': settings.STATIC_URL + 'documents/' + fname, 
+						'mime': 'application/octet-stream',
+						'document_type': 'Static Document',
+						'icon_class': 'fas fa-file-alt'
+					})
 					static_files_count += 1
 	except Exception:
 		pass
@@ -221,58 +247,9 @@ def loan_details(request, loan_id):
 		'doc_source_static_count': static_files_count,
 	}
 
-	# Include user documents (UserDocument stored in DB) if available and accessible to this user
-	# Filter user documents to those that reference this loan via metadata or filename heuristics
-	try:
-		user_docs = []
-		if loan.user:
-			for ud in getattr(loan.user, 'documents').filter(is_active=True):
-				include_doc = False
-				# Check metadata for explicit loan reference (common keys)
-				try:
-					meta = ud.metadata or {}
-				except Exception:
-					meta = {}
-				if isinstance(meta, dict):
-					# common metadata keys that might point to a loan
-					for key in ('loan_id', 'loan_pk', 'application_id', 'application', 'loan'):
-						val = meta.get(key)
-						if val is not None:
-							# compare both string and numeric forms
-							if str(val) == str(loan.pk):
-								include_doc = True
-								break
-				# Filename or document name heuristics (fallback)
-				if not include_doc:
-					fn = (ud.file_name or '')
-					dn = (ud.document_name or '')
-					if fn and str(loan.pk) in fn:
-						include_doc = True
-					elif dn and str(loan.pk) in dn:
-						include_doc = True
-				# Only include the doc if it appears tied to this loan
-				if not include_doc:
-					continue
-				# build preview URL (users:preview_document) which serves inline bytes
-				try:
-					url = reverse('users:preview_document', args=[str(ud.id)])
-				except Exception:
-					url = None
-				user_docs.append({
-					'name': ud.document_name or ud.document_type,
-					'url': url,
-					'mime': ud.content_type,
-					'status': ud.status,
-					'uploaded_at': ud.uploaded_at,
-				})
-		# Merge user_docs (loan-specific) before other documents
-		documents = user_docs + documents
-		# update context with merged list and counts
-		context['documents'] = documents
-		context['doc_source_user_docs_count'] = len(user_docs)
-	except Exception:
-		# keep existing documents list on error
-		context['doc_source_user_docs_count'] = 0
+	# We intentionally do NOT pull user-level documents into loan view.
+	# Loan-related documents are stored on the Loan model FileFields.
+	context['doc_source_user_docs_count'] = 0
 
 	# Template moved under systems_users to use the shared dashboard layout
 	return render(request, 'systems_users/loan_details.html', context)
@@ -371,33 +348,33 @@ def apply_loan(request):
 				remaining_balance=total_repayment,
 			)
 			
-			# Handle file uploads (matching React component)
+			# Handle file uploads (save directly to database)
+			# Expected upload field names from the front-end
 			files_to_save = [
-				('qualleturalDocuments', 'qualletural'),
-				('signedApplicationForm', 'signed_application'),
+				('qualleturalDocuments', 'collateral_documents'),
+				('signedApplicationForm', 'signed_application_form'),
 			]
-			
 			for field_name, doc_type in files_to_save:
 				uploaded_file = request.FILES.get(field_name)
 				if uploaded_file:
-					# Read file content
-					file_content = uploaded_file.read()
-					# Attach loan reference in metadata so documents can be linked to this loan
+					# Read file content and save to database fields
 					try:
-						metadata = {'loan_id': str(loan.pk), 'application_id': loan.application_id}
+						file_content = uploaded_file.read()
+						if doc_type == 'collateral_documents':
+							loan.collateral_documents_data = file_content
+							loan.collateral_documents_name = uploaded_file.name
+							loan.collateral_documents_size = uploaded_file.size
+							loan.collateral_documents_type = uploaded_file.content_type
+						elif doc_type == 'signed_application_form':
+							loan.signed_application_form_data = file_content
+							loan.signed_application_form_name = uploaded_file.name
+							loan.signed_application_form_size = uploaded_file.size
+							loan.signed_application_form_type = uploaded_file.content_type
 					except Exception:
-						metadata = {'loan_id': None, 'application_id': None}
-					UserDocument.objects.create(
-						user=request.user,
-						document_type=doc_type,
-						document_name=uploaded_file.name,
-						file_data=file_content,
-						file_name=uploaded_file.name,
-						file_size=uploaded_file.size,
-						content_type=uploaded_file.content_type,
-						status='pending',
-						metadata=metadata,
-					)
+						# Fall back to ignoring file save errors but continue
+						pass
+			# Ensure loan has saved file references
+			loan.save()
 			
 			# Log the application
 			log_activity(
@@ -558,166 +535,7 @@ def api_calculate_loan(request):
 		return JsonResponse({'success': False, 'error': f'Internal error: {str(e)}'}, status=500)
 
 
-def apply_loan(request):
-	"""Render the loan application page for users and handle form submission."""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-	
-	# Get branches for the form
-	branches = Branch.objects.filter(is_active=True).values('id', 'branch_name')
-	
-	# Get maximum duration from InterestRateConfig
-	from loans.models import InterestRateConfig
-	max_duration = InterestRateConfig.objects.filter(is_active=True).aggregate(max_duration=Max('duration_weeks'))['max_duration'] or 52
-	
-	# Create duration options list with labels
-	duration_options = []
-	for week in range(1, max_duration + 1):
-		label = f"{week} week{'s' if week != 1 else ''}"
-		if week % 4 == 0:
-			months = week // 4
-			label += f" ({months} month{'s' if months != 1 else ''})"
-		duration_options.append((week, label))
-	
-	if request.method == 'POST':
-		# Handle form submission
-		try:
-			# Extract form data (matching React component field names)
-			first_name = request.POST.get('firstName')
-			last_name = request.POST.get('lastName')
-			email = request.POST.get('email')
-			phone = request.POST.get('phone')
-			id_number = request.POST.get('idNumber')
-			branch_id = request.POST.get('branch')
-			loan_amount = float(request.POST.get('loanAmount', 0))
-			duration_weeks = int(request.POST.get('duration', 1))
-			loan_purpose = request.POST.get('loanPurpose')
-			employment_status = request.POST.get('employmentStatus')
-			monthly_income = float(request.POST.get('monthlyIncome', 0))
-			
-			# Terms acceptance
-			terms_accepted = request.POST.get('termsAccepted') == 'on'
-			privacy_accepted = request.POST.get('privacyAccepted') == 'on'
-			data_consent = request.POST.get('dataConsent') == 'on'
-			
-			# Calculate loan details using the service
-			calc_result = LoanCalculator.calculate(loan_amount, duration_weeks)
-			
-			if not calc_result['success']:
-				messages.error(request, calc_result['error'])
-				return render(request, 'systems_users/apply_loans/apply_loan.html', {'branches': branches, 'max_duration': max_duration, 'duration_options': duration_options})
-			
-			# Extract calculated values
-			interest_rate = calc_result['interest_rate']
-			weekly_payment = calc_result['weekly_payment']
-			total_interest = calc_result['total_interest']
-			total_repayment = calc_result['total_repayment']
-			
-			# Get branch if provided
-			branch = None
-			if branch_id:
-				try:
-					# `branches` values use the `id` key; lookup by PK
-					branch = Branch.objects.get(id=int(branch_id))
-				except Branch.DoesNotExist:
-					pass
-			
-			# Create loan application
-			loan = Loan.objects.create(
-				user=request.user,
-				branch=branch,
-				amount=loan_amount,
-				original_duration_weeks=duration_weeks,
-				original_interest_rate=interest_rate,
-				current_duration_weeks=duration_weeks,
-				current_interest_rate=interest_rate,
-				status='pending',
-				application_id=f"APP-{timezone.now().strftime('%Y%m%d%H%M%S')}",
-				first_name=first_name,
-				last_name=last_name,
-				email=email,
-				phone=phone,
-				id_number=id_number,
-				loan_purpose=loan_purpose,
-				monthly_income=monthly_income,
-				weekly_payment=weekly_payment,
-				total_interest=total_interest,
-				total_amount_to_repay=total_repayment,
-				terms_accepted=terms_accepted,
-				privacy_accepted=privacy_accepted,
-				data_consent=data_consent,
-				base_repayment_amount=total_repayment,
-				total_repayment_due=total_repayment,
-				remaining_balance=total_repayment,
-			)
-			
-			# Handle file uploads (matching React component)
-			files_to_save = [
-				('qualleturalDocuments', 'qualletural'),
-				('signedApplicationForm', 'signed_application'),
-			]
-			
-			for field_name, doc_type in files_to_save:
-				uploaded_file = request.FILES.get(field_name)
-				if uploaded_file:
-					# Read file content
-					file_content = uploaded_file.read()
-					# Attach loan reference in metadata so documents can be linked to this loan
-					try:
-						metadata = {'loan_id': str(loan.pk), 'application_id': loan.application_id}
-					except Exception:
-						metadata = {'loan_id': None, 'application_id': None}
-					UserDocument.objects.create(
-						user=request.user,
-						document_type=doc_type,
-						document_name=uploaded_file.name,
-						file_data=file_content,
-						file_name=uploaded_file.name,
-						file_size=uploaded_file.size,
-						content_type=uploaded_file.content_type,
-						status='pending',
-						metadata=metadata,
-					)
-			
-			# Log the application
-			log_activity(
-				user=request.user,
-				action='loan_applied',
-				description=f'Loan application submitted for MWK {loan_amount}',
-				ip=request.META.get('REMOTE_ADDR'),
-			)
-			
-			# Show success page with receipt
-			application_data = {
-				'first_name': loan.first_name,
-				'last_name': loan.last_name,
-				'email': loan.email,
-				'phone': loan.phone,
-				'id_number': loan.id_number,
-				'branch': branch.branch_name if branch else 'N/A',
-				'amount': loan.amount,
-				'duration_weeks': loan.original_duration_weeks,
-				'loan_purpose': loan.loan_purpose,
-				'monthly_income': loan.monthly_income,
-			}
-			calculation_data = {
-				'interest_rate': loan.original_interest_rate,
-				'weekly_payment': loan.weekly_payment,
-				'total_interest': loan.total_interest,
-				'total_amount': loan.total_amount_to_repay,
-			}
-			context = {
-				'application_data': application_data,
-				'calculation_data': calculation_data,
-				'application_id': loan.application_id,
-			}
-			return render(request, 'systems_users/apply_loans/receipt.html', context)
-			
-		except Exception as e:
-			messages.error(request, f'Error submitting application: {str(e)}')
-			return render(request, 'systems_users/apply_loans/apply_loan.html', {'branches': branches, 'max_duration': max_duration, 'duration_options': duration_options})
-			
-	return render(request, 'systems_users/apply_loans/apply_loan.html', {'branches': branches, 'max_duration': max_duration, 'duration_options': duration_options})
+
 def my_loans(request):
 	"""Render the user's loans dashboard with real database data."""
 	if not request.user.is_authenticated:
@@ -968,11 +786,23 @@ def delete_pending_loan(request, loan_id):
 			ip=request.META.get('REMOTE_ADDR'),
 		)
 
-		# Delete associated documents
-		UserDocument.objects.filter(
-			user=request.user,
-			metadata__contains={'loan_id': str(loan.pk)}
-		).delete()
+		# Clear database-stored documents
+		try:
+			if getattr(loan, 'collateral_documents_data', None):
+				loan.collateral_documents_data = None
+				loan.collateral_documents_name = None
+				loan.collateral_documents_size = None
+				loan.collateral_documents_type = None
+		except Exception:
+			pass
+		try:
+			if getattr(loan, 'signed_application_form_data', None):
+				loan.signed_application_form_data = None
+				loan.signed_application_form_name = None
+				loan.signed_application_form_size = None
+				loan.signed_application_form_type = None
+		except Exception:
+			pass
 
 		# Delete the loan
 		loan.delete()
@@ -990,4 +820,369 @@ def delete_pending_loan(request, loan_id):
 			'error': f'An error occurred while deleting the loan: {str(e)}'
 		}, status=500)
 
+
+def download_document(request, loan_id, document_type):
+	"""Download a document stored in the database for a specific loan."""
+	from django.http import HttpResponse
+	
+	# Get the loan
+	loan = get_object_or_404(Loan, pk=loan_id)
+	
+	# Permission check: only the owner or staff/admin can download
+	user = getattr(request, 'user', None)
+	if not user or not user.is_authenticated:
+		return HttpResponseForbidden('Authentication required')
+	
+	if not (loan.user == user or user.is_staff or user.is_superuser):
+		return HttpResponseForbidden('Permission denied')
+	
+	# Get document data based on type
+	if document_type == 'collateral_documents':
+		file_data = getattr(loan, 'collateral_documents_data', None)
+		file_name = getattr(loan, 'collateral_documents_name', 'collateral_document.pdf')
+		file_type = getattr(loan, 'collateral_documents_type', 'application/pdf')
+	elif document_type == 'signed_application_form':
+		file_data = getattr(loan, 'signed_application_form_data', None)
+		file_name = getattr(loan, 'signed_application_form_name', 'signed_application.pdf')
+		file_type = getattr(loan, 'signed_application_form_type', 'application/pdf')
+	else:
+		return HttpResponseForbidden('Invalid document type')
+	
+	# Check if document exists
+	if not file_data:
+		return HttpResponseForbidden('Document not found')
+	
+	# Create response with file data
+	response = HttpResponse(file_data, content_type=file_type)
+	response['Content-Disposition'] = f'attachment; filename="{file_name}"'
+	
+	return response
+
+
+# =============================================================================
+# Admin API Endpoints for Loan Management
+# =============================================================================
+
+@login_required
+def api_admin_loans(request):
+	"""
+	API endpoint to get all loans for admin users.
+	
+	- If admin has a branch assigned, only returns loans for that branch
+	- If admin has no branch (super_admin), returns all loans
+	"""
+	user = request.user
+	
+	# Check if user is an admin
+	try:
+		admin_profile = user.admin_profile
+	except AdminProfile.DoesNotExist:
+		return JsonResponse({'error': 'Access denied. Admin profile required.'}, status=403)
+	
+	# Base queryset with related data
+	loans_qs = Loan.objects.select_related('user', 'branch').order_by('-applied_at')
+	
+	# Filter by branch if admin is assigned to one
+	if admin_profile.branch:
+		loans_qs = loans_qs.filter(branch=admin_profile.branch)
+	
+	# Build response data
+	loans_data = []
+	for loan in loans_qs:
+		loans_data.append({
+			'id': loan.id,
+			'loan_id': loan.id,
+			'application_id': loan.application_id or f'LOAN-{loan.id}',
+			'first_name': loan.first_name or (loan.user.first_name if loan.user else ''),
+			'last_name': loan.last_name or (loan.user.last_name if loan.user else ''),
+			'email': loan.email or (loan.user.email if loan.user else ''),
+			'phone': loan.phone or (loan.user.phone if loan.user else ''),
+			'amount': float(loan.amount),
+			'status': loan.status,
+			'credit_score': loan.credit_score or 0,
+			'loan_purpose': loan.loan_purpose or '',
+			'purpose': loan.loan_purpose or '',
+			'applied_at': loan.applied_at.isoformat() if loan.applied_at else None,
+			'approved_at': loan.approved_at.isoformat() if loan.approved_at else None,
+			'branch_id': loan.branch.id if loan.branch else None,
+			'branch_name': loan.branch.branch_name if loan.branch else 'Not Assigned',
+			'loan_term': loan.current_duration_weeks,
+			'interest_rate': float(loan.current_interest_rate) if loan.current_interest_rate else 0,
+			'weekly_payment': float(loan.weekly_payment) if loan.weekly_payment else 0,
+			'monthly_payment': float(loan.monthly_payment) if loan.monthly_payment else 0,
+			'total_amount': float(loan.total_amount_to_repay) if loan.total_amount_to_repay else float(loan.amount),
+			'total_repayment_due': float(loan.total_repayment_due) if loan.total_repayment_due else 0,
+			'amount_paid': float(loan.amount_paid) if loan.amount_paid else 0,
+			'remaining_balance': float(loan.remaining_balance) if loan.remaining_balance else 0,
+		})
+	
+	return JsonResponse({
+		'success': True,
+		'loans': loans_data,
+		'total': len(loans_data)
+	})
+
+
+@login_required
+def api_admin_loan_details(request, loan_id):
+	"""
+	API endpoint to get detailed information for a specific loan.
+	
+	Returns comprehensive loan data including schedules, payments, documents, and audit trail.
+	"""
+	user = request.user
+	
+	# Check if user is an admin
+	try:
+		admin_profile = user.admin_profile
+	except AdminProfile.DoesNotExist:
+		return JsonResponse({'error': 'Access denied. Admin profile required.'}, status=403)
+	
+	# Get the loan with related data
+	try:
+		loan = Loan.objects.select_related(
+			'user', 'branch', 'admin'
+		).prefetch_related(
+			'schedules', 'penalties', 'payments', 'audits'
+		).get(pk=loan_id)
+	except Loan.DoesNotExist:
+		return JsonResponse({'error': 'Loan not found.'}, status=404)
+	
+	# Check if admin has permission (must be same branch or super_admin)
+	if admin_profile.branch and loan.branch != admin_profile.branch:
+		return JsonResponse({'error': 'You do not have permission to view this loan.'}, status=403)
+	
+	# Build comprehensive loan data
+	loan_data = {
+		'id': loan.id,
+		'loan_id': loan.id,
+		'application_id': loan.application_id or f'LOAN-{loan.id}',
+		
+		# Personal information
+		'first_name': loan.first_name or (loan.user.first_name if loan.user else ''),
+		'last_name': loan.last_name or (loan.user.last_name if loan.user else ''),
+		'email': loan.email or (loan.user.email if loan.user else ''),
+		'phone': loan.phone or (loan.user.phone if hasattr(loan.user, 'phone') and loan.user else ''),
+		'id_number': loan.id_number or (loan.user.id_number if hasattr(loan.user, 'id_number') and loan.user else ''),
+		'address': getattr(loan, 'address', '') or (loan.user.address if hasattr(loan.user, 'address') and loan.user else ''),
+		
+		# Loan details
+		'amount': float(loan.amount),
+		'status': loan.status,
+		'loan_purpose': loan.loan_purpose or '',
+		'employment_status': getattr(loan, 'employment_status', ''),
+		'monthly_income': float(loan.monthly_income) if loan.monthly_income else 0,
+		'credit_score': loan.credit_score or 0,
+		
+		# Financial details
+		'original_duration_weeks': loan.original_duration_weeks or 0,
+		'current_duration_weeks': loan.current_duration_weeks or 0,
+		'current_interest_rate': float(loan.current_interest_rate) if loan.current_interest_rate else 0,
+		'weekly_payment': float(loan.weekly_payment) if loan.weekly_payment else 0,
+		'monthly_payment': float(loan.monthly_payment) if loan.monthly_payment else 0,
+		'total_interest': float(loan.total_interest) if loan.total_interest else 0,
+		'total_amount_to_repay': float(loan.total_amount_to_repay) if loan.total_amount_to_repay else float(loan.amount),
+		'amount_paid': float(loan.amount_paid) if loan.amount_paid else 0,
+		'remaining_balance': float(loan.remaining_balance) if loan.remaining_balance else 0,
+		'total_penalties': float(sum(p.penalty_amount for p in loan.penalties.all())),
+		
+		# Dates
+		'applied_at': loan.applied_at.isoformat() if loan.applied_at else None,
+		'approved_at': loan.approved_at.isoformat() if loan.approved_at else None,
+		'disbursed_at': getattr(loan, 'disbursed_at', None) and loan.disbursed_at.isoformat(),
+		'due_date': getattr(loan, 'due_date', None) and loan.due_date.isoformat(),
+		
+		# Branch and admin info
+		'branch_id': loan.branch.id if loan.branch else None,
+		'branch_name': loan.branch.branch_name if loan.branch else 'Not Assigned',
+		'admin_id': loan.admin.id if loan.admin else None,
+		'admin_name': f"{loan.admin.first_name} {loan.admin.last_name}" if loan.admin else None,
+		
+		# Calculate additional fields
+		'days_overdue': 0,  # Calculate based on current date and due dates
+	}
+	
+	# Calculate days overdue
+	from django.utils import timezone
+	today = timezone.now().date()
+	if loan.status in ['active', 'overdue']:
+		overdue_schedules = loan.schedules.filter(paid=False, due_date__lt=today)
+		if overdue_schedules.exists():
+			oldest_overdue = overdue_schedules.order_by('due_date').first()
+			loan_data['days_overdue'] = (today - oldest_overdue.due_date).days
+	
+	# Repayment schedules
+	repayment_schedules = []
+	for schedule in loan.schedules.all().order_by('due_date'):
+		repayment_schedules.append({
+			'id': schedule.id,
+			'due_date': schedule.due_date.isoformat(),
+			'principal_due': float(schedule.principal_due) if schedule.principal_due else 0,
+			'interest_due': float(schedule.interest_due) if schedule.interest_due else 0,
+			'penalties_due': float(getattr(schedule, 'penalties_due', 0) or 0),
+			'total_due': float(schedule.total_due) if schedule.total_due else 0,
+			'paid': schedule.paid,
+			'paid_at': schedule.paid_at.isoformat() if schedule.paid_at else None,
+			'payment_amount': float(schedule.payment_amount) if schedule.payment_amount else 0,
+			'status': 'paid' if schedule.paid else ('overdue' if schedule.due_date < today else 'pending'),
+		})
+	
+	loan_data['repayment_schedules'] = repayment_schedules
+	
+	# Payments
+	payments = []
+	for payment in loan.payments.all().order_by('-payment_date'):
+		payments.append({
+			'id': payment.id,
+			'amount': float(payment.amount),
+			'payment_date': payment.payment_date.isoformat(),
+			'payment_method': payment.payment_method or 'N/A',
+			'transaction_id': payment.transaction_id or 'N/A',
+			'status': payment.status or 'completed',
+			'notes': getattr(payment, 'notes', '') or '',
+		})
+	
+	loan_data['payments'] = payments
+	
+	# Documents (check for database-stored documents)
+	documents = []
+	if getattr(loan, 'collateral_documents_data', None):
+		documents.append({
+			'name': loan.collateral_documents_name or 'Collateral Document',
+			'type': 'collateral',
+			'size': loan.collateral_documents_size,
+			'mime_type': loan.collateral_documents_type,
+			'download_url': f'/loans/{loan.id}/download/collateral_documents/',
+		})
+	
+	if getattr(loan, 'signed_application_form_data', None):
+		documents.append({
+			'name': loan.signed_application_form_name or 'Signed Application Form',
+			'type': 'application',
+			'size': loan.signed_application_form_size,
+			'mime_type': loan.signed_application_form_type,
+			'download_url': f'/loans/{loan.id}/download/signed_application_form/',
+		})
+	
+	loan_data['documents'] = documents
+	
+	# For base64 document data (if needed by frontend)
+	if getattr(loan, 'collateral_documents_data', None):
+		import base64
+		loan_data['collateral_document'] = base64.b64encode(loan.collateral_documents_data).decode('utf-8')
+	
+	if getattr(loan, 'signed_application_form_data', None):
+		import base64
+		loan_data['signed_application_form'] = base64.b64encode(loan.signed_application_form_data).decode('utf-8')
+	
+	# Audit trail
+	audit_trail = []
+	for audit in loan.audits.all().order_by('-created_at'):
+		audit_trail.append({
+			'id': audit.id,
+			'event_type': audit.action,
+			'event_date': audit.created_at.isoformat(),
+			'notes': audit.details or '',
+			'performed_by': audit.performed_by.email if audit.performed_by else 'System',
+			'rejection_reason': loan.rejection_reason if ('reject' in audit.action.lower() or 'cancel' in audit.action.lower()) else None,
+		})
+	
+	loan_data['audit_trail'] = audit_trail
+	
+	return JsonResponse(loan_data)
+
+
+@login_required
+def api_admin_branches(request):
+	"""API endpoint to get all active branches."""
+	branches = Branch.objects.filter(is_active=True).values('id', 'branch_name', 'branch_code', 'location')
+	return JsonResponse(list(branches), safe=False)
+
+
+@login_required
+@require_http_methods(["POST"])
+def api_admin_loan_action(request, loan_id):
+	"""
+	API endpoint to approve or reject a loan.
+	
+	Expected POST body:
+	{
+		"action": "approve" or "reject",
+		"reason": "optional reason for rejection"
+	}
+	"""
+	user = request.user
+	
+	# Check if user is an admin
+	try:
+		admin_profile = user.admin_profile
+	except AdminProfile.DoesNotExist:
+		return JsonResponse({'success': False, 'error': 'Access denied. Admin profile required.'}, status=403)
+	
+	# Get the loan
+	try:
+		loan = Loan.objects.get(pk=loan_id)
+	except Loan.DoesNotExist:
+		return JsonResponse({'success': False, 'error': 'Loan not found.'}, status=404)
+	
+	# Check if admin has permission (must be same branch or super_admin)
+	if admin_profile.branch and loan.branch != admin_profile.branch:
+		return JsonResponse({'success': False, 'error': 'You do not have permission to modify this loan.'}, status=403)
+	
+	# Parse request body
+	try:
+		data = json.loads(request.body)
+	except json.JSONDecodeError:
+		return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+	
+	action = data.get('action', '').lower()
+	reason = data.get('reason', '')
+	
+	if action not in ['approve', 'reject']:
+		return JsonResponse({'success': False, 'error': 'Invalid action. Use "approve" or "reject".'}, status=400)
+	
+	# Only pending loans can be approved/rejected
+	if loan.status != 'pending':
+		return JsonResponse({'success': False, 'error': f'Cannot {action} loan with status: {loan.status}'}, status=400)
+	
+	# Perform the action
+	if action == 'approve':
+		loan.status = 'approved'
+		loan.approved_at = timezone.now()
+		loan.admin = user
+		loan.save()
+		
+		# Log the action
+		log_activity(
+			user=user,
+			action='loan_approved',
+			description=f'Loan #{loan.application_id} approved',
+			ip=request.META.get('REMOTE_ADDR'),
+		)
+		
+		return JsonResponse({
+			'success': True,
+			'message': 'Loan approved successfully.',
+			'new_status': 'approved'
+		})
+	
+	elif action == 'reject':
+		loan.status = 'cancelled'
+		loan.rejection_reason = reason  # Store the rejection reason
+		loan.admin = user
+		loan.save()
+		
+		# Log the action
+		log_activity(
+			user=user,
+			action='loan_rejected',
+			description=f'Loan #{loan.application_id} rejected. Reason: {reason}',
+			ip=request.META.get('REMOTE_ADDR'),
+		)
+		
+		return JsonResponse({
+			'success': True,
+			'message': 'Loan rejected successfully.',
+			'new_status': 'cancelled'
+		})
 

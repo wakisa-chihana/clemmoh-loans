@@ -268,6 +268,9 @@ class Loan(models.Model):
 	privacy_accepted = models.BooleanField(null=True)
 	data_consent = models.BooleanField(null=True)
 
+	# Rejection/Cancellation reason
+	rejection_reason = models.TextField(null=True, blank=True, help_text="Reason for loan rejection or cancellation")
+
 	# Payment tracking
 	base_repayment_amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
 	total_penalties = models.DecimalField(max_digits=14, decimal_places=2, default=0)
@@ -280,9 +283,16 @@ class Loan(models.Model):
 	days_overdue = models.IntegerField(default=0)
 	last_penalty_update = models.DateTimeField(null=True, blank=True)
 
-	# Document storage (use FileField to leverage Django storage backends)
-	collateral_documents = models.FileField(upload_to='loans/collateral/', null=True, blank=True)
-	signed_application_form = models.FileField(upload_to='loans/applications/', null=True, blank=True)
+	# Document storage (store files directly in database)
+	collateral_documents_data = models.BinaryField(null=True, blank=True)
+	collateral_documents_name = models.CharField(max_length=255, null=True, blank=True)
+	collateral_documents_size = models.PositiveIntegerField(null=True, blank=True)
+	collateral_documents_type = models.CharField(max_length=100, null=True, blank=True)
+	
+	signed_application_form_data = models.BinaryField(null=True, blank=True)
+	signed_application_form_name = models.CharField(max_length=255, null=True, blank=True)
+	signed_application_form_size = models.PositiveIntegerField(null=True, blank=True)
+	signed_application_form_type = models.CharField(max_length=100, null=True, blank=True)
 
 	# PayChangu / payment integration
 	payment_transaction_id = models.CharField(max_length=200, null=True, blank=True)

@@ -1,47 +1,276 @@
 from django.contrib import admin
-from django.apps import apps
-from django.contrib.auth import get_user_model
+from django.utils.html import format_html
+from django.urls import reverse
+from django.utils.safestring import mark_safe
+from .models import Loan, LoanSchedule, LoanPenalty, InterestRateCategory, InterestRateConfig
 
 
-# Generic ModelAdmin that displays all model fields in the changelist
-class AllFieldsAdmin(admin.ModelAdmin):
-	def __init__(self, model, admin_site):
-		# Build a list_display from all concrete fields (skip reverse/m2m relations)
-		fields = [
-			f.name for f in model._meta.get_fields()
-			if not (f.many_to_many or f.one_to_many)
-		]
-		# Ensure list_display is a tuple/list as expected by Django
-		self.list_display = tuple(fields)
-		super().__init__(model, admin_site)
-
-	def formfield_for_foreignkey(self, db_field, request, **kwargs):
-		# If a model has a `created_by` ForeignKey, limit choices to admin users
-		if db_field.name == 'created_by':
-			User = get_user_model()
-			kwargs['queryset'] = User.objects.filter(is_staff=True)
-		return super().formfield_for_foreignkey(db_field, request, **kwargs)
+class LoanScheduleInline(admin.TabularInline):
+    model = LoanSchedule
+    extra = 0
+    readonly_fields = ('due_date', 'total_due')
+    fields = ('due_date', 'total_due', 'paid')
+    can_delete = False
 
 
-def _register_app_models_with_allfields(admin_class=AllFieldsAdmin, app_label: str = 'loans'):
-	try:
-		app_config = apps.get_app_config(app_label)
-	except LookupError:
-		return
-
-	for model in app_config.get_models():
-		# If already registered, unregister then register with our admin
-		if model in admin.site._registry:
-			try:
-				admin.site.unregister(model)
-			except Exception:
-				pass
-
-		try:
-			admin.site.register(model, admin_class)
-		except Exception:
-			# Keep tolerant to avoid breaking on abstract models etc.
-			pass
+class LoanPenaltyInline(admin.TabularInline):
+    model = LoanPenalty
+    extra = 0
+    readonly_fields = ('penalty_date', 'penalty_amount')
+    fields = ('penalty_date', 'penalty_amount', 'reason')
 
 
-_register_app_models_with_allfields()
+@admin.register(InterestRateCategory)
+class InterestRateCategoryAdmin(admin.ModelAdmin):
+    list_display = ('label', 'key', 'amount_range', 'is_active', 'config_count')
+    list_filter = ('is_active',)
+    search_fields = ('label', 'key')
+    ordering = ('min_amount',)
+    readonly_fields = ('config_count',)
+    
+    fieldsets = (
+        ('Category Information', {
+            'fields': ('label', 'key')
+        }),
+        ('Amount Range', {
+            'fields': ('min_amount', 'max_amount')
+        }),
+        ('Status', {
+            'fields': ('is_active',)
+        }),
+        ('Statistics', {
+            'fields': ('config_count',),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    @admin.display(description='Amount Range')
+    def amount_range(self, obj):
+        return f"${obj.min_amount:,.2f} - ${obj.max_amount:,.2f}"
+    
+    @admin.display(description='Configurations')
+    def config_count(self, obj):
+        return obj.interestrateconfig_set.count()
+
+
+@admin.register(InterestRateConfig)
+class InterestRateConfigAdmin(admin.ModelAdmin):
+    list_display = (
+        'category', 'duration_weeks', 'interest_rate_display',
+        'effective_period', 'is_active', 'created_by'
+    )
+    list_filter = ('is_active', 'category', 'duration_weeks', 'effective_from')
+    search_fields = ('category__label', 'category__key')
+    raw_id_fields = ('category', 'created_by')
+    ordering = ('-effective_from',)
+    date_hierarchy = 'effective_from'
+    readonly_fields = ('created_at',)
+    
+    fieldsets = (
+        ('Configuration Details', {
+            'fields': ('category', 'duration_weeks', 'interest_rate')
+        }),
+        ('Effective Period', {
+            'fields': ('effective_from', 'effective_to')
+        }),
+        ('Status', {
+            'fields': ('is_active',)
+        }),
+        ('Metadata', {
+            'fields': ('created_by', 'created_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    @admin.display(description='Interest Rate')
+    def interest_rate_display(self, obj):
+        return f"{obj.interest_rate:.2f}%"
+    
+    @admin.display(description='Effective Period')
+    def effective_period(self, obj):
+        if obj.effective_to:
+            return f"{obj.effective_from} to {obj.effective_to}"
+        return f"From {obj.effective_from}"
+
+
+@admin.register(Loan)
+class LoanAdmin(admin.ModelAdmin):
+    inlines = (LoanScheduleInline, LoanPenaltyInline)
+    list_display = (
+        'id', 'user_email', 'amount_display', 'status_display',
+        'branch', 'applied_at', 'days_since_application'
+    )
+    list_filter = ('status', 'branch', 'applied_at', 'approved_at')
+    search_fields = (
+        'user__email', 'user__first_name', 'user__last_name',
+        'id_number', 'phone'
+    )
+    raw_id_fields = ('user', 'admin', 'branch')
+    ordering = ('-applied_at',)
+    date_hierarchy = 'applied_at'
+    readonly_fields = (
+        'id', 'applied_at', 'approved_at', 'days_since_application',
+        'total_penalties', 'payment_progress'
+    )
+    
+    fieldsets = (
+        ('Loan Information', {
+            'fields': ('user', 'amount', 'duration_weeks', 'interest_rate')
+        }),
+        ('Personal Details', {
+            'fields': ('first_name', 'last_name', 'id_number', 'phone', 'address')
+        }),
+        ('Employment Information', {
+            'fields': ('employer', 'employment_type', 'monthly_income')
+        }),
+        ('Loan Processing', {
+            'fields': ('admin', 'branch', 'status')
+        }),
+        ('Important Dates', {
+            'fields': ('applied_at', 'approved_at'),
+            'classes': ('collapse',)
+        }),
+        ('Statistics', {
+            'fields': ('amount_paid', 'total_penalties', 'payment_progress'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    actions = ['approve_loans', 'reject_loans', 'mark_under_review']
+    
+    @admin.display(description='User Email', ordering='user__email')
+    def user_email(self, obj):
+        return obj.user.email
+    
+    @admin.display(description='Amount')
+    def amount_display(self, obj):
+        return f"${obj.amount:,.2f}"
+    
+    @admin.display(description='Status')
+    def status_display(self, obj):
+        color_map = {
+            'pending': '#ffc107',
+            'under_review': '#17a2b8',
+            'approved': '#28a745',
+            'rejected': '#dc3545',
+            'disbursed': '#007bff',
+            'completed': '#6c757d'
+        }
+        color = color_map.get(obj.status, '#6c757d')
+        return format_html(
+            '<span style="color: {}; font-weight: bold;">{}</span>',
+            color, obj.status.title()
+        )
+    
+    @admin.display(description='Days Since Application')
+    def days_since_application(self, obj):
+        from django.utils import timezone
+        delta = timezone.now() - obj.applied_at
+        return f"{delta.days} days"
+    
+    @admin.display(description='Total Penalties')
+    def total_penalties(self, obj):
+        total = sum(penalty.penalty_amount for penalty in obj.penalties.all())
+        return f"${total:,.2f}"
+    
+    @admin.display(description='Payment Progress')
+    def payment_progress(self, obj):
+        if obj.amount > 0:
+            progress = (obj.amount_paid / obj.amount) * 100
+            return f"{progress:.1f}%"
+        return "0%"
+    
+    @admin.action(description='Approve selected loans')
+    def approve_loans(self, request, queryset):
+        updated = queryset.filter(status='pending').update(
+            status='approved',
+            admin=request.user
+        )
+        self.message_user(request, f"{updated} loans were approved.")
+    
+    @admin.action(description='Reject selected loans')
+    def reject_loans(self, request, queryset):
+        updated = queryset.filter(status__in=['pending', 'under_review']).update(
+            status='rejected',
+            admin=request.user
+        )
+        self.message_user(request, f"{updated} loans were rejected.")
+    
+    @admin.action(description='Mark selected loans as under review')
+    def mark_under_review(self, request, queryset):
+        updated = queryset.filter(status='pending').update(
+            status='under_review',
+            admin=request.user
+        )
+        self.message_user(request, f"{updated} loans were marked as under review.")
+
+
+@admin.register(LoanSchedule)
+class LoanScheduleAdmin(admin.ModelAdmin):
+    list_display = (
+        'loan_id', 'loan_user', 'due_date', 'total_due_display',
+        'paid_status', 'days_overdue'
+    )
+    list_filter = ('paid', 'due_date')
+    search_fields = ('loan__id', 'loan__user__email')
+    raw_id_fields = ('loan',)
+    ordering = ('-due_date',)
+    date_hierarchy = 'due_date'
+    readonly_fields = ('id', 'days_overdue')
+    
+    @admin.display(description='Loan ID', ordering='loan__id')
+    def loan_id(self, obj):
+        return obj.loan.id
+    
+    @admin.display(description='Borrower', ordering='loan__user__email')
+    def loan_user(self, obj):
+        return obj.loan.user.email
+    
+    @admin.display(description='Total Due')
+    def total_due_display(self, obj):
+        return f"${obj.total_due:,.2f}"
+    
+    @admin.display(description='Status')
+    def paid_status(self, obj):
+        if obj.paid:
+            return format_html('<span style="color: #28a745;">✓ Paid</span>')
+        else:
+            from django.utils import timezone
+            if obj.due_date < timezone.now().date():
+                return format_html('<span style="color: #dc3545;">⚠ Overdue</span>')
+            return format_html('<span style="color: #ffc107;">⏳ Pending</span>')
+    
+    @admin.display(description='Days Overdue')
+    def days_overdue(self, obj):
+        if not obj.paid:
+            from django.utils import timezone
+            delta = timezone.now().date() - obj.due_date
+            if delta.days > 0:
+                return f"{delta.days} days"
+        return "N/A"
+
+
+@admin.register(LoanPenalty)
+class LoanPenaltyAdmin(admin.ModelAdmin):
+    list_display = (
+        'loan_id', 'loan_user', 'penalty_date',
+        'penalty_amount_display', 'reason'
+    )
+    list_filter = ('penalty_date',)
+    search_fields = ('loan__id', 'loan__user__email', 'reason')
+    raw_id_fields = ('loan',)
+    ordering = ('-penalty_date',)
+    date_hierarchy = 'penalty_date'
+    readonly_fields = ('id',)
+    
+    @admin.display(description='Loan ID', ordering='loan__id')
+    def loan_id(self, obj):
+        return obj.loan.id
+    
+    @admin.display(description='Borrower', ordering='loan__user__email')
+    def loan_user(self, obj):
+        return obj.loan.user.email
+    
+    @admin.display(description='Penalty Amount')
+    def penalty_amount_display(self, obj):
+        return f"${obj.penalty_amount:,.2f}"

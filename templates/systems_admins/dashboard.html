@@ -7,17 +7,936 @@
           {% include "systems_admins/includes/script.html" %}
 
           <div class="alert alert-primary border-0 d-flex align-items-center mt-4" role="alert">
-            <small class="mb-0 flex-1">Welcome <b>{% if user.is_authenticated %} {{user.first_name}} {{user.last_name}} {% endif %}</b>.</small>
+            <small class="mb-0 flex-1" style="font-size: 0.7rem;">Welcome <b>{% if user.is_authenticated %} {{user.first_name}} {{user.last_name}} {% endif %}</b>.</small>
           </div> 
           <hr/>  
           {% if messages %}
               <div class="messages">
                   {% for message in messages %}
                       <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
-                          <small class="mb-0 flex-1">{{ message }}</small>
-                          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                          <small class="mb-0 flex-1" style="font-size: 0.7rem;">{{ message }}</small>
+                          <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
                       </div>
                   {% endfor %}
               </div>
-        {% endif %}      
+          {% endif %}
+
+          <!-- Dashboard Statistics Cards -->
+          <div class="row g-3 mb-4">
+            <!-- Total Loans -->
+            <div class="col-sm-6 col-md-3">
+              <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+                <div class="card-body position-relative">
+                  <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-loans-badge">...</span></h6>
+                  <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-loans-count" data-countup='{"endValue":0}'>0</div>
+                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/admin/loans/loan/">View all loans<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pending Approvals -->
+            <div class="col-sm-6 col-md-3">
+              <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
+                <div class="card-body position-relative">
+                  <h6 class="mb-1" style="font-size: 0.7rem;">Pending Approvals<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="pending-badge">...</span></h6>
+                  <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="pending-count" data-countup='{"endValue":0}'>0</div>
+                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/admin/loans/loan/?status__exact=pending">Review applications<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Loans -->
+            <div class="col-sm-6 col-md-3">
+              <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
+                <div class="card-body position-relative">
+                  <h6 class="mb-1" style="font-size: 0.7rem;">Active Loans<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="active-badge">...</span></h6>
+                  <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="active-count" data-countup='{"endValue":0}'>0</div>
+                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/admin/loans/loan/?status__exact=active">Manage active<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Overdue Loans -->
+            <div class="col-sm-6 col-md-3">
+              <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
+                <div class="card-body position-relative">
+                  <h6 class="mb-1" style="font-size: 0.7rem;">Overdue Loans<span class="badge badge-subtle-danger rounded-pill ms-2" style="font-size: 0.65rem;" id="overdue-badge">...</span></h6>
+                  <div class="mb-2 fw-normal font-sans-serif text-danger" style="font-size: 1.2rem;" id="overdue-count" data-countup='{"endValue":0}'>0</div>
+                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/admin/loans/loan/?status__exact=overdue">Review overdue<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Financial Metrics -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-6 col-xxl-3">
+              <div class="card h-md-100">
+                <div class="card-header pb-0">
+                  <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Total Outstanding</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-end">
+                  <div class="row justify-content-between">
+                    <div class="col-auto align-self-end">
+                      <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-outstanding">MWK 0</div>
+                      <span class="badge rounded-pill badge-subtle-success" style="font-size: 0.65rem;" id="outstanding-change">
+                        <span class="fas fa-caret-up"></span> Active
+                      </span>
+                    </div>
+                    <div class="col-auto ps-0 mt-n4">
+                      <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[20,40,100,120,90,150,130]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-xxl-3">
+              <div class="card h-md-100">
+                <div class="card-header pb-0">
+                  <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Total Repaid</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-end">
+                  <div class="row justify-content-between">
+                    <div class="col-auto align-self-end">
+                      <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-repaid">MWK 0</div>
+                      <span class="badge rounded-pill badge-subtle-primary" style="font-size: 0.65rem;" id="repaid-change">
+                        <span class="fas fa-check"></span> Collected
+                      </span>
+                    </div>
+                    <div class="col-auto ps-0 mt-n4">
+                      <div class="echart-default-total-sales" data-echarts='{"series":[{"type":"line","data":[50,80,60,100,140,90,110]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-xxl-3">
+              <div class="card h-md-100">
+                <div class="card-header pb-0">
+                  <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Collected Penalties</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-end">
+                  <div class="row justify-content-between">
+                    <div class="col-auto align-self-end">
+                      <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-penalties">MWK 0</div>
+                      <span class="badge rounded-pill badge-subtle-warning" style="font-size: 0.65rem;">
+                        <span class="fas fa-info-circle"></span> Overdue
+                      </span>
+                    </div>
+                    <div class="col-auto ps-0 mt-n4">
+                      <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[10,20,30,25,35,40,50]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6 col-xxl-3">
+              <div class="card h-md-100">
+                <div class="card-header pb-0">
+                  <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Total Users</h6>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-end">
+                  <div class="row justify-content-between">
+                    <div class="col-auto align-self-end">
+                      <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-users">0</div>
+                      <span class="badge rounded-pill badge-subtle-info" style="font-size: 0.65rem;" id="users-change">
+                        <span class="fas fa-users"></span> Active
+                      </span>
+                    </div>
+                    <div class="col-auto ps-0 mt-n4">
+                      <div class="echart-default-total-sales" data-echarts='{"series":[{"type":"line","data":[100,150,170,200,250,270,300]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Content Row -->
+          <div class="row g-3">
+            <!-- Recent Applications Table -->
+            <div class="col-lg-8">
+              <div class="card h-100">
+                <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                  <h6 class="mb-0" style="font-size: 0.7rem;">Recent Loan Applications</h6>
+                  <a class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;" href="/admin/loans/loan/?status__exact=pending">
+                    <span class="fas fa-external-link-alt me-1" style="font-size: 0.7rem;"></span>View all
+                  </a>
+                </div>
+                <div class="card-body p-0">
+                  <div class="table-responsive scrollbar">
+                    <table class="table table-sm table-striped mb-0 overflow-hidden" style="font-size: 0.7rem;">
+                      <thead class="bg-200 text-900">
+                        <tr>
+                          <th style="font-size: 0.7rem;">ID</th>
+                          <th style="font-size: 0.7rem;">Applicant</th>
+                          <th style="font-size: 0.7rem;">Amount</th>
+                          <th style="font-size: 0.7rem;">Duration</th>
+                          <th style="font-size: 0.7rem;">Status</th>
+                          <th style="font-size: 0.7rem;">Applied</th>
+                          <th class="text-end" style="font-size: 0.7rem;">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="recent-applications-tbody">
+                        <tr>
+                          <td colspan="7" class="text-center py-4">
+                            <div class="d-flex align-items-center justify-content-center">
+                              <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                              <span class="text-muted" style="font-size: 0.8rem;">Loading recent applications...</span>
+                            </div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Sidebar -->
+            <div class="col-lg-4">
+              <!-- Recent Activity -->
+              <div class="card mb-3">
+                <div class="card-header bg-body-tertiary">
+                  <h6 class="mb-0" style="font-size: 0.7rem;">Recent Activity</h6>
+                </div>
+                <div class="card-body p-0">
+                  <div class="scrollbar" style="max-height: 250px;">
+                    <ul class="list-group list-group-flush" style="font-size: 0.7rem;" id="recent-activity-list">
+                      <li class="list-group-item list-group-item-action">
+                        <div class="d-flex align-items-center justify-content-center py-3">
+                          <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                          <span class="text-muted" style="font-size: 0.8rem;">Loading recent activity...</span>
+                        </div>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="card-footer bg-body-tertiary p-0">
+                  <a class="btn btn-sm btn-link d-block w-100 py-2" style="font-size: 0.7rem;" href="/admin/logs/activitylog/">
+                    View all activity<span class="fas fa-chevron-right ms-1" style="font-size: 0.7rem;"></span>
+                  </a>
+                </div>
+              </div>
+
+              <!-- Quick Actions -->
+              <div class="card">
+                <div class="card-header bg-body-tertiary">
+                  <h6 class="mb-0" style="font-size: 0.7rem;">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                  <div class="d-grid gap-2">
+                    <a href="/admin/loans/interestrateconfig/add/" class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;">
+                      <span class="fas fa-plus-circle me-1"></span>New Rate Config
+                    </a>
+                    <a href="/admin/loans/loan/?status__exact=pending" class="btn btn-falcon-primary btn-sm" style="font-size: 0.7rem;">
+                      <span class="fas fa-check-circle me-1"></span>Review Applications
+                    </a>
+                    <a href="/admin/users/user/" class="btn btn-falcon-info btn-sm" style="font-size: 0.7rem;">
+                      <span class="fas fa-users me-1"></span>Manage Users
+                    </a>
+                    <a href="/admin/users/userdocument/?status__exact=pending" class="btn btn-falcon-warning btn-sm" style="font-size: 0.7rem;">
+                      <span class="fas fa-file-alt me-1"></span>Review Documents
+                    </a>
+                    <button type="button" class="btn btn-falcon-danger btn-sm" style="font-size: 0.7rem;" onclick="exportOverdueLoans()">
+                      <span class="fas fa-download me-1"></span>Export Overdue
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Additional Statistics Row -->
+          <div class="row g-3 mt-3">
+            <!-- Loan Status Distribution -->
+            <div class="col-lg-6">
+              <div class="card h-100 chart-card">
+                <div class="card-header bg-gradient-primary text-white d-flex justify-content-between align-items-center">
+                  <div>
+                    <h6 class="mb-0 text-white" style="font-size: 0.8rem;">
+                      <i class="fas fa-chart-pie me-2"></i>Loan Status Distribution
+                    </h6>
+                    <small class="text-white-50" style="font-size: 0.65rem;">Real-time loan portfolio overview</small>
+                  </div>
+                  <div class="chart-actions">
+                    <button class="btn btn-sm btn-outline-light" onclick="refreshChart()" title="Refresh Chart">
+                      <i class="fas fa-sync-alt"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-light ms-1" onclick="exportChart()" title="Export Chart">
+                      <i class="fas fa-download"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="card-body chart-container">
+                  <div class="chart-wrapper">
+                    <canvas id="loan-status-chart"></canvas>
+                  </div>
+                  <div class="chart-summary mt-3">
+                    <div class="row text-center">
+                      <div class="col-4">
+                        <div class="metric-item">
+                          <div class="metric-value" id="active-percentage">0%</div>
+                          <div class="metric-label">Active Rate</div>
+                        </div>
+                      </div>
+                      <div class="col-4">
+                        <div class="metric-item">
+                          <div class="metric-value" id="approval-rate">0%</div>
+                          <div class="metric-label">Approval Rate</div>
+                        </div>
+                      </div>
+                      <div class="col-4">
+                        <div class="metric-item">
+                          <div class="metric-value text-danger" id="overdue-rate">0%</div>
+                          <div class="metric-label">Overdue Rate</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Payment Activity -->
+            <div class="col-lg-6">
+              <div class="card h-100">
+                <div class="card-header bg-body-tertiary d-flex justify-content-between">
+                  <h6 class="mb-0" style="font-size: 0.7rem;">Recent Payments</h6>
+                  <a class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;" href="/admin/payments/payment/">View all</a>
+                </div>
+                <div class="card-body p-0">
+                  <div class="table-responsive scrollbar" style="max-height: 300px;">
+                    <table class="table table-sm mb-0" style="font-size: 0.7rem;">
+                      <thead class="bg-200 text-900">
+                        <tr>
+                          <th style="font-size: 0.7rem;">Date</th>
+                          <th style="font-size: 0.7rem;">User</th>
+                          <th style="font-size: 0.7rem;">Amount</th>
+                          <th style="font-size: 0.7rem;">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody id="recent-payments-tbody">
+                        <tr>
+                          <td colspan="4" class="text-center py-4">
+                            <div class="d-flex align-items-center justify-content-center">
+                              <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                              <span class="text-muted" style="font-size: 0.8rem;">Loading recent payments...</span>
+                            </div>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- System Health Indicators -->
+          <div class="row g-3 mt-3">
+            <div class="col-lg-12">
+              <div class="card">
+                <div class="card-header bg-body-tertiary">
+                  <h6 class="mb-0" style="font-size: 0.7rem;">System Overview</h6>
+                </div>
+                <div class="card-body">
+                  <div class="row g-3">
+                    <div class="col-md-3">
+                      <div class="text-center">
+                        <span class="fas fa-file-invoice text-primary mb-2" style="font-size: 1.5rem;"></span>
+                        <div class="text-uppercase text-600 fw-semi-bold" style="font-size: 0.65rem;">Pending Documents</div>
+                        <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="pending-documents">0</div>
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <div class="text-center">
+                        <span class="fas fa-user-clock text-info mb-2" style="font-size: 1.5rem;"></span>
+                        <div class="text-uppercase text-600 fw-semi-bold" style="font-size: 0.65rem;">New Registrations</div>
+                        <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="new-registrations">0</div>
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <div class="text-center">
+                        <span class="fas fa-bell text-warning mb-2" style="font-size: 1.5rem;"></span>
+                        <div class="text-uppercase text-600 fw-semi-bold" style="font-size: 0.65rem;">Notifications Sent</div>
+                        <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="notifications-sent">0</div>
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <div class="text-center">
+                        <span class="fas fa-chart-line text-success mb-2" style="font-size: 1.5rem;"></span>
+                        <div class="text-uppercase text-600 fw-semi-bold" style="font-size: 0.65rem;">Avg Interest Rate</div>
+                        <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="avg-interest-rate">0%</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+          <script>
+            // Dashboard data fetching and rendering
+            let loanStatusChartInstance = null; // Chart instance variable
+            
+            document.addEventListener('DOMContentLoaded', function() {
+              loadDashboardData();
+              setInterval(loadDashboardData, 60000); // Refresh every minute
+            });
+
+            async function loadDashboardData() {
+              try {
+                // Fetch real data from Django API
+                const response = await fetch('/api/admin/dashboard-stats/');
+                if (!response.ok) {
+                  throw new Error('Failed to fetch dashboard data');
+                }
+                const mockData = await response.json();
+
+                // Update statistics cards
+                document.getElementById('total-loans-count').textContent = mockData.total_loans;
+                document.getElementById('total-loans-badge').textContent = mockData.total_loans;
+                document.getElementById('pending-count').textContent = mockData.pending_count;
+                document.getElementById('pending-badge').textContent = mockData.pending_count;
+                document.getElementById('active-count').textContent = mockData.active_count;
+                document.getElementById('active-badge').textContent = mockData.active_count;
+                document.getElementById('overdue-count').textContent = mockData.overdue_count;
+                document.getElementById('overdue-badge').textContent = mockData.overdue_count;
+
+                // Update financial metrics
+                document.getElementById('total-outstanding').textContent = 'MWK ' + parseFloat(mockData.total_outstanding).toLocaleString();
+                document.getElementById('total-repaid').textContent = 'MWK ' + parseFloat(mockData.total_repaid).toLocaleString();
+                document.getElementById('total-penalties').textContent = 'MWK ' + parseFloat(mockData.total_penalties).toLocaleString();
+                document.getElementById('total-users').textContent = mockData.total_users;
+
+                // Update system overview
+                document.getElementById('pending-documents').textContent = mockData.pending_documents;
+                document.getElementById('new-registrations').textContent = mockData.new_registrations;
+                document.getElementById('notifications-sent').textContent = mockData.notifications_sent;
+                // Format average interest rate to 2 decimal places
+                const avgRate = parseFloat(mockData.avg_interest_rate) || 0;
+                document.getElementById('avg-interest-rate').textContent = avgRate.toFixed(2) + '%';
+
+                // Populate recent applications table
+                populateRecentApplications(mockData.recent_applications);
+                
+                // Populate recent activity
+                populateRecentActivity(mockData.recent_activity);
+                
+                // Populate recent payments
+                populateRecentPayments(mockData.recent_payments);
+
+                // Render loan status chart
+                renderLoanStatusChart(mockData.loan_status_distribution);
+
+                // Update chart summary metrics
+                updateChartMetrics(mockData.loan_status_distribution);
+
+              } catch (error) {
+                console.error('Error loading dashboard data:', error);
+              }
+            }
+
+            function populateRecentApplications(applications) {
+              const tbody = document.getElementById('recent-applications-tbody');
+              
+              if (!applications || applications.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">No recent applications</td></tr>';
+                return;
+              }
+
+              tbody.innerHTML = applications.map(app => `
+                <tr>
+                  <td><a href="/admin/loans/loan/${app.id}/change/">#${app.id}</a></td>
+                  <td>${app.user_name}</td>
+                  <td>MWK ${parseFloat(app.amount).toLocaleString()}</td>
+                  <td>${app.duration} weeks</td>
+                  <td><span class="badge badge-subtle-${getStatusColor(app.status)}">${app.status}</span></td>
+                  <td>${app.applied_date}</td>
+                  <td class="text-end">
+                    <button class="btn btn-link btn-sm p-0" onclick="quickApprove(${app.id})">
+                      <span class="fas fa-check text-success"></span>
+                    </button>
+                    <button class="btn btn-link btn-sm p-0 ms-2" onclick="quickReject(${app.id})">
+                      <span class="fas fa-times text-danger"></span>
+                    </button>
+                  </td>
+                </tr>
+              `).join('');
+            }
+
+            function populateRecentActivity(activities) {
+              const list = document.getElementById('recent-activity-list');
+              
+              if (!activities || activities.length === 0) {
+                list.innerHTML = '<li class="list-group-item text-center text-muted">No recent activity</li>';
+                return;
+              }
+
+              list.innerHTML = activities.map(activity => `
+                <li class="list-group-item list-group-item-action">
+                  <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                      <span class="fas fa-${activity.icon} text-${activity.color}"></span>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                      <p class="mb-0 fs-10">${activity.description}</p>
+                      <small class="text-muted fs-11">${activity.time}</small>
+                    </div>
+                  </div>
+                </li>
+              `).join('');
+            }
+
+            function populateRecentPayments(payments) {
+              const tbody = document.getElementById('recent-payments-tbody');
+              
+              if (!payments || payments.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No recent payments</td></tr>';
+                return;
+              }
+
+              tbody.innerHTML = payments.map(payment => `
+                <tr>
+                  <td>${payment.date}</td>
+                  <td>${payment.user_name}</td>
+                  <td>MWK ${parseFloat(payment.amount).toLocaleString()}</td>
+                  <td><span class="badge badge-subtle-${getStatusColor(payment.status)}">${payment.status}</span></td>
+                </tr>
+              `).join('');
+            }
+
+            function renderLoanStatusChart(distribution) {
+              const ctx = document.getElementById('loan-status-chart');
+              
+              if (loanStatusChartInstance) {
+                loanStatusChartInstance.destroy();
+              }
+
+              const data = [
+                distribution.pending || 0,
+                distribution.approved || 0,
+                distribution.active || 0,
+                distribution.overdue || 0,
+                distribution.paid || 0,
+                distribution.defaulted || 0
+              ];
+
+              const total = data.reduce((sum, value) => sum + value, 0);
+
+              loanStatusChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                  labels: ['Pending', 'Approved', 'Active', 'Overdue', 'Paid', 'Defaulted'],
+                  datasets: [{
+                    data: data,
+                    backgroundColor: [
+                      '#3498db',  // Blue for pending
+                      '#2ecc71',  // Green for approved
+                      '#1abc9c',  // Teal for active
+                      '#e74c3c',  // Red for overdue
+                      '#95a5a6',  // Gray for paid
+                      '#34495e'   // Dark gray for defaulted
+                    ],
+                    borderColor: [
+                      '#2980b9',
+                      '#27ae60',
+                      '#16a085',
+                      '#c0392b',
+                      '#7f8c8d',
+                      '#2c3e50'
+                    ],
+                    borderWidth: 2,
+                    hoverBorderWidth: 3,
+                    hoverBorderColor: '#ffffff',
+                    hoverOffset: 8
+                  }]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  cutout: '60%',
+                  plugins: {
+                    legend: {
+                      position: 'right',
+                      align: 'center',
+                      labels: {
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        padding: 15,
+                        font: {
+                          size: 11,
+                          family: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif"
+                        },
+                        generateLabels: function(chart) {
+                          const data = chart.data;
+                          if (data.labels.length && data.datasets.length) {
+                            return data.labels.map((label, i) => {
+                              const value = data.datasets[0].data[i];
+                              const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0';
+                              return {
+                                text: `${label}: ${value} (${percentage}%)`,
+                                fillStyle: data.datasets[0].backgroundColor[i],
+                                strokeStyle: data.datasets[0].borderColor[i],
+                                lineWidth: 2,
+                                index: i
+                              };
+                            });
+                          }
+                          return [];
+                        }
+                      }
+                    },
+                    tooltip: {
+                      backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                      titleColor: '#ffffff',
+                      bodyColor: '#ffffff',
+                      cornerRadius: 8,
+                      displayColors: true,
+                      callbacks: {
+                        label: function(context) {
+                          const label = context.label || '';
+                          const value = context.parsed;
+                          const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0';
+                          return `${label}: ${value} loans (${percentage}%)`;
+                        }
+                      }
+                    }
+                  },
+                  interaction: {
+                    intersect: false,
+                    mode: 'index'
+                  },
+                  animation: {
+                    animateRotate: true,
+                    animateScale: true,
+                    duration: 1000,
+                    easing: 'easeOutQuart'
+                  },
+                  onHover: (event, activeElements) => {
+                    event.native.target.style.cursor = activeElements.length > 0 ? 'pointer' : 'default';
+                  }
+                },
+                plugins: [{
+                  id: 'centerText',
+                  beforeDraw: function(chart) {
+                    const ctx = chart.ctx;
+                    ctx.save();
+                    
+                    const centerX = chart.chartArea.left + (chart.chartArea.right - chart.chartArea.left) / 2;
+                    const centerY = chart.chartArea.top + (chart.chartArea.bottom - chart.chartArea.top) / 2;
+                    
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    
+                    // Total loans count
+                    ctx.font = 'bold 18px Segoe UI';
+                    ctx.fillStyle = '#2c3e50';
+                    ctx.fillText(total.toString(), centerX, centerY - 8);
+                    
+                    // "Total Loans" label
+                    ctx.font = '12px Segoe UI';
+                    ctx.fillStyle = '#7f8c8d';
+                    ctx.fillText('Total Loans', centerX, centerY + 12);
+                    
+                    ctx.restore();
+                  }
+                }]
+              });
+            }
+
+            function getStatusColor(status) {
+              const colors = {
+                'pending': 'info',
+                'approved': 'success',
+                'active': 'primary',
+                'overdue': 'danger',
+                'paid': 'secondary',
+                'defaulted': 'dark',
+                'cancelled': 'warning'
+              };
+              return colors[status] || 'secondary';
+            }
+
+            function quickApprove(loanId) {
+              if (confirm('Are you sure you want to approve this loan?')) {
+                window.location.href = `/admin/loans/loan/${loanId}/change/`;
+              }
+            }
+
+            function quickReject(loanId) {
+              if (confirm('Are you sure you want to reject this loan?')) {
+                window.location.href = `/admin/loans/loan/${loanId}/change/`;
+              }
+            }
+
+            function exportOverdueLoans() {
+              window.location.href = '/admin/loans/loan/?status__exact=overdue&export=csv';
+            }
+
+            function updateChartMetrics(distribution) {
+              const total = Object.values(distribution).reduce((sum, value) => sum + (value || 0), 0);
+              
+              if (total > 0) {
+                const activeRate = ((distribution.active || 0) / total * 100).toFixed(1);
+                const approvalRate = (((distribution.approved || 0) + (distribution.active || 0)) / total * 100).toFixed(1);
+                const overdueRate = ((distribution.overdue || 0) / total * 100).toFixed(1);
+                
+                document.getElementById('active-percentage').textContent = activeRate + '%';
+                document.getElementById('approval-rate').textContent = approvalRate + '%';
+                document.getElementById('overdue-rate').textContent = overdueRate + '%';
+              }
+            }
+
+            function refreshChart() {
+              loadDashboardData();
+              // Add visual feedback
+              const btn = event.target.closest('button');
+              btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+              setTimeout(() => {
+                btn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+              }, 1000);
+            }
+
+            function exportChart() {
+              const canvas = document.getElementById('loan-status-chart');
+              const url = canvas.toDataURL('image/png');
+              const link = document.createElement('a');
+              link.download = 'loan-status-distribution.png';
+              link.href = url;
+              link.click();
+            }
+          </script>
+
+          <style>
+            .bg-holder.bg-card {
+              opacity: 0.7;
+            }
+            
+            .card {
+              border: none;
+              box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+              transition: all 0.3s ease;
+            }
+
+            .card:hover {
+              box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+              transform: translateY(-2px);
+            }
+
+            .scrollbar {
+              overflow-y: auto;
+            }
+
+            .scrollbar::-webkit-scrollbar {
+              width: 6px;
+            }
+
+            .scrollbar::-webkit-scrollbar-thumb {
+              background: rgba(0,0,0,0.2);
+              border-radius: 10px;
+            }
+
+            .table tbody tr {
+              transition: background-color 0.2s ease;
+            }
+
+            .table tbody tr:hover {
+              background-color: rgba(0,0,0,0.02);
+            }
+
+            .btn-falcon-default:hover,
+            .btn-falcon-primary:hover,
+            .btn-falcon-info:hover,
+            .btn-falcon-warning:hover,
+            .btn-falcon-danger:hover {
+              transform: translateY(-1px);
+              box-shadow: 0 0.125rem 0.5rem rgba(0,0,0,0.15);
+              transition: all 0.2s;
+            }
+
+            /* Enhanced loading animations */
+            .loading-placeholder {
+              background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+              background-size: 200% 100%;
+              animation: loading 1.5s infinite;
+            }
+
+            @keyframes loading {
+              0% { background-position: 200% 0; }
+              100% { background-position: -200% 0; }
+            }
+
+            /* Enhanced badge styles */
+            .badge-subtle-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+            .badge-subtle-success { background-color: rgba(25, 135, 84, 0.1); color: #198754; }
+            .badge-subtle-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; }
+            .badge-subtle-warning { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; }
+            .badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
+            .badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; }
+
+            /* Card animation on data load */
+            .card-data-loaded {
+              animation: fadeInUp 0.5s ease-out;
+            }
+
+            @keyframes fadeInUp {
+              from {
+                opacity: 0;
+                transform: translateY(20px);
+              }
+              to {
+                opacity: 1;
+                transform: translateY(0);
+              }
+            }
+
+            /* Enhanced activity list styling */
+            .list-group-item-action {
+              border-left: 3px solid transparent;
+              transition: border-left-color 0.3s ease;
+            }
+
+            .list-group-item-action:hover {
+              border-left-color: #0d6efd;
+            }
+
+            /* Status indicator animations */
+            .status-indicator {
+              position: relative;
+              display: inline-block;
+            }
+
+            .status-indicator.active::before {
+              content: '';
+              position: absolute;
+              top: 0;
+              left: 0;
+              width: 100%;
+              height: 100%;
+              background: currentColor;
+              border-radius: 50%;
+              animation: pulse 2s infinite;
+              opacity: 0.3;
+            }
+
+            @keyframes pulse {
+              0% { transform: scale(1); opacity: 0.3; }
+              50% { transform: scale(1.1); opacity: 0.1; }
+              100% { transform: scale(1); opacity: 0.3; }
+            }
+
+            /* Enhanced Chart Styling */
+            .chart-card {
+              box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+              border: none;
+              overflow: hidden;
+            }
+
+            .bg-gradient-primary {
+              background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            }
+
+            .chart-container {
+              background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+              border-radius: 0 0 0.5rem 0.5rem;
+            }
+
+            .chart-wrapper {
+              position: relative;
+              height: 300px;
+              background: radial-gradient(circle at center, rgba(102, 126, 234, 0.05) 0%, transparent 50%);
+              border-radius: 0.375rem;
+              padding: 1rem;
+            }
+
+            .chart-actions button {
+              transition: all 0.3s ease;
+              border-radius: 50%;
+              width: 32px;
+              height: 32px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            }
+
+            .chart-actions button:hover {
+              background-color: rgba(255, 255, 255, 0.2);
+              transform: scale(1.1);
+            }
+
+            .chart-summary {
+              background: rgba(102, 126, 234, 0.02);
+              border-radius: 0.5rem;
+              padding: 1rem;
+              border: 1px solid rgba(102, 126, 234, 0.1);
+            }
+
+            .metric-item {
+              padding: 0.5rem;
+              border-radius: 0.375rem;
+              transition: all 0.3s ease;
+            }
+
+            .metric-item:hover {
+              background: rgba(102, 126, 234, 0.05);
+              transform: translateY(-2px);
+            }
+
+            .metric-value {
+              font-size: 1.25rem;
+              font-weight: 700;
+              color: #495057;
+              margin-bottom: 0.25rem;
+            }
+
+            .metric-label {
+              font-size: 0.75rem;
+              color: #6c757d;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              font-weight: 600;
+            }
+
+            /* Chart animation */
+            .chart-wrapper canvas {
+              transition: all 0.3s ease;
+            }
+
+            .chart-wrapper:hover canvas {
+              filter: brightness(1.05);
+            }
+
+            /* Enhanced tooltip styling */
+            .chartjs-tooltip {
+              background: rgba(0, 0, 0, 0.9) !important;
+              border: 1px solid rgba(255, 255, 255, 0.1) !important;
+              border-radius: 8px !important;
+              box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+            }
+
+            /* Loading state for chart */
+            .chart-loading {
+              position: absolute;
+              top: 50%;
+              left: 50%;
+              transform: translate(-50%, -50%);
+              z-index: 10;
+            }
+
+            .chart-loading .spinner-border {
+              width: 3rem;
+              height: 3rem;
+            }
+          </style>
+      
 {% endblock content %}

@@ -1,177 +1,375 @@
-from django.contrib import admin, messages
-from django.apps import apps
-from django.urls import path, reverse
-from django.shortcuts import get_object_or_404, redirect
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.html import format_html
-from django.contrib.auth.forms import AdminPasswordChangeForm
-from django.contrib.auth import update_session_auth_hash
-from django.utils.translation import gettext as _
-from django.template.response import TemplateResponse
-
-from .models import User, Branch, Role, AdminProfile
-from .admin_site import admin_site
-import sys
+from django.urls import reverse
+from django.utils.safestring import mark_safe
+from .models import (
+    User, AdminProfile, Branch, Role, PendingRegistration, Device,
+    VerificationAttempt, EmailVerification, AuditLog, UserDocument
+)
 
 
-class UserAdmin(admin.ModelAdmin):
-    """Admin for `User` with password change and inline edits."""
-    list_display = (
-        'display_id', 'email', 'first_name', 'last_name', 'phone', 'id_number',
-        'is_active', 'is_verified', 'locked', 'gamification_points', 'password_action'
+class AdminProfileInline(admin.StackedInline):
+    model = AdminProfile
+    can_delete = False
+    verbose_name_plural = 'Admin Profiles'
+    extra = 0
+    fieldsets = (
+        ('Admin Information', {
+            'fields': ('role', 'branch', 'super_admin')
+        }),
+        ('Security', {
+            'fields': ('failed_logins', 'locked')
+        }),
     )
-    # Keep `email` as the link to the change form
-    list_display_links = ('email',)
-    # Allow quick inline edits for non-key fields
-    list_editable = (
-        'first_name', 'last_name', 'phone', 'id_number',
-        'is_active', 'is_verified', 'locked', 'gamification_points'
+
+
+class UserDocumentInline(admin.TabularInline):
+    model = UserDocument
+    fk_name = 'user'  # Specify which ForeignKey to use since there are multiple
+    extra = 0
+    readonly_fields = ('uploaded_at', 'reviewed_at', 'reviewed_by')
+    fields = ('document_type', 'document_name', 'status', 'uploaded_at', 'reviewed_by')
+    show_change_link = True
+
+
+@admin.register(User)
+class UserAdmin(BaseUserAdmin):
+    inlines = (AdminProfileInline, UserDocumentInline)
+    list_display = (
+        'email', 'get_full_name', 'phone', 'is_verified', 'is_active',
+        'is_staff', 'failed_logins', 'created_at'
+    )
+    list_filter = (
+        'is_active', 'is_verified', 'two_factor_enabled', 'locked',
+        'created_at', 'admin_profile__super_admin'
     )
     search_fields = ('email', 'first_name', 'last_name', 'phone', 'id_number')
-    list_filter = ('is_active', 'is_verified', 'locked')
-    ordering = ('email',)
-
-    def password_action(self, obj):
-        url = reverse(f'{self.admin_site.name}:users_user_password', args=[obj.pk])
-        return format_html('<a class="button" href="{}">Change password</a>', url)
-    password_action.short_description = 'Password'
-
-    def display_id(self, obj):
-        """Display the model primary key (works for int or UUID)."""
-        return str(obj.pk)
-    display_id.short_description = 'ID'
-    display_id.admin_order_field = 'id'
-
-    def get_urls(self):
-        custom_urls = [
-            # Accept any object_id (uuid or integer) so this view works both
-            # before and after a PK migration.
-            path('<path:object_id>/password/', self.admin_site.admin_view(self.user_change_password), name='users_user_password'),
-        ]
-        return custom_urls + super().get_urls()
-
-    def user_change_password(self, request, object_id, form_url=''):
-        """Change a user's password from the admin using the model PK (works
-        whether it's integer or UUID).
-        """
-        user = get_object_or_404(User, pk=object_id)
-        if request.method == 'POST':
-            form = AdminPasswordChangeForm(user, request.POST)
-            if form.is_valid():
-                form.save()
-                # If the admin changed their own password, keep the session valid
-                try:
-                    update_session_auth_hash(request, form.user)
-                except Exception:
-                    pass
-                messages.success(request, _('Password changed successfully.'))
-                return redirect(reverse(f'{self.admin_site.name}:users_user_change', args=[user.pk]))
-        else:
-            form = AdminPasswordChangeForm(user)
-
-        context = dict(
-            self.admin_site.each_context(request),
-            title=_('Change password: %s') % user,
-            form=form,
-            user=user,
-            original=user,
-            is_popup=False,
-            is_popup_var='popup',
-            opts=self.model._meta,
-        )
-        return TemplateResponse(request, 'admin/auth/user/change_password.html', context)
-
-
-class BranchAdmin(admin.ModelAdmin):
-    list_display = ('branch_code', 'branch_name', 'location', 'is_active')
-    list_editable = ('branch_name', 'location', 'is_active')
-    search_fields = ('branch_code', 'branch_name')
+    ordering = ('-created_at',)
+    date_hierarchy = 'created_at'
+    readonly_fields = ('id', 'created_at', 'updated_at', 'password_hash')
+    
+    fieldsets = (
+        ('Personal Information', {
+            'fields': ('email', 'first_name', 'last_name', 'phone', 'id_number')
+        }),
+        ('Account Status', {
+            'fields': ('is_active', 'is_verified', 'two_factor_enabled', 'locked')
+        }),
+        ('Security', {
+            'fields': ('password', 'failed_logins', 'gamification_points')
+        }),
+        ('Permissions', {
+            'fields': ('groups', 'user_permissions'),
+            'classes': ('collapse',)
+        }),
+        ('Important Dates', {
+            'fields': ('created_at', 'updated_at', 'deleted_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    add_fieldsets = (
+        ('Required Information', {
+            'classes': ('wide',),
+            'fields': ('email', 'first_name', 'last_name', 'phone', 'id_number', 'password1', 'password2')
+        }),
+        ('Account Status', {
+            'fields': ('is_active', 'is_verified')
+        }),
+    )
+    
+    actions = ['activate_users', 'deactivate_users', 'verify_users']
+    
+    @admin.display(description='Full Name')
+    def get_full_name(self, obj):
+        return f"{obj.first_name} {obj.last_name}"
+    
+    @admin.action(description='Activate selected users')
+    def activate_users(self, request, queryset):
+        updated = queryset.update(is_active=True)
+        self.message_user(request, f"{updated} users were successfully activated.")
+    
+    @admin.action(description='Deactivate selected users')
+    def deactivate_users(self, request, queryset):
+        updated = queryset.update(is_active=False)
+        self.message_user(request, f"{updated} users were successfully deactivated.")
+    
+    @admin.action(description='Mark selected users as verified')
+    def verify_users(self, request, queryset):
+        updated = queryset.update(is_verified=True)
+        self.message_user(request, f"{updated} users were successfully verified.")
 
 
-class RoleAdmin(admin.ModelAdmin):
-    list_display = ('role_name', 'description')
-    list_editable = ('description',)
-    search_fields = ('role_name',)
-
-
+@admin.register(AdminProfile)
 class AdminProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'role', 'branch', 'super_admin', 'locked')
-    list_editable = ('role', 'branch', 'super_admin', 'locked')
-    search_fields = ('user__email', 'role__role_name')
+    list_display = (
+        'user_email', 'get_user_name', 'role', 'branch',
+        'super_admin', 'locked', 'failed_logins', 'created_at'
+    )
+    list_filter = ('super_admin', 'locked', 'role', 'branch', 'created_at')
+    search_fields = ('user__email', 'user__first_name', 'user__last_name', 'role__role_name')
+    raw_id_fields = ('user', 'role', 'branch')
+    ordering = ('-created_at',)
+    readonly_fields = ('id', 'created_at')
+    
+    fieldsets = (
+        ('User Information', {
+            'fields': ('user',)
+        }),
+        ('Admin Details', {
+            'fields': ('role', 'branch', 'super_admin')
+        }),
+        ('Security', {
+            'fields': ('failed_logins', 'locked')
+        }),
+        ('Metadata', {
+            'fields': ('created_at',),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    @admin.display(description='User Email', ordering='user__email')
+    def user_email(self, obj):
+        return obj.user.email
+    
+    @admin.display(description='User Name', ordering='user__first_name')
+    def get_user_name(self, obj):
+        return f"{obj.user.first_name} {obj.user.last_name}"
 
 
-def _register_with_default_admin():
-    """Register models with the default `admin.site` unless running
-    a migration/management command that shouldn't import admin UI code.
-    """
-    for model, model_admin in [
-        (User, UserAdmin),
-        (Branch, BranchAdmin),
-        (Role, RoleAdmin),
-        (AdminProfile, AdminProfileAdmin),
-    ]:
-        try:
-            admin.site.register(model, model_admin)
-        except admin.sites.AlreadyRegistered:
-            pass
-
-# Avoid running admin registrations during manage.py commands that operate on
-# the database schema (makemigrations/migrate). Those commands import project
-# code but don't expect admin UI registration to trigger model loading or any
-# DB access.
-if not (len(sys.argv) > 1 and sys.argv[1] in ('makemigrations', 'migrate')):
-    _register_with_default_admin()
-
-
-# Safely register our explicit ModelAdmin classes with the custom `admin_site`.
-# `users/admin_site.py` auto-registers app models at import time which can lead
-# to the same model being present in `admin_site._registry`. To ensure our
-# custom ModelAdmin is used we unregister any existing entry first, then
-# register the desired admin class.
-def _safe_register_to_admin_site(model, model_admin):
-    try:
-        if model in admin_site._registry:
-            try:
-                admin_site.unregister(model)
-            except Exception:
-                # If unregistering fails for some reason, continue and try to
-                # register anyway; registration will raise if it can't.
-                pass
-        admin_site.register(model, model_admin)
-    except admin.sites.AlreadyRegistered:
-        # Another import raced to register the same model; ignore.
-        pass
-    except Exception:
-        # Best-effort: don't break startup if registration is problematic.
-        pass
+@admin.register(Branch)
+class BranchAdmin(admin.ModelAdmin):
+    list_display = ('branch_name', 'branch_code', 'location', 'is_active', 'admin_count', 'created_at')
+    list_filter = ('is_active', 'created_at')
+    search_fields = ('branch_name', 'branch_code', 'location')
+    ordering = ('branch_name',)
+    readonly_fields = ('id', 'created_at', 'admin_count')
+    
+    fieldsets = (
+        ('Branch Information', {
+            'fields': ('branch_code', 'branch_name', 'location')
+        }),
+        ('Status', {
+            'fields': ('is_active',)
+        }),
+        ('Statistics', {
+            'fields': ('admin_count',),
+            'classes': ('collapse',)
+        }),
+        ('Metadata', {
+            'fields': ('created_at',),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    @admin.display(description='Admin Count')
+    def admin_count(self, obj):
+        return obj.adminprofile_set.count()
 
 
-if not (len(sys.argv) > 1 and sys.argv[1] in ('makemigrations', 'migrate')):
-    _safe_register_to_admin_site(User, UserAdmin)
-    _safe_register_to_admin_site(Branch, BranchAdmin)
-    _safe_register_to_admin_site(Role, RoleAdmin)
-    _safe_register_to_admin_site(AdminProfile, AdminProfileAdmin)
+@admin.register(Role)
+class RoleAdmin(admin.ModelAdmin):
+    list_display = ('role_name', 'description', 'admin_count')
+    search_fields = ('role_name', 'description')
+    ordering = ('role_name',)
+    readonly_fields = ('id', 'admin_count')
+    
+    @admin.display(description='Admins with this Role')
+    def admin_count(self, obj):
+        return obj.adminprofile_set.count()
 
 
-def _auto_register_app_models(app_label: str):
-    """Helper: register all models in an app to the default admin.site.
+@admin.register(PendingRegistration)
+class PendingRegistrationAdmin(admin.ModelAdmin):
+    list_display = (
+        'email', 'get_full_name', 'phone', 'role',
+        'processed', 'created_at', 'expires_at'
+    )
+    list_filter = ('processed', 'role', 'created_at')
+    search_fields = ('email', 'first_name', 'last_name', 'phone', 'id_number')
+    ordering = ('-created_at',)
+    readonly_fields = (
+        'pending_id', 'password_hash', 'created_at',
+        'processed_at', 'processing_user'
+    )
+    
+    fieldsets = (
+        ('Personal Information', {
+            'fields': ('first_name', 'last_name', 'email', 'phone', 'id_number')
+        }),
+        ('Account Details', {
+            'fields': ('role',)
+        }),
+        ('Processing Status', {
+            'fields': ('processed', 'processed_at', 'processing_user'),
+            'classes': ('collapse',)
+        }),
+        ('Metadata', {
+            'fields': ('created_at', 'expires_at', 'metadata'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    actions = ['mark_as_processed']
+    
+    @admin.display(description='Full Name')
+    def get_full_name(self, obj):
+        return f"{obj.first_name} {obj.last_name}"
+    
+    @admin.action(description='Mark selected registrations as processed')
+    def mark_as_processed(self, request, queryset):
+        updated = 0
+        for registration in queryset.filter(processed=False):
+            registration.mark_processed(by_user=request.user)
+            updated += 1
+        self.message_user(request, f"{updated} registrations were marked as processed.")
 
-    This allows models added later in the app to appear in the admin without
-    explicit registrations; it avoids re-registering the models we already
-    registered above for `users`.
-    """
-    try:
-        app_config = apps.get_app_config(app_label)
-    except LookupError:
-        return
-    for model in app_config.get_models():
-        # Only register models that aren't already registered
-        if model not in admin.site._registry:
-            try:
-                admin.site.register(model)
-            except Exception:
-                # If a model requires a specific ModelAdmin, leave it alone
-                pass
+
+@admin.register(Device)
+class DeviceAdmin(admin.ModelAdmin):
+    list_display = (
+        'device_name', 'user_email', 'device_type', 'os',
+        'browser', 'is_trusted', 'last_seen'
+    )
+    list_filter = ('is_trusted', 'device_type', 'os', 'browser', 'last_seen')
+    search_fields = ('user__email', 'device_name', 'device_hash', 'ip_address')
+    raw_id_fields = ('user',)
+    ordering = ('-last_seen',)
+    readonly_fields = ('id', 'device_hash', 'first_seen', 'last_seen')
+    
+    @admin.display(description='User Email', ordering='user__email')
+    def user_email(self, obj):
+        return obj.user.email
 
 
-if not (len(sys.argv) > 1 and sys.argv[1] in ('makemigrations', 'migrate')):
-    _auto_register_app_models('users')
+@admin.register(VerificationAttempt)
+class VerificationAttemptAdmin(admin.ModelAdmin):
+    list_display = (
+        'get_target_email', 'attempt_type', 'success',
+        'ip_address', 'attempt_at'
+    )
+    list_filter = ('attempt_type', 'success', 'attempt_at')
+    search_fields = (
+        'user__email', 'pending_registration__email',
+        'identifier', 'ip_address'
+    )
+    raw_id_fields = ('user', 'pending_registration')
+    ordering = ('-attempt_at',)
+    readonly_fields = ('verification_attempt_id', 'attempt_at')
+    
+    @admin.display(description='Target Email')
+    def get_target_email(self, obj):
+        if obj.user:
+            return obj.user.email
+        elif obj.pending_registration:
+            return obj.pending_registration.email
+        return 'Unknown'
+
+
+@admin.register(EmailVerification)
+class EmailVerificationAdmin(admin.ModelAdmin):
+    list_display = (
+        'token', 'get_target_email', 'token_type',
+        'used', 'created_at', 'expires_at'
+    )
+    list_filter = ('token_type', 'used', 'created_at')
+    search_fields = ('token', 'user__email', 'pending_registration__email')
+    raw_id_fields = ('user', 'pending_registration')
+    ordering = ('-created_at',)
+    readonly_fields = ('id', 'token', 'created_at', 'used_at')
+    
+    @admin.display(description='Target Email')
+    def get_target_email(self, obj):
+        if obj.user:
+            return obj.user.email
+        elif obj.pending_registration:
+            return obj.pending_registration.email
+        return 'Unknown'
+
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = (
+        'action', 'get_actor_name', 'get_target_name',
+        'severity', 'ip_address', 'created_at'
+    )
+    list_filter = ('severity', 'action', 'created_at')
+    search_fields = (
+        'action', 'actor__email', 'target_user__email',
+        'ip_address'
+    )
+    raw_id_fields = ('actor', 'target_user')
+    ordering = ('-created_at',)
+    readonly_fields = ('audit_id', 'created_at')
+    
+    @admin.display(description='Actor', ordering='actor__email')
+    def get_actor_name(self, obj):
+        return obj.actor.email if obj.actor else 'System'
+    
+    @admin.display(description='Target', ordering='target_user__email')
+    def get_target_name(self, obj):
+        return obj.target_user.email if obj.target_user else 'N/A'
+
+
+@admin.register(UserDocument)
+class UserDocumentAdmin(admin.ModelAdmin):
+    list_display = (
+        'document_name', 'user_email', 'document_type',
+        'status', 'file_size_display', 'uploaded_at'
+    )
+    list_filter = ('document_type', 'status', 'uploaded_at')
+    search_fields = ('user__email', 'document_name', 'file_name')
+    raw_id_fields = ('user', 'reviewed_by')
+    ordering = ('-uploaded_at',)
+    readonly_fields = (
+        'id', 'uploaded_at', 'reviewed_at', 'file_size',
+        'content_type', 'file_size_display'
+    )
+    
+    fieldsets = (
+        ('Document Information', {
+            'fields': ('user', 'document_type', 'document_name')
+        }),
+        ('File Details', {
+            'fields': ('file_name', 'file_size_display', 'content_type'),
+            'classes': ('collapse',)
+        }),
+        ('Review Status', {
+            'fields': ('status', 'reviewed_by', 'reviewed_at', 'rejection_reason')
+        }),
+        ('Metadata', {
+            'fields': ('uploaded_at', 'is_active', 'metadata'),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    actions = ['approve_documents', 'mark_pending']
+    
+    @admin.display(description='User Email', ordering='user__email')
+    def user_email(self, obj):
+        return obj.user.email
+    
+    @admin.display(description='File Size')
+    def file_size_display(self, obj):
+        if obj.file_size:
+            if obj.file_size < 1024:
+                return f"{obj.file_size} B"
+            elif obj.file_size < 1024 * 1024:
+                return f"{obj.file_size // 1024} KB"
+            else:
+                return f"{obj.file_size // (1024 * 1024)} MB"
+        return 'Unknown'
+    
+    @admin.action(description='Approve selected documents')
+    def approve_documents(self, request, queryset):
+        updated = 0
+        for doc in queryset.filter(status='pending'):
+            doc.approve(request.user)
+            updated += 1
+        self.message_user(request, f"{updated} documents were approved.")
+    
+    @admin.action(description='Mark selected documents as pending')
+    def mark_pending(self, request, queryset):
+        updated = queryset.update(status='pending')
+        self.message_user(request, f"{updated} documents were marked as pending.")
