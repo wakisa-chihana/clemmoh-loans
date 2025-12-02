@@ -9,37 +9,42 @@
 
           {% include "systems_users/includes/script.html" %}
 
-<div class="container-fluid p-4">
+<div class="container-fluid p-4 payment-cancel-page">
     <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card border-0 shadow-lg">
-                <div class="card-body text-center py-5">
+        <div class="col-lg-10 col-xl-8">
+            <!-- Cancel Header -->
+            <div class="card border-0 shadow-lg mb-4">
+                <div class="card-body text-center py-5 card-data-loaded">
                     <div class="mb-4">
-                        <i class="bi bi-x-circle-fill text-warning" style="font-size: 4rem;"></i>
-                    </div>
-                    
-                    <h3 class="text-warning mb-3">Payment Cancelled</h3>
-                    <p class="text-muted mb-4">
-                        Your payment was cancelled. No charges were made to your account.
-                        {% if tx_ref %}
-                        <br><small class="text-muted">Transaction: {{ tx_ref }}</small>
-                        {% endif %}
-                    </p>
-                    
-                    <div class="alert alert-light border-warning">
-                        <div class="d-flex align-items-center">
-                            <i class="bi bi-info-circle text-warning me-2"></i>
-                            <small>
-                                You can try making the payment again or contact support if you're experiencing issues.
-                            </small>
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning bg-opacity-10 mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-x-circle-fill text-warning" style="font-size: 3rem;"></i>
                         </div>
                     </div>
                     
-                    <div class="d-grid gap-2 mt-4">
-                        <a href="/payments/" class="btn btn-primary btn-lg">
+                    <h2 class="text-warning mb-2 fw-bold fs-5">Payment Cancelled</h2>
+                    <p class="text-muted mb-4 fs-7">
+                        Your payment was cancelled. No charges were made to your account.
+                        {% if tx_ref %}
+                        <br><small class="text-muted fw-medium">Transaction: <span class="font-monospace">{{ tx_ref }}</span></small>
+                        {% endif %}
+                    </p>
+                    
+                    <div class="alert alert-warning border-0 bg-warning bg-opacity-10">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-info-circle text-warning me-2"></i>
+                            <div class="text-start">
+                                <small class="fw-medium fs-8">
+                                    You can try making the payment again or contact support if you're experiencing issues.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4">
+                        <a href="{% url 'payments:payments_page' %}" class="btn btn-primary btn-sm px-3">
                             <i class="bi bi-credit-card me-2"></i>Try Payment Again
                         </a>
-                        <a href="/loans/my-loans/" class="btn btn-outline-secondary">
+                        <a href="{% url 'users:my_loans' %}" class="btn btn-outline-secondary btn-sm px-3">
                             <i class="bi bi-arrow-left me-2"></i>Back to My Loans
                         </a>
                     </div>
@@ -50,3 +55,17 @@
 </div>
 
 {% endblock %}
+
+<style>
+/* Professional sizing scale aligned with admin dashboard */
+.fs-5 { font-size: 1.0rem; }
+.fs-6 { font-size: 0.9rem; }
+.fs-7 { font-size: 0.8rem; }
+.fs-8 { font-size: 0.7rem; }
+
+.payment-cancel-page .card { transition: all 0.3s ease; }
+.payment-cancel-page .card:hover { box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1); transform: translateY(-2px); }
+
+/* Buttons: compact, professional */
+.btn.btn-sm { font-size: 0.75rem; padding-top: 0.45rem; padding-bottom: 0.45rem; }
+</style>

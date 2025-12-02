@@ -9,37 +9,65 @@
 
           {% include "systems_users/includes/script.html" %}
 
-<div class="container-fluid p-4">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card border-0 shadow-lg">
-                <div class="card-body text-center py-5">
+<!-- Payment Success Content -->
+<div class="payment-success-page">
+    <div class="card">
+        <div class="card-body text-center py-5 card-data-loaded">
                     <div class="mb-4">
-                        <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
-                    </div>
-                    
-                    <h3 class="text-success mb-3">Payment Successful!</h3>
-                    <p class="text-muted mb-4">
-                        Your payment has been processed successfully. 
-                        {% if tx_ref %}
-                        <br><small class="text-muted">Transaction: {{ tx_ref }}</small>
-                        {% endif %}
-                    </p>
-                    
-                    <div class="alert alert-light border-success">
-                        <div class="d-flex align-items-center">
-                            <i class="bi bi-info-circle text-success me-2"></i>
-                            <small>
-                                Your loan balance has been updated. You can view the payment details in your loan history.
-                            </small>
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success bg-opacity-10 mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>
                         </div>
                     </div>
                     
-                    <div class="d-grid gap-2 mt-4">
-                        <a href="/loans/my-loans/" class="btn btn-primary btn-lg">
+                    <h2 class="text-success mb-2 fw-bold fs-5">Payment Successful!</h2>
+                    <p class="text-muted mb-4 fs-7">
+                        Your payment has been processed successfully and your loan balance has been updated.
+                        {% if tx_ref %}
+                        <br><small class="text-muted fw-medium">Transaction Reference: <span class="font-monospace">{{ tx_ref }}</span></small>
+                        {% endif %}
+                    </p>
+                    
+                    <!-- Quick Stats -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded subtle-card">
+                                <div class="fw-normal text-success fs-6 mb-1">MWK {{ payment.amount|floatformat:0 }}</div>
+                                <small class="text-muted fs-8">Amount Paid</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded subtle-card">
+                                <div class="fw-normal text-info fs-6 mb-1">{{ payment.created_at|date:"M d, Y" }}</div>
+                                <small class="text-muted fs-8">Payment Date</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded subtle-card">
+                                <div class="fw-normal text-primary fs-6 mb-1">{{ payment.status|title }}</div>
+                                <small class="text-muted fs-8">Status</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-success border-0 bg-success bg-opacity-10">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-info-circle text-success me-2"></i>
+                            <div class="text-start">
+                                <small class="fw-medium">
+                                    Your loan balance has been updated automatically. You can view detailed payment information in your loan dashboard.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4">
+                        <a href="{% url 'users:my_loans' %}" class="btn btn-primary btn-sm px-3">
                             <i class="bi bi-eye me-2"></i>View My Loans
                         </a>
-                        <a href="/payments/" class="btn btn-outline-secondary">
+                        <button type="button" class="btn btn-outline-success btn-sm px-3" data-bs-toggle="modal" data-bs-target="#receiptModal">
+                            <i class="bi bi-receipt me-2"></i>View Receipt
+                        </button>
+                        <a href="{% url 'payments:payments_page' %}" class="btn btn-outline-secondary btn-sm px-3">
                             <i class="bi bi-credit-card me-2"></i>Make Another Payment
                         </a>
                     </div>
@@ -49,4 +77,40 @@
     </div>
 </div>
 
+<!-- Receipt Modal -->
+<div class="modal fade" id="receiptModal" tabindex="-1" aria-labelledby="receiptModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold" id="receiptModalLabel">Payment Receipt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                {% include "systems_users/payments/payment_receipt.html" %}
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock %}
+
+<style>
+/* Professional sizing scale aligned with admin dashboard */
+.fs-5 { font-size: 1.0rem; }
+.fs-6 { font-size: 0.9rem; }
+.fs-7 { font-size: 0.8rem; }
+.fs-8 { font-size: 0.7rem; }
+
+.payment-success-page .card { transition: all 0.3s ease; }
+.payment-success-page .card:hover { box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1); transform: translateY(-2px); }
+
+.subtle-card { border: 1px solid rgba(0,0,0,0.05); }
+
+.alert-success.bg-opacity-10 { border-radius: 0.5rem; }
+
+/* Buttons: compact, professional */
+.btn.btn-sm { font-size: 0.75rem; padding-top: 0.45rem; padding-bottom: 0.45rem; }
+
+/* Rounded icon containers */
+.rounded-circle.p-2 { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+</style>

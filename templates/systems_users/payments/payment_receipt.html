@@ -1,0 +1,653 @@
+{% extends "systems_users/base.html" %}
+{% load static %}
+<!-- Dashboard styles (static) -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
+{% block content %}
+
+{% include "systems_users/includes/mobile_header.html" %}
+
+{% include "systems_users/includes/script.html" %}
+
+<style>
+/* Modern gradient backgrounds and styling */
+.min-h-screen {
+  min-height: 100vh;
+}
+
+.bg-gradient-to-br {
+  background: linear-gradient(to bottom right, var(--tw-gradient-stops));
+}
+
+.from-gray-50 {
+  --tw-gradient-from: #f9fafb;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(249, 250, 251, 0));
+}
+
+.via-blue-50\/30 {
+  --tw-gradient-via: rgba(239, 246, 255, 0.3);
+}
+
+.to-indigo-100\/40 {
+  --tw-gradient-to: rgba(238, 242, 255, 0.4);
+}
+
+/* Backdrop blur effect */
+.backdrop-blur-sm {
+  backdrop-filter: blur(4px);
+}
+
+.backdrop-blur-lg {
+  backdrop-filter: blur(16px);
+}
+
+/* Toast positioning */
+.fixed.inset-x-0.top-2 {
+  position: fixed;
+  top: 0.5rem;
+  left: 0;
+  right: 0;
+}
+
+.z-\[9999\] {
+  z-index: 9999;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Toast notifications */
+.toast-notification {
+  background: #dc2626;
+  color: white;
+  border-radius: 0.375rem;
+  padding: 0.5rem;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+  max-width: 28rem;
+  margin: 0.5rem auto;
+}
+
+.toast-notification.success {
+  background: #16a34a;
+}
+
+.toast-notification.info {
+  background: #2563eb;
+}
+</style>
+
+<!-- Toast Container -->
+<div id="toastContainer" style="position: fixed; top: 0.5rem; left: 0; right: 0; z-index: 9999; pointer-events: none;"></div>
+
+<div class="min-h-screen flex flex-col">
+  <div class="flex-grow p-3 md:p-6 lg:p-8">
+    <div class="max-w-7xl mx-auto">
+      <!-- Back Button -->
+      <div style="margin-bottom: 1rem;">
+        <a href="{% url 'users:my_loans' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; background: linear-gradient(to bottom right, rgba(255,255,255,0.95), rgba(255,255,255,0.9), rgba(255,255,255,0.85)); backdrop-filter: blur(8px); border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid rgba(255, 255, 255, 0.3); color: #6366f1; transition: all 0.3s; text-decoration: none;" title="Go Back">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Professional Header -->
+      <header style="margin-bottom: 1rem;">
+        <div style="border-radius: 0.5rem; overflow: hidden; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0;">
+            <!-- Left: Hero -->
+            <div style="background: linear-gradient(to right, #6366f1, #3b82f6, #06b6d4); color: white; padding: 1rem 1.5rem;">
+              <div style="display: flex; align-items: start; gap: 0.75rem;">
+                <div style="flex-shrink: 0; background: rgba(255,255,255,0.1); border-radius: 0.375rem; padding: 0.5rem;">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
+                  </svg>
+                </div>
+                <div>
+                  <h1 style="font-size: 1.875rem; font-weight: 600; line-height: 1.2;">Payment Receipt</h1>
+                  <p style="margin-top: 0.5rem; font-size: 0.875rem; color: #bfdbfe; max-width: 32rem;">
+                    Your payment has been successfully processed. Download this receipt for your records.
+                  </p>
+                  <div style="margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                    <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.1); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.25rem 0.75rem; border-radius: 9999px;">Secure Payment</span>
+                    <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.1); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.25rem 0.75rem; border-radius: 9999px;">Verified Transaction</span>
+                    <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.1); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.25rem 0.75rem; border-radius: 9999px;">Official Receipt</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Quick Summary Card -->
+            <div style="padding: 1.5rem 2rem; display: flex; flex-direction: column; justify-content: center;">
+              <div style="background: #f9fafb; border-radius: 0.5rem; border: 1px solid #e5e7eb; padding: 1rem; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+                  <div>
+                    <p style="font-size: 0.75rem; color: #6b7280;">Amount Paid</p>
+                    <p style="font-size: 1.125rem; font-weight: 600; color: #111827;">MWK {{ payment.amount|floatformat:0|default:"0" }}</p>
+                  </div>
+                  <div style="text-align: right;">
+                    <p style="font-size: 0.75rem; color: #6b7280;">Status</p>
+                    <p style="font-size: 0.875rem; font-weight: 500; color: #16a34a;">{{ payment.status|title|default:"Completed" }}</p>
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; font-size: 0.75rem; color: #6b7280;">
+                  <div>
+                    <p style="font-weight: 500; color: #111827;">Transaction ID</p>
+                    <p>{{ payment.tx_ref|default:"N/A" }}</p>
+                  </div>
+                  <div>
+                    <p style="font-weight: 500; color: #111827;">Payment Date</p>
+                    <p>{{ payment.created_at|date:"M j, Y"|default:"-" }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Receipt Container -->
+      <div style="background: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); overflow: hidden; border: 1px solid #e5e7eb;">
+        <div id="receipt-content" style="padding: 1.25rem 1.5rem; color-adjust: exact; -webkit-print-color-adjust: exact;">
+          <!-- Professional Header with Clemmoh Logo -->
+          <div class="text-center mb-4 mb-lg-5">
+            <div class="d-flex justify-content-center mb-4">
+              <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans Logo" class="img-fluid" style="width: 150px; height: 150px; max-width: 100%; object-fit: contain;" loading="lazy" aria-label="Clemmoh Loans Logo" />
+            </div>
+            <p class="h5 text-gray-700 mb-1">Payment Receipt</p>
+            <p class="small text-muted">
+              Transaction ID: <span id="receiptTransactionId" class="font-mono">{{ payment.tx_ref|default:"N/A" }}</span><br />
+              Generated on <span class="font-mono" id="generated-date"></span>
+            </p>
+          </div>
+
+          <!-- Payment Details -->
+          <div class="mb-4 mb-lg-5">
+            <div class="row g-3 g-lg-4">
+              <div class="col-12 col-lg-6">
+                <div class="bg-white rounded p-3 p-lg-4 border">
+                  <h3 class="h6 text-dark mb-3 d-flex align-items-center">
+                    <i class="fas fa-user text-primary me-2"></i>
+                    Payer Information
+                  </h3>
+                  <div class="small">
+                    <div class="d-flex justify-content-between mb-2">
+                      <span class="text-muted">Full Name:</span>
+                      <span class="fw-medium text-dark text-break" style="max-width: 60%; text-align: right;">{{ user.first_name|default:"-" }} {{ user.last_name|default:"-" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                      <span class="text-muted">Email:</span>
+                      <span class="fw-medium text-dark text-break" style="max-width: 60%; text-align: right;">{{ user.email|default:"-" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                      <span class="text-muted">Phone:</span>
+                      <span class="fw-medium text-dark text-break" style="max-width: 60%; text-align: right;">{{ user.phone|default:"-" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                      <span class="text-muted">ID Number:</span>
+                      <span class="fw-medium text-dark text-break" style="max-width: 60%; text-align: right;">{{ user.id_number|default:"-" }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-lg-6">
+                <div class="bg-white rounded p-3 p-lg-4 border">
+                  <h3 class="h6 text-dark mb-3 d-flex align-items-center">
+                    <i class="fas fa-credit-card text-primary me-2"></i>
+                    Payment Details
+                  </h3>
+                  <div class="small">
+                    <div class="d-flex justify-content-between mb-2">
+                      <span class="text-muted">Amount Paid:</span>
+                      <span class="fw-medium text-dark">MWK {{ payment.amount|floatformat:0|default:"0" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                      <span class="text-muted">Payment Date:</span>
+                      <span class="fw-medium text-dark">{{ payment.created_at|date:"M j, Y g:i A"|default:"-" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                      <span class="text-muted">Payment Method:</span>
+                      <span class="fw-medium text-dark">{{ payment.payment_method|default:"Online Payment" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                      <span class="text-muted">Status:</span>
+                      <span class="fw-medium text-primary">{{ payment.status|title|default:"-" }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {% if loan %}
+            <!-- Loan Information -->
+            <div class="bg-white rounded p-3 p-lg-4 border border-secondary mt-4">
+              <h3 class="h6 text-dark mb-3 d-flex align-items-center">
+                <i class="fas fa-file-invoice-dollar text-primary me-2"></i>
+                Loan Information
+              </h3>
+              <div class="small">
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted">Loan ID:</span>
+                  <span class="fw-medium text-dark">#{{ loan.id|default:"-" }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted">Loan Amount:</span>
+                  <span class="fw-medium text-dark">MWK {{ loan.amount|floatformat:0|default:"0" }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted">Remaining Balance:</span>
+                  <span class="fw-medium text-primary">MWK {{ loan.remaining_balance|floatformat:0|default:"0" }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                  <span class="text-muted">Next Due Date:</span>
+                  <span class="fw-medium text-dark">{{ loan.next_payment_date|date:"M j, Y"|default:"-" }}</span>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Payment Summary -->
+            <div class="bg-white rounded p-3 p-lg-4 border border-secondary mt-4">
+              <h3 class="h6 text-dark mb-3 mb-lg-4 d-flex align-items-center">
+                <i class="fas fa-chart-bar text-primary me-2"></i>
+                Payment Summary
+              </h3>
+              <div class="row g-3">
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <div class="text-center p-3 bg-white rounded border">
+                    <p class="small text-muted mb-1">Amount Paid</p>
+                    <p class="h5 fw-bold text-primary">
+                      MWK {{ payment.amount|floatformat:0|default:"0" }}
+                    </p>
+                    <p class="small text-muted mt-1">Payment Processed</p>
+                  </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                  <div class="text-center p-3 bg-white rounded border">
+                    <p class="small text-muted mb-1">Payment Date</p>
+                    <p class="h5 fw-bold text-dark">
+                      {{ payment.created_at|date:"M j, Y"|default:"-" }}
+                    </p>
+                    <p class="small text-muted mt-1">Transaction Date</p>
+                  </div>
+                </div>
+                <div class="col-12 col-lg-4">
+                  <div class="text-center p-3 bg-white rounded border">
+                    <p class="small text-muted mb-1">Status</p>
+                    <p class="h5 fw-bold text-dark">
+                      {{ payment.status|title|default:"-" }}
+                    </p>
+                    <p class="small text-muted mt-1">Payment Status</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Important Notes -->
+            <div class="bg-warning rounded p-3 p-lg-4 border border-warning mt-4">
+              <h3 class="h6 text-dark mb-3 d-flex align-items-center">
+                <i class="fas fa-info-circle text-primary me-2"></i>
+                Important Information
+              </h3>
+              <ul class="small text-dark list-unstyled">
+                <li class="mb-1">• This receipt confirms your payment transaction</li>
+                <li class="mb-1">• Your loan balance has been updated automatically</li>
+                <li class="mb-1">• You will receive updates via email and SMS</li>
+                <li class="mb-1">• Keep this receipt for your records</li>
+                <li>• Contact support if you have any questions</li>
+              </ul>
+            </div>
+
+            <!-- Footer -->
+            <div class="border-top pt-3 mt-4 text-center">
+              <p class="small text-muted">
+                Payment confirmed on <span class="font-mono" id="submitted-date"></span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Download Button -->
+        <div style="display: flex; justify-content: center; padding: 1rem 1.5rem; border-top: 1px solid #e5e7eb;">
+          <button id="download-btn" style="display: inline-flex; align-items: center; padding: 0.75rem 1.5rem; background: linear-gradient(to right, #6366f1, #3b82f6); color: white; border-radius: 0.5rem; font-weight: 600; border: none; cursor: pointer; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); transition: all 0.3s;">
+            <svg id="download-icon" width="16" height="16" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.5rem;">
+              <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+            </svg>
+            <span id="download-text">Download Receipt as PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Set dates
+  const now = new Date();
+  const dateOptions = {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  };
+  document.getElementById('generated-date').textContent = now.toLocaleString('en-US', dateOptions);
+  document.getElementById('submitted-date').textContent = now.toLocaleString('en-US', dateOptions);
+
+  const downloadBtn = document.getElementById('download-btn');
+  const downloadText = document.getElementById('download-text');
+  const downloadIcon = document.getElementById('download-icon');
+  const toastContainer = document.getElementById('toastContainer');
+
+  let isDownloading = false;
+
+  // Toast system
+  function showToast(message, type = 'info', duration = 5000) {
+    const toast = document.createElement('div');
+    toast.className = `toast-notification ${type}`;
+    toast.innerHTML = `
+      <div style="display: flex; align-items: start; gap: 0.5rem;">
+        <div style="flex-shrink: 0;">
+          ${type === 'error' ? 
+            '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>' :
+            '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>'
+          }
+        </div>
+        <div style="flex: 1;">
+          <p style="font-weight: 500; margin: 0;">${type === 'error' ? 'Error' : type === 'success' ? 'Success' : 'Notice'}</p>
+          <p style="margin: 0.125rem 0 0 0; font-size: 0.75rem;">${message}</p>
+        </div>
+        <button onclick="this.parentElement.parentElement.remove()" style="flex-shrink: 0; background: none; border: none; color: inherit; cursor: pointer; padding: 0.25rem;">
+          <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
+          </svg>
+        </button>
+      </div>
+    `;
+    toastContainer.appendChild(toast);
+    setTimeout(() => {
+      if (toast.parentElement) {
+        toast.remove();
+      }
+    }, duration);
+  }
+
+  // Download function
+  async function downloadReceipt() {
+    if (isDownloading) return;
+
+    isDownloading = true;
+    downloadBtn.disabled = true;
+    downloadText.textContent = 'Generating PDF...';
+    downloadIcon.innerHTML = '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" class="animate-spin"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>';
+
+    const receiptContent = document.getElementById('receipt-content');
+
+    // Helper: create a safe off-screen clone with computed styles inlined
+    const createSafeClone = (source) => {
+      const clone = source.cloneNode(true);
+
+      const inlineComputed = (src, dst) => {
+        try {
+          const cs = window.getComputedStyle(src);
+          for (let i = 0; i < cs.length; i++) {
+            const prop = cs[i];
+            let val = cs.getPropertyValue(prop);
+            const pr = cs.getPropertyPriority(prop);
+
+            // Sanitize unsupported color functions (lab(), lch(), color-mix(), color())
+            if (typeof val === 'string' && /lab\(|lch\(|color-mix\(|color\(/i.test(val)) {
+              try {
+                const FALLBACKS = {
+                  text: '#111827',
+                  primary: '#2563eb',
+                  primaryTo: '#4f46e5',
+                  accent: '#7c3aed',
+                  green: '#059669',
+                  emerald: '#10b981',
+                  bgLight: '#f9fafb',
+                  bgBlue50: '#eff6ff',
+                  bgGreen50: '#f0fdf4',
+                  border: '#e5e7eb'
+                };
+
+                const replaceWith = (property) => {
+                  if (/color$/i.test(property) || /fill|stroke/i.test(property)) return FALLBACKS.text;
+                  if (/background/i.test(property)) return FALLBACKS.primary;
+                  if (/border/i.test(property)) return FALLBACKS.border;
+                  return FALLBACKS.primary;
+                };
+
+                val = val.replace(/lab\([^)]+\)/gi, replaceWith(prop))
+                         .replace(/lch\([^)]+\)/gi, replaceWith(prop))
+                         .replace(/color-mix\([^)]+\)/gi, replaceWith(prop))
+                         .replace(/color\([^)]+\)/gi, replaceWith(prop));
+              } catch (e) {
+                val = '';
+              }
+            }
+
+            try { dst.style.setProperty(prop, val, pr); } catch (e) { /* ignore */ }
+          }
+        } catch (e) { /* ignore */ }
+      };
+
+      inlineComputed(source, clone);
+
+      const srcEls = source.querySelectorAll('*');
+      const dstEls = clone.querySelectorAll('*');
+
+      const CLASS_COLOR_MAP = {
+        'from-blue-600': '#2563eb',
+        'from-blue-500': '#3b82f6',
+        'to-indigo-600': '#4f46e5',
+        'to-indigo-500': '#6366f1',
+        'from-indigo-600': '#4f46e5',
+        'to-purple-600': '#7c3aed',
+        'text-indigo-600': '#4f46e5',
+        'text-indigo-700': '#4338ca',
+        'text-primary': '#6366f1',
+        'text-gray-900': '#111827',
+        'text-gray-700': '#374151',
+        'text-gray-500': '#6b7280',
+        'text-dark': '#111827',
+        'text-muted': '#6b7280',
+        'bg-indigo-600': '#4f46e5',
+        'bg-primary': '#6366f1',
+        'bg-white': '#ffffff',
+        'bg-warning': '#fef3c7',
+        'border-gray-200': '#e5e7eb',
+        'border-secondary': '#d1d5db',
+        'border-warning': '#fbbf24'
+      };
+
+      for (let i = 0; i < srcEls.length; i++) {
+        const s = srcEls[i];
+        const d = dstEls[i];
+        if (!d) continue;
+
+        inlineComputed(s, d);
+
+        if (d.tagName === 'IMG') {
+          try { d.src = s.src; d.width = s.width; d.height = s.height; } catch {}
+        }
+
+        const classes = Array.from(s.classList || []);
+
+        const textClass = classes.find(c => c.startsWith('text-'));
+        if (textClass && CLASS_COLOR_MAP[textClass]) {
+          try { d.style.color = CLASS_COLOR_MAP[textClass]; } catch {}
+        }
+
+        const bgClass = classes.find(c => c.startsWith('bg-'));
+        if (bgClass && CLASS_COLOR_MAP[bgClass]) {
+          try { d.style.backgroundColor = CLASS_COLOR_MAP[bgClass]; } catch {}
+        }
+
+        const borderClass = classes.find(c => c.startsWith('border-'));
+        if (borderClass && CLASS_COLOR_MAP[borderClass]) {
+          try { d.style.borderColor = CLASS_COLOR_MAP[borderClass]; } catch {}
+        }
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.style.position = 'fixed';
+      wrapper.style.left = '-9999px';
+      wrapper.style.top = '0';
+      wrapper.style.opacity = '0';
+      wrapper.style.pointerEvents = 'none';
+      wrapper.appendChild(clone);
+      document.body.appendChild(wrapper);
+      return { wrapper, clone };
+    };
+
+    try {
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      const { wrapper: pdfWrapper, clone: pdfClone } = createSafeClone(receiptContent);
+      await new Promise(resolve => setTimeout(resolve, 180));
+
+      const canvas = await html2canvas(pdfClone, {
+        backgroundColor: '#ffffff',
+        scale: 3,
+        useCORS: true,
+        allowTaint: false,
+        logging: false,
+        width: pdfClone.offsetWidth,
+        height: pdfClone.offsetHeight,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: pdfClone.offsetWidth,
+        windowHeight: pdfClone.offsetHeight,
+        foreignObjectRendering: false,
+        imageTimeout: 15000,
+        removeContainer: false
+      });
+
+      try { if (pdfWrapper && pdfWrapper.parentNode) pdfWrapper.parentNode.removeChild(pdfWrapper); } catch {}
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+        compress: true,
+        precision: 2
+      });
+
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const margin = 8;
+      const maxWidth = pageWidth - (margin * 2);
+      const maxHeight = pageHeight - (margin * 2);
+      
+      const imgAspectRatio = canvas.width / canvas.height;
+      let imgWidth = maxWidth;
+      let imgHeight = maxWidth / imgAspectRatio;
+      
+      if (imgHeight > maxHeight) {
+        imgHeight = maxHeight;
+        imgWidth = maxHeight * imgAspectRatio;
+      }
+
+      const xOffset = (pageWidth - imgWidth) / 2;
+      const yOffset = margin;
+
+      pdf.addImage(
+        canvas.toDataURL('image/png', 1.0),
+        'PNG',
+        xOffset,
+        yOffset,
+        imgWidth,
+        imgHeight,
+        `receipt-${Date.now()}`,
+        'FAST'
+      );
+
+      pdf.setProperties({
+        title: 'Clemmoh Loans - Payment Receipt',
+        subject: 'Payment Receipt',
+        author: 'Clemmoh Loans',
+        creator: 'Clemmoh Loans Payment System',
+        keywords: 'loan, payment, receipt, clemmoh loans'
+      });
+
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+      const fileName = `clemmoh-payment-receipt-${timestamp}.pdf`;
+      
+      pdf.save(fileName);
+      
+      showToast(`PDF receipt downloaded successfully. File: ${fileName}`, 'success');
+
+    } catch (error) {
+      console.error('PDF generation failed:', error);
+      
+      try {
+        showToast('PDF generation failed, creating PNG backup...', 'info');
+        
+        const { wrapper: pngWrapper, clone: pngClone } = createSafeClone(receiptContent);
+        await new Promise(resolve => setTimeout(resolve, 120));
+
+        const canvas = await html2canvas(pngClone, {
+          backgroundColor: '#ffffff',
+          scale: 3,
+          logging: false,
+          useCORS: true,
+          allowTaint: false,
+          foreignObjectRendering: false,
+          imageTimeout: 15000
+        });
+
+        try { if (pngWrapper && pngWrapper.parentNode) pngWrapper.parentNode.removeChild(pngWrapper); } catch {}
+
+        const link = document.createElement('a');
+        const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+        link.download = `clemmoh-payment-receipt-${timestamp}.png`;
+        link.href = canvas.toDataURL('image/png', 1.0);
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast('PNG downloaded successfully', 'success');
+
+      } catch (fallbackError) {
+        console.error('PNG fallback also failed:', fallbackError);
+        showToast('Download failed. Please try refreshing the page.', 'error');
+      }
+    } finally {
+      isDownloading = false;
+      downloadBtn.disabled = false;
+      downloadText.textContent = 'Download Receipt as PDF';
+      downloadIcon.innerHTML = '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>';
+    }
+  }
+
+  downloadBtn.addEventListener('click', downloadReceipt);
+});
+</script>
+
+{% endblock %}

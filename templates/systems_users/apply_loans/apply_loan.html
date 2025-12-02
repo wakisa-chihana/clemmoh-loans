@@ -1263,6 +1263,7 @@ function updateReview() {
 function updateDurations() {
   const amount = parseFloat(document.getElementById('loanAmount').value) || 0;
   const durationSelect = document.getElementById('duration');
+  const prevValue = durationSelect ? durationSelect.value : '';
   
   if (amount > 0) {
     fetch(`${getDurationsUrl}?amount=${amount}`)
@@ -1270,7 +1271,7 @@ function updateDurations() {
     .then(data => {
       if (data.success) {
         // Clear existing options except the first
-        durationSelect.innerHTML = '<option value="">Select duration</option>';
+        durationSelect.innerHTML = '<option value="">Select Duration</option>';
         
         // Add new options
         data.durations.forEach(dur => {
@@ -1280,11 +1281,20 @@ function updateDurations() {
           durationSelect.appendChild(option);
         });
         
-        // Reset duration selection since amount changed
-        durationSelect.value = '';
+        // Preserve previous selection if still valid, otherwise reset
+        const hasPrev = Array.from(durationSelect.options).some(opt => opt.value == prevValue);
+        durationSelect.value = hasPrev ? prevValue : '';
+        if (!hasPrev && prevValue) {
+          showToast('Selected duration is not available for this amount. Please choose a valid term.', 'info');
+        }
         
         // Hide calculator since duration needs to be reselected
         document.getElementById('loanCalculator').style.display = 'none';
+
+        // If both amount and a valid duration are present, recalc
+        if (durationSelect.value) {
+          calculateLoan();
+        }
       } else {
         console.error('Error fetching durations:', data.error);
         showToast('Error loading available durations.', 'error');
@@ -1296,7 +1306,7 @@ function updateDurations() {
     });
   } else {
     // Reset to default if no amount
-    durationSelect.innerHTML = '<option value="">Select duration</option>';
+    durationSelect.innerHTML = '<option value="">Select Duration</option>';
     durationSelect.value = '';
     document.getElementById('loanCalculator').style.display = 'none';
   }
@@ -1728,6 +1738,11 @@ window.addEventListener('offline', updateNetworkStatus);
 document.addEventListener('DOMContentLoaded', () => {
   showStep(1);
   updateNetworkStatus();
+  // Clear duration options until amount is provided
+  const durationSelect = document.getElementById('duration');
+  if (durationSelect) {
+    durationSelect.innerHTML = '<option value="">Select Duration</option>';
+  }
   updateDurations();
   calculateLoan();
 });
