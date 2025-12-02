@@ -774,39 +774,78 @@ function showActionModal(action) {
     }
 
     if (confirmBtn) {
-        confirmBtn.onclick = function() {
-            const reason = document.getElementById('action-reason')?.value || '';
-            confirmLoanAction(action, reason);
-            modalInstance.hide();
-        };
+      confirmBtn.onclick = async function() {
+        const reason = document.getElementById('action-reason')?.value || '';
+        const result = await confirmLoanAction(action, reason);
+        // Only hide modal on success to avoid focus/aria-hidden issues
+        if (result && result.success) {
+          modalInstance.hide();
+        }
+      };
     }
 
     modalInstance.show();
 }
 
 async function confirmLoanAction(action, reason = '') {
-    try {
+  try {
+        // Get CSRF token from DOM element or cookie
+        function getCsrfToken() {
+            // Try DOM element first
+            const tokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
+            if (tokenElement && tokenElement.value) {
+                return tokenElement.value;
+            }
+            // Fallback to cookie
+            const name = 'csrftoken';
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue || '';
+        }
+
+        const csrfToken = getCsrfToken();
+        console.log('Using CSRF token:', csrfToken ? 'present' : 'missing');
+
         const response = await fetch(`/api/admin/loans/${loanId}/action/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                'X-CSRFToken': csrfToken
             },
             body: JSON.stringify({
                 action: action,
                 reason: reason
             })
-        });
+        });    // Try to parse JSON body for helpful messages/details
+    let data = null;
+    try { data = await response.json(); } catch (e) { data = null; }
 
-        if (response.ok) {
-            showToast(`Loan ${action}d successfully`, 'success');
-            loadLoanDetails(); // Refresh the data
-        } else {
-            throw new Error('Action failed');
-        }
-    } catch (error) {
-        showToast(`Failed to ${action} loan`, 'error');
+    if (response.ok) {
+      showToast(`Loan ${action}d successfully`, 'success');
+      loadLoanDetails(); // Refresh the data
+      return data || { success: true };
+    } else {
+      // If server provided details (traceback in DEBUG), log it for debugging
+      if (data && data.details) {
+        console.error('Server error details:', data.details);
+      }
+      showToast(data?.error || `Failed to ${action} loan`, 'error');
+      return data || { success: false };
     }
+  } catch (error) {
+    console.error('Fetch error:', error);
+    showToast(`Failed to ${action} loan`, 'error');
+    return { success: false };
+  }
 }
 
 function viewDocument(title, data) {

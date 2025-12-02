@@ -34,7 +34,12 @@ SECRET_KEY = 'django-insecure-biep-db9utaseg&t!9(wdslbf!p!-xde&8$^c-!l!=4-k9o1gc
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    'x2plcn2m-8000.euw.devtunnels.ms',
+    '*.devtunnels.ms',  # Allow any devtunnels subdomain
+]
 
 
 # Application definition
@@ -142,7 +147,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Africa/Blantyre'  # Malawi timezone (UTC+2)
 
 USE_I18N = True
 
@@ -181,7 +186,38 @@ PHONENUMBER_DB_FORMAT = 'E164'
 
 # CSRF settings
 CSRF_FAILURE_VIEW = 'users.views.csrf_failure'
+CSRF_TRUSTED_ORIGINS = [
+    'https://x2plcn2m-8000.euw.devtunnels.ms',
+    'https://*.devtunnels.ms',
+    'http://localhost:8000',
+    'http://127.0.0.1:8000',
+]
 
 # PayChangu Payment Gateway Settings
 PAYCHANGU_PUBLIC_KEY = os.getenv('PAYCHANGU_PUBLIC_KEY', 'pub-test-Z2fK1oH31qEvBjtf7FnBhp6CtMZ0vpMW').strip()
 PAYCHANGU_SECRET_KEY = os.getenv('PAYCHANGU_SECRET_KEY', 'sec-test-your-secret-key-here').strip()
+
+# Payment Processing Settings
+PAYMENT_VERIFICATION_TIMEOUT = int(os.getenv('PAYMENT_VERIFICATION_TIMEOUT', '15'))  # seconds
+PAYMENT_MAX_RETRIES = int(os.getenv('PAYMENT_MAX_RETRIES', '3'))  # reduced from 5
+
+# External URL Configuration for Dev Tunnels
+USE_HTTPS = os.getenv('USE_HTTPS', 'true').lower() == 'true'
+EXTERNAL_DOMAIN = os.getenv('EXTERNAL_DOMAIN', 'x2plcn2m-8000.euw.devtunnels.ms').strip()
+
+# Force HTTPS in development when using tunnels
+if USE_HTTPS and EXTERNAL_DOMAIN:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = False  # Let tunnel handle SSL
+    USE_TLS = True
+
+# CORS settings for dev tunnels
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOWED_ORIGINS = [
+    f"https://{EXTERNAL_DOMAIN}",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+]
+
+# Additional headers for PayChangu integration
+SECURE_CROSS_ORIGIN_OPENER_POLICY = None

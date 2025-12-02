@@ -4,12 +4,33 @@ from django.conf import settings
 
 
 class Payment(models.Model):
+	PAYMENT_STATUS_CHOICES = [
+		('pending', 'Pending'),
+		('processing', 'Processing'),
+		('completed', 'Completed'),
+		('failed', 'Failed'),
+		('cancelled', 'Cancelled'),
+		('refunded', 'Refunded'),
+	]
+	
+	VERIFICATION_STATUS_CHOICES = [
+		('not_verified', 'Not Verified'),
+		('verifying', 'Verifying'),
+		('verified', 'Verified'),
+		('verification_failed', 'Verification Failed'),
+	]
+
 	loan = models.ForeignKey('loans.Loan', on_delete=models.CASCADE, related_name='payments')
 	amount = models.DecimalField(max_digits=14, decimal_places=2)
 	payment_date = models.DateTimeField(default=timezone.now)
 	payment_method = models.CharField(max_length=50, null=True, blank=True)
 	transaction_id = models.CharField(max_length=200, unique=True, null=True, blank=True)
-	status = models.CharField(max_length=20, default='completed')
+	status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='pending')
+	verification_status = models.CharField(max_length=20, choices=VERIFICATION_STATUS_CHOICES, default='not_verified')
+	tx_ref = models.CharField(max_length=100, null=True, blank=True)
+	verification_attempts = models.IntegerField(default=0)
+	last_verification_attempt = models.DateTimeField(null=True, blank=True)
+	verification_data = models.JSONField(null=True, blank=True)
 	notes = models.TextField(null=True, blank=True)
 	created_at = models.DateTimeField(default=timezone.now)
 
@@ -55,6 +76,12 @@ class PaymentWebhook(models.Model):
 	signature = models.CharField(max_length=255, null=True, blank=True)
 	processed = models.BooleanField(default=False)
 	processing_errors = models.TextField(null=True, blank=True)
+	verification_status = models.CharField(max_length=20, default='pending')
+	verification_attempts = models.IntegerField(default=0)
+	last_verification_attempt = models.DateTimeField(null=True, blank=True)
+	verification_data = models.JSONField(null=True, blank=True)
+	is_verified = models.BooleanField(default=False)
+	verified_at = models.DateTimeField(null=True, blank=True)
 
 	metadata = models.JSONField(null=True, blank=True)
 	logs = models.JSONField(null=True, blank=True)

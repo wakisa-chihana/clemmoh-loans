@@ -523,6 +523,12 @@ document.addEventListener('DOMContentLoaded', function() {
     if (amountInput) {
         amountInput.addEventListener('input', updatePaymentSummary);
     }
+    
+    // Auto-verify pending payments after a short delay
+    setTimeout(() => {
+        console.log('Auto-checking for pending payment verifications...');
+        verifyPendingPayments();
+    }, 1000);
 });
 
 async function loadUserLoans() {
@@ -886,7 +892,7 @@ async function initiatePayment() {
                         
                         PaychanguCheckout(data.payment_config);
                         
-                        // Monitor for iframe creation and apply containment styles
+                        // Optimized iframe monitoring with faster loading
                         setTimeout(() => {
                             // Hide our custom loading once iframe loads
                             document.getElementById('paychangu-loading').style.display = 'none';
@@ -899,6 +905,10 @@ async function initiatePayment() {
                                 iframe.style.height = '600px';
                                 iframe.style.border = 'none';
                                 iframe.style.borderRadius = '8px';
+                                
+                                // Optimize iframe loading
+                                iframe.loading = 'eager';
+                                iframe.setAttribute('importance', 'high');
                                 
                                 // Hide any PayChangu loading elements
                                 iframe.onload = function() {
@@ -914,7 +924,7 @@ async function initiatePayment() {
                             });
                             // Stop observing once initial elements are in place
                             try { observer.disconnect(); } catch {}
-                        }, 1000); // Give PayChangu time to create iframe
+                        }, 500); // Give PayChangu time to create iframe
                         
                     } catch (innerError) {
                         console.error('PayChangu inner error:', innerError);
@@ -924,7 +934,7 @@ async function initiatePayment() {
                         wrapper.style.display = 'none';
                         showError('Payment popup failed to load. Please refresh the page and try again.');
                     }
-                }, 100);
+                }, 50);
                 
             } catch (error) {
                 console.error('PayChangu error:', error);
@@ -1017,6 +1027,376 @@ function showError(message) {
     } else {
         // Fallback to alert
         alert(message);
+    }
+}
+
+// Payment verification functions
+function checkPaymentStatus(tx_ref) {
+    if (!tx_ref) return;
+    
+    console.log(`Checking payment status for tx_ref: ${tx_ref}`);
+    
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    
+    fetch(`/payments/api/verify-payment/${tx_ref}/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            console.log('Payment verification successful:', data);
+            if (data.payment_processed) {
+                showSuccess('Payment verified and processed successfully!');
+                // Refresh the loans list
+                loadUserLoans();
+            } else if (data.already_processed) {
+                showSuccess('Payment has already been processed.');
+            } else {
+                showInfo('Payment verification in progress. Please check again later.');
+            }
+        } else {
+            console.error('Payment verification failed:', data.error);
+            showError(`Payment verification failed: ${data.error}`);
+        }
+    })
+    .catch(error => {
+        console.error('Payment verification error:', error);
+        showError('Network error during payment verification. Please try again later.');
+    });
+}
+
+function verifyPendingPayments() {
+    console.log('Verifying all pending payments...');
+    
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    
+    fetch('/payments/api/verify-pending/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            console.log('Bulk verification result:', data);
+            showSuccess(`Verified ${data.results.successful} payments successfully.`);
+            if (data.results.failed > 0) {
+                showError(`${data.results.failed} payments failed verification.`);
+            }
+            // Refresh the loans list
+            loadUserLoans();
+        } else {
+            console.error('Bulk verification failed:', data.error);
+            showError(`Bulk verification failed: ${data.error}`);
+        }
+    })
+    .catch(error => {
+        console.error('Bulk verification error:', error);
+        showError('Network error during bulk verification. Please try again later.');
+    });
+}
+
+function getPaymentHistory(loanId = null) {
+    console.log('Getting payment history...');
+    
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    const url = loanId ? `/payments/api/payment-history/${loanId}/` : '/payments/api/payment-history/';
+    
+    fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            console.log('Payment history:', data.payments);
+            displayPaymentHistory(data.payments);
+        } else {
+            console.error('Failed to get payment history:', data.error);
+            showError(`Failed to get payment history: ${data.error}`);
+        }
+    })
+    .catch(error => {
+        console.error('Payment history error:', error);
+        showError('Network error while loading payment history.');
+    });
+}
+
+function displayPaymentHistory(payments) {
+    // Create or update payment history modal/section
+    // This is a placeholder - you can implement the UI as needed
+    console.log('Payment history to display:', payments);
+}
+
+function showSuccess(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+    alertDiv.innerHTML = `
+        <i class="fas fa-check-circle me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    let targetElement = document.getElementById('main-content');
+    if (!targetElement || targetElement.style.display === 'none') {
+        targetElement = document.body;
+    }
+    
+    if (targetElement) {
+        const existingAlerts = targetElement.querySelectorAll('.alert-success');
+        existingAlerts.forEach(alert => alert.remove());
+        
+        if (targetElement === document.body) {
+            targetElement.insertBefore(alertDiv, targetElement.firstChild);
+        } else {
+            targetElement.insertBefore(alertDiv, targetElement.firstChild);
+        }
+        
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+}
+
+function showInfo(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-info alert-dismissible fade show mt-3';
+    alertDiv.innerHTML = `
+        <i class="fas fa-info-circle me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    let targetElement = document.getElementById('main-content');
+    if (!targetElement || targetElement.style.display === 'none') {
+        targetElement = document.body;
+    }
+    
+    if (targetElement) {
+        const existingAlerts = targetElement.querySelectorAll('.alert-info');
+        existingAlerts.forEach(alert => alert.remove());
+        
+        if (targetElement === document.body) {
+            targetElement.insertBefore(alertDiv, targetElement.firstChild);
+        } else {
+            targetElement.insertBefore(alertDiv, targetElement.firstChild);
+        }
+        
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+}
+
+// Auto-verify payments on page load if there are any pending
+// (This functionality is now integrated into the main DOMContentLoaded listener above)
+
+// Payment verification functions
+async function verifyPayment(txRef) {
+    try {
+        const response = await fetch('/payments/api/verify-payment/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+            },
+            body: JSON.stringify({ tx_ref: txRef })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showSuccess(`Payment verified successfully: ${data.message}`);
+            // Reload page to show updated loan balance
+            setTimeout(() => window.location.reload(), 2000);
+        } else {
+            showError(`Verification failed: ${data.error || data.message}`);
+        }
+        
+    } catch (error) {
+        console.error('Verification error:', error);
+        showError('Network error during verification');
+    }
+}
+
+async function checkPaymentStatus(txRef) {
+    try {
+        const response = await fetch(`/payments/api/payment-status/${txRef}/`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            const status = data.payment_status;
+            let statusMessage = `Payment Status: ${status.status}`;
+            
+            if (status.verified) {
+                statusMessage += ' ✓ Verified';
+            } else if (status.processed) {
+                statusMessage += ' (Processing)';
+            }
+            
+            showInfo(statusMessage);
+            return status;
+        } else {
+            showError(`Status check failed: ${data.error}`);
+            return null;
+        }
+        
+    } catch (error) {
+        console.error('Status check error:', error);
+        showError('Network error during status check');
+        return null;
+    }
+}
+
+async function triggerBackgroundVerification() {
+    try {
+        showInfo('Checking all your pending payments...');
+        
+        const response = await fetch('/payments/api/trigger-background-verification/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            const results = data.results;
+            let message = `Background verification completed: ${results.verified} verified, ${results.failed} failed`;
+            
+            if (results.verified > 0) {
+                showSuccess(message);
+                // Reload page to show updated balances
+                setTimeout(() => window.location.reload(), 1000);
+            } else if (results.total_checked === 0) {
+                showInfo('No pending payments found to verify');
+            } else {
+                showWarning(message);
+            }
+        } else {
+            showError(`Background verification failed: ${data.error}`);
+        }
+        
+    } catch (error) {
+        console.error('Background verification error:', error);
+        showError('Network error during background verification');
+    }
+}
+
+function showSuccess(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+    alertDiv.innerHTML = `
+        <i class="fas fa-check-circle me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    const targetElement = document.getElementById('main-content') || document.body;
+    targetElement.insertBefore(alertDiv, targetElement.firstChild);
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+
+function showInfo(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-info alert-dismissible fade show mt-3';
+    alertDiv.innerHTML = `
+        <i class="fas fa-info-circle me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    const targetElement = document.getElementById('main-content') || document.body;
+    targetElement.insertBefore(alertDiv, targetElement.firstChild);
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 4000);
+}
+
+function showWarning(message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-warning alert-dismissible fade show mt-3';
+    alertDiv.innerHTML = `
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    const targetElement = document.getElementById('main-content') || document.body;
+    targetElement.insertBefore(alertDiv, targetElement.firstChild);
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 6000);
+}
+
+// Auto-check for pending payments on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Add verification button to UI
+    setTimeout(() => {
+        addVerificationControls();
+    }, 500);
+    
+    // Auto-trigger background verification every 5 minutes
+    setInterval(() => {
+        triggerBackgroundVerification();
+    }, 300000); // 5 minutes
+});
+
+function addVerificationControls() {
+    const mainContent = document.getElementById('main-content');
+    if (!mainContent) return;
+    
+    const controlsDiv = document.createElement('div');
+    controlsDiv.className = 'alert alert-light border d-flex justify-content-between align-items-center';
+    controlsDiv.innerHTML = `
+        <div>
+            <small class="text-muted">
+                <i class="fas fa-sync-alt me-1"></i>
+                Payment verification is automatic, but you can manually check pending payments.
+            </small>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="triggerBackgroundVerification()">
+            <i class="fas fa-search me-1"></i>Check Payments
+        </button>
+    `;
+    
+    // Insert after the header alert
+    const headerAlert = mainContent.querySelector('.alert-primary');
+    if (headerAlert && headerAlert.parentNode) {
+        headerAlert.parentNode.insertBefore(controlsDiv, headerAlert.nextSibling);
     }
 }
 </script>

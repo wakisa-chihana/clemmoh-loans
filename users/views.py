@@ -29,14 +29,29 @@ from phonenumbers import NumberParseException, PhoneNumberFormat
 
 def login_page(request):
 	"""Render the login page used as the authentication entry point."""
+	# Redirect authenticated users to their dashboard
+	if request.user.is_authenticated:
+		return redirect('users:dashboard')
+	
 	return render(request, 'auth/login.html')
 
 
 def csrf_failure(request, reason=""):
 	"""Handle CSRF failures with appropriate response format for AJAX vs regular requests."""
-	if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Accept', ''):
-		return JsonResponse({'success': False, 'errors': 'CSRF token missing or invalid'}, status=403)
-	return render(request, '403csrf.html', status=403)
+	# Always return JSON for POST requests or JSON content type
+	if request.method == 'POST' or request.headers.get('X-Requested-With') == 'XMLHttpRequest' or 'application/json' in request.headers.get('Content-Type', ''):
+		return JsonResponse({
+			'success': False, 
+			'error': 'CSRF verification failed. Please refresh the page and try again.',
+			'csrf_failed': True,
+			'reason': reason
+		}, status=403)
+	
+	# For GET requests, return a simple HTML error page instead of missing template
+	from django.http import HttpResponseForbidden
+	return HttpResponseForbidden(
+		'<h1>403 Forbidden</h1><p>CSRF verification failed. Please refresh the page and try again.</p>'
+	)
 
 
 def ajax_login(request):
@@ -45,6 +60,14 @@ def ajax_login(request):
 	Expects POST form data: `email` and `password`.
 	Returns JSON with `success` and `redirect` on success or `errors` on failure.
 	"""
+	# Check if user is already authenticated
+	if request.user.is_authenticated:
+		return JsonResponse({
+			'success': True, 
+			'redirect': '/dashboard/',
+			'message': 'Already logged in'
+		})
+	
 	if request.method != 'POST':
 		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
 
@@ -820,6 +843,10 @@ def two_factor_verify(request):
 
 def signup_page(request):
 	"""Render the signup page (client-side multi-step form)."""
+	# Redirect authenticated users to their dashboard
+	if request.user.is_authenticated:
+		return redirect('users:dashboard')
+	
 	return render(request, 'auth/signup.html')
 
 
@@ -1552,6 +1579,10 @@ def ajax_resend_verification(request):
 
 def forgot_password_page(request):
 	"""Render the forgot-password page (client-side demo)."""
+	# Redirect authenticated users to their dashboard
+	if request.user.is_authenticated:
+		return redirect('users:dashboard')
+	
 	return render(request, 'auth/forgot_password.html')
 
 

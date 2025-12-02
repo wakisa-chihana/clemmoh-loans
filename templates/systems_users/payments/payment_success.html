@@ -1,9 +1,13 @@
 {% extends "systems_users/base.html" %}
 {% load static %}
-
+<!-- Dashboard styles (static) -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
 {% block content %}
 
-{% include "systems_users/includes/mobile_header.html" %}
+          {% include "systems_users/includes/mobile_header.html" %}
+
+          {% include "systems_users/includes/script.html" %}
 
 <div class="container-fluid p-4">
     <div class="row justify-content-center">

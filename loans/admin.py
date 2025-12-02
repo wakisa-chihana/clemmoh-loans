@@ -97,41 +97,53 @@ class InterestRateConfigAdmin(admin.ModelAdmin):
 class LoanAdmin(admin.ModelAdmin):
     inlines = (LoanScheduleInline, LoanPenaltyInline)
     list_display = (
-        'id', 'user_email', 'amount_display', 'status_display',
-        'branch', 'applied_at', 'days_since_application'
+        'id', 'application_id', 'user_email', 'amount_display', 'status_display',
+        'current_interest_rate', 'branch', 'applied_at', 'days_since_application'
     )
-    list_filter = ('status', 'branch', 'applied_at', 'approved_at')
+    list_filter = ('status', 'branch', 'applied_at', 'approved_at', 'current_interest_rate')
     search_fields = (
         'user__email', 'user__first_name', 'user__last_name',
-        'id_number', 'phone'
+        'id_number', 'phone', 'application_id', 'first_name', 'last_name', 'email'
     )
     raw_id_fields = ('user', 'admin', 'branch')
     ordering = ('-applied_at',)
     date_hierarchy = 'applied_at'
     readonly_fields = (
         'id', 'applied_at', 'approved_at', 'days_since_application',
-        'total_penalties', 'payment_progress'
+        'total_penalties', 'payment_progress', 'application_id'
     )
     
     fieldsets = (
         ('Loan Information', {
-            'fields': ('user', 'amount', 'duration_weeks', 'interest_rate')
+            'fields': ('user', 'amount', 'current_duration_weeks', 'current_interest_rate')
         }),
         ('Personal Details', {
-            'fields': ('first_name', 'last_name', 'id_number', 'phone', 'address')
+            'fields': ('first_name', 'last_name', 'email', 'id_number', 'phone')
         }),
         ('Employment Information', {
-            'fields': ('employer', 'employment_type', 'monthly_income')
+            'fields': ('employment_status', 'monthly_income', 'loan_purpose')
         }),
         ('Loan Processing', {
-            'fields': ('admin', 'branch', 'status')
+            'fields': ('admin', 'branch', 'status', 'rejection_reason')
+        }),
+        ('Payment Tracking', {
+            'fields': ('amount_paid', 'remaining_balance', 'base_repayment_amount', 'total_repayment_due'),
+            'classes': ('collapse',)
         }),
         ('Important Dates', {
-            'fields': ('applied_at', 'approved_at'),
+            'fields': ('applied_at', 'approved_at', 'due_date'),
+            'classes': ('collapse',)
+        }),
+        ('Document Information', {
+            'fields': ('collateral_documents_name', 'signed_application_form_name'),
+            'classes': ('collapse',)
+        }),
+        ('Payment Integration', {
+            'fields': ('payment_transaction_id', 'payment_status', 'payment_gateway'),
             'classes': ('collapse',)
         }),
         ('Statistics', {
-            'fields': ('amount_paid', 'total_penalties', 'payment_progress'),
+            'fields': ('total_penalties', 'payment_progress', 'days_overdue'),
             'classes': ('collapse',)
         }),
     )
@@ -170,13 +182,13 @@ class LoanAdmin(admin.ModelAdmin):
     
     @admin.display(description='Total Penalties')
     def total_penalties(self, obj):
-        total = sum(penalty.penalty_amount for penalty in obj.penalties.all())
-        return f"${total:,.2f}"
+        # Use the model field directly since penalties are tracked there
+        return f"${obj.total_penalties:,.2f}"
     
     @admin.display(description='Payment Progress')
     def payment_progress(self, obj):
-        if obj.amount > 0:
-            progress = (obj.amount_paid / obj.amount) * 100
+        if obj.total_repayment_due > 0:
+            progress = (obj.amount_paid / obj.total_repayment_due) * 100
             return f"{progress:.1f}%"
         return "0%"
     

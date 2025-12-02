@@ -1129,13 +1129,28 @@ def api_admin_loan_action(request, loan_id):
 	if admin_profile.branch and loan.branch != admin_profile.branch:
 		return JsonResponse({'success': False, 'error': 'You do not have permission to modify this loan.'}, status=403)
 	
-	# Parse request body
+	# Parse request body. Support both JSON and form-encoded requests (some clients post form data).
 	try:
-		data = json.loads(request.body)
-	except json.JSONDecodeError:
-		return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
-	
-	action = data.get('action', '').lower()
+		content_type = request.META.get('CONTENT_TYPE', '') or request.content_type or ''
+	except Exception:
+		content_type = ''
+
+	data = {}
+	if content_type.startswith('application/json'):
+		try:
+			# request.body is bytes in Django; json.loads accepts bytes on py3.11+, decode to be safe
+			payload = request.body.decode('utf-8') if isinstance(request.body, (bytes, bytearray)) else request.body
+			data = json.loads(payload or '{}')
+		except Exception:
+			return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+	else:
+		# Fallback to form-encoded POST data (e.g., from HTML forms or some JS libraries)
+		try:
+			data = request.POST.dict() if hasattr(request, 'POST') else {}
+		except Exception:
+			data = {}
+
+	action = (data.get('action') or '').lower()
 	reason = data.get('reason', '')
 	
 	if action not in ['approve', 'reject']:
@@ -1145,44 +1160,74 @@ def api_admin_loan_action(request, loan_id):
 	if loan.status != 'pending':
 		return JsonResponse({'success': False, 'error': f'Cannot {action} loan with status: {loan.status}'}, status=400)
 	
-	# Perform the action
-	if action == 'approve':
-		loan.status = 'approved'
-		loan.approved_at = timezone.now()
-		loan.admin = user
-		loan.save()
-		
-		# Log the action
-		log_activity(
-			user=user,
-			action='loan_approved',
-			description=f'Loan #{loan.application_id} approved',
-			ip=request.META.get('REMOTE_ADDR'),
-		)
-		
-		return JsonResponse({
-			'success': True,
-			'message': 'Loan approved successfully.',
-			'new_status': 'approved'
-		})
-	
-	elif action == 'reject':
-		loan.status = 'cancelled'
-		loan.rejection_reason = reason  # Store the rejection reason
-		loan.admin = user
-		loan.save()
-		
-		# Log the action
-		log_activity(
-			user=user,
-			action='loan_rejected',
-			description=f'Loan #{loan.application_id} rejected. Reason: {reason}',
-			ip=request.META.get('REMOTE_ADDR'),
-		)
-		
-		return JsonResponse({
-			'success': True,
-			'message': 'Loan rejected successfully.',
-			'new_status': 'cancelled'
-		})
+	# Perform the action inside a DB transaction and with defensive error handling
+	from django.db import transaction
+	try:
+		with transaction.atomic():
+			if action == 'approve':
+				loan.status = 'approved'
+				loan.approved_at = timezone.now()
+				loan.admin = user
+				loan.save()
+
+				# Log the action
+				log_activity(
+					user=user,
+					action='loan_approved',
+					description=f'Loan #{loan.application_id} approved',
+					ip=request.META.get('REMOTE_ADDR'),
+				)
+
+				return JsonResponse({
+					'success': True,
+					'message': 'Loan approved successfully.',
+					'new_status': 'approved'
+				})
+
+			elif action == 'reject':
+				loan.status = 'cancelled'
+				loan.rejection_reason = reason  # Store the rejection reason
+				loan.admin = user
+				loan.save()
+
+				# Log the action
+				log_activity(
+					user=user,
+					action='loan_rejected',
+					description=f'Loan #{loan.application_id} rejected. Reason: {reason}',
+					ip=request.META.get('REMOTE_ADDR'),
+				)
+
+				return JsonResponse({
+					'success': True,
+					'message': 'Loan rejected successfully.',
+					'new_status': 'cancelled'
+				})
+			else:
+				return JsonResponse({'success': False, 'error': 'Unsupported action.'}, status=400)
+	except Exception as e:
+		# Defensive: log and return a clear 500 with the error message and, in DEBUG, the traceback
+		try:
+			log_activity(
+				user=user,
+				action='loan_action_failed',
+				description=f'Failed to {action} loan #{getattr(loan, "application_id", loan.id)}: {str(e)}',
+				ip=request.META.get('REMOTE_ADDR'),
+			)
+		except Exception:
+			pass
+		# Include traceback when running in DEBUG to help local debugging
+		import traceback as _tb
+		details = None
+		try:
+			from django.conf import settings as _settings
+			if getattr(_settings, 'DEBUG', False):
+				details = _tb.format_exc()
+		except Exception:
+			details = _tb.format_exc()
+
+		resp = {'success': False, 'error': f'Internal error: {str(e)}'}
+		if details:
+			resp['details'] = details
+		return JsonResponse(resp, status=500)
 
