@@ -181,3 +181,7 @@ PHONENUMBER_DB_FORMAT = 'E164'
 
 # CSRF settings
 CSRF_FAILURE_VIEW = 'users.views.csrf_failure'
+
+# PayChangu Payment Gateway Settings
+PAYCHANGU_PUBLIC_KEY = os.getenv('PAYCHANGU_PUBLIC_KEY', 'pub-test-Z2fK1oH31qEvBjtf7FnBhp6CtMZ0vpMW').strip()
+PAYCHANGU_SECRET_KEY = os.getenv('PAYCHANGU_SECRET_KEY', 'sec-test-your-secret-key-here').strip()

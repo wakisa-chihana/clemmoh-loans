@@ -792,9 +792,8 @@
                 }
 
                 function makePayment(loanId) {
-                    currentLoanId = loanId;
-                    const modal = new bootstrap.Modal(document.getElementById('paymentModal'));
-                    modal.show();
+                    // Redirect to payments page
+                    window.location.href = '/payments/';
                 }
 
                 function downloadReceipt(loanId) {

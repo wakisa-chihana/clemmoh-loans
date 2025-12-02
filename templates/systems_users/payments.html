@@ -1,0 +1,1026 @@
+{% extends "systems_users/base.html" %}
+{% load static %}
+{% block content %}
+
+{% include "systems_users/includes/mobile_header.html" %}
+
+{% include "systems_users/includes/script.html" %}
+
+<!-- jQuery for PayChangu -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<!-- PayChangu Payment Script -->
+<script src="https://in.paychangu.com/js/popup.js"></script>
+
+<div class="alert alert-primary border-0 d-flex align-items-center mt-4" role="alert">
+    <small class="mb-0 flex-1" style="font-size: 0.7rem;">Make payments for your active loans using <b>PayChangu</b>.</small>
+</div> 
+<hr/>  
+
+<style>
+.step-indicator {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #f8f9fa;
+    border: 2px solid #dee2e6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.step-indicator.active {
+    background: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.step-indicator.completed {
+    background: #198754;
+    border-color: #198754;
+}
+
+.step-number {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #6c757d;
+    transition: color 0.3s ease;
+}
+
+.step-indicator.active .step-number {
+    color: white;
+}
+
+.step-indicator.completed .step-number {
+    color: white;
+}
+
+.step-label {
+    font-size: 0.75rem;
+    color: #6c757d;
+    text-align: center;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.step-indicator.active ~ .step-label,
+.step-indicator.active .step-label {
+    color: #0d6efd;
+}
+
+.step-indicator.completed ~ .step-label,
+.step-indicator.completed .step-label {
+    color: #198754;
+}
+.loan-card {
+    transition: all 0.3s ease;
+    border: none;
+    background: #ffffff;
+    box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+}
+
+.loan-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+}
+
+.loan-card.selected {
+    border-left: 4px solid #0d6efd;
+    background-color: rgba(13, 110, 253, 0.02);
+}
+
+.payment-amount-input {
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid #dee2e6;
+}
+
+.payment-amount-input:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+.currency-symbol {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #6c757d;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+}
+
+.balance-info {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    color: #2c3e50;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+}
+
+.payment-summary {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    color: #2c3e50;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+}
+
+.card {
+    border: none;
+    box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+}
+
+.card:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+}
+
+.card-header {
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.btn-primary {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: #0b5ed7;
+    border-color: #0a58ca;
+    transform: translateY(-1px);
+    box-shadow: 0 0.125rem 0.5rem rgba(13, 110, 253, 0.3);
+}
+
+.btn-outline-primary {
+    color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.btn-outline-primary:hover {
+    color: #fff;
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    transform: translateY(-1px);
+}
+
+.btn-outline-success {
+    color: #198754;
+    border-color: #198754;
+}
+
+.btn-outline-success:hover {
+    color: #fff;
+    background-color: #198754;
+    border-color: #198754;
+    transform: translateY(-1px);
+}
+
+/* Badge styling */
+.badge-subtle-primary { 
+    background-color: rgba(13, 110, 253, 0.1); 
+    color: #0d6efd; 
+}
+
+.badge-subtle-success { 
+    background-color: rgba(25, 135, 84, 0.1); 
+    color: #198754; 
+}
+
+.badge-subtle-danger { 
+    background-color: rgba(220, 53, 69, 0.1); 
+    color: #dc3545; 
+}
+
+.badge-subtle-warning { 
+    background-color: rgba(255, 193, 7, 0.1); 
+    color: #ffc107; 
+}
+
+.badge-subtle-info { 
+    background-color: rgba(13, 202, 240, 0.1); 
+    color: #0dcaf0; 
+}
+
+/* Loading state */
+.spinner-border {
+    color: #0d6efd;
+}
+
+/* Scrollbar styling */
+.scrollbar {
+    overflow-y: auto;
+    max-height: 600px;
+}
+
+.scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+}
+
+.scrollbar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.3);
+}
+
+/* PayChangu iframe containment */
+#wrapper {
+    position: relative !important;
+    z-index: 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    /* Will inherit from content container via JavaScript */
+}
+
+#wrapper iframe {
+    max-width: 100% !important;
+    width: 100% !important;
+    height: 600px !important;
+    border: none !important;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+/* Ensure PayChangu popup stays within content bounds */
+.paychangu-popup,
+.paychangu-overlay {
+    position: relative !important;
+    z-index: 1 !important;
+    max-width: 100% !important;
+    transform: none !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+}
+
+/* Override any fixed positioning from PayChangu */
+#wrapper .paychangu-modal,
+#wrapper .paychangu-popup,
+#wrapper [class*="paychangu"] {
+    position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+}
+
+/* Hide PayChangu overlays that try to go full screen */
+.paychangu-overlay,
+.paychangu-modal-overlay {
+    display: none !important;
+}
+
+/* Ensure iframe stays contained */
+body > .paychangu-popup,
+body > .paychangu-overlay {
+    position: relative !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+</style>
+
+<!-- Loading State -->
+<div id="loading-state" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-2 text-muted" style="font-size: 0.8rem;">Loading your loans...</p>
+</div>
+
+<!-- Main Content -->
+<div id="main-content" style="display: none;">
+    <div class="card">
+        <!-- Step Indicator -->
+        <div class="card-header py-4">
+            <div class="row">
+                <div class="col">
+                    <div class="text-center">
+                        <div class="step-indicator active" id="step-1-indicator">
+                            <div class="step-number">1</div>
+                        </div>
+                        <small class="step-label d-block mt-2">Select Loan</small>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="text-center">
+                        <div class="step-indicator" id="step-2-indicator">
+                            <div class="step-number">2</div>
+                        </div>
+                        <small class="step-label d-block mt-2">Enter Amount</small>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="text-center">
+                        <div class="step-indicator" id="step-3-indicator">
+                            <div class="step-number">3</div>
+                        </div>
+                        <small class="step-label d-block mt-2">Review & Pay</small>
+                    </div>
+                </div>
+            </div>
+            <!-- Progress Line -->
+            <div style="height: 2px; background: #dee2e6; margin-top: 20px; position: relative;">
+                <div id="progress-line" style="height: 100%; background: #0d6efd; width: 0%; transition: width 0.3s ease; position: absolute;"></div>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+            <!-- Step 1: Select Loan -->
+            <div id="step-1" class="payment-step">
+                <h5 class="mb-3" style="color: #2c3e50;"><i class="fas fa-list-ul me-2 text-primary"></i>Step 1: Select Loan</h5>
+                <p class="text-muted" style="font-size: 0.8rem;">Choose the loan you want to make a payment for</p>
+                <div id="loans-container" class="scrollbar mt-3">
+                    <!-- Loans will be populated here -->
+                </div>
+            </div>
+
+            <!-- Step 2: Enter Amount -->
+            <div id="step-2" class="payment-step" style="display: none;">
+                <h5 class="mb-3" style="color: #2c3e50;"><i class="fas fa-dollar-sign me-2 text-primary"></i>Step 2: Enter Payment Amount</h5>
+                <p class="text-muted" style="font-size: 0.8rem;">Specify how much you want to pay</p>
+                
+                <!-- Selected Loan Info -->
+                <div id="selected-loan-info-2" class="balance-info p-3 mb-4 mt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <small style="font-size: 0.7rem; color: #6c757d;">Loan ID</small>
+                        <small id="loan-status-badge-2"></small>
+                    </div>
+                    <h5 class="mb-1" id="remaining-balance-2" style="color: #2c3e50;">MWK 0</h5>
+                    <small id="loan-details-2" style="font-size: 0.7rem; color: #6c757d;">Loan details</small>
+                </div>
+
+                <!-- Payment Amount Input -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold" style="font-size: 0.75rem; color: #2c3e50;">Enter Payment Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text currency-symbol">MWK</span>
+                        <input type="number" 
+                               id="payment-amount" 
+                               class="form-control payment-amount-input" 
+                               placeholder="0.00"
+                               min="1"
+                               step="0.01"
+                               style="font-size: 1.1rem;">
+                    </div>
+                    <div class="form-text mt-2">
+                        <span class="text-muted" style="font-size: 0.7rem;">Max amount: </span>
+                        <strong id="max-amount" style="font-size: 0.7rem; color: #0d6efd;">MWK 0</strong>
+                    </div>
+                </div>
+
+                <!-- Quick Amount Buttons -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold" style="font-size: 0.75rem; color: #2c3e50;">Quick Select</label>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-primary btn-sm w-100" onclick="setWeeklyPayment()" style="font-size: 0.7rem;">
+                                <i class="fas fa-sync me-1"></i>Weekly: <span id="weekly-label">MWK 0</span>
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" class="btn btn-outline-success btn-sm w-100" onclick="setFullBalance()" style="font-size: 0.7rem;">
+                                <i class="fas fa-check me-1"></i>Full Balance
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Review & Pay -->
+            <div id="step-3" class="payment-step" style="display: none;">
+                <h5 class="mb-3" style="color: #2c3e50;"><i class="fas fa-clipboard-check me-2 text-primary"></i>Step 3: Review & Complete Payment</h5>
+                <p class="text-muted" style="font-size: 0.8rem;">Please review your payment details before proceeding</p>
+
+                <!-- Review Summary -->
+                <div class="payment-summary p-4 mt-3 mb-4">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted d-block" style="font-size: 0.7rem;">Loan ID</small>
+                            <strong id="review-loan-id" style="font-size: 0.9rem; color: #2c3e50;">-</strong>
+                        </div>
+                        <div class="col-6 text-end">
+                            <small class="text-muted d-block" style="font-size: 0.7rem;">Status</small>
+                            <div id="review-loan-status"></div>
+                        </div>
+                    </div>
+                    <hr style="border-color: #dee2e6; margin: 1rem 0;">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span style="font-size: 0.75rem; color: #6c757d;">Current Balance:</span>
+                            <strong id="review-balance" style="font-size: 0.85rem; color: #2c3e50;">MWK 0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span style="font-size: 0.75rem; color: #6c757d;">Payment Amount:</span>
+                            <strong id="review-payment" style="font-size: 0.85rem; color: #0d6efd;">MWK 0</strong>
+                        </div>
+                        <hr style="border-color: #dee2e6; margin: 1rem 0;">
+                        <div class="d-flex justify-content-between">
+                            <span style="font-size: 0.75rem; color: #6c757d; font-weight: 600;">Remaining Balance:</span>
+                            <strong id="review-remaining" style="font-size: 0.9rem; color: #198754;">MWK 0</strong>
+                        </div>
+                    </div>
+                    <div class="alert alert-light border mb-0 mt-3">
+                        <small style="font-size: 0.7rem; color: #6c757d;">
+                            <i class="fas fa-shield-alt me-2 text-primary"></i>
+                            Your payment will be processed securely through PayChangu
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="card-footer bg-body-tertiary py-3">
+            <div class="d-flex justify-content-between">
+                <button type="button" 
+                        id="btn-prev" 
+                        class="btn btn-outline-secondary" 
+                        onclick="previousStep()"
+                        style="font-size: 0.75rem; display: none;">
+                    <i class="fas fa-chevron-left me-1"></i>Previous
+                </button>
+                
+                <div class="ms-auto">
+                    <button type="button" 
+                            id="btn-next" 
+                            class="btn btn-primary" 
+                            onclick="nextStep()"
+                            style="font-size: 0.75rem;">
+                        Next Step <i class="fas fa-chevron-right ms-1"></i>
+                    </button>
+                    <button type="button" 
+                            id="btn-pay" 
+                            class="btn btn-primary" 
+                            onclick="initiatePayment()"
+                            style="font-size: 0.75rem; display: none;">
+                        <i class="fas fa-credit-card me-1"></i>Complete Payment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PayChangu Wrapper - Integrated with main content -->
+<div id="wrapper" class="card mt-4" style="display: none; position: relative; z-index: 1; width: 100%; max-width: 100%; margin: 0 auto;">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="fas fa-credit-card me-2"></i>Complete Payment</h6>
+        <button type="button" class="btn btn-sm btn-outline-light" onclick="cancelPayment()" title="Back to payment form">
+            <i class="fas fa-arrow-left me-1"></i>Back
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <div class="alert alert-info border-0 mb-0 mx-3 mt-3">
+            <small><i class="fas fa-info-circle me-2"></i>Complete your payment using the secure PayChangu payment form below.</small>
+        </div>
+        <!-- Custom loading for PayChangu -->
+        <div id="paychangu-loading" class="text-center py-4" style="display: none;">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading payment form...</span>
+            </div>
+            <p class="mt-2 text-muted" style="font-size: 0.8rem;">Loading payment form...</p>
+        </div>
+        <!-- PayChangu iframe will be inserted here with proper containment -->
+        <div id="paychangu-iframe-container" style="max-width: 100%; overflow: hidden; padding: 20px;">
+            <!-- Iframe gets inserted here by PayChangu -->
+        </div>
+    </div>
+</div>
+
+<!-- Empty State -->
+<div id="empty-state" class="text-center py-5" style="display: none;">
+    <i class="fas fa-inbox fa-4x text-muted mb-3" style="opacity: 0.5;"></i>
+    <h5 class="text-muted mt-3" style="font-size: 1rem; color: #2c3e50;">No Payable Loans Found</h5>
+    <p class="text-muted" style="font-size: 0.8rem;">You don't have any active loans that require payment at the moment.</p>
+    <a href="/loans/my-loans/" class="btn btn-primary mt-3" style="font-size: 0.75rem;">
+        <i class="fas fa-arrow-left me-1"></i>Back to My Loans
+    </a>
+</div>
+
+<script>
+let selectedLoan = null;
+let userLoans = [];
+let currentStep = 1;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadUserLoans();
+    
+    // Add event listener for amount input
+    const amountInput = document.getElementById('payment-amount');
+    if (amountInput) {
+        amountInput.addEventListener('input', updatePaymentSummary);
+    }
+});
+
+async function loadUserLoans() {
+    try {
+        console.log('Starting to load user loans...');
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+        console.log('CSRF Token:', csrfToken);
+        
+        const response = await fetch('/payments/api/user-loans/', {
+            method: 'GET',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        console.log('API response status:', response.status);
+        console.log('API response ok:', response.ok);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('API response data:', data);
+        
+        if (data.success && data.loans) {
+            userLoans = data.loans;
+            console.log('Loans loaded:', userLoans.length);
+            renderLoans(userLoans);
+        } else {
+            console.error('API returned success=false or no loans:', data);
+            showError('Failed to load loans: ' + (data.error || 'No loans found'));
+            document.getElementById('empty-state').style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Error loading loans:', error);
+        showError('Network error while loading loans: ' + error.message);
+        document.getElementById('empty-state').style.display = 'block';
+    } finally {
+        document.getElementById('loading-state').style.display = 'none';
+        
+        if (userLoans && userLoans.length > 0) {
+            document.getElementById('main-content').style.display = 'block';
+            document.getElementById('empty-state').style.display = 'none';
+        } else if (!document.getElementById('empty-state').style.display || document.getElementById('empty-state').style.display === 'none') {
+            document.getElementById('empty-state').style.display = 'block';
+        }
+    }
+}
+
+function renderLoans(loans) {
+    const container = document.getElementById('loans-container');
+    
+    if (loans.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-4">
+                <i class="fas fa-inbox text-muted" style="font-size: 2rem; opacity: 0.5;"></i>
+                <h6 class="text-muted mt-3" style="font-size: 0.8rem;">No payable loans found</h6>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = loans.map((loan, index) => `
+        <div class="loan-card p-3 border-bottom" 
+             data-loan-id="${loan.id}" 
+             onclick="selectLoan(${index})" 
+             style="cursor: pointer; border-radius: 0;">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                    <h6 class="mb-1" style="font-size: 0.8rem; color: #2c3e50;">
+                        <i class="fas fa-file-earmark text-primary me-2"></i>
+                        ${loan.application_id}
+                    </h6>
+                    <p class="text-muted mb-2 small" style="font-size: 0.75rem;">${loan.loan_purpose}</p>
+                    
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <span class="text-muted" style="font-size: 0.7rem;">Original Amount:</span><br>
+                            <strong class="text-success" style="font-size: 0.8rem;">MWK ${loan.amount.toLocaleString()}</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="text-muted" style="font-size: 0.7rem;">Weekly Payment:</span><br>
+                            <strong class="text-primary" style="font-size: 0.8rem;">MWK ${loan.weekly_payment.toLocaleString()}</strong>
+                        </div>
+                    </div>
+                    
+                    ${loan.due_date ? `
+                        <div class="mt-2 small">
+                            <span class="text-muted" style="font-size: 0.7rem;">Due Date:</span>
+                            <strong style="font-size: 0.75rem; color: #2c3e50;">${new Date(loan.due_date).toLocaleDateString()}</strong>
+                        </div>
+                    ` : ''}
+                </div>
+                
+                <div class="text-end ms-3">
+                    <span class="badge bg-${getStatusColor(loan.status)} mb-2" style="font-size: 0.65rem;">${loan.status.toUpperCase()}</span>
+                    <div>
+                        <small class="text-muted d-block" style="font-size: 0.7rem;">Balance</small>
+                        <h6 class="mb-0" style="color: #dc3545; font-size: 0.9rem;">MWK ${loan.remaining_balance.toLocaleString()}</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function selectLoan(index) {
+    // Remove previous selection
+    document.querySelectorAll('.loan-card').forEach(card => {
+        card.classList.remove('selected');
+    });
+    
+    // Select new loan
+    const loanCards = document.querySelectorAll('.loan-card');
+    loanCards[index].classList.add('selected');
+    
+    selectedLoan = userLoans[index];
+    updateLoanInfoForStep2();
+}
+
+function updateLoanInfoForStep2() {
+    if (!selectedLoan) return;
+    
+    // Update Step 2 info
+    document.getElementById('remaining-balance-2').textContent = `MWK ${selectedLoan.remaining_balance.toLocaleString()}`;
+    document.getElementById('loan-details-2').textContent = `${selectedLoan.application_id} • ${selectedLoan.loan_purpose}`;
+    document.getElementById('loan-status-badge-2').innerHTML = `<span class="badge bg-${getStatusColor(selectedLoan.status)}">${selectedLoan.status.toUpperCase()}</span>`;
+    document.getElementById('max-amount').textContent = `MWK ${selectedLoan.remaining_balance.toLocaleString()}`;
+    document.getElementById('weekly-label').textContent = `MWK ${selectedLoan.weekly_payment.toLocaleString()}`;
+    
+    // Set max amount
+    const amountInput = document.getElementById('payment-amount');
+    amountInput.max = selectedLoan.remaining_balance;
+    amountInput.value = '';
+    
+    updatePaymentSummary();
+}
+
+function nextStep() {
+    if (currentStep === 1) {
+        if (!selectedLoan) {
+            showError('Please select a loan to continue');
+            return;
+        }
+        currentStep = 2;
+    } else if (currentStep === 2) {
+        const amount = parseFloat(document.getElementById('payment-amount').value) || 0;
+        if (amount <= 0) {
+            showError('Please enter a valid payment amount');
+            return;
+        }
+        if (amount > selectedLoan.remaining_balance) {
+            showError('Payment amount cannot exceed remaining balance');
+            return;
+        }
+        currentStep = 3;
+        updateReviewStep();
+    }
+    updateStepDisplay();
+}
+
+function previousStep() {
+    if (currentStep > 1) {
+        currentStep--;
+        updateStepDisplay();
+    }
+}
+
+function updateStepDisplay() {
+    // Hide all steps
+    document.querySelectorAll('.payment-step').forEach(step => {
+        step.style.display = 'none';
+    });
+    
+    // Show current step
+    document.getElementById(`step-${currentStep}`).style.display = 'block';
+    
+    // Update step indicators
+    for (let i = 1; i <= 3; i++) {
+        const indicator = document.getElementById(`step-${i}-indicator`);
+        if (i < currentStep) {
+            indicator.classList.add('completed');
+            indicator.classList.remove('active');
+        } else if (i === currentStep) {
+            indicator.classList.add('active');
+            indicator.classList.remove('completed');
+        } else {
+            indicator.classList.remove('active', 'completed');
+        }
+    }
+    
+    // Update progress line
+    const progressLine = document.getElementById('progress-line');
+    progressLine.style.width = `${((currentStep - 1) / 2) * 100}%`;
+    
+    // Update button visibility
+    document.getElementById('btn-prev').style.display = currentStep > 1 ? 'block' : 'none';
+    document.getElementById('btn-next').style.display = currentStep < 3 ? 'block' : 'none';
+    document.getElementById('btn-pay').style.display = currentStep === 3 ? 'block' : 'none';
+}
+
+function updateReviewStep() {
+    const amount = parseFloat(document.getElementById('payment-amount').value);
+    const remaining = Math.max(0, selectedLoan.remaining_balance - amount);
+    
+    document.getElementById('review-loan-id').textContent = selectedLoan.application_id;
+    document.getElementById('review-loan-status').innerHTML = `<span class="badge bg-${getStatusColor(selectedLoan.status)}">${selectedLoan.status.toUpperCase()}</span>`;
+    document.getElementById('review-balance').textContent = `MWK ${selectedLoan.remaining_balance.toLocaleString()}`;
+    document.getElementById('review-payment').textContent = `MWK ${amount.toLocaleString()}`;
+    document.getElementById('review-remaining').textContent = `MWK ${remaining.toLocaleString()}`;
+}
+
+function setWeeklyPayment() {
+    if (!selectedLoan) return;
+    document.getElementById('payment-amount').value = selectedLoan.weekly_payment;
+    updatePaymentSummary();
+}
+
+function setFullBalance() {
+    if (!selectedLoan) return;
+    document.getElementById('payment-amount').value = selectedLoan.remaining_balance;
+    updatePaymentSummary();
+}
+
+function updatePaymentSummary() {
+    const amount = parseFloat(document.getElementById('payment-amount').value) || 0;
+    const remaining = selectedLoan ? Math.max(0, selectedLoan.remaining_balance - amount) : 0;
+    
+    // Enable/disable next button
+    const nextButton = document.getElementById('btn-next');
+    if (currentStep === 2) {
+        nextButton.disabled = !selectedLoan || amount <= 0 || amount > selectedLoan.remaining_balance;
+    }
+}
+
+async function initiatePayment() {
+    if (!selectedLoan) return;
+    
+    const amount = parseFloat(document.getElementById('payment-amount').value);
+    if (amount <= 0 || amount > selectedLoan.remaining_balance) {
+        showError('Invalid payment amount');
+        return;
+    }
+    
+    const payButton = document.getElementById('btn-pay');
+    const originalText = payButton.innerHTML;
+    payButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+    payButton.disabled = true;
+    
+    try {
+        const response = await fetch('/payments/api/initiate-payment/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+            },
+            body: JSON.stringify({
+                loan_id: selectedLoan.id,
+                amount: amount
+            })
+        });
+        
+        const data = await response.json();
+        
+        console.log('API response:', data);
+        
+        if (data.success) {
+            // Launch PayChangu inline popup with configuration from backend
+            try {
+                console.log('PayChangu config:', data.payment_config);
+                
+                // Ensure DOM is ready and wrapper exists (required by PayChangu)
+                const wrapper = document.getElementById('wrapper');
+                if (!wrapper) {
+                    throw new Error('PayChangu wrapper not found');
+                }
+                
+                // Hide main content and loading state, show payment wrapper
+                const mainContent = document.getElementById('main-content');
+                const loadingState = document.getElementById('loading-state');
+                
+                mainContent.style.display = 'none';
+                loadingState.style.display = 'none'; // Ensure loading state is hidden
+                wrapper.style.display = 'block';
+                
+                // Match the wrapper width and positioning to main content
+                const mainContentRect = mainContent.getBoundingClientRect();
+                const mainContentStyles = window.getComputedStyle(mainContent);
+                
+                // Find the .content container (the actual constraint)
+                let contentContainer = document.querySelector('.content');
+                
+                if (contentContainer) {
+                    const contentStyles = window.getComputedStyle(contentContainer);
+                    
+                    // Set wrapper to 100% of content container width
+                    wrapper.style.width = '100%';
+                    wrapper.style.maxWidth = 'none';
+                    wrapper.style.margin = '0';
+                    wrapper.style.padding = '0';
+                    wrapper.style.position = 'relative';
+                    wrapper.style.left = 'auto';
+                    wrapper.style.right = 'auto';
+                    wrapper.style.top = 'auto';
+                    wrapper.style.bottom = 'auto';
+                } else {
+                    // Fallback: use main content styles
+                    wrapper.style.width = mainContentStyles.width;
+                    wrapper.style.maxWidth = mainContentStyles.maxWidth;
+                }
+                
+                // Scroll to wrapper
+                wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                
+                // Show our custom loading
+                document.getElementById('paychangu-loading').style.display = 'block';
+                
+                // Wait a bit for DOM to be fully ready
+                setTimeout(() => {
+                    try {
+                        // Observe body for PayChangu nodes and reparent into wrapper
+                        const observer = new MutationObserver((mutations) => {
+                            mutations.forEach((mutation) => {
+                                mutation.addedNodes.forEach((node) => {
+                                    if (node.nodeType === 1) {
+                                        const el = node;
+                                        const cls = (el.className || '').toString();
+                                        const idv = (el.id || '').toString();
+                                        if (cls.includes('paychangu') || idv.includes('paychangu')) {
+                                            try {
+                                                // Move overlays/popups inside wrapper to constrain layout
+                                                wrapper.appendChild(el);
+                                                el.style.position = 'relative';
+                                                el.style.width = '100%';
+                                                el.style.maxWidth = '100%';
+                                                el.style.left = 'auto';
+                                                el.style.right = 'auto';
+                                                el.style.top = 'auto';
+                                                el.style.bottom = 'auto';
+                                            } catch (e) {
+                                                console.warn('Failed to reparent PayChangu node:', e);
+                                            }
+                                        }
+                                    }
+                                });
+                            });
+                        });
+                        observer.observe(document.body, { childList: true, subtree: true });
+
+                        // Override PayChangu's default popup behavior
+                        const originalPaychanguCheckout = window.PaychanguCheckout;
+                        window.PaychanguCheckout = function(config) {
+                            // Add custom configuration to force inline behavior
+                            config.mode = 'inline';
+                            config.container = '#wrapper';
+                            
+                            return originalPaychanguCheckout.call(this, config);
+                        };
+                        
+                        PaychanguCheckout(data.payment_config);
+                        
+                        // Monitor for iframe creation and apply containment styles
+                        setTimeout(() => {
+                            // Hide our custom loading once iframe loads
+                            document.getElementById('paychangu-loading').style.display = 'none';
+                            
+                            const iframes = wrapper.querySelectorAll('iframe');
+                            iframes.forEach(iframe => {
+                                iframe.style.position = 'relative';
+                                iframe.style.width = '100%';
+                                iframe.style.maxWidth = '100%';
+                                iframe.style.height = '600px';
+                                iframe.style.border = 'none';
+                                iframe.style.borderRadius = '8px';
+                                
+                                // Hide any PayChangu loading elements
+                                iframe.onload = function() {
+                                    try {
+                                        const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                                        const loadingElements = iframeDoc.querySelectorAll('[class*="loading"], [class*="spinner"], [id*="loading"]');
+                                        loadingElements.forEach(el => el.style.display = 'none');
+                                    } catch (e) {
+                                        // Cross-origin iframe, can't access content
+                                        console.log('Cannot access iframe content due to CORS');
+                                    }
+                                };
+                            });
+                            // Stop observing once initial elements are in place
+                            try { observer.disconnect(); } catch {}
+                        }, 1000); // Give PayChangu time to create iframe
+                        
+                    } catch (innerError) {
+                        console.error('PayChangu inner error:', innerError);
+                        // Show main content again on error and hide loading
+                        document.getElementById('main-content').style.display = 'block';
+                        document.getElementById('loading-state').style.display = 'none';
+                        wrapper.style.display = 'none';
+                        showError('Payment popup failed to load. Please refresh the page and try again.');
+                    }
+                }, 100);
+                
+            } catch (error) {
+                console.error('PayChangu error:', error);
+                showError('Payment system error. Please refresh the page and try again.');
+            }
+        } else {
+            showError(data.error || 'Failed to initiate payment');
+        }
+    } catch (error) {
+        console.error('Payment initiation error:', error);
+        showError('Network error while initiating payment');
+    } finally {
+        payButton.innerHTML = originalText;
+        payButton.disabled = false;
+    }
+}
+
+function getStatusColor(status) {
+    const colors = {
+        'approved': 'success',
+        'active': 'primary',
+        'overdue': 'danger',
+        'pending': 'warning'
+    };
+    return colors[status] || 'secondary';
+}
+
+function cancelPayment() {
+    // Hide payment wrapper and show main content
+    const wrapper = document.getElementById('wrapper');
+    const mainContent = document.getElementById('main-content');
+    const loadingState = document.getElementById('loading-state');
+    
+    wrapper.style.display = 'none';
+    loadingState.style.display = 'none'; // Ensure loading state stays hidden
+    mainContent.style.display = 'block';
+    
+    // Reset wrapper styles to defaults
+    wrapper.style.width = '';
+    wrapper.style.maxWidth = '';
+    wrapper.style.margin = '';
+    wrapper.style.padding = '';
+    wrapper.style.position = '';
+    wrapper.style.left = '';
+    wrapper.style.right = '';
+    wrapper.style.top = '';
+    wrapper.style.bottom = '';
+    
+    // Reset button state
+    const payButton = document.getElementById('btn-pay');
+    payButton.innerHTML = '<i class="fas fa-credit-card me-1"></i>Complete Payment';
+    payButton.disabled = false;
+}
+
+function showError(message) {
+    // Create a more user-friendly error display
+    const alertDiv = document.createElement('div');
+    alertDiv.className = 'alert alert-danger alert-dismissible fade show mt-3';
+    alertDiv.innerHTML = `
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Try to insert in main content first, then fallback to body
+    let targetElement = document.getElementById('main-content');
+    if (!targetElement || targetElement.style.display === 'none') {
+        // If main content is hidden, try the loading state or body
+        targetElement = document.getElementById('loading-state') || document.body;
+    }
+    
+    if (targetElement) {
+        // Remove any existing error alerts first
+        const existingAlerts = targetElement.querySelectorAll('.alert-danger');
+        existingAlerts.forEach(alert => alert.remove());
+        
+        // Insert the new alert
+        if (targetElement === document.body) {
+            targetElement.insertBefore(alertDiv, targetElement.firstChild);
+        } else {
+            targetElement.insertBefore(alertDiv, targetElement.firstChild);
+        }
+        
+        // Auto-dismiss after 8 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 8000);
+    } else {
+        // Fallback to alert
+        alert(message);
+    }
+}
+</script>
+
+{% csrf_token %}
+
+{% endblock %}

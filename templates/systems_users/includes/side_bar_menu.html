@@ -3,6 +3,7 @@
   {% url 'users:personal_detail' as personal_detail_url %}
   {% url 'users:my_loans' as my_loans_url %}
   {% url 'users:account_settings' as account_settings_url %}
+  {% url 'payments:payments_page' as payments_url %}
         <nav class="navbar navbar-light navbar-vertical navbar-expand-xl" style="display: none;">
           <script>
             var navbarStyle = localStorage.getItem("navbarStyle");
@@ -33,7 +34,7 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-invoice-dollar"></span></span><span class="nav-link-text ps-1">My Loans</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/payments/" in request.path %}active{% endif %}" href="{{ payments_url }}">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-credit-card"></span></span><span class="nav-link-text ps-1">Payments</span></div>
                     </a>
                     </li>
@@ -82,8 +83,8 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-signature"></span></span><span class="nav-link-text ps-1">Exam Registration</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-credit-card"></span></span><span class="nav-link-text ps-1">Financials</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/payments/" in request.path %}active{% endif %}" href="{{ payments_url }}">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-credit-card"></span></span><span class="nav-link-text ps-1">Payments</span></div>
                     </a>
                     </li>
               </ul>

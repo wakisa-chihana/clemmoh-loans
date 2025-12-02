@@ -22,4 +22,5 @@ urlpatterns = [
     path('', include('users.urls')),
     path('', include('loans.url')),
     path('', include('messaging.urls')),
+    path('payments/', include('payments.url')),
 ]
