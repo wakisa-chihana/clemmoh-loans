@@ -22,7 +22,7 @@
           <p class="text-muted small" id="loan-subtitle">Application ID: Loading...</p>
         </div>
         <div class="d-flex gap-2">
-          <a href="{% url 'users:assigned_loans' %}" class="btn btn-outline-secondary btn-sm">
+          <a href="{% url 'system-admin:assigned_loans' %}" class="btn btn-outline-secondary btn-sm">
             <i class="fas fa-arrow-left me-1"></i>Back to Loans
           </a>
         </div>
@@ -395,7 +395,7 @@ async function loadLoanDetails() {
     document.getElementById('error-state').style.display = 'none';
 
     try {
-        const response = await fetch(`/api/admin/loan-details/${loanId}/`);
+        const response = await fetch(`/system-admin/api/loan-details/${loanId}/`);
         if (!response.ok) throw new Error('Failed to fetch loan details');
         
         const data = await response.json();
@@ -815,7 +815,7 @@ async function confirmLoanAction(action, reason = '') {
         const csrfToken = getCsrfToken();
         console.log('Using CSRF token:', csrfToken ? 'present' : 'missing');
 
-        const response = await fetch(`/api/admin/loans/${loanId}/action/`, {
+        const response = await fetch(`/system-admin/api/loans/${loanId}/action/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

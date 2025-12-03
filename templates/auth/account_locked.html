@@ -1,0 +1,568 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>clemmoh loans - Account Locked</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="{% static 'web_files/img/clemo-loans-logo.png' %}"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lock-container {
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .lock-card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            display: flex;
+            width: 100%;
+            max-width: 900px;
+            min-height: 500px;
+            position: relative;
+        }
+
+        .lock-visual {
+            flex: 1;
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            padding: 60px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .lock-visual::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .visual-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            color: white;
+        }
+
+        .visual-icon {
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .visual-icon i {
+            font-size: 48px;
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .visual-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+
+        .visual-subtitle {
+            font-size: 16px;
+            font-weight: 400;
+            opacity: 0.9;
+            line-height: 1.5;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+
+        .lock-info-section {
+            flex: 1;
+            padding: 60px 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .info-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            width: 160px;
+            height: auto;
+            margin: 0 auto 24px;
+            display: block;
+        }
+
+        .info-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #dc2626;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .info-title i {
+            font-size: 24px;
+        }
+
+        .info-subtitle {
+            font-size: 16px;
+            color: #6b7280;
+            font-weight: 400;
+            line-height: 1.5;
+            margin-bottom: 32px;
+        }
+
+        .lock-details {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 32px;
+        }
+
+        .lock-reason {
+            font-size: 15px;
+            color: #7f1d1d;
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+
+        .lock-info {
+            display: grid;
+            gap: 12px;
+        }
+
+        .lock-info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            color: #991b1b;
+        }
+
+        .lock-info-label {
+            font-weight: 500;
+        }
+
+        .lock-info-value {
+            font-weight: 400;
+        }
+
+        .countdown-section {
+            background: #f0f9ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 32px;
+            text-align: center;
+        }
+
+        .countdown-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e40af;
+            margin-bottom: 16px;
+        }
+
+        .countdown-timer {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1d4ed8;
+            margin-bottom: 8px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .countdown-subtitle {
+            font-size: 14px;
+            color: #3b82f6;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(102, 126, 234, 0.3);
+            color: white;
+            text-decoration: none;
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 14px 20px;
+            background: #f3f4f6;
+            color: #374151;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+            border-color: #d1d5db;
+            color: #374151;
+            text-decoration: none;
+        }
+
+        .help-section {
+            background: #fffbeb;
+            border: 1px solid #fed7aa;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 24px;
+        }
+
+        .help-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #92400e;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .help-text {
+            font-size: 13px;
+            color: #a16207;
+            line-height: 1.5;
+        }
+
+        .contact-link {
+            color: #d97706;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .contact-link:hover {
+            color: #b45309;
+            text-decoration: underline;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .lock-container {
+                padding: 0;
+                min-height: 100vh;
+            }
+
+            .lock-card {
+                flex-direction: column;
+                border-radius: 0;
+                min-height: 100vh;
+                max-width: none;
+            }
+
+            .lock-visual {
+                min-height: 200px;
+                padding: 40px 20px;
+            }
+
+            .visual-icon {
+                width: 80px;
+                height: 80px;
+                margin-bottom: 20px;
+            }
+
+            .visual-icon i {
+                font-size: 32px;
+            }
+
+            .visual-title {
+                font-size: 24px;
+                margin-bottom: 12px;
+            }
+
+            .visual-subtitle {
+                font-size: 15px;
+                max-width: 250px;
+            }
+
+            .lock-info-section {
+                padding: 40px 24px;
+            }
+
+            .info-title {
+                font-size: 24px;
+            }
+
+            .info-subtitle {
+                font-size: 14px;
+            }
+
+            .countdown-timer {
+                font-size: 28px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .lock-info-section {
+                padding: 32px 20px;
+            }
+
+            .logo {
+                width: 140px;
+                margin-bottom: 20px;
+            }
+
+            .lock-details, .countdown-section, .help-section {
+                padding: 16px;
+                margin-bottom: 24px;
+            }
+
+            .countdown-timer {
+                font-size: 24px;
+            }
+
+            .action-buttons {
+                gap: 10px;
+            }
+
+            .btn-primary, .btn-secondary {
+                padding: 14px 20px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="lock-container">
+        <div class="lock-card">
+            <!-- Visual Section -->
+            <div class="lock-visual">
+                <div class="visual-content">
+                    <div class="visual-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h2 class="visual-title">Security Protection</h2>
+                    <p class="visual-subtitle">Your account has been temporarily locked to protect your financial information.</p>
+                </div>
+            </div>
+
+            <!-- Info Section -->
+            <div class="lock-info-section">
+                <div class="info-header">
+                    <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="clemmoh loans" class="logo">
+                    <h1 class="info-title">
+                        <i class="fas fa-lock"></i>
+                        Account Locked
+                    </h1>
+                    <p class="info-subtitle">Your account has been temporarily locked due to security concerns. This is a protective measure to keep your account safe.</p>
+                </div>
+
+                <div class="lock-details">
+                    <div class="lock-reason">
+                        <strong>Reason:</strong> {{ lock_reason|default:"Multiple failed login attempts detected" }}
+                    </div>
+                    <div class="lock-info">
+                        <div class="lock-info-item">
+                            <span class="lock-info-label">Account Email:</span>
+                            <span class="lock-info-value">{{ user_email|default:"your@email.com" }}</span>
+                        </div>
+                        <div class="lock-info-item">
+                            <span class="lock-info-label">Locked At:</span>
+                            <span class="lock-info-value">{{ lock_time|default:"Just now" }}</span>
+                        </div>
+                        <div class="lock-info-item">
+                            <span class="lock-info-label">Failed Attempts:</span>
+                            <span class="lock-info-value">{{ failed_attempts|default:"5" }}/5</span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if unlock_time %}
+                <div class="countdown-section">
+                    <div class="countdown-title">Account will unlock in:</div>
+                    <div class="countdown-timer" id="countdown-timer">--:--</div>
+                    <div class="countdown-subtitle">Automatic unlock in progress</div>
+                </div>
+                {% endif %}
+
+                <div class="action-buttons">
+                    <a href="{% url 'users:forgot_password' %}" class="btn-primary">
+                        <i class="fas fa-key"></i>
+                        Reset Password Now
+                    </a>
+                    <a href="{% url 'users:login' %}" class="btn-secondary">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to Login
+                    </a>
+                </div>
+
+                <div class="help-section">
+                    <div class="help-title">
+                        <i class="fas fa-question-circle"></i>
+                        Need Help?
+                    </div>
+                    <div class="help-text">
+                        If you believe this is an error or need immediate access to your account, please contact our support team at 
+                        <a href="mailto:support@clemmohloans.com" class="contact-link">support@clemmohloans.com</a> 
+                        or call <a href="tel:+256-700-123-456" class="contact-link">+256-700-123-456</a>.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // Countdown timer functionality
+            {% if unlock_time %}
+            const unlockTime = new Date("{{ unlock_time|date:'c' }}").getTime();
+            
+            function updateCountdown() {
+                const now = new Date().getTime();
+                const timeLeft = unlockTime - now;
+                
+                if (timeLeft > 0) {
+                    const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+                    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+                    
+                    const displayTime = hours > 0 
+                        ? `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+                        : `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    
+                    $('#countdown-timer').text(displayTime);
+                } else {
+                    // Time's up - account should be unlocked
+                    $('#countdown-timer').text('00:00');
+                    $('.countdown-subtitle').text('Account should now be unlocked');
+                    $('.countdown-section').removeClass('countdown-section').addClass('success-section');
+                    
+                    // Show unlock message and redirect option
+                    setTimeout(() => {
+                        if (confirm('Your account lockout period has expired. Would you like to go to the login page?')) {
+                            window.location.href = '{% url "users:login" %}';
+                        }
+                    }, 2000);
+                    
+                    clearInterval(countdownInterval);
+                }
+            }
+            
+            // Update countdown every second
+            const countdownInterval = setInterval(updateCountdown, 1000);
+            
+            // Initial update
+            updateCountdown();
+            {% else %}
+            // No unlock time provided - hide countdown section
+            $('.countdown-section').hide();
+            {% endif %}
+            
+            // Auto-refresh page every 5 minutes to check if account is unlocked
+            setInterval(() => {
+                // Only refresh if countdown is not active or has expired
+                {% if not unlock_time %}
+                window.location.reload();
+                {% endif %}
+            }, 300000); // 5 minutes
+            
+            // Add some interactive feedback
+            $('.btn-primary, .btn-secondary').on('mouseenter', function() {
+                $(this).find('i').addClass('fa-bounce');
+            }).on('mouseleave', function() {
+                $(this).find('i').removeClass('fa-bounce');
+            });
+            
+            // Track user actions for analytics/security
+            $('.btn-primary').on('click', function() {
+                // Log password reset attempt
+                console.log('Password reset initiated from locked account page');
+            });
+            
+            $('.contact-link').on('click', function() {
+                // Log support contact attempt
+                console.log('Support contact initiated from locked account page');
+            });
+        });
+    </script>
+</body>
+</html>

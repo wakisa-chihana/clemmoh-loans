@@ -1,0 +1,28 @@
+<!-- This template is now integrated into the main history.html file -->
+<!-- The payments history functionality is handled by the "Payments & Transactions" tab in history.html -->
+<!-- This file can be used for any specific payments history components if needed in the future -->
+
+<!-- Example: Individual payment history modal or verification component -->
+<div class="modal fade" id="paymentHistoryDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Payment History Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="payment-detail-content">
+          <!-- Content will be loaded dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Verification Status Component -->
+<div class="payment-verification-status d-none">
+  <div class="alert alert-info">
+    <i class="fas fa-info-circle me-2"></i>
+    <strong>Verification in Progress:</strong> This payment is currently being verified.
+  </div>
+</div>

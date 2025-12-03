@@ -1,886 +1,1115 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html data-bs-theme="light" lang="en-US" dir="ltr">
 <head>
-    <title>clemmoh loans - Sign Up</title>
-    <meta charset="UTF-8">
+    <include src="{% static 'templates/base/css_links.html' %}"/>
+	<include src="{% static 'templates/base/js_links.html' %}"/>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="{% static 'web_files/img/clemo-loans-logo.png' %}"/>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" type="text/css" href="{% static 'login_static/fonts/font-awesome-4.7.0/css/font-awesome.min.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'login_static/vendor/animate/animate.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'login_static/vendor/css-hamburgers/hamburgers.min.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'login_static/vendor/select2/select2.min.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'login_static/css/util.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'login_static/css/main.css' %}?v=3">
-
+    <title>Register | Clemmoh Loans</title>
+    <link rel="icon" href="{% static 'web_files/img/clemo-loans-logo.png' %}">
+    <meta name="theme-color" content="#ffffff">
+    <script src="{% static 'assets/js/config.js' %}"></script>
+    <script src="{% static 'vendors/simplebar/simplebar.min.js' %}"></script>
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,500,600,700%7cPoppins:300,400,500,600,700,800,900&amp;display=swap" rel="stylesheet">
+    <link href="{% static 'vendors/simplebar/simplebar.min.css' %}" rel="stylesheet">
+    <link href="{% static 'assets/css/theme-rtl.min.css' %}" rel="stylesheet" id="style-rtl">
+    <link href="{% static 'assets/css/theme.min.css' %}" rel="stylesheet" id="style-default">
+    <link href="{% static 'assets/css/user-rtl.min.css' %}" rel="stylesheet" id="user-style-rtl">
+    <link href="{% static 'assets/css/user.min.css' %}" rel="stylesheet" id="user-style-default">
+    <script>
+      var isRTL = JSON.parse(localStorage.getItem('isRTL'));
+      if (isRTL) {
+        var linkDefault = document.getElementById('style-default');
+        var userLinkDefault = document.getElementById('user-style-default');
+        linkDefault.setAttribute('disabled', true);
+        userLinkDefault.setAttribute('disabled', true);
+        document.querySelector('html').setAttribute('dir', 'rtl');
+      } else {
+        var linkRTL = document.getElementById('style-rtl');
+        var userLinkRTL = document.getElementById('user-style-rtl');
+        linkRTL.setAttribute('disabled', true);
+        userLinkRTL.setAttribute('disabled', true);
+      }
+    </script>
     <style>
-        /* Reuse login styles locally for spinner, logo and error box (compact) */
-        .login100-form-btn { position: relative; overflow: visible; }
-        .login100-form-btn .btn-text { display: inline-block; }
-        .login100-form-btn .btn-spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.25); border-top-color: #ffffff; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-left: 8px; }
-        .login100-form-btn.loading .btn-spinner { display: inline-block; }
-        .login100-form-btn.loading .btn-text { opacity: .9; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        .login-error { display: none; background: #fff3f3; border: 1px solid #f5c2c2; color: #7a1f1f; padding: 6px 10px !important; border-radius: 6px !important; margin: 6px auto !important; font-size: 13px !important; max-width: 420px !important; text-align: left !important; }
-        .login-logo { text-align: center; margin-bottom: 6px; }
-        .login-logo img { max-width: 180px; width: auto; max-height: 90px; height: auto; display: block; margin: 0 auto 4px; }
-
-        /* Layout overrides copied from login to keep consistent look (reduced sizes) */
-        .container-login100{ background: #edf2f9 !important; align-items: stretch !important; padding: 0 !important; }
-        /* Reduced outer padding to move content slightly upward and make compact */
-        .wrap-login100{ height: 100vh !important; box-sizing: border-box !important; overflow: hidden !important; padding: 18px 30px !important; border-radius: 8px !important; box-shadow: none !important; background: transparent !important; }
-        /* Make picture smaller so form gets more horizontal space on wide screens */
-        .login100-pic{ width: 35% !important; display:flex !important; align-items:center !important; justify-content:center !important; }
-        .login100-pic img{ max-height: calc(100vh - 140px) !important; object-fit: contain !important; }
-        /* Narrow form max-width and reduce top padding to move it upward */
-        .login100-form{ width:50% !important; max-width:520px !important; height:100% !important; display:flex !important; flex-direction:column !important; justify-content:flex-start !important; padding-top:6px !important; }
-        @media (max-width: 768px){ .login100-pic{ display:none !important; } .wrap-login100{ padding:18px 14px !important; height: auto !important; overflow: visible !important; } .login100-form{ width:100% !important; height: auto !important; } }
-
-        /* Step indicator (improved) */
-        .step-indicator{
-            display:flex;
-            gap:4px;
-            margin-bottom:8px;
-            align-items:center;
-            counter-reset: step-counter;
-            font-size:11px; /* more compact base */
+        .step-counter {
+            font-size: 0.875rem;
+            color: #6c757d;
+            font-weight: 500;
         }
-
-        .step-indicator .step{
-            position:relative;
-            flex:1 1 0;
-            min-width:32px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            gap:4px;
-            padding:4px 6px;
-            text-align:center;
-            border-radius:6px;
-            background:#fff;
-            border:1px solid #d8e2ef;
-            color:#344050;
-            font-size:11px;
-            font-weight:600;
-            transition: all .12s ease;
+        
+        .step-content {
+            min-height: 240px;
+            transition: opacity 0.3s ease-in-out;
         }
-
-        /* number bubble before each step (further reduced) */
-        .step-indicator .step::before{
-            counter-increment: step-counter;
-            content: counter(step-counter);
-            display:inline-flex;
-            width:14px;
-            height:14px;
-            line-height:14px;
-            border-radius:50%;
-            align-items:center;
-            justify-content:center;
-            font-size:9px;
-            font-weight:700;
-            background:#f3f6fb;
-            color:#5e6e82;
-            border:1px solid #e6eefc;
-            margin-right:4px;
-            transition: all .12s ease;
+        
+        .step-content.d-none {
+            opacity: 0;
         }
-
-        /* active step */
-        .step-indicator .step.active{
-            background: linear-gradient(180deg,#2c7be5,#2566be);
-            color:#fff;
-            border-color: #2566be;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 10px rgba(44,123,229,0.12);
+        
+        .step-content:not(.d-none) {
+            opacity: 1;
         }
-        .step-indicator .step.active::before{
-            background: transparent;
-            color:#fff;
-            border-color: rgba(255,255,255,0.2);
+        
+        .form-control.is-invalid,
+        .form-select.is-invalid {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
         }
-
-        /* compact label inside step and focus styles */
-        .step-indicator .step .step-label{ display:inline-block; max-width:84px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .step-indicator .step:focus{ outline: none; box-shadow: 0 0 0 3px rgba(44,123,229,0.10); border-color: rgba(44,123,229,0.18); }
-        .step-indicator .step:focus .step-label{ text-decoration:underline; }
-
-        /* hide label on very small screens to keep controls tight */
-        @media (max-width:420px){
-            .step-indicator .step .step-label{ display:none; }
-            .step-indicator .step{ padding-left:6px; padding-right:6px; }
-            .step-indicator .step::before{ margin-right:0; }
+        
+        .form-control.is-valid,
+        .form-select.is-valid {
+            border-color: #198754;
+            box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25);
         }
-
-        /* completed step - visually distinct but smaller than active */
-        .step-indicator .step.completed{
-            background:#f6fbff;
-            color:#2c7be5;
-            border-color:#d1e7ff;
+        
+        .form-check-input.is-invalid {
+            border-color: #dc3545;
         }
-        .step-indicator .step.completed::before{
-            content: '\2713'; /* checkmark */
-            background:#e9f5ff;
-            color:#2c7be5;
-            border-color:#d1e7ff;
-            font-weight:700;
+        
+        .progress {
+            background-color: #e9ecef;
+            border-radius: 0.375rem;
         }
-
-        /* small screens - stack and further reduce padding */
-        @media (max-width: 480px){
-            .step-indicator{ gap:5px; }
-            .step-indicator .step{ font-size:11px; padding:5px 4px; }
-            .step-indicator .step::before{ width:16px; height:16px; line-height:16px; font-size:10px; margin-right:4px; }
+        
+        .progress-bar {
+            transition: width 0.6s ease;
         }
-        .form-step{ display:none; }
-        .form-step.active{ display:block; }
-
-        /* Use Falcon primary for buttons to match login */
-        .login100-form-btn{ background-color: #2c7be5 !important; color: #fff !important; }
-        .login100-form-btn:hover{ background-color: #2566be !important; color: #fff !important; }
-
-        /* Input color-only overrides to match login (Falcon theme) */
-        .input100{ background-color: #ffffff !important; color: #344050 !important; border: 1px solid #d8e2ef !important; }
-        .input100::placeholder{ color: #748194 !important; opacity: 1 !important; }
-        .symbol-input100, .wrap-input100 .symbol-input100 i{ color: #748194 !important; }
-        .wrap-input100 .focus-input100{ background-color: transparent !important; }
-        .input100:focus{ color: #344050 !important; border-color: #96bdf2 !important; }
-
-        /* Link styling: keep Falcon colors but improve UX and accessibility */
-        .txt1{ color: #748194 !important; font-weight: 500 !important; }
-        .txt2{
-            color: #2c7be5 !important;
-            text-decoration: none !important;
-            transition: color .15s ease, box-shadow .15s ease, text-decoration .15s ease !important;
-            cursor: pointer !important;
+        
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
         }
-        .txt2:hover{
-            color: #2362b7 !important;
-            text-decoration: underline !important;
+        
+        .custom-toast {
+            min-width: 300px;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            border-radius: 0.375rem;
         }
-        .txt2:focus{
-            outline: none !important;
-            box-shadow: 0 0 0 0.2rem rgba(44,123,229,0.18) !important;
-            border-radius: 3px !important;
+        
+        .toast.show {
+            display: block;
         }
-        /* resend link spinner and disabled state */
-        .txt2.disabled{ pointer-events: none; opacity: 0.6; }
-        .resend-spinner{ display: none; width: 14px; height: 14px; border: 2px solid rgba(44,123,229,0.2); border-top-color: var(--primary); border-radius: 50%; vertical-align: middle; margin-left: 8px; animation: spin 0.9s linear infinite; }
-        .txt2.loading .resend-spinner{ display: inline-block; }
-        /* Verification inputs - responsive and compact to avoid overflow */
-        .step-verification .wrap-input100{ display:inline-block; margin-bottom:0; }
-        .step-verification .wrap-input100 .input100{
-            width: clamp(32px, 7.5vw, 36px) !important;
-            height: 40px !important;
-            padding: 0 !important;
-            box-sizing: border-box !important;
-            border-radius: 6px !important;
-            text-align: center !important;
-            font-size: 16px !important;
+        
+        .toast-success {
+            border-left: 4px solid #198754;
         }
-        /* allow the group to wrap on very small screens */
-        .step-verification .d-flex{ flex-wrap:wrap; gap:6px !important; justify-content:center !important; }
-        /* password strength meter */
-        .strength-meter{ display:flex; align-items:center; gap:8px; margin-top:6px; }
-        .strength-bar{ width:120px; height:8px; background:#e9eef6; border-radius:6px; overflow:hidden; }
-        .strength-fill{ height:100%; width:0%; background:#e74c3c; transition: width .25s ease, background .25s ease; }
-        .strength-text{ font-size:12px; color:#556; }
-        .pw-toggle{ margin-left:8px; background:transparent; border:none; color:var(--primary); cursor:pointer; }
-        /* input icon layout */
-        .pw-field{ position:relative; }
-        .input-with-icon{ padding-right:44px !important; }
-        .pw-toggle{ position:absolute; right:10px; top:50%; transform:translateY(-50%); background:transparent; border:none; padding:6px; display:flex; align-items:center; justify-content:center; }
-        .pw-toggle i{ color:#748194; font-size:16px; }
-        .visually-hidden{ position:absolute!important; height:1px; width:1px; overflow:hidden; clip:rect(1px,1px,1px,1px); white-space:nowrap; }
-        /* intl-tel-input fixes: ensure the phone field matches other inputs and the country dropdown sits above overlays */
-        /* Make the intl container and input full-width to match other .input100 fields */
-        .iti { width: 100%; }
-        .wrap-input100 .iti { width: 100%; }
-        .wrap-input100 #phone-input { width: 100% !important; display: block; box-sizing: border-box; }
-        /* Keep same right padding for inputs with icons so layout aligns */
-        #phone-input.input-with-icon { padding-right: 44px !important; }
-        /* Ensure country dropdown appears above other UI elements (modals, navbars, etc.) */
-        .iti__country-list { z-index: 9999999 !important; }
-        /* Small adjustments to flag container stacking */
-        .iti--separate-dial-code .iti__selected-flag, .iti__flag-container { z-index: 2; }
-        /* Make the selected flag and dial-code area visually transparent (no background/color)
-           so the country code blends with the input and does not add extra color. */
-        .iti__selected-flag,
-        .iti--separate-dial-code .iti__selected-flag,
-        .iti__flag-container {
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
+        
+        .toast-error {
+            border-left: 4px solid #dc3545;
         }
-        /* Ensure the flag icon container doesn't inject a background color */
-        .iti__selected-flag .iti__flag,
-        .iti__flag { background-color: transparent !important; }
-        /* Make dial code text inherit form color and be transparent-backed */
-        .iti__selected-flag .iti__dial-code,
-        .iti__selected-dial-code,
-        .iti__dial-code {
-            color: inherit !important;
-            background: transparent !important;
+        
+        .toast-warning {
+            border-left: 4px solid #ffc107;
         }
-    </style>
-
-    <style>
-        /* Enhanced transitions and subtle animations for the signup flow */
-        :root{
-            --primary:#2c7be5;
-            --primary-dark:#2566be;
-            --muted:#748194;
-            --ease: 200ms cubic-bezier(.2,.9,.2,1);
+        
+        @media (max-width: 576px) {
+            .step-content {
+                min-height: 220px;
+            }
+            
+            .d-flex.justify-content-between {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .ms-auto {
+                margin-left: 0 !important;
+            }
         }
-
-        /* Smooth step transitions */
-        .form-step{ opacity:0; transform: translateY(8px); transition: opacity 260ms var(--ease), transform 260ms var(--ease); }
-        .form-step.active{ opacity:1; transform: translateY(0); }
-
-        /* Step indicator subtle progress animation */
-        .step-indicator .step{ transition: background-color 220ms var(--ease), color 220ms var(--ease), transform 220ms var(--ease), box-shadow 260ms var(--ease); }
-        .step-indicator .step:hover{ transform: translateY(-4px); box-shadow: 0 10px 24px rgba(44,123,229,0.06); }
-        .step-indicator .step.completed{ transform: translateY(-1px); }
-
-        /* Buttons and inputs micro-interactions */
-        .login100-form-btn{ transition: transform 160ms linear, box-shadow 240ms var(--ease); }
-        .login100-form-btn:hover{ transform: translateY(-3px); }
-        .wrap-input100{ transition: transform 200ms var(--ease), box-shadow 220ms var(--ease); }
-        .wrap-input100:focus-within{ transform: translateY(-2px); box-shadow: 0 8px 20px rgba(41,98,183,0.06); }
-
-        /* Tiny highlight for symbol icons */
-        .symbol-input100{ transition: color 180ms var(--ease), transform 180ms var(--ease); }
-        .wrap-input100:focus-within .symbol-input100{ transform: translateX(-4px); color: var(--primary); }
-
-        /* Verification inputs: focus ring and move to next input smoothly */
-        .step-verification .input100{ transition: background-color 160ms var(--ease), box-shadow 160ms var(--ease), transform 120ms var(--ease); }
-        .step-verification .input100:focus{ box-shadow: 0 8px 20px rgba(44,123,229,0.08); transform: scale(1.02); }
-
-        /* Small keyframe for a quick pop on successful step change */
-        @keyframes pop {
-            0%{ transform: scale(.98); opacity:.92 }
-            60%{ transform: scale(1.02); opacity:1 }
-            100%{ transform: scale(1); opacity:1 }
-        }
-        .step-indicator .step.active{ animation: pop 340ms var(--ease); }
     </style>
 </head>
 <body>
-    <div class="container-login100">
-        <div class="wrap-login100">
-            <div class="login100-pic js-tilt" data-tilt>
-                <img src="{% static 'login_static/images/img-01.png' %}" alt="IMG">
+    <main class="main" id="top">
+        <div class="container-fluid">
+            <script>
+                var isFluid = JSON.parse(localStorage.getItem('isFluid'));
+                if (isFluid) {
+                    var container = document.querySelector('[data-layout]');
+                    container.classList.remove('container');
+                    container.classList.add('container-fluid');
+                }
+            </script>
+            <div class="row min-vh-100 flex-center g-0">
+                <div class="col-lg-8 col-xxl-5 py-3 position-relative">
+                    <img class="bg-auth-circle-shape" src="{% static 'assets/img/icons/spot-illustrations/bg-shape.png' %}" alt="" width="250">
+                    <img class="bg-auth-circle-shape-2" src="{% static 'assets/img/icons/spot-illustrations/shape-1.png' %}" alt="" width="150">
+                    <div class="card overflow-hidden z-1">
+                        <div class="card-body p-0">
+                            <div class="row g-0 h-100">
+                                <div class="col-md-5 text-center bg-card-gradient">
+                                    <div class="position-relative p-4 pt-md-5 pb-md-7" data-bs-theme="light">
+                                        <div class="bg-holder bg-auth-card-shape" style="background-image:url({% static 'assets/img/icons/spot-illustrations/half-circle.png' %});"></div>
+                                        <div class="z-1 position-relative">
+                                            <a class="link-light mb-4 font-sans-serif fs-5 d-inline-block fw-bolder" href="{% url 'users:landing' %}"><img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans" style="height: 100px;"></a>
+                                            <p class="opacity-75 text-white">With the power of Falcon, you can now focus only on functionaries for your digital products, while leaving the UI design on us!</p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 mb-4 mt-md-4 mb-md-5" data-bs-theme="light">
+                                        <p class="pt-3 text-white">Have an account?<br><a class="btn btn-outline-light mt-2 px-4" href="{% url 'users:login' %}">Log In</a></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-7 d-flex flex-center">
+                                    <div class="p-4 p-md-5 flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-center mb-4">
+                                            <h3 class="mb-0">Register</h3>
+                                            <div class="step-indicator">
+                                                <span class="step-counter">Step <span id="current-step">1</span> of 3</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Progress Bar -->
+                                        <div class="progress mb-4" style="height: 4px;">
+                                            <div class="progress-bar bg-primary" role="progressbar" id="progress-bar" style="width: 33.33%" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+
+                                        <form method="post" id="registerForm">
+                                            {% csrf_token %}
+                                            {% if messages %}
+                                                {% for message in messages %}
+                                                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                                        {{ message }}
+                                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                                    </div>
+                                                {% endfor %}
+                                            {% endif %}
+
+                                            <!-- Step 1: Personal Information -->
+                                            <div class="step-content" id="step-1">
+                                                <h5 class="mb-3 text-primary">Personal Information</h5>
+                                                <div class="row">
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label" for="card-first-name">First Name</label>
+                                                        <input class="form-control" type="text" autocomplete="given-name" id="card-first-name" name="first_name" required>
+                                                    </div>
+                                                    <div class="col-md-6 mb-3">
+                                                        <label class="form-label" for="card-last-name">Last Name</label>
+                                                        <input class="form-control" type="text" autocomplete="family-name" id="card-last-name" name="last_name" required>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label" for="card-email">Email address</label>
+                                                    <input class="form-control" type="email" autocomplete="email" id="card-email" name="email" required>
+                                                </div>
+                                            </div>
+
+                                            <!-- Step 2: Contact & ID -->
+                                            <div class="step-content d-none" id="step-2">
+                                                <h5 class="mb-3 text-primary">Contact & Identification</h5>
+                                                    <div class="mb-3">
+                                                        <label class="form-label" for="card-phone">Phone Number</label>
+                                                        <div class="input-group">
+                                                            <select class="form-select" id="card-country-code" name="country_code" style="max-width: 120px;" required>
+                                                                <option value="" disabled selected>Select Country</option>
+                                                            <option value="KE">Kenya (+254)</option>
+                                                            <option value="TZ">Tanzania (+255)</option>
+                                                            <option value="UG">Uganda (+256)</option>
+                                                            <option value="RW">Rwanda (+250)</option>
+                                                            <option value="BI">Burundi (+257)</option>
+                                                            <option value="SS">South Sudan (+211)</option>
+                                                            <option value="CD">DR Congo (+243)</option>
+                                                            <option value="ZM">Zambia (+260)</option>
+                                                            <option value="ZW">Zimbabwe (+263)</option>
+                                                            <option value="MW">Malawi (+265)</option>
+                                                            <option value="MZ">Mozambique (+258)</option>
+                                                            <option value="BW">Botswana (+267)</option>
+                                                            <option value="NA">Namibia (+264)</option>
+                                                            <option value="ZA">South Africa (+27)</option>
+                                                            <option value="SZ">Eswatini (+268)</option>
+                                                            <option value="LS">Lesotho (+266)</option>
+                                                            <option value="AO">Angola (+244)</option>
+                                                            <option value="GQ">Equatorial Guinea (+240)</option>
+                                                            <option value="GA">Gabon (+241)</option>
+                                                            <option value="CM">Cameroon (+237)</option>
+                                                            <option value="TD">Chad (+235)</option>
+                                                            <option value="CF">Central African Republic (+236)</option>
+                                                            <option value="CG">Republic of the Congo (+242)</option>
+                                                            <option value="DJ">Djibouti (+253)</option>
+                                                            <option value="ER">Eritrea (+291)</option>
+                                                            <option value="ET">Ethiopia (+251)</option>
+                                                            <option value="SO">Somalia (+252)</option>
+                                                            <option value="US">United States (+1)</option>
+                                                            <option value="GB">United Kingdom (+44)</option>
+                                                            <option value="CA">Canada (+1)</option>
+                                                            <option value="AU">Australia (+61)</option>
+                                                            <option value="IN">India (+91)</option>
+                                                            <option value="CN">China (+86)</option>
+                                                            <option value="JP">Japan (+81)</option>
+                                                            <option value="DE">Germany (+49)</option>
+                                                            <option value="FR">France (+33)</option>
+                                                            <option value="IT">Italy (+39)</option>
+                                                            <option value="ES">Spain (+34)</option>
+                                                            <option value="BR">Brazil (+55)</option>
+                                                            <option value="MX">Mexico (+52)</option>
+                                                            <option value="AR">Argentina (+54)</option>
+                                                            <option value="CO">Colombia (+57)</option>
+                                                            <option value="PE">Peru (+51)</option>
+                                                            <option value="CL">Chile (+56)</option>
+                                                            <option value="VE">Venezuela (+58)</option>
+                                                            <option value="EC">Ecuador (+593)</option>
+                                                            <option value="BO">Bolivia (+591)</option>
+                                                            <option value="PY">Paraguay (+595)</option>
+                                                            <option value="UY">Uruguay (+598)</option>
+                                                            <option value="GY">Guyana (+592)</option>
+                                                            <option value="SR">Suriname (+597)</option>
+                                                            <option value="GF">French Guiana (+594)</option>
+                                                            <option value="FK">Falkland Islands (+500)</option>
+                                                            <option value="GS">South Georgia and the South Sandwich Islands (+500)</option>
+                                                            <option value="AQ">Antarctica (+672)</option>
+                                                            <option value="BV">Bouvet Island (+47)</option>
+                                                            <option value="HM">Heard Island and McDonald Islands (+672)</option>
+                                                            <option value="SJ">Svalbard and Jan Mayen (+47)</option>
+                                                            <option value="AX">Åland Islands (+358)</option>
+                                                            <option value="GG">Guernsey (+44)</option>
+                                                            <option value="IM">Isle of Man (+44)</option>
+                                                            <option value="JE">Jersey (+44)</option>
+                                                            <option value="BL">Saint Barthélemy (+590)</option>
+                                                            <option value="MF">Saint Martin (French part) (+590)</option>
+                                                            <option value="PM">Saint Pierre and Miquelon (+508)</option>
+                                                            <option value="TF">French Southern Territories (+262)</option>
+                                                            <option value="WF">Wallis and Futuna (+681)</option>
+                                                            <option value="PF">French Polynesia (+689)</option>
+                                                            <option value="NC">New Caledonia (+687)</option>
+                                                            <option value="TK">Tokelau (+690)</option>
+                                                            <option value="NU">Niue (+683)</option>
+                                                            <option value="CK">Cook Islands (+682)</option>
+                                                            <option value="AS">American Samoa (+1)</option>
+                                                            <option value="GU">Guam (+1)</option>
+                                                            <option value="MP">Northern Mariana Islands (+1)</option>
+                                                            <option value="PR">Puerto Rico (+1)</option>
+                                                            <option value="VI">U.S. Virgin Islands (+1)</option>
+                                                            <option value="UM">U.S. Minor Outlying Islands (+1)</option>
+                                                            <option value="MH">Marshall Islands (+692)</option>
+                                                            <option value="FM">Micronesia (+691)</option>
+                                                            <option value="PW">Palau (+680)</option>
+                                                            <option value="KI">Kiribati (+686)</option>
+                                                            <option value="TV">Tuvalu (+688)</option>
+                                                            <option value="NR">Nauru (+674)</option>
+                                                            <option value="WS">Samoa (+685)</option>
+                                                            <option value="SB">Solomon Islands (+677)</option>
+                                                            <option value="VU">Vanuatu (+678)</option>
+                                                            <option value="FJ">Fiji (+679)</option>
+                                                            <option value="TO">Tonga (+676)</option>
+                                                            <option value="KM">Comoros (+269)</option>
+                                                            <option value="SC">Seychelles (+248)</option>
+                                                            <option value="MU">Mauritius (+230)</option>
+                                                            <option value="RE">Réunion (+262)</option>
+                                                            <option value="YT">Mayotte (+262)</option>
+                                                            <option value="IO">British Indian Ocean Territory (+246)</option>
+                                                            <option value="CC">Cocos (Keeling) Islands (+61)</option>
+                                                            <option value="CX">Christmas Island (+61)</option>
+                                                            <option value="NF">Norfolk Island (+672)</option>
+                                                            <option value="HM">Heard Island and McDonald Islands (+672)</option>
+                                                            <option value="CV">Cape Verde (+238)</option>
+                                                            <option value="ST">São Tomé and Príncipe (+239)</option>
+                                                            <option value="GW">Guinea-Bissau (+245)</option>
+                                                            <option value="GM">Gambia (+220)</option>
+                                                            <option value="SN">Senegal (+221)</option>
+                                                            <option value="ML">Mali (+223)</option>
+                                                            <option value="GN">Guinea (+224)</option>
+                                                            <option value="CI">Ivory Coast (+225)</option>
+                                                            <option value="BF">Burkina Faso (+226)</option>
+                                                            <option value="NE">Niger (+227)</option>
+                                                            <option value="TG">Togo (+228)</option>
+                                                            <option value="BJ">Benin (+229)</option>
+                                                            <option value="GH">Ghana (+233)</option>
+                                                            <option value="SL">Sierra Leone (+232)</option>
+                                                            <option value="LR">Liberia (+231)</option>
+                                                            <option value="NG">Nigeria (+234)</option>
+                                                            <option value="TD">Chad (+235)</option>
+                                                            <option value="CF">Central African Republic (+236)</option>
+                                                            <option value="CM">Cameroon (+237)</option>
+                                                            <option value="CV">Cape Verde (+238)</option>
+                                                            <option value="GQ">Equatorial Guinea (+240)</option>
+                                                            <option value="GA">Gabon (+241)</option>
+                                                            <option value="CG">Republic of the Congo (+242)</option>
+                                                            <option value="CD">DR Congo (+243)</option>
+                                                            <option value="AO">Angola (+244)</option>
+                                                            <option value="GW">Guinea-Bissau (+245)</option>
+                                                            <option value="IO">British Indian Ocean Territory (+246)</option>
+                                                            <option value="AC">Ascension Island (+247)</option>
+                                                            <option value="TA">Tristan da Cunha (+290)</option>
+                                                            <option value="SH">Saint Helena (+290)</option>
+                                                            <option value="SC">Seychelles (+248)</option>
+                                                            <option value="SD">Sudan (+249)</option>
+                                                            <option value="RW">Rwanda (+250)</option>
+                                                            <option value="ET">Ethiopia (+251)</option>
+                                                            <option value="SO">Somalia (+252)</option>
+                                                            <option value="DJ">Djibouti (+253)</option>
+                                                            <option value="KE">Kenya (+254)</option>
+                                                            <option value="TZ">Tanzania (+255)</option>
+                                                            <option value="UG">Uganda (+256)</option>
+                                                            <option value="BI">Burundi (+257)</option>
+                                                            <option value="MZ">Mozambique (+258)</option>
+                                                            <option value="ZM">Zambia (+260)</option>
+                                                            <option value="MG">Madagascar (+261)</option>
+                                                            <option value="TF">French Southern Territories (+262)</option>
+                                                            <option value="RE">Réunion (+262)</option>
+                                                            <option value="YT">Mayotte (+262)</option>
+                                                            <option value="ZW">Zimbabwe (+263)</option>
+                                                            <option value="NA">Namibia (+264)</option>
+                                                            <option value="MW">Malawi (+265)</option>
+                                                            <option value="LS">Lesotho (+266)</option>
+                                                            <option value="BW">Botswana (+267)</option>
+                                                            <option value="SZ">Eswatini (+268)</option>
+                                                            <option value="KM">Comoros (+269)</option>
+                                                            <option value="ZA">South Africa (+27)</option>
+                                                            <option value="SS">South Sudan (+211)</option>
+                                                            <option value="SH">Saint Helena (+290)</option>
+                                                            <option value="ER">Eritrea (+291)</option>
+                                                            <option value="AW">Aruba (+297)</option>
+                                                            <option value="FO">Faroe Islands (+298)</option>
+                                                            <option value="GL">Greenland (+299)</option>
+                                                            <option value="GI">Gibraltar (+350)</option>
+                                                            <option value="PT">Portugal (+351)</option>
+                                                            <option value="LU">Luxembourg (+352)</option>
+                                                            <option value="IE">Ireland (+353)</option>
+                                                            <option value="IS">Iceland (+354)</option>
+                                                            <option value="AL">Albania (+355)</option>
+                                                            <option value="MT">Malta (+356)</option>
+                                                            <option value="CY">Cyprus (+357)</option>
+                                                            <option value="FI">Finland (+358)</option>
+                                                            <option value="AX">Åland Islands (+358)</option>
+                                                            <option value="BG">Bulgaria (+359)</option>
+                                                            <option value="HU">Hungary (+36)</option>
+                                                            <option value="LT">Lithuania (+370)</option>
+                                                            <option value="LV">Latvia (+371)</option>
+                                                            <option value="EE">Estonia (+372)</option>
+                                                            <option value="MD">Moldova (+373)</option>
+                                                            <option value="AM">Armenia (+374)</option>
+                                                            <option value="BY">Belarus (+375)</option>
+                                                            <option value="AD">Andorra (+376)</option>
+                                                            <option value="MC">Monaco (+377)</option>
+                                                            <option value="SM">San Marino (+378)</option>
+                                                            <option value="VA">Vatican City (+379)</option>
+                                                            <option value="UA">Ukraine (+380)</option>
+                                                            <option value="RS">Serbia (+381)</option>
+                                                            <option value="ME">Montenegro (+382)</option>
+                                                            <option value="HR">Croatia (+385)</option>
+                                                            <option value="SI">Slovenia (+386)</option>
+                                                            <option value="BA">Bosnia and Herzegovina (+387)</option>
+                                                            <option value="MK">North Macedonia (+389)</option>
+                                                            <option value="CZ">Czech Republic (+420)</option>
+                                                            <option value="SK">Slovakia (+421)</option>
+                                                            <option value="LI">Liechtenstein (+423)</option>
+                                                            <option value="FK">Falkland Islands (+500)</option>
+                                                            <option value="BZ">Belize (+501)</option>
+                                                            <option value="GT">Guatemala (+502)</option>
+                                                            <option value="SV">El Salvador (+503)</option>
+                                                            <option value="HN">Honduras (+504)</option>
+                                                            <option value="NI">Nicaragua (+505)</option>
+                                                            <option value="CR">Costa Rica (+506)</option>
+                                                            <option value="PA">Panama (+507)</option>
+                                                            <option value="PM">Saint Pierre and Miquelon (+508)</option>
+                                                            <option value="HT">Haiti (+509)</option>
+                                                            <option value="GP">Guadeloupe (+590)</option>
+                                                            <option value="BL">Saint Barthélemy (+590)</option>
+                                                            <option value="MF">Saint Martin (French part) (+590)</option>
+                                                            <option value="BO">Bolivia (+591)</option>
+                                                            <option value="GY">Guyana (+592)</option>
+                                                            <option value="EC">Ecuador (+593)</option>
+                                                            <option value="GF">French Guiana (+594)</option>
+                                                            <option value="PY">Paraguay (+595)</option>
+                                                            <option value="MQ">Martinique (+596)</option>
+                                                            <option value="SR">Suriname (+597)</option>
+                                                            <option value="UY">Uruguay (+598)</option>
+                                                            <option value="CW">Curaçao (+599)</option>
+                                                            <option value="TL">Timor-Leste (+670)</option>
+                                                            <option value="AQ">Antarctica (+672)</option>
+                                                            <option value="NF">Norfolk Island (+672)</option>
+                                                            <option value="BN">Brunei (+673)</option>
+                                                            <option value="NR">Nauru (+674)</option>
+                                                            <option value="PG">Papua New Guinea (+675)</option>
+                                                            <option value="TO">Tonga (+676)</option>
+                                                            <option value="SB">Solomon Islands (+677)</option>
+                                                            <option value="VU">Vanuatu (+678)</option>
+                                                            <option value="FJ">Fiji (+679)</option>
+                                                            <option value="PW">Palau (+680)</option>
+                                                            <option value="WF">Wallis and Futuna (+681)</option>
+                                                            <option value="CK">Cook Islands (+682)</option>
+                                                            <option value="NU">Niue (+683)</option>
+                                                            <option value="WS">Samoa (+685)</option>
+                                                            <option value="KI">Kiribati (+686)</option>
+                                                            <option value="NC">New Caledonia (+687)</option>
+                                                            <option value="TV">Tuvalu (+688)</option>
+                                                            <option value="PF">French Polynesia (+689)</option>
+                                                            <option value="TK">Tokelau (+690)</option>
+                                                            <option value="FM">Micronesia (+691)</option>
+                                                            <option value="MH">Marshall Islands (+692)</option>
+                                                            <option value="KP">North Korea (+850)</option>
+                                                            <option value="HK">Hong Kong (+852)</option>
+                                                            <option value="MO">Macao (+853)</option>
+                                                            <option value="KH">Cambodia (+855)</option>
+                                                            <option value="LA">Laos (+856)</option>
+                                                            <option value="VN">Vietnam (+84)</option>
+                                                            <option value="ID">Indonesia (+62)</option>
+                                                            <option value="TW">Taiwan (+886)</option>
+                                                            <option value="TH">Thailand (+66)</option>
+                                                            <option value="SG">Singapore (+65)</option>
+                                                            <option value="PH">Philippines (+63)</option>
+                                                            <option value="MY">Malaysia (+60)</option>
+                                                            <option value="AU">Australia (+61)</option>
+                                                            <option value="CX">Christmas Island (+61)</option>
+                                                            <option value="CC">Cocos (Keeling) Islands (+61)</option>
+                                                            <option value="BD">Bangladesh (+880)</option>
+                                                            <option value="LK">Sri Lanka (+94)</option>
+                                                            <option value="MM">Myanmar (+95)</option>
+                                                            <option value="MV">Maldives (+960)</option>
+                                                            <option value="LB">Lebanon (+961)</option>
+                                                            <option value="JO">Jordan (+962)</option>
+                                                            <option value="SY">Syria (+963)</option>
+                                                            <option value="IQ">Iraq (+964)</option>
+                                                            <option value="KW">Kuwait (+965)</option>
+                                                            <option value="SA">Saudi Arabia (+966)</option>
+                                                            <option value="YE">Yemen (+967)</option>
+                                                            <option value="OM">Oman (+968)</option>
+                                                            <option value="PS">Palestine (+970)</option>
+                                                            <option value="AE">United Arab Emirates (+971)</option>
+                                                            <option value="IL">Israel (+972)</option>
+                                                            <option value="BH">Bahrain (+973)</option>
+                                                            <option value="QA">Qatar (+974)</option>
+                                                            <option value="BT">Bhutan (+975)</option>
+                                                            <option value="MN">Mongolia (+976)</option>
+                                                            <option value="NP">Nepal (+977)</option>
+                                                            <option value="TJ">Tajikistan (+992)</option>
+                                                            <option value="TM">Turkmenistan (+993)</option>
+                                                            <option value="AZ">Azerbaijan (+994)</option>
+                                                            <option value="GE">Georgia (+995)</option>
+                                                            <option value="KG">Kyrgyzstan (+996)</option>
+                                                            <option value="UZ">Uzbekistan (+998)</option>
+                                                        </select>
+                                                        <input class="form-control" type="tel" autocomplete="tel-national" id="card-phone" name="phone" placeholder="Phone number" required>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label" for="card-national-id">National ID</label>
+                                                    <input class="form-control" type="text" id="card-national-id" name="national_id" required>
+                                                </div>
+                                            </div>
+
+                                            <!-- Step 3: Security -->
+                                            <div class="step-content d-none" id="step-3">
+                                                <h5 class="mb-3 text-primary">Account Security</h5>
+                                                <div class="row gx-2">
+                                                    <div class="mb-3 col-sm-6">
+                                                        <label class="form-label" for="card-password">Password</label>
+                                                        <input class="form-control" type="password" autocomplete="new-password" id="card-password" name="password" required>
+                                                    </div>
+                                                    <div class="mb-3 col-sm-6">
+                                                        <label class="form-label" for="card-confirm-password">Confirm Password</label>
+                                                        <input class="form-control" type="password" autocomplete="new-password" id="card-confirm-password" name="confirm_password" required>
+                                                    </div>
+                                                </div>
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="checkbox" id="card-register-checkbox" name="terms" required>
+                                                    <label class="form-label" for="card-register-checkbox">I accept the <a href="#!">terms</a> and <a class="white-space-nowrap" href="#!">privacy policy</a></label>
+                                                </div>
+                                            </div>
+
+                                            <!-- Navigation Buttons -->
+                                            <div class="d-flex justify-content-between mt-4">
+                                                <button type="button" class="btn btn-outline-secondary d-none" id="prev-btn">
+                                                    <i class="fas fa-arrow-left me-2"></i>Previous
+                                                </button>
+                                                <button type="button" class="btn btn-primary ms-auto" id="next-btn">
+                                                    Next<i class="fas fa-arrow-right ms-2"></i>
+                                                </button>
+                                                <button type="submit" class="btn btn-primary d-none ms-auto" id="submit-btn">
+                                                    <span class="btn-text">Register</span>
+                                                    <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="position-relative mt-4">
+                                            <hr>
+                                            <div class="divider-content-center">or register with</div>
+                                        </div>
+                                        <div class="row g-2 mt-2">
+                                            <div class="col-sm-6">
+                                                <a class="btn btn-outline-google-plus btn-sm d-block w-100" href="#" onclick="alert('Google registration not implemented')">
+                                                    <span class="fab fa-google-plus-g me-2" data-fa-transform="grow-8"></span>google
+                                                </a>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <a class="btn btn-outline-facebook btn-sm d-block w-100" href="#" onclick="alert('Facebook registration not implemented')">
+                                                    <span class="fab fa-facebook-square me-2" data-fa-transform="grow-8"></span>facebook
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-
-            <form id="signup-form" class="login100-form validate-form" method="post" action="#" novalidate>
-                {% csrf_token %}
-
-                <div class="login-logo" aria-hidden="true">
-                    <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="clemmoh loans" />
-                </div>
-
-                <span class="login100-form-title">Create Account</span>
-
-                <div id="signup-error" class="login-error" role="alert" aria-hidden="true">
-                    <strong>Error</strong>
-                    <span class="login-error-message"></span>
-                </div>
-
-                <!-- Success message area (separate from error) -->
-                <div id="signup-success" class="login-success" role="status" aria-hidden="true" style="display:none; background:#e6f7ea; border:1px solid #c9eed6; color:#065f46; padding:6px 10px; border-radius:6px; margin:6px auto; max-width:420px; font-size:13px; text-align:left;">
-                    <strong>Success</strong>
-                    <span class="login-success-message" style="margin-left:6px;"></span>
-                </div>
-
-                <!-- Accessible countdown region for screen readers -->
-                <div id="resend-countdown" aria-live="polite" style="position:relative; width:1px; height:1px; overflow:hidden; clip:rect(1px, 1px, 1px, 1px); white-space:nowrap;">
-                </div>
-
-                <div class="step-indicator" aria-hidden="true">
-                    <div class="step active" data-step="1" tabindex="0"><span class="step-label">Personal</span></div>
-                    <div class="step" data-step="2" tabindex="0"><span class="step-label">Contact</span></div>
-                    <div class="step" data-step="3" tabindex="0"><span class="step-label">Account</span></div>
-                    <div class="step" data-step="4" tabindex="0"><span class="step-label">Verify</span></div>
-                </div>
-
-                <!-- Step 1: Personal -->
-                <div class="form-step active" data-step="1">
-                    <div class="wrap-input100 validate-input">
-                        <label for="id_first_name" class="visually-hidden">First name</label>
-                        <input id="id_first_name" class="input100" type="text" name="first_name" placeholder="First name" autocomplete="given-name" aria-describedby="first_name_error" required>
-                        <span class="focus-input100"></span>
-                        <div id="first_name_error" class="field-error visually-hidden" aria-live="polite"></div>
-                    </div>
-                    <div class="wrap-input100 validate-input">
-                        <label for="id_last_name" class="visually-hidden">Last name</label>
-                        <input id="id_last_name" class="input100" type="text" name="last_name" placeholder="Last name" autocomplete="family-name" aria-describedby="last_name_error" required>
-                        <span class="focus-input100"></span>
-                        <div id="last_name_error" class="field-error visually-hidden" aria-live="polite"></div>
-                    </div>
-                    <div class="wrap-input100 validate-input">
-                        <label for="id_email" class="visually-hidden">Email address</label>
-                        <input id="id_email" class="input100" type="email" name="email" placeholder="Email" autocomplete="email" aria-describedby="email_error" required>
-                        <span class="focus-input100"></span>
-                        <span class="symbol-input100"><i class="fa fa-envelope" aria-hidden="true"></i></span>
-                        <div id="email_error" class="field-error visually-hidden" aria-live="polite"></div>
-                    </div>
-                </div>
-
-                <!-- Step 2: Contact -->
-                <div class="form-step" data-step="2">
-                    <div class="wrap-input100 validate-input pw-field">
-                        <!-- Visible phone input enhanced by intl-tel-input. The hidden input named `phone` will carry E.164 for server. -->
-                        <label for="phone-input" class="visually-hidden">Phone</label>
-                        <input id="phone-input" class="input100 input-with-icon" type="tel" name="phone_display" placeholder="Phone" autocomplete="tel" aria-describedby="phone_error" required>
-                        <input type="hidden" name="phone" id="phone-hidden">
-                        <span class="focus-input100"></span>
-                        <div id="phone_error" class="field-error visually-hidden" aria-live="polite"></div>
-                    </div>
-                    <div class="wrap-input100 validate-input">
-                        <label for="id_national_id" class="visually-hidden">National ID Number</label>
-                        <input id="id_national_id" class="input100" type="text" name="national_id" placeholder="National ID Number" autocomplete="off" aria-describedby="national_id_error" required>
-                        <span class="focus-input100"></span>
-                        <div id="national_id_error" class="field-error visually-hidden" aria-live="polite"></div>
-                    </div>
-                </div>
-
-                <!-- Step 3: Account -->
-                <div class="form-step" data-step="3">
-                    <div class="wrap-input100 validate-input" data-validate="Password is required">
-                        <div class="pw-field">
-                            <label for="password" class="visually-hidden">Password</label>
-                            <input id="password" class="input100 input-with-icon" type="password" name="password" placeholder="Password" autocomplete="new-password" aria-describedby="password_error" required>
-                            <button type="button" class="pw-toggle" id="toggle-password" aria-label="Show password" title="Show password">
-                                <i class="fa fa-eye" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <div class="strength-meter" aria-hidden="false">
-                            <div class="strength-bar"><div id="strength-fill" class="strength-fill"></div></div>
-                            <div id="strength-text" class="strength-text">Too short</div>
-                        </div>
-                        <span class="focus-input100"></span>
-                        <span class="symbol-input100"><i class="fa fa-lock" aria-hidden="true"></i></span>
-                        <div id="password_error" class="field-error visually-hidden" aria-live="polite"></div>
-                    </div>
-                    <div class="wrap-input100 validate-input" data-validate="Please confirm password">
-                        <div class="pw-field">
-                            <label for="confirm_password" class="visually-hidden">Confirm password</label>
-                            <input id="confirm_password" class="input100 input-with-icon" type="password" name="confirm_password" placeholder="Confirm password" autocomplete="new-password" aria-describedby="confirm_password_error" required>
-                            <button type="button" class="pw-toggle" id="toggle-confirm" aria-label="Show confirm password" title="Show confirm password">
-                                <i class="fa fa-eye" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                        <span class="focus-input100"></span>
-                        <span class="symbol-input100"><i class="fa fa-lock" aria-hidden="true"></i></span>
-                        <div id="confirm_password_error" class="field-error visually-hidden" aria-live="polite"></div>
-                    </div>
-                </div>
-
-                <!-- Step 4: Email Verification -->
-                <div class="form-step step-verification" data-step="4">
-                    <div class="mb-3 text-center">
-                        <p class="txt1">Enter the 6-digit verification code sent to your email.</p>
-                    </div>
-                    <div class="d-flex gap-1 justify-content-center mb-3">
-                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input id="code1" class="input100" type="text" name="code1" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
-                            <span class="focus-input100"></span>
-                        </div>
-                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input id="code2" class="input100" type="text" name="code2" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
-                            <span class="focus-input100"></span>
-                        </div>
-                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input id="code3" class="input100" type="text" name="code3" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
-                            <span class="focus-input100"></span>
-                        </div>
-                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input id="code4" class="input100" type="text" name="code4" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
-                            <span class="focus-input100"></span>
-                        </div>
-                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input id="code5" class="input100" type="text" name="code5" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
-                            <span class="focus-input100"></span>
-                        </div>
-                        <div class="wrap-input100" style="width: 35px; margin-bottom: 0;">
-                            <input id="code6" class="input100" type="text" name="code6" maxlength="1" pattern="[0-9]" inputmode="numeric" autocomplete="one-time-code" style="width: 35px; height: 40px; text-align: center; padding: 0;" required aria-describedby="verification_error">
-                            <span class="focus-input100"></span>
-                        </div>
-                    </div>
-                    <div id="verification_error" class="field-error visually-hidden text-center" aria-live="polite"></div>
-                    <div class="text-center mt-2 resend-wrap" style="display:none;">
-                        <a href="#" id="resend-code" class="txt2" role="button" aria-live="polite">
-                            <span class="resend-text">Didn't get a code? Resend</span>
-                            <span class="resend-spinner" aria-hidden="true"></span>
-                        </a>
-                    </div>
-                </div>
-
-                <div class="d-flex gap-2" style="margin-top:12px;">
-                    <button type="button" id="prev-step" class="login100-form-btn" style="flex:1;">Back</button>
-                    <button type="button" id="next-step" class="login100-form-btn" style="flex:1;">
-                        <span class="btn-text">Next</span>
-                        <span class="btn-spinner" aria-hidden="true"></span>
-                    </button>
-                </div>
-
-
-                <div class="login-links" style="margin-top:14px;">
-                    <div class="login-links-left">
-                        <span class="txt1">Already</span>
-                        <a class="txt2" href="{% url 'users:login' %}">Have an account?</a>
-                    </div>
-                    <div class="login-links-right">
-                        <a class="txt2" href="{% url 'users:forgot_password' %}">Forgot password?</a>
-                    </div>
-                </div>
-
-            </form>
         </div>
-    </div>
+    </main>
 
-    <script src="{% static 'login_static/vendor/jquery/jquery-3.2.1.min.js' %}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'login_static/vendor/select2/select2.min.js' %}"></script>
-    <script src="{% static 'login_static/vendor/tilt/tilt.jquery.min.js' %}"></script>
-    <!-- intl-tel-input for professional phone input with country dropdown -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/css/intlTelInput.min.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/intlTelInput.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js"></script>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- JavaScript -->
+    <script src="{% static 'vendors/popper/popper.min.js' %}"></script>
+    <script src="{% static 'vendors/bootstrap/bootstrap.min.js' %}"></script>
+    <script src="{% static 'vendors/anchorjs/anchor.min.js' %}"></script>
+    <script src="{% static 'vendors/is/is.min.js' %}"></script>
+    <script src="{% static 'vendors/fontawesome/all.min.js' %}"></script>
+    <script src="{% static 'vendors/lodash/lodash.min.js' %}"></script>
+    <script src="{% static 'vendors/list.js/list.min.js' %}"></script>
+    <script src="{% static 'assets/js/theme.js' %}"></script>
+
     <script>
-        $('.js-tilt').tilt({ scale: 1.1 });
-    </script>
-    <script src="{% static 'login_static/js/main.js' %}"></script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const registerForm = document.getElementById('registerForm');
+            let registrationEmail = '';
+            
+            // Step management
+            let currentStep = 1;
+            const totalSteps = 3;
+            
+            const nextBtn = document.getElementById('next-btn');
+            const prevBtn = document.getElementById('prev-btn');
+            const submitBtn = document.getElementById('submit-btn');
+            const currentStepSpan = document.getElementById('current-step');
+            const progressBar = document.getElementById('progress-bar');
 
-    <script>
-        (function($){
-            var currentStep = 1;
-            var $form = $('#signup-form');
-            var $steps = $('.form-step');
-            var $indicators = $('.step-indicator .step');
-            var $errorBox = $('#signup-error');
-            var $errorMsg = $errorBox.find('.login-error-message');
-
-            function showStep(n){
-                currentStep = n;
-                $steps.removeClass('active').filter('[data-step="'+n+'"]')
-                    .addClass('active');
-                // set active and completed states for indicators
-                $indicators.removeClass('active completed').each(function(){
-                    var s = parseInt($(this).attr('data-step'),10) || 0;
-                    if (s < n) $(this).addClass('completed');
-                    if (s === n) $(this).addClass('active');
+            // Step navigation functions
+            function showStep(stepNumber) {
+                // Hide all steps
+                document.querySelectorAll('.step-content').forEach(step => {
+                    step.classList.add('d-none');
                 });
-                $('#prev-step').toggle(n>1);
-                // show resend link only on the verification step (last step)
-                $('.resend-wrap').toggle(n === $steps.length);
-                // when reaching verification step, focus first code input for convenience
-                if (n === $steps.length){
-                    setTimeout(function(){ $('[name=code1]').focus(); }, 50);
+                
+                // Show current step
+                document.getElementById(`step-${stepNumber}`).classList.remove('d-none');
+                
+                // Update step indicator
+                currentStepSpan.textContent = stepNumber;
+                
+                // Update progress bar
+                const progressPercentage = (stepNumber / totalSteps) * 100;
+                progressBar.style.width = `${progressPercentage}%`;
+                progressBar.setAttribute('aria-valuenow', progressPercentage);
+                
+                // Handle button visibility
+                if (stepNumber === 1) {
+                    prevBtn.classList.add('d-none');
+                    nextBtn.classList.remove('d-none');
+                    submitBtn.classList.add('d-none');
+                } else if (stepNumber === totalSteps) {
+                    prevBtn.classList.remove('d-none');
+                    nextBtn.classList.add('d-none');
+                    submitBtn.classList.remove('d-none');
+                } else {
+                    prevBtn.classList.remove('d-none');
+                    nextBtn.classList.remove('d-none');
+                    submitBtn.classList.add('d-none');
                 }
-                var isLast = (n === $steps.length);
-                var isAccountStep = (n === 3);
-                var buttonText = 'Next';
-                if (isAccountStep) buttonText = 'Sign Up';
-                else if (isLast) buttonText = 'Verify';
-                $('#next-step .btn-text').text(buttonText);
-            }
-
-            function gatherReview(){
-                var items = [];
-                items.push('First name: ' + ($('[name=first_name]').val()||'—'));
-                items.push('Last name: ' + ($('[name=last_name]').val()||'—'));
-                items.push('Email: ' + ($('[name=email]').val()||'—'));
-                items.push('Phone: ' + ($('[name=phone]').val()||'—'));
-                items.push('Address: ' + ($('[name=address]').val()||'—'));
-                $('#review-list').empty();
-                items.forEach(function(i){ $('#review-list').append('<li class="txt1">'+i+'</li>'); });
-            }
-
-            function showError(msg){
-                $errorBox.find('strong').text('Error');
-                $errorMsg.text(msg);
-                $errorBox.show().attr('aria-hidden','false');
-                setTimeout(function(){ $errorBox.hide().attr('aria-hidden','true'); },5000);
-            }
-
-            function showSuccess(msg){
-                var $s = $('#signup-success');
-                $s.find('.login-success-message').text(msg);
-                $s.show().attr('aria-hidden','false');
-                setTimeout(function(){ $s.hide().attr('aria-hidden','true'); },5000);
-            }
-
-            $('#next-step').on('click', function(){
-                var isLast = (currentStep === $steps.length);
-                var isAccountStep = (currentStep === 3);
-                if (!isLast && !isAccountStep){
-                    var valid = true;
-                    $steps.filter('[data-step="'+currentStep+'"]').find('[required]').each(function(){ if (!$(this).val()){ valid = false; } });
-                    if (!valid){
-                        // focus the first empty required field for better UX / a11y
-                        var $firstInvalid = $steps.filter('[data-step="'+currentStep+'"]').find('[required]').filter(function(){ return !$(this).val(); }).first();
-                        if ($firstInvalid && $firstInvalid.length){
-                            $firstInvalid.focus();
-                        }
-                        showError('Please fill the required fields for this step.');
-                        return;
-                    }
-                    // Extra validation for phone on step 2 using intl-tel-input
-                    if (currentStep === 2){
-                        try{
-                            if (itiPhone && !itiPhone.isValidNumber()){
-                                showError('Please enter a valid phone number.');
-                                // focus phone input
-                                $('#phone-input').focus();
-                                return;
-                            }
-                            if (itiPhone){ $('#phone-hidden').val(itiPhone.getNumber()); }
-                        } catch(e){ /* ignore and continue */ }
-                    }
-                    showStep(currentStep+1);
-                } else if (isAccountStep) {
-                    // Account step - submit signup
-                    var $btn = $(this);
-                    $btn.addClass('loading'); $btn.prop('disabled',true);
-
-                    // Gather form data
-                    // Ensure phone hidden input is populated from intl-tel-input if available
-                    try{ if (typeof itiPhone !== 'undefined' && itiPhone){ $('#phone-hidden').val(itiPhone.getNumber()); } }catch(e){}
-                    var formData = {
-                        first_name: $('[name=first_name]').val(),
-                        last_name: $('[name=last_name]').val(),
-                        email: $('[name=email]').val(),
-                        phone: $('[name=phone]').val(),
-                        national_id: $('[name=national_id]').val(),
-                        password: $('[name=password]').val(),
-                        confirm_password: $('[name=confirm_password]').val(),
-                        csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
-                    };
-
-                    // Send AJAX request
-                    $.ajax({
-                        url: '{% url "users:ajax_signup" %}',
-                        type: 'POST',
-                        data: formData,
-                        success: function(response) {
-                            if (response.success) {
-                                showStep(currentStep + 1); // Go to verification step
-                                $('#signup-error').hide();
-                            } else {
-                                showError(response.errors);
-                            }
-                        },
-                        error: function(xhr) {
-                            // Log full XHR for debugging
-                            console.error('AJAX signup error', xhr);
-
-                            var errorMsg = 'An error occurred. Please try again.';
-                            // Prefer structured JSON error if present
-                            if (xhr.responseJSON && xhr.responseJSON.errors) {
-                                errorMsg = xhr.responseJSON.errors;
-                            } else if (xhr.responseText) {
-                                // Try to extract a short message from responseText (handle HTML debug pages)
-                                try {
-                                    var parsed = JSON.parse(xhr.responseText);
-                                    if (parsed && parsed.errors) errorMsg = parsed.errors;
-                                } catch (e) {
-                                    // Not JSON: strip tags and truncate long HTML for display
-                                    var textOnly = xhr.responseText.replace(/<[^>]*>/g, '');
-                                    errorMsg = textOnly.replace(/\s+/g, ' ').trim().substring(0, 300) + (textOnly.length > 300 ? '...' : '');
-                                }
-                            }
-                            showError(errorMsg);
-                        },
-                        complete: function() {
-                            $btn.removeClass('loading'); $btn.prop('disabled',false);
-                        }
-                    });
-                } else if (isLast) {
-                    // Verification step
-                    var $btn = $(this);
-                    $btn.addClass('loading'); $btn.prop('disabled',true);
-
-                    // Gather verification code
-                    var codeParts = [];
-                    for (var i = 1; i <= 6; i++) {
-                        codeParts.push($('[name=code' + i + ']').val() || '');
-                    }
-                    var verificationCode = codeParts.join('');
-
-                    if (verificationCode.length !== 6) {
-                        showError('Please enter the complete 6-digit verification code.');
-                        $btn.removeClass('loading'); $btn.prop('disabled',false);
-                        return;
-                    }
-
-                    var formData = {
-                        email: $('[name=email]').val(),
-                        code1: $('[name=code1]').val(),
-                        code2: $('[name=code2]').val(),
-                        code3: $('[name=code3]').val(),
-                        code4: $('[name=code4]').val(),
-                        code5: $('[name=code5]').val(),
-                        code6: $('[name=code6]').val(),
-                        csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
-                    };
-
-                    // Send AJAX request for verification
-                    $.ajax({
-                        url: '{% url "users:ajax_verify_code" %}',
-                        type: 'POST',
-                        data: formData,
-                        success: function(response) {
-                            if (response.success) {
-                                // Redirect to dashboard
-                                window.location.href = response.redirect || '{% url "users:dashboard" %}';
-                            } else {
-                                showError(response.errors);
-                            }
-                        },
-                        error: function(xhr) {
-                            var errorMsg = 'Verification failed. Please try again.';
-                            if (xhr.responseJSON && xhr.responseJSON.errors) {
-                                errorMsg = xhr.responseJSON.errors;
-                            }
-                            showError(errorMsg);
-                        },
-                        complete: function() {
-                            $btn.removeClass('loading'); $btn.prop('disabled',false);
-                        }
-                    });
+                
+                // Focus first input in current step
+                const firstInput = document.querySelector(`#step-${stepNumber} input`);
+                if (firstInput) {
+                    setTimeout(() => firstInput.focus(), 100);
                 }
-            });
+            }
 
-            $('#prev-step').on('click', function(){ showStep(Math.max(1, currentStep-1)); });
-
-            // Initialize intl-tel-input for professional phone entry (country dropdown, formatting)
-            var itiPhone = null;
-            (function(){
-                var phoneEl = document.querySelector('#phone-input');
-                if (phoneEl && window.intlTelInput){
-                    itiPhone = window.intlTelInput(phoneEl, {
-                        separateDialCode: true,
-                        preferredCountries: ['ug','ke','tz','ng','us'],
-                        utilsScript: 'https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js',
-                        // Append dropdown to body so it won't be clipped by overflow:hidden parents
-                        dropdownContainer: document.body
-                    });
-
-                    // keep hidden input in sync on blur/input
-                    phoneEl.addEventListener('blur', function(){
-                        try{ var e164 = itiPhone.getNumber(); if (e164) $('#phone-hidden').val(e164); }
-                        catch(e){}
-                    });
-                    phoneEl.addEventListener('input', function(){
-                        try{ var e164 = itiPhone.getNumber(); if (e164) $('#phone-hidden').val(e164); }
-                        catch(e){}
-                    });
-                }
-            })();
-
-            showStep(1);
-            // Resend verification code handler (AJAX) with progressive cooldown, spinner and countdown
-            var resendDelays = [5, 10, 50, 300]; // seconds: 5s, 10s, 50s, 5min
-            var resendAttempt = 0; // increases after each resend (caps at last index)
-            var resendTimer = null;
-
-            function startResendCooldown($link, seconds){
-                var remaining = seconds;
-                var $text = $link.find('.resend-text');
-                var orig = $text.data('orig') || $text.text();
-                $text.data('orig', orig);
-                $link.addClass('disabled').attr('aria-disabled','true');
-                $link.removeClass('loading');
-                // show initial countdown
-                $text.text('Resend (' + remaining + 's)');
-                // announce to screen readers via countdown region
-                $('#resend-countdown').text('You can resend in ' + remaining + ' seconds.');
-                clearInterval(resendTimer);
-                resendTimer = setInterval(function(){
-                    remaining -= 1;
-                    if (remaining > 0){
-                        $text.text('Resend (' + remaining + 's)');
-                        $('#resend-countdown').text('You can resend in ' + remaining + ' seconds.');
+            function validateCurrentStep() {
+                const currentStepElement = document.getElementById(`step-${currentStep}`);
+                const inputs = currentStepElement.querySelectorAll('input[required]');
+                const selects = currentStepElement.querySelectorAll('select[required]');
+                let isValid = true;
+                let errorMessage = '';
+                
+                // Clear previous validation styles
+                inputs.forEach(input => input.classList.remove('is-invalid'));
+                selects.forEach(select => select.classList.remove('is-invalid'));
+                
+                // Validate input fields
+                inputs.forEach(input => {
+                    if (!input.value.trim()) {
+                        input.classList.add('is-invalid');
+                        isValid = false;
+                        errorMessage = 'Please fill in all required fields.';
                     } else {
-                        clearInterval(resendTimer);
-                        $text.text(orig);
-                        $link.removeClass('disabled').removeAttr('aria-disabled');
-                        $('#resend-countdown').text('You can resend now.');
+                        // Additional email validation
+                        if (input.type === 'email') {
+                            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                            if (!emailRegex.test(input.value)) {
+                                input.classList.add('is-invalid');
+                                isValid = false;
+                                errorMessage = 'Please enter a valid email address.';
+                            }
+                        }
+                        
+                        // Phone validation
+                        if (input.type === 'tel') {
+                            const phoneRegex = /^[0-9\s\-\(\)]{7,}$/;
+                            if (!phoneRegex.test(input.value)) {
+                                input.classList.add('is-invalid');
+                                isValid = false;
+                                errorMessage = 'Please enter a valid phone number.';
+                            }
+                        }
                     }
-                }, 1000);
+                });
+                
+                // Validate select fields
+                selects.forEach(select => {
+                    if (!select.value) {
+                        select.classList.add('is-invalid');
+                        isValid = false;
+                        errorMessage = 'Please select a country code.';
+                    }
+                });
+                
+                // Password validation for step 3
+                if (currentStep === 3) {
+                    const password = document.getElementById('card-password');
+                    const confirmPassword = document.getElementById('card-confirm-password');
+                    const termsCheckbox = document.getElementById('card-register-checkbox');
+                    
+                    // Password strength validation
+                    if (password.value && password.value.length < 8) {
+                        password.classList.add('is-invalid');
+                        isValid = false;
+                        errorMessage = 'Password must be at least 8 characters long.';
+                    }
+                    
+                    // Password confirmation validation
+                    if (password.value && confirmPassword.value && password.value !== confirmPassword.value) {
+                        confirmPassword.classList.add('is-invalid');
+                        isValid = false;
+                        errorMessage = 'Passwords do not match.';
+                    }
+                    
+                    // Terms acceptance validation
+                    if (!termsCheckbox.checked) {
+                        termsCheckbox.classList.add('is-invalid');
+                        isValid = false;
+                        errorMessage = 'Please accept the terms and privacy policy.';
+                    }
+                }
+                
+                // Show error toast if validation fails
+                if (!isValid && errorMessage) {
+                    showToast(errorMessage, 'error');
+                }
+                
+                return isValid;
             }
 
-            // reset attempt if email changed (so user editing email can resend quickly)
-            $('[name=email]').on('input change', function(){
-                resendAttempt = 0;
+            // Event listeners
+            nextBtn.addEventListener('click', function() {
+                console.log('Next clicked, currentStep=', currentStep);
+                const isValid = validateCurrentStep();
+                console.log('validateCurrentStep returned', isValid);
+                if (isValid) {
+                    if (currentStep < totalSteps) {
+                        // Show success message for step completion
+                        const stepNames = ['Personal Information', 'Contact & ID', 'Account Security'];
+                        showToast(`${stepNames[currentStep - 1]} completed successfully!`, 'success');
+                        
+                        currentStep++;
+                        showStep(currentStep);
+                    }
+                }
             });
 
-            $('#resend-code').on('click', function(e){
-                e.preventDefault();
-                var $link = $(this);
-                var email = $('[name=email]').val();
-                if (!email){ showError('Please provide the email address you registered with.'); return; }
+            prevBtn.addEventListener('click', function() {
+                if (currentStep > 1) {
+                    currentStep--;
+                    showStep(currentStep);
+                }
+            });
 
-                // if currently cooling down, avoid sending and inform user
-                if ($link.attr('aria-disabled') === 'true'){
-                    showError('Please wait before requesting another code.');
+            // Remove validation classes on input and provide real-time feedback
+            document.querySelectorAll('input, select').forEach(input => {
+                input.addEventListener('input', function() {
+                    this.classList.remove('is-invalid');
+                    
+                    // Real-time email validation
+                    if (this.type === 'email' && this.value) {
+                        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                        if (emailRegex.test(this.value)) {
+                            this.classList.add('is-valid');
+                        } else {
+                            this.classList.remove('is-valid');
+                        }
+                    }
+                    
+                    // Real-time phone validation
+                    if (this.type === 'tel' && this.value) {
+                        const phoneRegex = /^[0-9\s\-\(\)]{7,}$/;
+                        if (phoneRegex.test(this.value)) {
+                            this.classList.add('is-valid');
+                        } else {
+                            this.classList.remove('is-valid');
+                        }
+                    }
+                });
+                
+                input.addEventListener('change', function() {
+                    this.classList.remove('is-invalid');
+                    if (this.value && this.checkValidity()) {
+                        this.classList.add('is-valid');
+                    }
+                });
+            });
+
+            // Enter key navigation
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (currentStep < totalSteps && validateCurrentStep()) {
+                        currentStep++;
+                        showStep(currentStep);
+                    } else if (currentStep === totalSteps && validateCurrentStep()) {
+                        submitBtn.click();
+                    }
+                }
+            });
+
+            // Initialize first step
+            showStep(1);
+
+            // Password confirmation validation
+            const password = document.getElementById('card-password');
+            const confirmPassword = document.getElementById('card-confirm-password');
+
+            function validatePasswordMatch() {
+                if (confirmPassword.value && password.value !== confirmPassword.value) {
+                    confirmPassword.setCustomValidity('Passwords do not match');
+                } else {
+                    confirmPassword.setCustomValidity('');
+                }
+            }
+
+            password.addEventListener('input', validatePasswordMatch);
+            confirmPassword.addEventListener('input', validatePasswordMatch);
+
+            // Form submission handler
+            registerForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Validate all steps before submitting (ensure no hidden step is incomplete)
+                if (!validateAllSteps()) {
                     return;
                 }
+                
+                const submitButton = submitBtn;
+                const btnText = submitButton.querySelector('.btn-text');
+                const spinner = submitButton.querySelector('.spinner-border');
+                
+                // Show loading state
+                btnText.textContent = 'Creating Account...';
+                spinner.classList.remove('d-none');
+                submitButton.disabled = true;
+                nextBtn.disabled = true;
+                prevBtn.disabled = true;
 
-                // show spinner on the link while sending
-                $link.addClass('loading');
+                const formData = new FormData(this);
+                
+                // Combine country code and phone number
+                const countryCode = document.getElementById('card-country-code').value;
+                const phoneNumber = document.getElementById('card-phone').value;
+                if (countryCode && phoneNumber) {
+                    // Map ISO country code to numeric calling code
+                    const callingCode = getCallingCodeFromISO(countryCode);
+                    formData.set('phone', `+${callingCode}${phoneNumber.replace(/\s+/g, '')}`);
+                }
+                
+                registrationEmail = formData.get('email');
 
-                var ajaxReq = $.ajax({
-                    url: '{% url "users:ajax_resend_verification" %}',
-                    type: 'POST',
-                    timeout: 12000, // 12s timeout to avoid indefinite loading
-                    data: { email: email, csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val() }
-                });
-
-                ajaxReq.done(function(resp){
-                    if (resp && resp.success){
-                        showSuccess('Verification email resent. Check your inbox.');
+                fetch('{% url "users:ajax_signup" %}', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Show success toast
+                        showToast('Account created successfully! Please check your email for the 6-digit verification code.', 'success');
+                        
+                        // Redirect to email verification page after a short delay
+                        setTimeout(() => {
+                            window.location.href = '/email-verification/?email=' + encodeURIComponent(registrationEmail);
+                        }, 2000);
                     } else {
-                        showError(resp && resp.errors ? resp.errors : 'Unable to resend verification code.');
+                        // Handle different types of errors
+                        let errorMsg = 'Registration failed. Please try again.';
+                        if (typeof data.errors === 'object') {
+                            // Extract field-specific errors
+                            const errorMessages = [];
+                            for (const field in data.errors) {
+                                if (Array.isArray(data.errors[field])) {
+                                    errorMessages.push(...data.errors[field]);
+                                } else {
+                                    errorMessages.push(data.errors[field]);
+                                }
+                            }
+                            errorMsg = errorMessages.join(' ');
+                        } else if (typeof data.errors === 'string') {
+                            errorMsg = data.errors;
+                        }
+                        showToast(errorMsg, 'error');
                     }
-                });
-
-                ajaxReq.fail(function(xhr, textStatus){
-                    var err = 'Unable to resend verification code. Please try again.';
-                    if (textStatus === 'timeout') err = 'Request timed out. Check your connection and try again.';
-                    else if (xhr && xhr.responseJSON && xhr.responseJSON.errors) err = xhr.responseJSON.errors;
-                    showError(err);
-                });
-
-                ajaxReq.always(function(){
-                    // ensure spinner removed
-                    $link.removeClass('loading');
-                    // start cooldown regardless of success to avoid rapid retries
-                    var idx = Math.min(resendAttempt, resendDelays.length - 1);
-                    var delay = resendDelays[idx];
-                    startResendCooldown($link, delay);
-                    // advance attempt (cap at last)
-                    resendAttempt = Math.min(resendAttempt + 1, resendDelays.length - 1);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('Network error. Please check your connection and try again.', 'error');
+                })
+                .finally(() => {
+                    // Reset button state
+                    btnText.textContent = 'Register';
+                    spinner.classList.add('d-none');
+                    submitButton.disabled = false;
+                    nextBtn.disabled = false;
+                    prevBtn.disabled = false;
                 });
             });
 
-            // Password show/hide and strength
-            function setStrength(score){
-                var fill = $('#strength-fill');
-                var text = $('#strength-text');
-                var pct = Math.min(100, Math.round(score / 5 * 100));
-                fill.css('width', pct + '%');
-                if (score <= 1){ fill.css('background','#e74c3c'); text.text('Very weak'); }
-                else if (score === 2){ fill.css('background','#f39c12'); text.text('Weak'); }
-                else if (score === 3){ fill.css('background','#f1c40f'); text.text('Fair'); }
-                else if (score === 4){ fill.css('background','#2ecc71'); text.text('Good'); }
-                else { fill.css('background','#16a34a'); text.text('Strong'); }
+            // Validate every step's required fields before final submit
+            function validateAllSteps() {
+                let firstInvalidStep = null;
+                let isValid = true;
+                let message = '';
+
+                for (let step = 1; step <= totalSteps; step++) {
+                    const stepElement = document.getElementById(`step-${step}`);
+                    const inputs = stepElement.querySelectorAll('input[required]');
+                    const selects = stepElement.querySelectorAll('select[required]');
+
+                    // clear previous markers
+                    inputs.forEach(i => i.classList.remove('is-invalid'));
+                    selects.forEach(s => s.classList.remove('is-invalid'));
+
+                    // check inputs
+                    for (const input of inputs) {
+                        const val = input.value ? input.value.trim() : '';
+                        if (!val) {
+                            input.classList.add('is-invalid');
+                            isValid = false;
+                            message = 'Please fill in all required fields.';
+                            if (!firstInvalidStep) firstInvalidStep = step;
+                        } else {
+                            if (input.type === 'email') {
+                                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                                if (!emailRegex.test(val)) {
+                                    input.classList.add('is-invalid');
+                                    isValid = false;
+                                    message = 'Please enter a valid email address.';
+                                    if (!firstInvalidStep) firstInvalidStep = step;
+                                }
+                            }
+
+                            if (input.type === 'tel') {
+                                const phoneRegex = /^[0-9\s\-\(\)]{7,}$/;
+                                if (!phoneRegex.test(val)) {
+                                    input.classList.add('is-invalid');
+                                    isValid = false;
+                                    message = 'Please enter a valid phone number.';
+                                    if (!firstInvalidStep) firstInvalidStep = step;
+                                }
+                            }
+
+                            if (input.type === 'password') {
+                                if (val.length < 8) {
+                                    input.classList.add('is-invalid');
+                                    isValid = false;
+                                    message = 'Password must be at least 8 characters long.';
+                                    if (!firstInvalidStep) firstInvalidStep = step;
+                                }
+                            }
+                        }
+                    }
+
+                    // check selects
+                    for (const select of selects) {
+                        if (!select.value) {
+                            select.classList.add('is-invalid');
+                            isValid = false;
+                            message = 'Please select a country code.';
+                            if (!firstInvalidStep) firstInvalidStep = step;
+                        }
+                    }
+
+                    // step-specific checks: passwords confirmation & terms
+                    if (step === 3) {
+                        const pwd = document.getElementById('card-password').value || '';
+                        const conf = document.getElementById('card-confirm-password').value || '';
+                        const terms = document.getElementById('card-register-checkbox');
+                        if (pwd && conf && pwd !== conf) {
+                            document.getElementById('card-confirm-password').classList.add('is-invalid');
+                            isValid = false;
+                            message = 'Passwords do not match.';
+                            if (!firstInvalidStep) firstInvalidStep = step;
+                        }
+                        if (!terms.checked) {
+                            terms.classList.add('is-invalid');
+                            isValid = false;
+                            message = 'Please accept the terms and privacy policy.';
+                            if (!firstInvalidStep) firstInvalidStep = step;
+                        }
+                    }
+                }
+
+                if (!isValid) {
+                    // show first invalid step and message
+                    if (firstInvalidStep) {
+                        showStep(firstInvalidStep);
+                    }
+                    if (message) showToast(message, 'error');
+                }
+
+                return isValid;
             }
 
-            function passwordScore(pw){
-                var score = 0;
-                if (!pw) return 0;
-                if (pw.length >= 8) score++;
-                if (/[a-z]/.test(pw)) score++;
-                if (/[A-Z]/.test(pw)) score++;
-                if (/[0-9]/.test(pw)) score++;
-                if (/[^A-Za-z0-9]/.test(pw)) score++;
-                return score;
+            // Toast notification function
+            function showToast(message, type = 'info', duration = 5000) {
+                const toastContainer = document.getElementById('toast-container');
+                const toastId = 'toast-' + Date.now();
+
+                const toastHTML = `
+                    <div id="${toastId}" class="toast custom-toast toast-${type}" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="toast-header">
+                            <i class="fas fa-${getToastIcon(type)} me-2 text-${getToastColor(type)}"></i>
+                            <strong class="me-auto">${getToastTitle(type)}</strong>
+                            <small class="text-muted">now</small>
+                            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                        <div class="toast-body">
+                            ${message}
+                        </div>
+                    </div>
+                `;
+
+                toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+
+                const toastElement = document.getElementById(toastId);
+
+                // If bootstrap Toast is available, use it; otherwise fallback to a simple show/hide implementation
+                if (window.bootstrap && typeof window.bootstrap.Toast === 'function') {
+                    try {
+                        const toast = new bootstrap.Toast(toastElement, { delay: duration });
+                        toast.show();
+                        toastElement.addEventListener('hidden.bs.toast', function() {
+                            toastElement.remove();
+                        });
+                        return;
+                    } catch (e) {
+                        console.warn('Bootstrap toast failed, falling back to simple toast:', e);
+                    }
+                }
+
+                // Fallback: manually toggle visibility and auto-remove
+                toastElement.classList.add('show');
+                // Allow manual close via close button
+                const closeBtn = toastElement.querySelector('.btn-close');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', () => toastElement.remove());
+                }
+
+                setTimeout(() => {
+                    // fade-out effect
+                    toastElement.classList.remove('show');
+                    // remove from DOM shortly after
+                    setTimeout(() => toastElement.remove(), 300);
+                }, duration);
+            }
+            
+            function getToastIcon(type) {
+                const icons = {
+                    'success': 'check-circle',
+                    'error': 'exclamation-triangle',
+                    'warning': 'exclamation-circle',
+                    'info': 'info-circle'
+                };
+                return icons[type] || 'info-circle';
+            }
+            
+            function getToastColor(type) {
+                const colors = {
+                    'success': 'success',
+                    'error': 'danger',
+                    'warning': 'warning',
+                    'info': 'info'
+                };
+                return colors[type] || 'info';
+            }
+            
+            function getToastTitle(type) {
+                const titles = {
+                    'success': 'Success',
+                    'error': 'Error',
+                    'warning': 'Warning',
+                    'info': 'Information'
+                };
+                return titles[type] || 'Information';
             }
 
-            $('#password').on('input', function(){
-                var s = passwordScore($(this).val());
-                setStrength(s);
-            });
-
-            $('#toggle-password').on('click', function(){
-                var $pw = $('#password');
-                var $icon = $(this).find('i');
-                if ($pw.attr('type') === 'password'){
-                    $pw.attr('type','text');
-                    $icon.removeClass('fa-eye').addClass('fa-eye-slash');
-                    $(this).attr('aria-label','Hide password').attr('title','Hide password');
-                } else {
-                    $pw.attr('type','password');
-                    $icon.removeClass('fa-eye-slash').addClass('fa-eye');
-                    $(this).attr('aria-label','Show password').attr('title','Show password');
-                }
-            });
-
-            $('#toggle-confirm').on('click', function(){
-                var $pw = $('#confirm_password');
-                var $icon = $(this).find('i');
-                if ($pw.attr('type') === 'password'){
-                    $pw.attr('type','text');
-                    $icon.removeClass('fa-eye').addClass('fa-eye-slash');
-                    $(this).attr('aria-label','Hide confirm password').attr('title','Hide confirm password');
-                } else {
-                    $pw.attr('type','password');
-                    $icon.removeClass('fa-eye-slash').addClass('fa-eye');
-                    $(this).attr('aria-label','Show confirm password').attr('title','Show confirm password');
-                }
-            });
-        })(jQuery);
-    </script>
-
-    <script>
-        (function(){
-            // Auto-advance and smart paste for verification code inputs
-            var $inputs = $('[name^="code"]');
-
-            // Ensure we operate on the 6 inputs in order
-            $inputs.each(function(i, el){
-                var $el = $(el);
-                // On input: allow only digits, take last char, move forward
-                $el.on('input', function(e){
-                    var v = $el.val() || '';
-                    // strip non-digits
-                    v = v.replace(/\D/g, '');
-                    if (v.length > 1) v = v.slice(-1); // keep last typed digit
-                    $el.val(v);
-                    if (v && i < $inputs.length - 1){ $inputs.eq(i+1).focus().select(); }
-                });
-
-                // On keydown: handle backspace to move to previous
-                $el.on('keydown', function(e){
-                    if (e.key === 'Backspace' && !$el.val() && i > 0){
-                        e.preventDefault();
-                        $inputs.eq(i-1).focus().val('');
-                    }
-                    // allow numeric keypad keys and navigation keys by default
-                });
-
-                // On paste: if user pastes entire code, distribute
-                $el.on('paste', function(e){
-                    var paste = (e.originalEvent || e).clipboardData.getData('text') || '';
-                    paste = paste.replace(/\D/g, '');
-                    if (!paste) return;
-                    e.preventDefault();
-                    // fill from this index forward
-                    for (var k = 0; k < paste.length && (i + k) < $inputs.length; k++){
-                        $inputs.eq(i+k).val(paste.charAt(k));
-                    }
-                    var nextIndex = Math.min($inputs.length-1, i + paste.length);
-                    $inputs.eq(nextIndex).focus().select();
-                });
-
-                // When focused, select content so typing replaces
-                $el.on('focus', function(){ $el.select(); });
-            });
-
-            // Optional: when user finishes all digits, trigger a visual confirm
-            $inputs.on('input', function(){
-                var all = true, code = '';
-                $inputs.each(function(){ var v = $(this).val(); if (!v){ all = false; } code += (v||''); });
-                if (all){
-                    // small flash on success (non-blocking)
-                    $inputs.addClass('filled');
-                    setTimeout(function(){ $inputs.removeClass('filled'); }, 700);
-                }
-            });
-        })();
+            // Map ISO country codes to numeric calling codes
+            function getCallingCodeFromISO(isoCode) {
+                const countryCallingCodes = {
+                    'KE': '254', 'TZ': '255', 'UG': '256', 'RW': '250', 'BI': '257',
+                    'SS': '211', 'CD': '243', 'ZM': '260', 'ZW': '263', 'MW': '265',
+                    'MZ': '258', 'BW': '267', 'NA': '264', 'ZA': '27', 'SZ': '268',
+                    'LS': '266', 'AO': '244', 'GQ': '240', 'GA': '241', 'CM': '237',
+                    'TD': '235', 'CF': '236', 'CG': '242', 'DJ': '253', 'ER': '291',
+                    'ET': '251', 'SO': '252', 'US': '1', 'GB': '44', 'CA': '1',
+                    'AU': '61', 'IN': '91', 'CN': '86', 'JP': '81', 'DE': '49',
+                    'FR': '33', 'IT': '39', 'ES': '34', 'BR': '55', 'MX': '52',
+                    'AR': '54', 'CO': '57', 'PE': '51', 'CL': '56', 'VE': '58',
+                    'EC': '593', 'BO': '591', 'PY': '595', 'UY': '598', 'GY': '592',
+                    'SR': '597', 'GF': '594', 'FK': '500', 'GS': '500', 'AQ': '672',
+                    'BV': '47', 'HM': '672', 'SJ': '47', 'AX': '358', 'GG': '44',
+                    'IM': '44', 'JE': '44', 'BL': '590', 'MF': '590', 'PM': '508',
+                    'TF': '262', 'WF': '681', 'PF': '689', 'NC': '687', 'TK': '690',
+                    'NU': '683', 'CK': '682', 'AS': '1', 'GU': '1', 'MP': '1',
+                    'PR': '1', 'VI': '1', 'UM': '1', 'MH': '692', 'FM': '691',
+                    'PW': '680', 'KI': '686', 'TV': '688', 'NR': '674', 'WS': '685',
+                    'SB': '677', 'VU': '678', 'FJ': '679', 'TO': '676', 'KM': '269',
+                    'SC': '248', 'MU': '230', 'RE': '262', 'YT': '262', 'IO': '246',
+                    'CC': '61', 'CX': '61', 'NF': '672', 'CV': '238', 'ST': '239',
+                    'GW': '245', 'GM': '220', 'SN': '221', 'ML': '223', 'GN': '224',
+                    'CI': '225', 'BF': '226', 'NE': '227', 'TG': '228', 'BJ': '229',
+                    'GH': '233', 'SL': '232', 'LR': '231', 'NG': '234', 'MG': '261',
+                    'SD': '249', 'AC': '247', 'TA': '290', 'SH': '290', 'AW': '297',
+                    'FO': '298', 'GL': '299', 'GI': '350', 'PT': '351', 'LU': '352',
+                    'IE': '353', 'IS': '354', 'AL': '355', 'MT': '356', 'CY': '357',
+                    'FI': '358', 'BG': '359', 'HU': '36', 'LT': '370', 'LV': '371',
+                    'EE': '372', 'MD': '373', 'AM': '374', 'BY': '375', 'AD': '376',
+                    'MC': '377', 'SM': '378', 'VA': '379', 'UA': '380', 'RS': '381',
+                    'ME': '382', 'HR': '385', 'SI': '386', 'BA': '387', 'MK': '389',
+                    'CZ': '420', 'SK': '421', 'LI': '423', 'BZ': '501', 'GT': '502',
+                    'SV': '503', 'HN': '504', 'NI': '505', 'CR': '506', 'PA': '507',
+                    'HT': '509', 'GP': '590', 'CW': '599', 'TL': '670', 'BN': '673',
+                    'PG': '675', 'KP': '850', 'HK': '852', 'MO': '853', 'KH': '855',
+                    'LA': '856', 'VN': '84', 'ID': '62', 'TW': '886', 'TH': '66',
+                    'SG': '65', 'PH': '63', 'MY': '60', 'BD': '880', 'LK': '94',
+                    'MM': '95', 'MV': '960', 'LB': '961', 'JO': '962', 'SY': '963',
+                    'IQ': '964', 'KW': '965', 'SA': '966', 'YE': '967', 'OM': '968',
+                    'PS': '970', 'AE': '971', 'IL': '972', 'BH': '973', 'QA': '974',
+                    'BT': '975', 'MN': '976', 'NP': '977', 'TJ': '992', 'TM': '993',
+                    'AZ': '994', 'GE': '995', 'KG': '996', 'UZ': '998'
+                };
+                return countryCallingCodes[isoCode] || isoCode;
+            }
+        });
     </script>
 </body>
 </html>

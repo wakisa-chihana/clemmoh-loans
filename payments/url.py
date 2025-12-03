@@ -5,7 +5,9 @@ app_name = 'payments'
 
 urlpatterns = [
     path('', views.payments_page, name='payments_page'),
+    path('admin/', views.admin_payments, name='admin_payments'),
     path('api/health/', views.api_health_check, name='api_health_check'),
+    path('api/admin/payments/', views.api_admin_payments, name='api_admin_payments'),
     path('api/user-loans/', views.api_user_loans, name='api_user_loans'),
     path('api/initiate-payment/', views.api_initiate_payment, name='api_initiate_payment'),
     path('api/verify-payment/', views.api_verify_payment, name='api_verify_payment'),

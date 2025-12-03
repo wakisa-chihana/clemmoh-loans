@@ -1,466 +1,326 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html data-bs-theme="light" lang="en-US" dir="ltr">
 <head>
-	<title>clemmoh loans - Login</title>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-<!--===============================================================================================-->	
-	<link rel="icon" type="image/png" href="{% static 'web_files/img/clemo-loans-logo.png' %}"/>
-<!--===============================================================================================-->
-	<!-- Use Bootstrap 5 CSS to match template's `data-bs-*` usage -->
-	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="{% static 'login_static/fonts/font-awesome-4.7.0/css/font-awesome.min.css' %}">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="{% static 'login_static/vendor/animate/animate.css' %}">
-<!--===============================================================================================-->	
-	<link rel="stylesheet" type="text/css" href="{% static 'login_static/vendor/css-hamburgers/hamburgers.min.css' %}">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="{% static 'login_static/vendor/select2/select2.min.css' %}">
-<!--===============================================================================================-->
-	<link rel="stylesheet" type="text/css" href="{% static 'login_static/css/util.css' %}">
-	<link rel="stylesheet" type="text/css" href="{% static 'login_static/css/main.css' %}?v=3">
-<!--===============================================================================================-->
-	<style>
-		/* Button-local spinner styles */
-		.login100-form-btn {
-			position: relative;
-			overflow: visible;
-		}
-		.login100-form-btn .btn-text {
-			display: inline-block;
-		}
-		.login100-form-btn .btn-spinner {
-			display: none;
-			width: 18px;
-			height: 18px;
-			border: 2px solid rgba(255,255,255,0.25);
-			border-top-color: #ffffff;
-			border-radius: 50%;
-			animation: spin 0.8s linear infinite;
-			vertical-align: middle;
-			margin-left: 8px;
-		}
-		.login100-form-btn.loading .btn-spinner {
-			display: inline-block;
-		}
-		.login100-form-btn.loading .btn-text {
-			opacity: .9;
-		}
-		@keyframes spin { to { transform: rotate(360deg); } }
-
-		/* Error message box: keep in DOM and animate visibility via opacity/transform/max-height */
-		.login-error {
-			background: #fff3f3;
-			border: 1px solid #f5c2c2;
-			color: #7a1f1f;
-			padding: 0 10px !important;
-			border-radius: 6px !important;
-			margin: 8px auto !important;
-			font-size: 13px !important;
-			max-width: 420px !important;
-			text-align: left !important;
-			opacity: 0;
-			transform: translateY(-8px);
-			max-height: 0;
-			overflow: hidden;
-			transition: opacity .25s ease, transform .25s ease, max-height .28s ease, padding .2s ease;
-			visibility: hidden;
-		}
-		.login-error strong { display:inline-block; margin-right:8px; font-weight:600; }
-		.login-error.visible {
-			opacity: 1;
-			transform: translateY(0);
-			max-height: 140px;
-			padding: 6px 10px !important;
-			visibility: visible;
-		}
-		/* Logo above title */
-		.login-logo { text-align: center; margin-bottom: 8px; }
-		.login-logo img { max-width: 220px; width: auto; max-height: 120px; height: auto; display: block; margin: 0 auto 6px; }
-	</style>
-
-	<!-- Temporary overrides to force immediate visual change and bypass cache -->
-	<style>
-		/* Smooth transitions for login UI: inputs, buttons, logo and image */
-		.login100-form-btn {
-			transition: background-color .18s ease, transform .12s ease, box-shadow .12s ease;
-			will-change: transform, background-color;
-		}
-		.login100-form-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(44,123,229,0.18); }
-		.login100-form-btn:active { transform: translateY(0); }
-		.login100-form-btn .btn-spinner { transition: opacity .15s linear, transform .15s linear; }
-
-		.input100 {
-			transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, color .15s ease;
-		}
-		.input100:focus { box-shadow: 0 0 0 0.18rem rgba(150,189,242,0.18); outline: none; }
-
-		.login100-pic img { transition: transform .35s ease, opacity .25s ease; will-change: transform; }
-		.login100-pic:hover img { transform: scale(1.02); }
-
-		.login-logo img { transition: transform .35s ease, opacity .25s ease; }
-		.login-logo img:hover { transform: translateY(-4px) scale(1.01); opacity: .98; }
-
-		.wrap-login100 { transition: padding .18s ease, box-shadow .18s ease, transform .18s ease; }
-
-		/* Keep link transitions snappy and accessible */
-		.txt2 { transition: color .15s ease, box-shadow .15s ease; }
-
-		/* Make outer area match the systems_users theme background */
-		/* Falcon theme body background: #edf2f9 */
-		.container-login100{ background: #edf2f9 !important; align-items: stretch !important; padding: 0 !important; }
-		/* Ensure inner container is blank/transparent as requested */
-		.wrap-login100{ height: 100vh !important; box-sizing: border-box !important; overflow: hidden !important; padding: 36px 48px !important; border-radius: 8px !important; box-shadow: none !important; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-		/* Make the picture area and form sit side-by-side on wide screens */
-		.login100-pic{ width: 40% !important; display:flex !important; align-items:center !important; justify-content:center !important; }
-		.login100-pic img{ max-height: calc(100vh - 120px) !important; object-fit: contain !important; }
-		.login100-form{ width:45% !important; max-width:420px !important; height:100% !important; display:flex !important; flex-direction:column !important; justify-content:flex-start !important; padding-top:18px !important; }
-		/* inline helper for combined link row (items at both ends) */
-		.login-links{ display:flex !important; gap:12px !important; justify-content:space-between !important; align-items:center !important; margin-top:12px !important; width:100% !important; }
-		.login-links-left, .login-links-right{ display:flex !important; gap:8px !important; align-items:center !important; }
-		@media (max-width: 768px){ .login100-pic{ display:none !important; } .wrap-login100{ padding:30px 18px !important; height: auto !important; overflow: visible !important; } .login100-form{ width:100% !important; height: auto !important; } .login-links{ flex-wrap:wrap !important; gap:8px !important; } }
-
-		/* Use Falcon primary for primary action on login to match systems_users */
-		/* Falcon primary: #2c7be5, hover: #2566be */
-		.login100-form-btn{ background-color: #2c7be5 !important; color: #fff !important; }
-		.login100-form-btn:hover{ background-color: #2566be !important; color: #fff !important; }
-
-		/* Input color-only overrides to match systems_users (Falcon theme) */
-		/* Colors sourced from `static/assets/css/theme.min.css` variables */
-		/* falcon-body-color: #5e6e82 (text), falcon-secondary-color: #344050, falcon-border-color: #d8e2ef, falcon-input-focus-border-color-global: #96bdf2 */
-		.input100{ background-color: #ffffff !important; color: #344050 !important; border: 1px solid #d8e2ef !important; }
-		.input100::placeholder{ color: #748194 !important; opacity: 1 !important; }
-		.symbol-input100, .wrap-input100 .symbol-input100 i{ color: #748194 !important; }
-		.wrap-input100 .focus-input100{ background-color: transparent !important; }
-		.input100:focus{ color: #344050 !important; border-color: #96bdf2 !important; }
-
-		/* Link styling: keep Falcon colors but improve UX and accessibility */
-		/* falcon-link-color: #2c7be5, falcon-link-hover-color: #2362b7 */
-		.txt1{ color: #748194 !important; font-weight: 500 !important; }
-		.txt2{
-			color: #2c7be5 !important;
-			text-decoration: none !important;
-			transition: color .15s ease, box-shadow .15s ease, text-decoration .15s ease !important;
-			cursor: pointer !important;
-		}
-		.txt2:hover{
-			color: #2362b7 !important;
-			text-decoration: underline !important;
-		}
-		.txt2:focus{
-			outline: none !important;
-			box-shadow: 0 0 0 0.2rem rgba(44,123,229,0.18) !important;
-			border-radius: 3px !important;
-		}
-
-		/* Ensure modal appears on top */
-		.modal {
-			z-index: 9999 !important;
-		}
-		.modal-backdrop {
-			z-index: 9998 !important;
-		}
-	</style>
+	<include src="{% static 'templates/base/css_links.html' %}"/>
+	<include src="{% static 'templates/base/js_links.html' %}"/>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Account Login | Clemmoh Loans</title>
+    <link rel="icon" href="{% static 'web_files/img/clemo-loans-logo.png' %}">
+    <meta name="theme-color" content="#ffffff">
+    <script src="{% static 'assets/js/config.js' %}"></script>
+    <script src="{% static 'vendors/simplebar/simplebar.min.js' %}"></script>
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,500,600,700%7cPoppins:300,400,500,600,700,800,900&amp;display=swap" rel="stylesheet">
+    <link href="{% static 'vendors/simplebar/simplebar.min.css' %}" rel="stylesheet">
+    <link href="{% static 'assets/css/theme-rtl.min.css' %}" rel="stylesheet" id="style-rtl">
+    <link href="{% static 'assets/css/theme.min.css' %}" rel="stylesheet" id="style-default">
+    <link href="{% static 'assets/css/user-rtl.min.css' %}" rel="stylesheet" id="user-style-rtl">
+    <link href="{% static 'assets/css/user.min.css' %}" rel="stylesheet" id="user-style-default">
+    <script>
+      var isRTL = JSON.parse(localStorage.getItem('isRTL'));
+      if (isRTL) {
+        var linkDefault = document.getElementById('style-default');
+        var userLinkDefault = document.getElementById('user-style-default');
+        linkDefault.setAttribute('disabled', true);
+        userLinkDefault.setAttribute('disabled', true);
+        document.querySelector('html').setAttribute('dir', 'rtl');
+      } else {
+        var linkRTL = document.getElementById('style-rtl');
+        var userLinkRTL = document.getElementById('user-style-rtl');
+        linkRTL.setAttribute('disabled', true);
+        userLinkRTL.setAttribute('disabled', true);
+      }
+    </script>
 </head>
 <body>
-		<div class="container-login100">
-			<div class="wrap-login100">
-				<div class="login100-pic js-tilt" data-tilt>
-					<img src="{% static 'login_static/images/img-01.png' %}" alt="IMG">
-				</div>
+    <main class="main" id="top">
+        <div class="container-fluid">
+            <script>
+                var isFluid = JSON.parse(localStorage.getItem('isFluid'));
+                if (isFluid) {
+                    var container = document.querySelector('[data-layout]');
+                    container.classList.remove('container');
+                    container.classList.add('container-fluid');
+                }
+            </script>
+            <div class="row min-vh-100 flex-center g-0">
+                <div class="col-lg-8 col-xxl-5 py-3 position-relative">
+                    <img class="bg-auth-circle-shape" src="{% static 'assets/img/icons/spot-illustrations/bg-shape.png' %}" alt="" width="250">
+                    <img class="bg-auth-circle-shape-2" src="{% static 'assets/img/icons/spot-illustrations/shape-1.png' %}" alt="" width="150">
+                    <div class="card overflow-hidden z-1">
+                        <div class="card-body p-0">
+                            <div class="row g-0 h-100">
+                                <div class="col-md-5 text-center bg-card-gradient">
+                                    <div class="position-relative p-4 pt-md-5 pb-md-7" data-bs-theme="light">
+                                        <div class="bg-holder bg-auth-card-shape" style="background-image:url({% static 'assets/img/icons/spot-illustrations/half-circle.png' %});"></div>
+                                        <div class="z-1 position-relative">
+                                            <a class="link-light mb-4 font-sans-serif fs-5 d-inline-block fw-bolder" href="{% url 'users:landing' %}"><img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans" style="height: 100px;"></a>
+                                            <p class="opacity-75 text-white">With the power of Falcon, you can now focus only on functionaries for your digital products, while leaving the UI design on us!</p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 mb-4 mt-md-4 mb-md-5" data-bs-theme="light">
+                                        <p class="text-white">Don't have an account?<br><a class="text-decoration-underline link-light" href="{% url 'users:signup' %}">Get started!</a></p>
+                                        <p class="mb-0 mt-4 mt-md-5 fs-10 fw-semi-bold text-white opacity-75">Read our <a class="text-decoration-underline text-white" href="#!">terms</a> and <a class="text-decoration-underline text-white" href="#!">conditions</a></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-7 d-flex flex-center">
+                                    <div class="p-4 p-md-5 flex-grow-1">
+                                        <div class="row flex-between-center">
+                                            <div class="col-auto">
+                                                <h3>Account Login</h3>
+                                            </div>
+                                        </div>
+                                        <form method="post" id="loginForm">
+                                            {% csrf_token %}
+                                            {% if messages %}
+                                                {% for message in messages %}
+                                                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                                        {{ message }}
+                                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                                    </div>
+                                                {% endfor %}
+                                            {% endif %}
+                                            <div class="mb-3">
+                                                <label class="form-label" for="card-email">Email address</label>
+                                                <input class="form-control" id="card-email" name="email" type="email" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <div class="d-flex justify-content-between">
+                                                    <label class="form-label" for="card-password">Password</label>
+                                                </div>
+                                                <input class="form-control" id="card-password" name="password" type="password" required>
+                                            </div>
+                                            <div class="row flex-between-center">
+                                                <div class="col-auto">
+                                                    <div class="form-check mb-0">
+                                                        <input class="form-check-input" type="checkbox" id="card-checkbox" name="remember">
+                                                        <label class="form-check-label mb-0" for="card-checkbox">Remember me</label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-auto">
+                                                    <a class="fs-10" href="{% url 'users:forgot_password' %}">Forgot Password?</a>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <button class="btn btn-primary d-block w-100 mt-3" type="submit" name="submit">
+                                                    <span class="btn-text">Log in</span>
+                                                    <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
+                                                </button>
+                                            </div>
+                                        </form>
+                                        <div class="position-relative mt-4">
+                                            <hr>
+                                            <div class="divider-content-center">or log in with</div>
+                                        </div>
+                                        <div class="row g-2 mt-2">
+                                            <div class="col-sm-6">
+                                                <a class="btn btn-outline-google-plus btn-sm d-block w-100" href="#" onclick="alert('Google login not implemented')">
+                                                    <span class="fab fa-google-plus-g me-2" data-fa-transform="grow-8"></span>google
+                                                </a>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <a class="btn btn-outline-facebook btn-sm d-block w-100" href="#" onclick="alert('Facebook login not implemented')">
+                                                    <span class="fab fa-facebook-square me-2" data-fa-transform="grow-8"></span>facebook
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
 
-				<form id="login-form" class="login100-form validate-form" method="post" action="{% url 'users:ajax_login' %}">
-					{% csrf_token %}
+    <!-- 2FA Modal -->
+    <div class="modal fade" id="twoFactorModal" tabindex="-1" role="dialog" aria-labelledby="twoFactorModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="twoFactorModalLabel">Two-Factor Authentication</h5>
+                    <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>A verification code has been sent to your email address. Please enter it below to continue.</p>
+                    <div class="alert alert-danger d-none" id="twofa-error" role="alert"></div>
+                    <div class="alert alert-success d-none" id="twofa-success" role="alert"></div>
+                    <div class="row g-2">
+                        <div class="col-2">
+                            <input type="text" class="form-control text-center code-input" maxlength="1">
+                        </div>
+                        <div class="col-2">
+                            <input type="text" class="form-control text-center code-input" maxlength="1">
+                        </div>
+                        <div class="col-2">
+                            <input type="text" class="form-control text-center code-input" maxlength="1">
+                        </div>
+                        <div class="col-2">
+                            <input type="text" class="form-control text-center code-input" maxlength="1">
+                        </div>
+                        <div class="col-2">
+                            <input type="text" class="form-control text-center code-input" maxlength="1">
+                        </div>
+                        <div class="col-2">
+                            <input type="text" class="form-control text-center code-input" maxlength="1">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Close</button>
+                    <button class="btn btn-primary" id="verify-2fa-btn" type="button">
+                        <span class="btn-text">Verify</span>
+                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-					<div class="login-logo" aria-hidden="true">
-						<img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="clemmoh loans" />
-					</div>
-					<span class="login100-form-title">
-						Member Login
-					</span>
-					<!-- Error box (hidden until an error occurs) - placed below title -->
-					<div id="login-error" class="login-error" role="alert" aria-hidden="true">
-						<strong>Error</strong>
-						<span class="login-error-message"></span>
-					</div>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/list.js@2.3.1/dist/list.min.js"></script>
+    <script src="{% static 'assets/js/theme.js' %}"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginForm = document.getElementById('loginForm');
+            const twoFactorModal = new bootstrap.Modal(document.getElementById('twoFactorModal'));
 
-					<div class="wrap-input100 validate-input" data-validate = "Valid email is required: ex@abc.xyz">
-						<input class="input100" type="text" name="email" placeholder="Email" required>
-						<span class="focus-input100"></span>
-						<span class="symbol-input100">
-							<i class="fa fa-envelope" aria-hidden="true"></i>
-						</span>
-					</div>
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const submitBtn = this.querySelector('button[type="submit"]');
+                const btnText = submitBtn.querySelector('.btn-text');
+                const spinner = submitBtn.querySelector('.spinner-border');
+                btnText.textContent = 'Signing in...';
+                spinner.classList.remove('d-none');
+                submitBtn.disabled = true;
+                
+                const formData = new FormData(this);
+                fetch('{% url "users:ajax_login" %}', {
+                    method: 'POST', 
+                    body: formData, 
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success && data.requires_2fa) {
+                        twoFactorModal.show();
+                    } else if (data.success) {
+                        window.location.href = data.redirect || '{% url "users:landing" %}';
+                    } else {
+                        showAlert('danger', data.errors || 'Invalid email or password');
+                    }
+                    resetLoginButton();
+                })
+                .catch(err => { 
+                    console.error(err); 
+                    showAlert('danger', 'An error occurred. Please try again.'); 
+                    resetLoginButton(); 
+                });
 
-					<div class="wrap-input100 validate-input" data-validate = "Password is required">
-						<input class="input100" type="password" name="password" placeholder="Password" required>
-						<span class="focus-input100"></span>
-						<span class="symbol-input100">
-							<i class="fa fa-lock" aria-hidden="true"></i>
-						</span>
-					</div>
-					
-					<div class="container-login100-form-btn">
-						<button type="submit" class="login100-form-btn">
-							<span class="btn-text">Login</span>
-							<span class="btn-spinner" aria-hidden="true"></span>
-						</button>
-						</div>
+                function resetLoginButton() {
+                    btnText.textContent = 'Log in';
+                    spinner.classList.add('d-none');
+                    submitBtn.disabled = false;
+                }
+            });
 
-						<div class="login-links">
-							<div class="login-links-left">
-								<span class="txt1">Forgot</span>
-								<a class="txt2" href="{% url 'users:forgot_password' %}">Password?</a>
-							</div>
-							<div class="login-links-right">
-								<a class="txt2" href="{% url 'users:signup' %}">Create your Account <i class="fa fa-long-arrow-right m-l-5" aria-hidden="true"></i></a>
-							</div>
-						</div>
-				
-				</form>
-			</div>
+            // 2FA Code Inputs
+            const codeInputs = document.querySelectorAll('.code-input');
+            codeInputs.forEach((input, index) => {
+                input.addEventListener('input', function() {
+                    this.value = this.value.replace(/[^0-9]/g, '');
+                    if (this.value.length === 1 && index < codeInputs.length - 1) {
+                        codeInputs[index + 1].focus();
+                    }
+                });
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Backspace' && this.value === '' && index > 0) {
+                        codeInputs[index - 1].focus();
+                    }
+                });
+            });
 
-		</div>
+            // 2FA Verification
+            document.getElementById('verify-2fa-btn').addEventListener('click', function() {
+                const code = Array.from(codeInputs).map(i => i.value).join('');
+                if (code.length !== 6) { 
+                    showTwoFAAlert('danger', 'Please enter the complete 6-digit code'); 
+                    return; 
+                }
+                
+                const btn = this; 
+                const btnText = btn.querySelector('.btn-text'); 
+                const spinner = btn.querySelector('.spinner-border');
+                btnText.textContent = 'Verifying...'; 
+                spinner.classList.remove('d-none'); 
+                btn.disabled = true;
+                
+                fetch('{% url "users:two_factor_verify" %}', {
+                    method: 'POST', 
+                    headers: { 
+                        'Content-Type': 'application/x-www-form-urlencoded', 
+                        'X-Requested-With': 'XMLHttpRequest', 
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value 
+                    },
+                    body: new URLSearchParams({ verification_code: code })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        showTwoFAAlert('success', '✓ Verified. Redirecting...');
+                        setTimeout(() => { 
+                            window.location.href = data.redirect || '{% url "users:landing" %}'; 
+                        }, 800);
+                    } else {
+                        showTwoFAAlert('danger', data.message || 'Invalid code');
+                        codeInputs.forEach(i => i.value = ''); 
+                        codeInputs[0].focus();
+                        btnText.textContent = 'Verify'; 
+                        spinner.classList.add('d-none'); 
+                        btn.disabled = false;
+                    }
+                })
+                .catch(err => {
+                    console.error(err); 
+                    showTwoFAAlert('danger', 'Verification failed. Please try again.');
+                    btnText.textContent = 'Verify'; 
+                    spinner.classList.add('d-none'); 
+                    btn.disabled = false;
+                });
+            });
 
-		<!-- Two-Factor Authentication Modal -->
-		<div class="modal fade" id="twoFactorModal" tabindex="-1" aria-labelledby="twoFactorModalLabel" aria-hidden="true">
-			<div class="modal-dialog modal-dialog-centered">
-				<div class="modal-content">
-					<div class="modal-header">
-						<h5 class="modal-title" id="twoFactorModalLabel">Two-Factor Authentication</h5>
-						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-					</div>
-					<div class="modal-body">
-						<p class="text-muted">Please enter the 6-digit verification code sent to your email.</p>
-						<div id="twofa-error" class="alert alert-danger" style="display: none;" role="alert"></div>
-						<form id="twofa-form">
-							{% csrf_token %}
-							<div class="mb-3">
-								<label for="verification_code" class="form-label">Verification Code</label>
-								<input type="text" class="form-control form-control-lg text-center" id="verification_code" name="verification_code" 
-									   placeholder="000000" maxlength="6" pattern="[0-9]{6}" required>
-							</div>
-							<button type="submit" class="btn btn-primary w-100">Verify & Login</button>
-						</form>
-						<div class="text-center mt-3">
-							<small class="text-muted">
-								Didn't receive the code? Check your spam folder.
-							</small>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-	
-	
-	
+            function showAlert(type, message) {
+                const existingAlert = loginForm.querySelector('.alert');
+                if (existingAlert) existingAlert.remove();
+                const alert = document.createElement('div');
+                alert.className = `alert alert-${type} alert-dismissible fade show`;
+                alert.setAttribute('role', 'alert');
+                alert.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>`;
+                loginForm.insertBefore(alert, loginForm.firstChild);
+            }
 
-	
-<!--===============================================================================================-->	
-	<script src="{% static 'login_static/vendor/jquery/jquery-3.2.1.min.js' %}"></script>
-<!--===============================================================================================-->
-	<!-- Load Bootstrap 5 bundle (includes Popper) -->
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<!--===============================================================================================-->
-	<script src="{% static 'login_static/vendor/select2/select2.min.js' %}"></script>
-<!--===============================================================================================-->
-	<script src="{% static 'login_static/vendor/tilt/tilt.jquery.min.js' %}"></script>
-	<script >
-		$('.js-tilt').tilt({
-			scale: 1.1
-		})
-	</script>
-<!--===============================================================================================-->
-	<script src="{% static 'login_static/js/main.js' %}"></script>
-	<script src="{% static 'login_static/js/ajax_login.js' %}?v=2"></script>
-
-	<script>
-		// Show small spinner inside submit button on form submit and during jQuery AJAX requests
-		$(function(){
-			var $form = $('#login-form');
-			var $errorBox = $('#login-error');
-			var $errorMsg = $errorBox.find('.login-error-message');
-			var errorHideTimer = null;
-
-			function showButtonSpinner($btn){
-				$btn.addClass('loading');
-				$btn.prop('disabled', true);
-			}
-			function hideButtonSpinner($btn){
-				$btn.removeClass('loading');
-				$btn.prop('disabled', false);
-			}
-
-			function showSuccessToast(message) {
-				$('#success-message').text(message);
-				var toast = new bootstrap.Toast(document.getElementById('success-toast'));
-				toast.show();
-			}
-
-			function showErrorToast(message) {
-				$('#error-message').text(message);
-				var toast = new bootstrap.Toast(document.getElementById('error-toast'));
-				toast.show();
-			}
-
-			function showError(message, title){
-				if (!message) message = 'An unexpected error occurred.';
-				if (title) $errorBox.find('strong').text(title);
-				else $errorBox.find('strong').text('Error');
-				$errorMsg.text(message);
-				// Use class toggle so CSS transitions animate visibility (avoid .show/.hide)
-				$errorBox.addClass('visible').attr('aria-hidden', 'false');
-				// Ensure any active spinner is stopped when showing an error
-				hideButtonSpinner($form.find('button[type=submit]'));
-				// Auto-hide error after 5s (reset timer if already set)
-				if (errorHideTimer) clearTimeout(errorHideTimer);
-				errorHideTimer = setTimeout(hideError, 5000);
-			}
-
-			function hideError(){
-				if (errorHideTimer) { clearTimeout(errorHideTimer); errorHideTimer = null; }
-				$errorBox.removeClass('visible').attr('aria-hidden', 'true');
-				$errorMsg.text('');
-			}
-
-			$form.on('submit', function(e){
-				e.preventDefault();
-				hideError();
-				var $btn = $(this).find('button[type=submit]');
-				showButtonSpinner($btn);
-				
-				// Get CSRF token
-				var csrftoken = $form.find('[name=csrfmiddlewaretoken]').val();
-				
-				// Submit via AJAX
-				$.ajax({
-					url: '{% url "users:ajax_login" %}',
-					type: 'POST',
-					data: $form.serialize(),
-					headers: {
-						'X-CSRFToken': csrftoken
-					},
-					success: function(response) {
-						if (response.success) {
-							if (response.requires_2fa) {
-								window.location.href = '{% url "users:two_factor_verify" %}';
-							} else {
-								showSuccessToast('Login successful! Redirecting...');
-								setTimeout(function() {
-									window.location.href = response.redirect || '/dashboard';
-								}, 2000);
-							}
-						} else {
-							showErrorToast(response.errors || 'Login failed.');
-							hideButtonSpinner($btn);
-						}
-					},
-					error: function(xhr) {
-						hideButtonSpinner($btn);
-						var errorMsg = 'Login failed. Please try again.';
-						try {
-							var data = JSON.parse(xhr.responseText);
-							if (data.errors) errorMsg = data.errors;
-						} catch(e) {}
-						showErrorToast(errorMsg);
-					}
-				});
-			});
-
-			// Global AJAX handlers — show spinner on the active submit button if AJAX starts
-			$(document).ajaxStart(function(){
-				var $btn = $form.find('button[type=submit]');
-				showButtonSpinner($btn);
-			});
-			$(document).ajaxStop(function(){
-				var $btn = $form.find('button[type=submit]');
-				hideButtonSpinner($btn);
-			});
-
-			// Global AJAX error handler to show messages returned by the server
-			$(document).ajaxError(function(event, jqxhr, settings, thrownError){
-				var msg = null;
-				// Try to parse JSON response {message: '...'}
-				try{
-					var data = jqxhr.responseJSON || JSON.parse(jqxhr.responseText || '{}');
-					if (data && (data.message || data.error)) msg = data.message || data.error;
-				}catch(e){ /* ignore */ }
-				if (!msg){
-					if (jqxhr.status === 0) msg = 'Network error (request failed).';
-					else if (jqxhr.status >= 500) msg = 'Server error. Please try again later.';
-					else if (jqxhr.status === 403) msg = 'Permission denied.';
-					else if (thrownError) msg = thrownError;
-					else msg = 'Request failed. Please try again.';
-				}
-				hideButtonSpinner($form.find('button[type=submit]'));
-				showErrorToast(msg);
-			});
-		});
-
-		// Handle 2FA form submission
-		$('#twofa-form').on('submit', function(e) {
-			e.preventDefault();
-			var $form = $(this);
-			var $btn = $form.find('button[type=submit]');
-			var $errorDiv = $('#twofa-error');
-			
-			// Hide previous error
-			$errorDiv.hide();
-			
-			// Show spinner
-			$btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2" role="status"></span>Verifying...');
-			
-			// Get CSRF token
-			var csrftoken = $form.find('[name=csrfmiddlewaretoken]').val();
-			
-			// Submit via AJAX
-			$.ajax({
-				url: '{% url "users:two_factor_verify" %}',
-				type: 'POST',
-				data: $form.serialize(),
-				headers: {
-					'X-CSRFToken': csrftoken
-				},
-				success: function(response) {
-					showSuccessToast('Login successful! Redirecting to dashboard...');
-					setTimeout(function() {
-						window.location.href = response.redirect || '/dashboard';
-					}, 2000);
-				},
-				error: function(xhr) {
-					$btn.prop('disabled', false).html('Verify & Login');
-					var errorMsg = 'Invalid verification code. Please try again.';
-					try {
-						var data = JSON.parse(xhr.responseText);
-						if (data.message) errorMsg = data.message;
-					} catch(e) {}
-					showErrorToast(errorMsg);
-				}
-			});
-		});
-	</script>
-
-	<!-- Toast Notifications -->
-	<div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 9999;">
-		<div id="success-toast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
-			<div class="d-flex">
-				<div class="toast-body">
-					<i class="fa fa-check-circle me-2"></i><span id="success-message">Success!</span>
-				</div>
-				<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-			</div>
-		</div>
-		<div id="error-toast" class="toast align-items-center text-white bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
-			<div class="d-flex">
-				<div class="toast-body">
-					<i class="fa fa-exclamation-triangle me-2"></i><span id="error-message">Error!</span>
-				</div>
-				<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-			</div>
-		</div>
-	</div>
-
+            function showTwoFAAlert(type, message) {
+                const errorAlert = document.getElementById('twofa-error');
+                const successAlert = document.getElementById('twofa-success');
+                errorAlert.classList.add('d-none'); 
+                successAlert.classList.add('d-none');
+                if (type === 'danger') { 
+                    errorAlert.textContent = message; 
+                    errorAlert.classList.remove('d-none'); 
+                } else { 
+                    successAlert.textContent = message; 
+                    successAlert.classList.remove('d-none'); 
+                }
+            }
+        });
+    </script>
 </body>
 </html>

@@ -319,3 +319,79 @@ def send_email_change_verification_email(user, new_email, token, verification_co
         # Send synchronously - exceptions will propagate to caller
         _send_email(subject, html_content, to_email, from_email)
         return True
+
+
+def send_password_reset_email(user, token, request=None, async_send=True):
+    """
+    Render and send the password reset email.
+
+    Args:
+        user: User instance requesting password reset
+        token: Reset token string
+        reset_code: 6-digit reset code
+        request: Django request object (optional, for building absolute URLs)
+        async_send: If True, send in background thread; if False, send synchronously
+
+    Returns:
+        True if email was queued/sent successfully
+
+    Raises:
+        Exception: If async_send=False and email sending fails
+    """
+    # Build password reset link if request is available
+    reset_link = None
+    if request is not None:
+        try:
+            from django.urls import reverse
+            reset_link = request.build_absolute_uri(
+                reverse('users:reset_password', args=[token])
+            )
+        except Exception as e:
+            if settings.DEBUG:
+                print(f"Warning: Could not build reset link: {e}")
+            reset_link = None
+
+    # Render email template
+    try:
+        html_content = render_to_string('emails/password_reset_email.html', {
+            'first_name': user.first_name,
+            'reset_link': reset_link or '',
+            'current_year': timezone.now().year
+        })
+    except Exception as e:
+        if settings.DEBUG:
+            print(f"Error rendering password reset email template: {e}")
+        raise
+
+    subject = 'Password Reset Request - Clemmoh Loans'
+    to_email = user.email
+    from_email = settings.DEFAULT_FROM_EMAIL
+
+    if settings.DEBUG:
+        print(f"\n{'='*80}")
+        print(f"PREPARING TO SEND PASSWORD RESET EMAIL")
+        print(f"{'='*80}")
+        print(f"To: {to_email}")
+        print(f"From: {from_email}")
+        print(f"Subject: {subject}")
+        print(f"Reset Link: {reset_link or 'N/A'}")
+        print(f"Async Send: {async_send}")
+        print(f"{'='*80}\n")
+
+    if async_send:
+        # Send in background thread
+        def send_async():
+            try:
+                _send_email(subject, html_content, to_email, from_email)
+            except Exception as e:
+                # Log async failures
+                if settings.DEBUG:
+                    print(f"Async password reset email send failed: {e}")
+        
+        thread = threading.Thread(target=send_async, daemon=True)
+        thread.start()
+        return True
+    else:
+        # Send synchronously - exceptions will propagate to caller
+        _send_email(subject, html_content, to_email, from_email)
+        return True

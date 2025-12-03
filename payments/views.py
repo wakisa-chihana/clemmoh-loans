@@ -25,6 +25,20 @@ def payments_page(request):
     return render(request, 'systems_users/payments.html')
 
 
+@login_required
+def admin_payments(request):
+    """Admin payments page - view all payments made by all users"""
+    if not request.user.is_staff:
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied("You don't have permission to access this page.")
+    
+    context = {
+        'page_title': 'Payments Management',
+        'breadcrumb': 'Payments'
+    }
+    return render(request, 'systems_admins/payments.html', context)
+
+
 def api_health_check(request):
     """Health check endpoint to verify dev tunnel connectivity."""
     external_domain = getattr(settings, 'EXTERNAL_DOMAIN', 'localhost')
@@ -671,3 +685,147 @@ def api_trigger_background_verification(request):
             'success': False,
             'error': f'Background verification error: {str(e)}'
         }, status=500)
+
+
+@login_required
+def api_admin_payments(request):
+    """API endpoint for admin to get all payments with loan details"""
+    if not request.user.is_staff:
+        return JsonResponse({
+            'success': False,
+            'error': 'Permission denied'
+        }, status=403)
+    
+    try:
+        page = int(request.GET.get('page', 1))
+        per_page = int(request.GET.get('per_page', 10))
+        search = request.GET.get('search', '')
+        status_filter = request.GET.get('status', 'all')
+        verification_filter = request.GET.get('verification', 'all')
+        method_filter = request.GET.get('method', 'all')
+        
+        # Base queryset with related data
+        payments = Payment.objects.select_related(
+            'loan', 
+            'loan__user', 
+            'loan__branch'
+        ).all()
+        
+        # Apply filters
+        if search:
+            from django.db.models import Q
+            payments = payments.filter(
+                Q(transaction_id__icontains=search) |
+                Q(tx_ref__icontains=search) |
+                Q(loan__application_id__icontains=search) |
+                Q(loan__user__first_name__icontains=search) |
+                Q(loan__user__last_name__icontains=search) |
+                Q(loan__user__email__icontains=search) |
+                Q(notes__icontains=search)
+            )
+        
+        if status_filter != 'all':
+            payments = payments.filter(status=status_filter)
+            
+        if verification_filter != 'all':
+            payments = payments.filter(verification_status=verification_filter)
+            
+        if method_filter != 'all':
+            payments = payments.filter(payment_method=method_filter)
+        
+        # Order by latest first
+        payments = payments.order_by('-payment_date')
+        
+        # Pagination
+        from django.core.paginator import Paginator
+        paginator = Paginator(payments, per_page)
+        payments_page = paginator.get_page(page)
+        
+        # Serialize payments data
+        payments_data = []
+        for payment in payments_page:
+            user = payment.loan.user
+            payments_data.append({
+                'id': payment.id,
+                'amount': float(payment.amount),
+                'payment_date': payment.payment_date.isoformat(),
+                'payment_method': payment.payment_method or 'N/A',
+                'transaction_id': payment.transaction_id or 'N/A',
+                'status': payment.status,
+                'verification_status': payment.verification_status,
+                'tx_ref': payment.tx_ref or 'N/A',
+                'verification_attempts': payment.verification_attempts,
+                'last_verification_attempt': payment.last_verification_attempt.isoformat() if payment.last_verification_attempt else None,
+                'notes': payment.notes or '',
+                'created_at': payment.created_at.isoformat(),
+                'loan': {
+                    'id': payment.loan.id,
+                    'application_id': payment.loan.application_id or f'LOAN-{payment.loan.id}',
+                    'amount': float(payment.loan.amount),
+                    'remaining_balance': float(payment.loan.remaining_balance),
+                    'status': payment.loan.status,
+                    'branch_name': payment.loan.branch.branch_name if payment.loan.branch else 'Not Assigned',
+                    'loan_purpose': payment.loan.loan_purpose or 'General',
+                },
+                'user': {
+                    'id': user.id,
+                    'name': f"{user.first_name} {user.last_name}".strip() or user.email,
+                    'email': user.email,
+                    'phone': getattr(user, 'phone', 'N/A')
+                },
+                'time_ago': get_time_ago(payment.payment_date)
+            })
+        
+        # Get summary statistics
+        from django.db.models import Sum, Count, Q
+        stats = Payment.objects.aggregate(
+            total_payments=Count('id'),
+            total_amount=Sum('amount'),
+            completed_payments=Count('id', filter=Q(status='completed')),
+            pending_payments=Count('id', filter=Q(status='pending')),
+            failed_payments=Count('id', filter=Q(status='failed')),
+            verified_payments=Count('id', filter=Q(verification_status='verified'))
+        )
+        
+        # Convert Decimal to float for JSON serialization
+        stats['total_amount'] = float(stats['total_amount'] or 0)
+        
+        return JsonResponse({
+            'success': True,
+            'payments': payments_data,
+            'pagination': {
+                'current_page': payments_page.number,
+                'total_pages': paginator.num_pages,
+                'total': paginator.count,
+                'has_next': payments_page.has_next(),
+                'has_previous': payments_page.has_previous()
+            },
+            'stats': stats
+        })
+    
+    except Exception as e:
+        import traceback
+        logger.error(f'Admin payments API error: {str(e)}')
+        logger.error(f'Traceback: {traceback.format_exc()}')
+        return JsonResponse({
+            'success': False,
+            'error': f'Failed to retrieve payments: {str(e)}'
+        }, status=500)
+
+
+def get_time_ago(datetime_obj):
+    """Helper function to get human readable time ago"""
+    from django.utils import timezone
+    now = timezone.now()
+    diff = now - datetime_obj
+    
+    if diff.days > 0:
+        return f"{diff.days} day{'s' if diff.days > 1 else ''} ago"
+    elif diff.seconds > 3600:
+        hours = diff.seconds // 3600
+        return f"{hours} hour{'s' if hours > 1 else ''} ago"
+    elif diff.seconds > 60:
+        minutes = diff.seconds // 60
+        return f"{minutes} minute{'s' if minutes > 1 else ''} ago"
+    else:
+        return "Just now"

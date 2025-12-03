@@ -410,15 +410,102 @@ class UserDocument(models.Model):
 		return f"{self.document_type} - {self.user.email} ({self.status})"
 
 	def approve(self, reviewer):
+		old_status = self.status
 		self.status = 'approved'
 		self.reviewed_at = timezone.now()
 		self.reviewed_by = reviewer
 		self.save()
+		
+		# Log document approval
+		try:
+			from logs.utils import log_document_activity, log_admin_activity
+			from logs.models import DocumentAudit
+			
+			DocumentAudit.objects.create(
+				document=self,
+				action='approved',
+				previous_status=old_status,
+				new_status='approved',
+				performed_by=reviewer,
+				details=f"Document approved by {reviewer.email}"
+			)
+			
+			log_document_activity(
+				document=self,
+				action="approved",
+				user=reviewer,
+				description=f"Document approved: {self.document_type} for {self.user.email}",
+				metadata={
+					'previous_status': old_status,
+					'reviewer_email': reviewer.email,
+					'document_type': self.document_type
+				}
+			)
+			
+			log_admin_activity(
+				admin_user=reviewer,
+				action="document_approved",
+				performed_by=reviewer,
+				description=f"Admin approved {self.document_type} document for {self.user.email}",
+				metadata={
+					'document_id': str(self.pk),
+					'document_type': self.document_type,
+					'user_email': self.user.email
+				}
+			)
+		except Exception as e:
+			# Don't fail the operation if logging fails
+			print(f"Failed to log document approval: {e}")
 
 	def reject(self, reviewer, reason):
+		old_status = self.status
 		self.status = 'rejected'
 		self.reviewed_at = timezone.now()
 		self.reviewed_by = reviewer
 		self.rejection_reason = reason
 		self.save()
+		
+		# Log document rejection
+		try:
+			from logs.utils import log_document_activity, log_admin_activity
+			from logs.models import DocumentAudit
+			
+			DocumentAudit.objects.create(
+				document=self,
+				action='rejected',
+				previous_status=old_status,
+				new_status='rejected',
+				performed_by=reviewer,
+				rejection_reason=reason,
+				details=f"Document rejected by {reviewer.email}: {reason}"
+			)
+			
+			log_document_activity(
+				document=self,
+				action="rejected",
+				user=reviewer,
+				description=f"Document rejected: {self.document_type} for {self.user.email}",
+				metadata={
+					'previous_status': old_status,
+					'reviewer_email': reviewer.email,
+					'rejection_reason': reason,
+					'document_type': self.document_type
+				}
+			)
+			
+			log_admin_activity(
+				admin_user=reviewer,
+				action="document_rejected",
+				performed_by=reviewer,
+				description=f"Admin rejected {self.document_type} document for {self.user.email}",
+				metadata={
+					'document_id': str(self.pk),
+					'document_type': self.document_type,
+					'user_email': self.user.email,
+					'rejection_reason': reason
+				}
+			)
+		except Exception as e:
+			# Don't fail the operation if logging fails
+			print(f"Failed to log document rejection: {e}")
 

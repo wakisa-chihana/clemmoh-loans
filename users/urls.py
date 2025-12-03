@@ -1,5 +1,6 @@
 from django.urls import path
 from django.views.generic import RedirectView
+from django.shortcuts import redirect
 from . import views
 from loans import views as loan_views
 
@@ -12,6 +13,10 @@ urlpatterns = [
     path('blog-details.html', views.blog_details_page, name='blog_details'),
     path('login/', views.login_page, name='login'),
     path('signup/', views.signup_page, name='signup'),
+    path('ajax-validate-step1/', views.ajax_validate_step1, name='ajax_validate_step1'),
+    path('ajax-validate-step2/', views.ajax_validate_step2, name='ajax_validate_step2'),
+    path('ajax-validate-step3/', views.ajax_validate_step3, name='ajax_validate_step3'),
+    path('email-verification/', views.email_verification_page, name='email_verification'),
     path('ajax-signup/', views.ajax_signup, name='ajax_signup'),
     path('ajax-verify-code/', views.ajax_verify_code, name='ajax_verify_code'),
     path('ajax-resend-verification/', views.ajax_resend_verification, name='ajax_resend_verification'),
@@ -25,11 +30,15 @@ urlpatterns = [
     path('ajax-resend-email-change-code/', views.ajax_resend_email_change_code, name='resend_email_change_code'),
     path('ajax-login/', views.ajax_login, name='ajax_login'),
     path('forgot-password/', views.forgot_password_page, name='forgot_password'),
+    path('reset-password/<str:token>/', views.reset_password_page, name='reset_password'),
+    path('ajax-reset-password/', views.ajax_reset_password, name='ajax_reset_password'),
+    path('reset-password/<str:token>/', views.reset_password_page, name='reset_password'),
+    path('ajax-reset-password/', views.ajax_reset_password, name='ajax_reset_password'),
     path('dashboard/', views.dashboard, name='dashboard'),
-    path('system-admin/dashboard/', views.dashboard, name='system_admin_dashboard'),
-    path('system-admin/loans/', views.assigned_loans, name='assigned_loans'),
-    path('system-admin/loans/<int:loan_id>/', views.loan_details_admin, name='loan_details_admin'),
     path('api/admin/dashboard-stats/', views.admin_dashboard_api, name='admin_dashboard_api'),
+    path('api/admin/loans-history/', views.admin_loans_history_api, name='admin_loans_history_api'),
+    path('api/admin/payments-history/', views.admin_payments_history_api, name='admin_payments_history_api'),
+    path('api/admin/history-analytics/', views.admin_history_analytics_api, name='admin_history_analytics_api'),
     path('my-loans/', loan_views.my_loans, name='my_loans'),
     path('my-loans/apply-loan/', loan_views.apply_loan, name='apply_loan'),
     path('my-loans/loan-details/<int:loan_id>/', loan_views.loan_details, name='loan_details'),
@@ -44,5 +53,17 @@ urlpatterns = [
     path('resend-2fa/', views.resend_2fa, name='resend_2fa'),
     path('document/<uuid:document_id>/download/', views.download_document, name='download_document'),
     path('document/<uuid:document_id>/preview/', views.preview_document, name='preview_document'),
+    
+    # System Admin URLs
+    path('system-admin/dashboard/', views.dashboard, name='system_admin_dashboard'),
+    path('system-admin/personal-details/', views.personal_details, name='system_admin_personal_details'),
+    path('system-admin/account-settings/', views.account_settings, name='system_admin_account_settings'),
+    path('system-admin/history/', views.history, name='system_admin_history'),
+    path('system-admin/loans/', views.assigned_loans, name='system_admin_loans'),
+    path('system-admin/loans/<int:loan_id>/', views.loan_details_admin, name='system_admin_loan_details'),
+    path('system-admin/messaging/', lambda request: redirect('/messaging/admin/'), name='system_admin_messaging'),
+    path('system-admin/notifications/', lambda request: redirect('/notifications/admin/'), name='system_admin_notifications'),
+    path('system-admin/payments/', lambda request: redirect('/payments/admin/'), name='system_admin_payments'),
+    
     path('logout/', views.logout_view, name='logout'),
 ]

@@ -9,390 +9,365 @@
 
           {% include "systems_users/includes/script.html" %}
 
-          <div class="alert alert-primary border-0 d-flex align-items-center mt-4" style="background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%); border-left: 4px solid #0d6efd; border-radius: 0.5rem;" role="alert">
-            <small class="mb-0 flex-1">Personal Details - Manage your account information.</small>
+          <!-- Profile Header Card -->
+          <div class="card mb-3">
+            <div class="card-body position-relative">
+              <div class="row">
+                <div class="col-lg-8">
+                  <div class="d-flex">
+                    <div class="avatar avatar-5xl">
+                      <img class="rounded-circle" src="{% static 'assets/img/team/avatar.png' %}" alt="User Avatar" />
+                    </div>
+                    <div class="ms-3">
+                      <h4 class="mb-1">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</h4>
+                      <h5 class="fs-0 fw-normal">Member since {{ user_data.user.date_joined|date:"M Y" }}</h5>
+                      <p class="text-800">{{ user_data.user.email }}</p>
+                      <div class="d-flex align-items-center flex-wrap gap-2">
+                        <div class="border border-dashed border-300 rounded d-flex align-items-center px-3 py-2">
+                          <span class="fas fa-id-badge text-700 me-2"></span>
+                          <span class="fs--1">ID: {{ user_data.user.id_number }}</span>
+                        </div>
+                        <div class="border border-dashed border-300 rounded d-flex align-items-center px-3 py-2">
+                          <span class="fas fa-star text-warning me-2"></span>
+                          <span class="fs--1">{{ user_data.user.credit_score }} Credit Score</span>
+                        </div>
+                        <div class="border border-dashed border-300 rounded d-flex align-items-center px-3 py-2">
+                          {% if user_data.user.is_verified %}
+                            <span class="fas fa-shield-check text-success me-2"></span>
+                            <span class="fs--1">Verified</span>
+                          {% else %}
+                            <span class="fas fa-shield-exclamation text-warning me-2"></span>
+                            <span class="fs--1">Pending Verification</span>
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-lg-4 d-flex justify-content-end">
+                  <div class="d-flex gap-2 align-items-start flex-column">
+                    <div class="d-flex gap-2">
+                      <button class="btn btn-falcon-default btn-sm" type="button">
+                        <span class="fas fa-edit me-1"></span>Edit Profile
+                      </button>
+                      <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+                        <span class="fas fa-upload me-1"></span>Upload Doc
+                      </button>
+                    </div>
+                    <div class="text-end">
+                      <div class="fs--1 text-600">{{ user_data.user.gamification_points }} Reward Points</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Messages -->
           {% if messages %}
               <div class="messages mb-4">
                   {% for message in messages %}
-                  <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
+                  <div class="alert alert-{{ message.tags }} border-0 d-flex align-items-center alert-dismissible fade show" role="alert">
+                      <div class="bg-{{ message.tags }} me-3 icon-item">
+                        <span class="fas fa-check-circle text-white fs--2"></span>
+                      </div>
                       <small class="mb-0 flex-1">{{ message }}</small>
-                      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                      <button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button>
                   </div>
                   {% endfor %}
               </div>
           {% endif %}
 
-          <!-- User summary cards -->
-          <div class="row g-3 mt-3">
-              <div class="col-12 col-lg-3">
-                  <div class="card h-100 card-improved stagger-1">
-                      <div class="card-body">
-                          <div class="d-flex align-items-center">
-                              <div class="me-3">
-                                  <div class="dash-icon bg-soft primary"><i class="bi bi-person-fill"></i></div>
-                              </div>
-                              <div>
-                                  <h6 class="mb-1">Profile</h6>
-                                  <div class="h6 mb-0">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</div>
-                                  <small class="small-muted">Points: {{ user_data.user.gamification_points }}</small>
-                              </div>
-                          </div>
-                      </div>
-                  </div>
+          <!-- User Statistics Overview -->
+          <div class="card mb-3">
+            <div class="card-header">
+              <div class="row flex-between-end">
+                <div class="col-auto">
+                  <h6 class="mb-0">Account Overview</h6>
+                </div>
               </div>
-              <div class="col-12 col-lg-3">
-                  <div class="card h-100 card-improved stagger-2">
-                      <div class="card-body">
-                          <div class="d-flex align-items-center">
-                              <div class="me-3">
-                                  <div class="dash-icon bg-soft success"><i class="bi bi-graph-up"></i></div>
-                              </div>
-                              <div>
-                                  <h6 class="mb-1">Credit Score</h6>
-                                  <div class="h3 mb-0">{{ user_data.user.credit_score }}</div>
-                                  <small class="small-muted">Higher is better</small>
-                              </div>
-                          </div>
-                      </div>
+            </div>
+            <div class="card-body">
+              <div class="row g-0">
+                <div class="col-6 col-md-3 border-200 border-bottom border-end pb-4 pe-3">
+                  <div class="d-flex align-items-center">
+                    <span class="fas fa-user text-primary me-2"></span>
+                    <h6 class="pb-1 text-700 mb-0">Profile</h6>
                   </div>
-              </div>
-              <div class="col-12 col-lg-3">
-                  <div class="card h-100 card-improved stagger-3">
-                      <div class="card-body">
-                          <div class="d-flex align-items-center">
-                              <div class="me-3">
-                                  <div class="dash-icon bg-soft warning"><i class="bi bi-receipt"></i></div>
-                              </div>
-                              <div>
-                                  <h6 class="mb-1">Total Loans</h6>
-                                  <div class="h3 mb-0">{{ user_data.stats.total_loans }}</div>
-                                  <small class="small-muted">Active applications</small>
-                              </div>
-                          </div>
-                      </div>
+                  <p class="font-sans-serif lh-1 mb-1 fs-2">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</p>
+                  <div class="d-flex align-items-center">
+                    <h6 class="fs--1 text-500 mb-0">{{ user_data.user.gamification_points }} Points</h6>
                   </div>
-              </div>
-              <div class="col-12 col-lg-3">
-                  <div class="card h-100 card-improved stagger-4">
-                      <div class="card-body">
-                          <div class="d-flex align-items-center justify-content-between">
-                              <div class="d-flex align-items-center">
-                                  <div class="me-3">
-                                      <div class="dash-icon bg-soft info"><i class="bi bi-wallet2"></i></div>
-                                  </div>
-                                  <div>
-                                      <h6 class="mb-1">Total Borrowed</h6>
-                                      <small class="small-muted d-block">Lifetime amount</small>
-                                  </div>
-                              </div>
-                              <div class="text-end">
-                                  <div class="fw-bold">MK {{ user_data.stats.total_borrowed|floatformat:0 }}</div>
-                                  <div class="small-muted">Paid: MK {{ user_data.stats.total_paid|floatformat:0 }}</div>
-                              </div>
-                          </div>
-                      </div>
+                </div>
+                <div class="col-6 col-md-3 border-200 border-bottom border-end pb-4 ps-3 pe-md-3">
+                  <div class="d-flex align-items-center">
+                    <span class="fas fa-chart-line text-success me-2"></span>
+                    <h6 class="pb-1 text-700 mb-0">Credit Score</h6>
                   </div>
+                  <p class="font-sans-serif lh-1 mb-1 fs-2">{{ user_data.user.credit_score }}</p>
+                  <div class="d-flex align-items-center">
+                    <h6 class="fs--1 text-500 mb-0">Higher is better</h6>
+                  </div>
+                </div>
+                <div class="col-6 col-md-3 border-200 border-bottom border-md-bottom-0 border-end pt-4 pt-md-0 pb-md-4 pe-3">
+                  <div class="d-flex align-items-center">
+                    <span class="fas fa-file-alt text-warning me-2"></span>
+                    <h6 class="pb-1 text-700 mb-0">Total Loans</h6>
+                  </div>
+                  <p class="font-sans-serif lh-1 mb-1 fs-2">{{ user_data.stats.total_loans }}</p>
+                  <div class="d-flex align-items-center">
+                    <h6 class="fs--1 text-500 mb-0">Applications</h6>
+                  </div>
+                </div>
+                <div class="col-6 col-md-3 border-200 pt-4 pt-md-0 ps-3">
+                  <div class="d-flex align-items-center">
+                    <span class="fas fa-wallet text-info me-2"></span>
+                    <h6 class="pb-1 text-700 mb-0">Total Borrowed</h6>
+                  </div>
+                  <p class="font-sans-serif lh-1 mb-1 fs--1">MK {{ user_data.stats.total_borrowed|floatformat:0 }}</p>
+                  <div class="d-flex align-items-center">
+                    <h6 class="fs--1 text-500 mb-0">Paid: MK {{ user_data.stats.total_paid|floatformat:0 }}</h6>
+                  </div>
+                </div>
               </div>
+            </div>
           </div>
 
-          <hr style="border: none; height: 3px; background: linear-gradient(90deg, #e9ecef 0%, #d1ecf1 50%, #e9ecef 100%); margin: 3rem 0; border-radius: 1.5px;"/>
+          <!-- Main Content Row -->
+          <div class="row g-0">
+            <div class="col-lg-8 pe-lg-2">
+              <!-- Document Management Section -->
+              <div class="card mb-3">
+                <div class="card-header">
+                  <div class="row flex-between-end">
+                    <div class="col-auto">
+                      <h6 class="mb-0">Document Management</h6>
+                    </div>
+                    <div class="col-auto">
+                      <button class="btn btn-falcon-default btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+                        <span class="fas fa-plus me-1" data-fa-transform="shrink-3"></span>Upload Document
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="card-body">
+                  {% for document in user_data.documents %}
+                  <div class="d-flex border-bottom border-200 pb-3 mb-3">
+                    <div class="ms-1 me-3 fa-2x">
+                      {% if document.status == 'approved' %}
+                        <span class="fas fa-file-check text-success"></span>
+                      {% elif document.status == 'rejected' %}
+                        <span class="fas fa-file-times text-danger"></span>
+                      {% else %}
+                        <span class="fas fa-file-clock text-warning"></span>
+                      {% endif %}
+                    </div>
+                    <div class="flex-1">
+                      <h6 class="mb-1">{{ document.document_name }}</h6>
+                      <p class="fs--1 mb-1">{{ document.document_type }} • {{ document.uploaded_at|date:'M d, Y' }}</p>
+                      <div class="d-flex align-items-center">
+                        <span class="badge badge-subtle-{{ document.status|yesno:'success,danger,warning' }} me-2">
+                          {{ document.status|title }}
+                        </span>
+                        {% if document.file_size %}
+                          <span class="fs--2 text-500">{{ document.file_size|filesizeformat }}</span>
+                        {% endif %}
+                      </div>
+                      {% if document.rejection_reason %}
+                        <p class="fs--2 text-danger mt-1 mb-0">{{ document.rejection_reason }}</p>
+                      {% endif %}
+                    </div>
+                    {% if document.file_url %}
+                    <div class="ms-auto">
+                      <button type="button" class="btn btn-outline-primary btn-sm" 
+                          data-url="{{ document.file_url }}" 
+                          data-name="{{ document.document_name }}" 
+                          data-type="{{ document.document_type }}"
+                          data-mime="{{ document.content_type }}"
+                          onclick="openDocumentPreview(this)">
+                        <span class="fas fa-eye"></span>
+                      </button>
+                    </div>
+                    {% endif %}
+                  </div>
+                  {% empty %}
+                  <div class="text-center py-4">
+                    <span class="fas fa-file-upload fa-3x text-300 mb-3"></span>
+                    <h6 class="text-700">No documents uploaded yet</h6>
+                    <p class="fs--1 text-500 mb-3">Upload your ID documents and proof of income to complete your profile.</p>
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+                      <span class="fas fa-upload me-1"></span>Upload Your First Document
+                    </button>
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
 
-          <!-- Document Management Section -->
-          <div class="row g-3 mb-4">
-              <div class="col-12">
-                  <div class="card h-100 border-0 shadow-sm">
-                      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                          <h5 class="mb-0">Document Management</h5>
-                          <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
-                              <i class="bi bi-upload me-2"></i>Upload Document
+              <!-- Personal Information Form -->
+              <div class="card">
+                <div class="card-header">
+                  <h6 class="mb-0">Personal Information</h6>
+                </div>
+                <div class="card-body bg-light">
+                  <form method="post" action="{% url 'users:personal_detail' %}">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                      <div class="col-lg-6">
+                        <label for="first_name" class="form-label">First Name</label>
+                        <input type="text" class="form-control" id="first_name" name="first_name" value="{{ user_data.user.first_name }}" required>
+                      </div>
+                      <div class="col-lg-6">
+                        <label for="last_name" class="form-label">Last Name</label>
+                        <input type="text" class="form-control" id="last_name" name="last_name" value="{{ user_data.user.last_name }}" required>
+                      </div>
+                      <div class="col-lg-6">
+                        <label for="email" class="form-label">Email Address</label>
+                        <div class="input-group">
+                          <input type="email" class="form-control" id="email" value="{{ user_data.user.email }}" readonly>
+                          <button class="btn btn-outline-secondary" type="button" onclick="openEmailChangeModal()">
+                            <span class="fas fa-edit"></span>
                           </button>
+                        </div>
+                        {% for verification in user_data.pending_email_changes %}
+                          {% if verification.metadata.new_email %}
+                            <div class="text-warning fs--2 mt-1">
+                              <span class="fas fa-clock me-1"></span>
+                              Verification email sent to {{ verification.metadata.new_email }}. 
+                              Please check your email to complete the change.
+                            </div>
+                          {% endif %}
+                        {% endfor %}
                       </div>
-                      <div class="card-body">
-                          <div class="row g-3">
-                              {% for document in user_data.documents %}
-                              <div class="col-12 col-md-6 col-lg-4">
-                                  <div class="card h-100 border-0 shadow-sm">
-                                      <div class="card-body">
-                                          <div class="d-flex align-items-start">
-                                              <div class="me-3">
-                                                  {% if document.status == 'approved' %}
-                                                      <i class="bi bi-file-earmark-check text-success" style="font-size: 2rem;"></i>
-                                                  {% elif document.status == 'rejected' %}
-                                                      <i class="bi bi-file-earmark-x text-danger" style="font-size: 2rem;"></i>
-                                                  {% else %}
-                                                      <i class="bi bi-file-earmark-clock text-warning" style="font-size: 2rem;"></i>
-                                                  {% endif %}
-                                              </div>
-                                              <div class="flex-1">
-                                                  <h6 class="mb-1">{{ document.document_name }}</h6>
-                                                  <small class="text-muted d-block">{{ document.document_type }}</small>
-                                                  <small class="text-muted d-block">Uploaded: {{ document.uploaded_at|date:'M d, Y' }}</small>
-                                                  {% if document.file_size %}
-                                                      <small class="text-muted d-block">Size: {{ document.file_size|filesizeformat }}</small>
-                                                  {% endif %}
-                                                  <span class="badge 
-                                                      {% if document.status == 'approved' %}bg-success
-                                                      {% elif document.status == 'rejected' %}bg-danger
-                                                      {% else %}bg-warning{% endif %}">
-                                                      {{ document.status|title }}
-                                                  </span>
-                                                  {% if document.rejection_reason %}
-                                                      <small class="text-danger d-block mt-1">{{ document.rejection_reason }}</small>
-                                                  {% endif %}
-                                              </div>
-                                          </div>
-                                          {% if document.file_url %}
-                                          <div class="mt-3">
-                                                  <button type="button" class="btn btn-outline-primary btn-sm" 
-                                                      data-url="{{ document.file_url }}" 
-                                                      data-name="{{ document.document_name }}" 
-                                                      data-type="{{ document.document_type }}"
-                                                      data-mime="{{ document.content_type }}"
-                                                      onclick="openDocumentPreview(this)">
-                                                  <i class="bi bi-eye me-1"></i>View Document
-                                              </button>
-                                          </div>
-                                          {% endif %}
-                                      </div>
-                                  </div>
-                              </div>
-                              {% empty %}
-                              <div class="col-12">
-                                  <div class="text-center py-5">
-                                      <i class="bi bi-file-earmark-x text-muted" style="font-size: 3rem;"></i>
-                                      <h6 class="text-muted mt-3">No documents uploaded yet</h6>
-                                      <p class="text-muted">Upload your ID documents and proof of income to complete your profile.</p>
-                                  </div>
-                              </div>
-                              {% endfor %}
-                          </div>
+                      <div class="col-lg-6">
+                        <label for="phone" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" value="{{ user_data.user.phone }}" required>
                       </div>
-                  </div>
+                      <div class="col-lg-6">
+                        <label for="id_number" class="form-label">ID Number</label>
+                        <input type="text" class="form-control" id="id_number" name="id_number" value="{{ user_data.user.id_number }}" readonly>
+                        <div class="form-text">ID number cannot be changed</div>
+                      </div>
+                      <div class="col-lg-6">
+                        <label for="date_joined" class="form-label">Member Since</label>
+                        <input type="text" class="form-control" id="date_joined" value="{{ user_data.user.date_joined|date:'M d, Y' }}" readonly>
+                      </div>
+                    </div>
+                    <div class="mt-4">
+                      <button type="submit" class="btn btn-primary">
+                        <span class="fas fa-save me-1"></span>Update Profile
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
-          </div>
+            </div>
 
-          <!-- Support & Help Section -->
-          <div class="row g-3 mb-4">
-              <div class="col-12 col-lg-6">
-                  <div class="card h-100 border-0 shadow-sm">
-                      <div class="card-header bg-white">
-                          <h5 class="mb-0">Frequently Asked Questions</h5>
-                      </div>
-                      <div class="card-body">
-                          <div class="accordion" id="faqAccordion">
-                              <div class="accordion-item">
-                                  <h2 class="accordion-header">
-                                      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
-                                          How do I apply for a loan?
-                                      </button>
-                                  </h2>
-                                  <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                      <div class="accordion-body">
-                                          You can apply for a loan by clicking the "Apply for Loan" button on your dashboard. Make sure your documents are uploaded and approved before applying.
-                                      </div>
-                                  </div>
-                              </div>
-                              <div class="accordion-item">
-                                  <h2 class="accordion-header">
-                                      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
-                                          How do I make a payment?
-                                      </button>
-                                  </h2>
-                                  <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                      <div class="accordion-body">
-                                          You can make payments through your dashboard by clicking "Make Payment" on any active loan. We accept mobile money and bank transfers.
-                                      </div>
-                                  </div>
-                              </div>
-                              <div class="accordion-item">
-                                  <h2 class="accordion-header">
-                                      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
-                                          What documents do I need to upload?
-                                      </button>
-                                  </h2>
-                                  <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                      <div class="accordion-body">
-                                          You need to upload your National ID, proof of income (pay slip or bank statement), and any other relevant documents as requested during the loan application process.
-                                      </div>
-                                  </div>
-                              </div>
-                              <div class="accordion-item">
-                                  <h2 class="accordion-header">
-                                      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
-                                          How is my credit score calculated?
-                                      </button>
-                                  </h2>
-                                  <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                      <div class="accordion-body">
-                                          Your credit score is calculated based on your loan repayment history, document verification status, and overall account activity. Higher scores improve your loan approval chances.
-                                      </div>
-                                  </div>
-                              </div>
-                          </div>
-                      </div>
+            <div class="col-lg-4 ps-lg-2">
+              <!-- Account Status -->
+              <div class="card mb-3">
+                <div class="card-header">
+                  <h6 class="mb-0">Account Status</h6>
+                </div>
+                <div class="card-body">
+                  <div class="d-flex align-items-center mb-3">
+                    <div class="me-3">
+                      {% if user_data.user.is_verified %}
+                        <span class="fas fa-shield-check fa-2x text-success"></span>
+                      {% else %}
+                        <span class="fas fa-shield-exclamation fa-2x text-warning"></span>
+                      {% endif %}
+                    </div>
+                    <div>
+                      <h6 class="mb-0 lh-1">Account Verification</h6>
+                      <p class="fs--1 mb-0">
+                        {% if user_data.user.is_verified %}
+                          <span class="text-success">Verified</span>
+                        {% else %}
+                          <span class="text-warning">Pending verification</span>
+                        {% endif %}
+                      </p>
+                    </div>
                   </div>
+                  <div class="d-flex align-items-center mb-3">
+                    <div class="me-3">
+                      <span class="fas fa-star fa-2x text-warning"></span>
+                    </div>
+                    <div>
+                      <h6 class="mb-0 lh-1">Gamification Points</h6>
+                      <p class="fs-1 mb-0 text-warning">{{ user_data.user.gamification_points }}</p>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center">
+                    <div class="me-3">
+                      <span class="fas fa-chart-line fa-2x text-info"></span>
+                    </div>
+                    <div>
+                      <h6 class="mb-0 lh-1">Credit Score</h6>
+                      <p class="fs-1 mb-0 text-info">{{ user_data.user.credit_score }}</p>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div class="col-12 col-lg-6">
-                  <div class="card h-100 border-0 shadow-sm">
-                      <div class="card-header bg-white">
-                          <h5 class="mb-0">Contact Support</h5>
-                      </div>
-                      <div class="card-body">
-                          <div class="d-flex align-items-center mb-3">
-                              <div class="me-3">
-                                  <i class="bi bi-envelope text-primary" style="font-size: 2rem;"></i>
-                              </div>
-                              <div>
-                                  <h6 class="mb-1">Email Support</h6>
-                                  <p class="mb-0 text-muted">support@clemmohloans.com</p>
-                                  <small class="text-muted">Response within 24 hours</small>
-                              </div>
-                          </div>
-
-                          <div class="d-flex align-items-center mb-3">
-                              <div class="me-3">
-                                  <i class="bi bi-telephone text-success" style="font-size: 2rem;"></i>
-                              </div>
-                              <div>
-                                  <h6 class="mb-1">Phone Support</h6>
-                                  <p class="mb-0 text-muted">+265 123 456 789</p>
-                                  <small class="text-muted">Mon-Fri, 8AM-5PM</small>
-                              </div>
-                          </div>
-
-                          <div class="d-flex align-items-center mb-4">
-                              <div class="me-3">
-                                  <i class="bi bi-chat-dots text-info" style="font-size: 2rem;"></i>
-                              </div>
-                              <div>
-                                  <h6 class="mb-1">Live Chat</h6>
-                                  <p class="mb-0 text-muted">Available on dashboard</p>
-                                  <small class="text-muted">Instant support</small>
-                              </div>
-                          </div>
-
-                          <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#contactSupportModal">
-                              <i class="bi bi-send me-2"></i>Contact Support
+              <!-- Support & FAQ -->
+              <div class="card">
+                <div class="card-header">
+                  <h6 class="mb-0">Support & Help</h6>
+                </div>
+                <div class="card-body">
+                  <div class="d-flex align-items-center mb-3">
+                    <span class="fas fa-envelope fa-lg text-primary me-2"></span>
+                    <div>
+                      <h6 class="fs--1 mb-0">support@clemmohloans.com</h6>
+                      <p class="fs--2 text-500 mb-0">Response within 24 hours</p>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center mb-3">
+                    <span class="fas fa-phone fa-lg text-success me-2"></span>
+                    <div>
+                      <h6 class="fs--1 mb-0">+265 123 456 789</h6>
+                      <p class="fs--2 text-500 mb-0">Mon-Fri, 8AM-5PM</p>
+                    </div>
+                  </div>
+                  <div class="d-grid">
+                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#contactSupportModal">
+                      <span class="fas fa-headset me-1"></span>Contact Support
+                    </button>
+                  </div>
+                  
+                  <!-- Quick FAQ -->
+                  <div class="mt-4">
+                    <h6 class="fs--1 mb-2">Quick Help</h6>
+                    <div class="accordion accordion-flush" id="quickFAQ">
+                      <div class="accordion-item">
+                        <h2 class="accordion-header">
+                          <button class="accordion-button collapsed fs--1 py-2" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                            How to apply for a loan?
                           </button>
-                      </div>
-                  </div>
-              </div>
-          </div>
-
-          <div class="row g-3">
-              <div class="col-12 col-lg-8">
-                  <div class="card h-100 border-0 shadow-sm">
-                      <div class="card-header bg-white">
-                          <h5 class="mb-0">Personal Information</h5>
-                          <small class="text-muted">Update your personal details below</small>
-                      </div>
-                      <div class="card-body">
-                          <form method="post" action="{% url 'users:personal_detail' %}">
-                              {% csrf_token %}
-                              <div class="row g-3">
-                                  <div class="col-12 col-md-6">
-                                      <label for="first_name" class="form-label">First Name</label>
-                                      <input type="text" class="form-control" id="first_name" name="first_name" value="{{ user_data.user.first_name }}" required>
-                                  </div>
-                                  <div class="col-12 col-md-6">
-                                      <label for="last_name" class="form-label">Last Name</label>
-                                      <input type="text" class="form-control" id="last_name" name="last_name" value="{{ user_data.user.last_name }}" required>
-                                  </div>
-                                  <div class="col-12 col-md-6">
-                                      <label for="email" class="form-label">Email Address</label>
-                                      <div class="input-group">
-                                          <input type="email" class="form-control" id="email" value="{{ user_data.user.email }}" readonly>
-                                          <button class="btn btn-outline-primary" type="button" onclick="openEmailChangeModal()">
-                                              <i class="bi bi-pencil"></i>
-                                          </button>
-                                      </div>
-                                      {% comment %} Check for pending email change {% endcomment %}
-                                      {% for verification in user_data.pending_email_changes %}
-                                          {% if verification.metadata.new_email %}
-                                              <small class="text-warning d-block mt-1">
-                                                  <i class="bi bi-clock me-1"></i>
-                                                  Verification email sent to {{ verification.metadata.new_email }}. 
-                                                  Please check your email to complete the change.
-                                              </small>
-                                          {% endif %}
-                                      {% endfor %}
-                                  </div>
-                                  <div class="col-12 col-md-6">
-                                      <label for="phone" class="form-label">Phone Number</label>
-                                      <input type="tel" class="form-control" id="phone" name="phone" value="{{ user_data.user.phone }}" required>
-                                  </div>
-                                  <div class="col-12 col-md-6">
-                                      <label for="id_number" class="form-label">ID Number</label>
-                                      <input type="text" class="form-control" id="id_number" name="id_number" value="{{ user_data.user.id_number }}" readonly>
-                                      <small class="text-muted">ID number cannot be changed</small>
-                                  </div>
-                                  <div class="col-12 col-md-6">
-                                      <label for="date_joined" class="form-label">Member Since</label>
-                                      <input type="text" class="form-control" id="date_joined" value="{{ user_data.user.date_joined|date:'M d, Y' }}" readonly>
-                                  </div>
-                              </div>
-                              <div class="mt-4">
-                                  <button type="submit" class="btn btn-primary">
-                                      <i class="bi bi-save me-2"></i>Update Profile
-                                  </button>
-                              </div>
-                          </form>
-                      </div>
-                  </div>
-              </div>
-
-              <div class="col-12 col-lg-4">
-                  <div class="card h-100 border-0 shadow-sm">
-                      <div class="card-header bg-white">
-                          <h6 class="mb-0">Account Status</h6>
-                      </div>
-                      <div class="card-body">
-                          <div class="d-flex align-items-center mb-3">
-                              <div class="me-3">
-                                  {% if user_data.user.is_verified %}
-                                      <i class="bi bi-shield-check text-success" style="font-size: 2rem;"></i>
-                                  {% else %}
-                                      <i class="bi bi-shield-x text-warning" style="font-size: 2rem;"></i>
-                                  {% endif %}
-                              </div>
-                              <div>
-                                  <h6 class="mb-0">Account Verification</h6>
-                                  <small class="text-muted">
-                                      {% if user_data.user.is_verified %}
-                                          Verified
-                                      {% else %}
-                                          Pending verification
-                                      {% endif %}
-                                  </small>
-                              </div>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#quickFAQ">
+                          <div class="accordion-body fs--1 py-2">
+                            Ensure your documents are approved, then click "Apply for Loan" on your dashboard.
                           </div>
-
-                          <div class="d-flex align-items-center mb-3">
-                              <div class="me-3">
-                                  <i class="bi bi-star text-warning" style="font-size: 2rem;"></i>
-                              </div>
-                              <div>
-                                  <h6 class="mb-0">Gamification Points</h6>
-                                  <div class="h4 mb-0">{{ user_data.user.gamification_points }}</div>
-                              </div>
-                          </div>
-
-                          <div class="d-flex align-items-center">
-                              <div class="me-3">
-                                  <i class="bi bi-graph-up text-info" style="font-size: 2rem;"></i>
-                              </div>
-                              <div>
-                                  <h6 class="mb-0">Credit Score</h6>
-                                  <div class="h4 mb-0">{{ user_data.user.credit_score }}</div>
-                              </div>
-                          </div>
+                        </div>
                       </div>
+                      <div class="accordion-item">
+                        <h2 class="accordion-header">
+                          <button class="accordion-button collapsed fs--1 py-2" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                            How to make payments?
+                          </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#quickFAQ">
+                          <div class="accordion-body fs--1 py-2">
+                            Use mobile money or bank transfer through your dashboard's "Make Payment" option.
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
+                </div>
               </div>
+            </div>
           </div>
 
           <!-- Footer -->

@@ -52,6 +52,27 @@ def log_model_delete(sender, instance, **kwargs):
     except Exception:
         pass
 
+    try:
+        user = get_current_user()
+        ct = get_content_type_for_instance(instance)
+        object_id = str(getattr(instance, getattr(sender._meta, 'pk', 'id'), None) or getattr(instance, 'pk', None) or '')
+        if not object_id:
+            try:
+                object_id = str(instance.pk)
+            except Exception:
+                object_id = ''
+
+        description = f"{sender.__name__} deleted"
+        ActivityLog.objects.create(
+            user=user if getattr(user, 'is_authenticated', False) else None,
+            action=f"{sender.__name__}.deleted",
+            description=description,
+            content_type=ct,
+            object_id=object_id,
+        )
+    except Exception:
+        pass
+
 
 @receiver(user_logged_in)
 def handle_user_logged_in(sender, request, user, **kwargs):
@@ -136,26 +157,5 @@ def handle_user_logged_out(sender, request, user, **kwargs):
             )
         except Exception:
             pass
-    except Exception:
-        pass
-
-    try:
-        user = get_current_user()
-        ct = get_content_type_for_instance(instance)
-        object_id = str(getattr(instance, getattr(sender._meta, 'pk', 'id'), None) or getattr(instance, 'pk', None) or '')
-        if not object_id:
-            try:
-                object_id = str(instance.pk)
-            except Exception:
-                object_id = ''
-
-        description = f"{sender.__name__} deleted"
-        ActivityLog.objects.create(
-            user=user if getattr(user, 'is_authenticated', False) else None,
-            action=f"{sender.__name__}.deleted",
-            description=description,
-            content_type=ct,
-            object_id=object_id,
-        )
     except Exception:
         pass

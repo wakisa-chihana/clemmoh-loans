@@ -1,8 +1,4 @@
   {% load static %}
-  {% url 'users:system_admin_dashboard' as dashboard_url %}
-  {% url 'users:personal_detail' as personal_detail_url %}
-  {% url 'users:assigned_loans' as assigned_loans_url %}
-  {% url 'users:account_settings' as account_settings_url %}
         <nav class="navbar navbar-light navbar-vertical navbar-expand-xl" style="display: none;">
           <script>
             var navbarStyle = localStorage.getItem("navbarStyle");
@@ -13,39 +9,43 @@
           <div class="d-flex align-items-center">
             <div class="toggle-icon-wrapper">
               <button class="btn navbar-toggler-humburger-icon navbar-vertical-toggle" data-bs-toggle="tooltip" data-bs-placement="left" title="Toggle Navigation"><span class="navbar-toggle-icon"><span class="toggle-line"></span></span></button>
-            </div><a class="navbar-brand" href="../index.html">
-              <div class="d-flex align-items-center py-3"><img class="me-2" src="{% static 'assets/img/icons/spot-illustrations/falcon.png' %}"  alt="" width="40"><span class="font-sans-serif text-primary"></span></div>
+            </div><a class="navbar-brand" href="/system-admin/dashboard/">
+              <div class="d-flex align-items-center py-3"><img class="me-2" src="{% static 'assets/img/icons/spot-illustrations/falcon.png' %}"  alt="" width="40"><span class="font-sans-serif text-primary">Admin</span></div>
             </a>
           </div>
           
           <div class="collapse navbar-collapse" id="navbarVerticalCollapse">
             <div class="navbar-vertical-content scrollbar">
               <ul class="navbar-nav flex-column mb-3" id="navbarVerticalNav">
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link ropdown-indicator {% if request.path == dashboard_url %}active{% endif %}" href="{{ dashboard_url }}">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link ropdown-indicator {% if '/system-admin/dashboard/' in request.path %}active{% endif %}" href="/system-admin/dashboard/">
                       <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-chart-pie"></span></span><span class="nav-link-text ps-1">Dashboard</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == personal_detail_url %}active{% endif %}" href="{{ personal_detail_url }}">
-                      <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/personal-details/' in request.path %}active{% endif %}" href="/system-admin/personal-details/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == assigned_loans_url or '/system-admin/loans/' in request.path %}active{% endif %}" href="{{ assigned_loans_url }}">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-clipboard-list"></span></span><span class="nav-link-text ps-1">Assigned Loans</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/loans/' in request.path %}active{% endif %}" href="/system-admin/loans/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-invoice-dollar"></span></span><span class="nav-link-text ps-1">Loan Management</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="#">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-money-bill-wave"></span></span><span class="nav-link-text ps-1">Payments</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/payments/' in request.path %}active{% endif %}" href="/system-admin/payments/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-credit-card"></span></span><span class="nav-link-text ps-1">Payments</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="#">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/history/' in request.path %}active{% endif %}" href="/system-admin/history/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-history"></span></span><span class="nav-link-text ps-1">History</span></div>
+                    </a>
+                    </li>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/messaging/' in request.path %}active{% endif %}" href="/system-admin/messaging/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-comments"></span></span><span class="nav-link-text ps-1">Messages</span></div>
+                    </a>
+                    </li>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/notifications/' in request.path %}active{% endif %}" href="/system-admin/notifications/">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-bell"></span></span><span class="nav-link-text ps-1">Notifications</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="#">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-chart-bar"></span></span><span class="nav-link-text ps-1">Reports</span></div>
-                    </a>
-                    </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == account_settings_url %}active{% endif %}" href="{{ account_settings_url }}">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/account-settings/' in request.path %}active{% endif %}" href="/system-admin/account-settings/">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user-cog"></span></span><span class="nav-link-text ps-1">Account Settings</span></div>
                     </a>
                     </li>
@@ -57,33 +57,33 @@
         
         <nav class="navbar navbar-light navbar-glass navbar-top navbar-expand-lg" style="display: none;">
           <button class="btn navbar-toggler-humburger-icon navbar-toggler me-1 me-sm-3" type="button" data-bs-toggle="collapse" data-bs-target="#navbarStandard" aria-controls="navbarStandard" aria-expanded="false" aria-label="Toggle Navigation"><span class="navbar-toggle-icon"><span class="toggle-line"></span></span></button>
-          <a class="navbar-brand me-1 me-sm-3" href="#">
-            <div class="d-flex align-items-center"><img class="me-2" src="{% static 'assets/img/icons/spot-illustrations/falcon.png' %}" alt="" width="40"><span class="font-sans-serif text-primary"></span></div>
+          <a class="navbar-brand me-1 me-sm-3" href="/system-admin/dashboard/">
+            <div class="d-flex align-items-center"><img class="me-2" src="{% static 'assets/img/icons/spot-illustrations/falcon.png' %}" alt="" width="40"><span class="font-sans-serif text-primary">Admin</span></div>
           </a>
           <div class="collapse navbar-collapse scrollbar" id="navbarStandard">
             <ul class="navbar-nav flex-column mb-3" id="navbarVerticalNav">
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link ropdown-indicator {% if request.path == dashboard_url %}active{% endif %}" href="{{ dashboard_url }}">
-                      <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-chart-pie"></span></span><span class="nav-link-text ps-1">Dashboard</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link ropdown-indicator {% if '/system-admin/dashboard/' in request.path %}active{% endif %}" href="/system-admin/dashboard/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-chart-pie"></span></span><span class="nav-link-text ps-1">Dashboard</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == personal_detail_url %}active{% endif %}" href="{{ personal_detail_url }}">
-                      <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/personal-details/' in request.path %}active{% endif %}" href="/system-admin/personal-details/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == assigned_loans_url or '/system-admin/loans/' in request.path %}active{% endif %}" href="{{ assigned_loans_url }}">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-clipboard-list"></span></span><span class="nav-link-text ps-1">Assigned Loans</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/loans/' in request.path %}active{% endif %}" href="/system-admin/loans/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-invoice-dollar"></span></span><span class="nav-link-text ps-1">Loan Management</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-book-open"></span></span><span class="nav-link-text ps-1">Transactions</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/payments/' in request.path %}active{% endif %}" href="/system-admin/payments/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-credit-card"></span></span><span class="nav-link-text ps-1">Payments</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-signature"></span></span><span class="nav-link-text ps-1">Exam Registration</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/messaging/' in request.path %}active{% endif %}" href="/system-admin/messaging/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-comments"></span></span><span class="nav-link-text ps-1">Messages</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-credit-card"></span></span><span class="nav-link-text ps-1">Financials</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/notifications/' in request.path %}active{% endif %}" href="/system-admin/notifications/">
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-bell"></span></span><span class="nav-link-text ps-1">Notifications</span></div>
                     </a>
                     </li>
               </ul>
@@ -92,9 +92,6 @@
             <li class="nav-item ps-2 pe-0">
               <div><a class="nav-link d-flex align-items-center dropdown-toggle fa-icon-wait fs-9 pe-1 py-0" href="#" role="button" id="themeSwitchDropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span class="fas fa-sun fs-7" data-fa-transform="shrink-2" data-theme-dropdown-toggle-icon="light"></span><span class="fas fa-moon fs-7" data-fa-transform="shrink-3" data-theme-dropdown-toggle-icon="dark"></span><span class="fas fa-adjust fs-7" data-fa-transform="shrink-2" data-theme-dropdown-toggle-icon="auto"></span></a>
               </div>
-            </li>
-            <li class="nav-item d-none d-sm-block">
-              <a class="nav-link px-0 notification-indicator notification-indicator-warning notification-indicator-fill fa-icon-wait" href="#"><span class="fas fa-shopping-cart" data-fa-transform="shrink-7" style="font-size: 33px;"></span><span class="notification-indicator-number"></span></a>
             </li>
             <li class="nav-item dropdown">
               <a class="nav-link notification-indicator notification-indicator-primary px-0 fa-icon-wait" id="navbarDropdownNotification" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" data-hide-on-body-scroll="data-hide-on-body-scroll"><span class="fas fa-bell" data-fa-transform="shrink-6" style="font-size: 33px;"></span></a>
@@ -119,12 +116,10 @@
               </a>
               <div class="dropdown-menu dropdown-caret dropdown-caret dropdown-menu-end py-0" aria-labelledby="navbarDropdownUser">
                 <div class="bg-white dark__bg-1000 rounded-2 py-2">
+                  <a class="dropdown-item" href="#">{{ user.first_name }} {{ user.last_name}} - Admin</a>
                   <div class="dropdown-divider"></div>
-                  <a class="dropdown-item" href="#!">Set status</a>
-                  <a class="dropdown-item" href="">Profile &amp; account</a>
-                  <a class="dropdown-item" href="#!">Feedback</a>
-                  <div class="dropdown-divider"></div>
-                  <a class="dropdown-item" href="">Settings</a>
+                  <a class="dropdown-item" href="/system-admin/personal-details/">Profile &amp; account</a>
+                  <a class="dropdown-item" href="/system-admin/account-settings/">Settings</a>
                   <a class="dropdown-item" href="{% url 'users:logout' %}">Logout</a>
                 </div>
               </div>

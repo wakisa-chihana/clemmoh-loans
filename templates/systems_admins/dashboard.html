@@ -396,7 +396,7 @@
             async function loadDashboardData() {
               try {
                 // Fetch real data from Django API
-                const response = await fetch('/api/admin/dashboard-stats/');
+                const response = await fetch('/system-admin/api/dashboard-stats/');
                 if (!response.ok) {
                   throw new Error('Failed to fetch dashboard data');
                 }

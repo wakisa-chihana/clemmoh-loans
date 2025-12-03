@@ -1,0 +1,559 @@
+{% load static %}
+<!DOCTYPE html>
+<html data-bs-theme="light" lang="en-US" dir="ltr">
+<head>
+    <include src="{% static 'templates/base/css_links.html' %}"/>
+	<include src="{% static 'templates/base/js_links.html' %}"/>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Email Verification | Clemmoh Loans</title>
+    <link rel="icon" href="{% static 'web_files/img/clemo-loans-logo.png' %}">
+    <meta name="theme-color" content="#ffffff">
+    <script src="{% static 'assets/js/config.js' %}"></script>
+    <script src="{% static 'vendors/simplebar/simplebar.min.js' %}"></script>
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,500,600,700%7cPoppins:300,400,500,600,700,800,900&amp;display=swap" rel="stylesheet">
+    <link href="{% static 'vendors/simplebar/simplebar.min.css' %}" rel="stylesheet">
+    <link href="{% static 'assets/css/theme-rtl.min.css' %}" rel="stylesheet" id="style-rtl">
+    <link href="{% static 'assets/css/theme.min.css' %}" rel="stylesheet" id="style-default">
+    <link href="{% static 'assets/css/user-rtl.min.css' %}" rel="stylesheet" id="user-style-rtl">
+    <link href="{% static 'assets/css/user.min.css' %}" rel="stylesheet" id="user-style-default">
+    <script>
+      var isRTL = JSON.parse(localStorage.getItem('isRTL'));
+      if (isRTL) {
+        var linkDefault = document.getElementById('style-default');
+        var userLinkDefault = document.getElementById('user-style-default');
+        linkDefault.setAttribute('disabled', true);
+        userLinkDefault.setAttribute('disabled', true);
+        document.querySelector('html').setAttribute('dir', 'rtl');
+      } else {
+        var linkRTL = document.getElementById('style-rtl');
+        var userLinkRTL = document.getElementById('user-style-rtl');
+        linkRTL.setAttribute('disabled', true);
+        userLinkRTL.setAttribute('disabled', true);
+      }
+    </script>
+    <style>
+        .verification-code-input {
+            width: 45px;
+            height: 45px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+        
+        .verification-code-input:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.25);
+            outline: none;
+        }
+        
+        .verification-code-input.is-invalid {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+        }
+        
+        .verification-code-input.is-valid {
+            border-color: #198754;
+            box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25);
+        }
+        
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+        
+        .custom-toast {
+            min-width: 300px;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            border-radius: 0.375rem;
+        }
+        
+        .toast.show {
+            display: block;
+        }
+        
+        .toast-success {
+            border-left: 4px solid #198754;
+        }
+        
+        .toast-error {
+            border-left: 4px solid #dc3545;
+        }
+        
+        .toast-warning {
+            border-left: 4px solid #ffc107;
+        }
+        
+        .resend-link {
+            color: #4f46e5;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        .resend-link:hover {
+            text-decoration: underline;
+        }
+        
+        .resend-link.disabled {
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+        
+        .resend-link.disabled:hover {
+            text-decoration: none;
+        }
+        
+        @media (max-width: 576px) {
+            .verification-code-input {
+                width: 35px;
+                height: 35px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="main" id="top">
+        <div class="container-fluid">
+            <script>
+                var isFluid = JSON.parse(localStorage.getItem('isFluid'));
+                if (isFluid) {
+                    var container = document.querySelector('[data-layout]');
+                    container.classList.remove('container');
+                    container.classList.add('container-fluid');
+                }
+            </script>
+            <div class="row min-vh-100 flex-center g-0">
+                <div class="col-lg-8 col-xxl-5 py-3 position-relative">
+                    <img class="bg-auth-circle-shape" src="{% static 'assets/img/icons/spot-illustrations/bg-shape.png' %}" alt="" width="250">
+                    <img class="bg-auth-circle-shape-2" src="{% static 'assets/img/icons/spot-illustrations/shape-1.png' %}" alt="" width="150">
+                    <div class="card overflow-hidden z-1">
+                        <div class="card-body p-0">
+                            <div class="row g-0 h-100">
+                                <div class="col-md-5 text-center bg-card-gradient">
+                                    <div class="position-relative p-4 pt-md-5 pb-md-7" data-bs-theme="light">
+                                        <div class="bg-holder bg-auth-card-shape" style="background-image:url({% static 'assets/img/icons/spot-illustrations/half-circle.png' %});"></div>
+                                        <div class="z-1 position-relative">
+                                            <a class="link-light mb-4 font-sans-serif fs-5 d-inline-block fw-bolder" href="{% url 'users:landing' %}">
+                                                <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans" style="height: 100px;">
+                                            </a>
+                                            <p class="opacity-75 text-white">Secure your account by verifying your email address</p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 mb-4 mt-md-4 mb-md-5" data-bs-theme="light">
+                                        <p class="pt-3 text-white">Already verified?<br><a class="btn btn-outline-light mt-2 px-4" href="{% url 'users:login' %}">Log In</a></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-7 d-flex flex-center">
+                                    <div class="p-4 p-md-5 flex-grow-1">
+                                        <div class="text-center mb-4">
+                                            <h3 class="mb-3">Verify Your Email</h3>
+                                            <p class="text-muted">We've sent a 6-digit verification code to:</p>
+                                            <p class="fw-bold text-primary" id="email-display">{{ email }}</p>
+                                            <p class="text-muted small">Enter the code below to complete your registration</p>
+                                        </div>
+
+                                        <form id="verificationForm">
+                                            {% csrf_token %}
+                                            <input type="hidden" id="email-input" value="{{ email }}">
+                                            
+                                            <div class="mb-4">
+                                                <label class="form-label text-center d-block mb-3">Verification Code</label>
+                                                <div class="d-flex justify-content-center gap-2">
+                                                    <input type="text" class="verification-code-input" id="code1" maxlength="1" autocomplete="off">
+                                                    <input type="text" class="verification-code-input" id="code2" maxlength="1" autocomplete="off">
+                                                    <input type="text" class="verification-code-input" id="code3" maxlength="1" autocomplete="off">
+                                                    <input type="text" class="verification-code-input" id="code4" maxlength="1" autocomplete="off">
+                                                    <input type="text" class="verification-code-input" id="code5" maxlength="1" autocomplete="off">
+                                                    <input type="text" class="verification-code-input" id="code6" maxlength="1" autocomplete="off">
+                                                </div>
+                                            </div>
+
+                                            <div class="text-center mb-4">
+                                                <button type="submit" class="btn btn-primary btn-lg px-5" id="verify-btn">
+                                                    <span class="btn-text">Verify & Complete Registration</span>
+                                                    <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
+                                                </button>
+                                            </div>
+                                        </form>
+
+                                        <div class="text-center">
+                                            <p class="text-muted small mb-2">Didn't receive the code?</p>
+                                            <a href="#" class="resend-link" id="resend-link">Resend verification code</a>
+                                            <p class="text-muted small mt-2" id="resend-timer" style="display: none;">You can resend in <span id="countdown">60</span> seconds</p>
+                                        </div>
+
+                                        <div class="text-center mt-4">
+                                            <p class="text-muted small">
+                                                <i class="fas fa-shield-alt me-1"></i>
+                                                Your information is secure and encrypted
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- JavaScript -->
+    <script src="{% static 'vendors/popper/popper.min.js' %}"></script>
+    <script src="{% static 'vendors/bootstrap/bootstrap.min.js' %}"></script>
+    <script src="{% static 'vendors/anchorjs/anchor.min.js' %}"></script>
+    <script src="{% static 'vendors/is/is.min.js' %}"></script>
+    <script src="{% static 'vendors/fontawesome/all.min.js' %}"></script>
+    <script src="{% static 'vendors/lodash/lodash.min.js' %}"></script>
+    <script src="{% static 'vendors/list.js/list.min.js' %}"></script>
+    <script src="{% static 'assets/js/theme.js' %}"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const verificationForm = document.getElementById('verificationForm');
+            const emailInput = document.getElementById('email-input');
+            const resendLink = document.getElementById('resend-link');
+            const resendTimer = document.getElementById('resend-timer');
+            const countdownSpan = document.getElementById('countdown');
+            let resendCountdown = null;
+            let resendTimeLeft = 0;
+
+            // Setup code inputs
+            setupCodeInputs();
+
+            // Form submission
+            verificationForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                verifyCode();
+            });
+
+            // Resend link handler
+            resendLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                if (!resendLink.classList.contains('disabled')) {
+                    resendVerificationCode();
+                }
+            });
+
+            function setupCodeInputs() {
+                const inputs = document.querySelectorAll('.verification-code-input');
+                
+                inputs.forEach((input, index) => {
+                    input.addEventListener('input', function(e) {
+                        // Remove any non-digit characters
+                        this.value = this.value.replace(/[^0-9]/g, '');
+                        
+                        // Move to next input if current is filled
+                        if (this.value.length === 1 && index < inputs.length - 1) {
+                            inputs[index + 1].focus();
+                        }
+                        
+                        // Remove validation classes
+                        this.classList.remove('is-invalid', 'is-valid');
+                        
+                        // Check if all inputs are filled
+                        checkAllInputsFilled();
+                    });
+
+                    input.addEventListener('keydown', function(e) {
+                        // Handle backspace
+                        if (e.key === 'Backspace' && this.value === '' && index > 0) {
+                            inputs[index - 1].focus();
+                        }
+                        
+                        // Handle enter key
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            verifyCode();
+                        }
+                    });
+
+                    input.addEventListener('paste', function(e) {
+                        e.preventDefault();
+                        const pasteData = e.clipboardData.getData('text').replace(/[^0-9]/g, '');
+                        
+                        if (pasteData.length === 6) {
+                            // Fill all inputs with pasted code
+                            for (let i = 0; i < 6; i++) {
+                                inputs[i].value = pasteData[i] || '';
+                            }
+                            // Focus last input
+                            inputs[5].focus();
+                            checkAllInputsFilled();
+                        }
+                    });
+                });
+
+                // Focus first input
+                inputs[0].focus();
+            }
+
+            function checkAllInputsFilled() {
+                const inputs = document.querySelectorAll('.verification-code-input');
+                const allFilled = Array.from(inputs).every(input => input.value.length === 1);
+                
+                if (allFilled) {
+                    // Add valid class to all inputs
+                    inputs.forEach(input => input.classList.add('is-valid'));
+                }
+            }
+
+            function verifyCode() {
+                const inputs = document.querySelectorAll('.verification-code-input');
+                const code = Array.from(inputs).map(input => input.value).join('');
+                const email = emailInput.value;
+                
+                // Validate inputs
+                if (code.length !== 6) {
+                    showToast('Please enter the complete 6-digit verification code.', 'error');
+                    inputs.forEach(input => {
+                        if (!input.value) input.classList.add('is-invalid');
+                    });
+                    return;
+                }
+                
+                if (!email) {
+                    showToast('Email address is required.', 'error');
+                    return;
+                }
+
+                // Show loading state
+                const verifyBtn = document.getElementById('verify-btn');
+                const btnText = verifyBtn.querySelector('.btn-text');
+                const spinner = verifyBtn.querySelector('.spinner-border');
+                
+                btnText.textContent = 'Verifying...';
+                spinner.classList.remove('d-none');
+                verifyBtn.disabled = true;
+
+                // Prepare form data
+                const formData = new FormData();
+                formData.append('email', email);
+                for (let i = 1; i <= 6; i++) {
+                    formData.append(`code${i}`, document.getElementById(`code${i}`).value);
+                }
+                formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+                // Send verification request
+                fetch('{% url "users:ajax_verify_code" %}', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast('Email verified successfully! Welcome to Clemmoh Loans.', 'success');
+                        
+                        // Redirect to dashboard after success
+                        setTimeout(() => {
+                            window.location.href = data.redirect || '{% url "users:dashboard" %}';
+                        }, 1500);
+                    } else {
+                        // Mark inputs as invalid
+                        inputs.forEach(input => {
+                            input.classList.remove('is-valid');
+                            input.classList.add('is-invalid');
+                        });
+                        
+                        let errorMsg = 'Verification failed. Please try again.';
+                        if (typeof data.errors === 'string') {
+                            errorMsg = data.errors;
+                        } else if (typeof data.errors === 'object') {
+                            const errorMessages = [];
+                            for (const field in data.errors) {
+                                if (Array.isArray(data.errors[field])) {
+                                    errorMessages.push(...data.errors[field]);
+                                } else {
+                                    errorMessages.push(data.errors[field]);
+                                }
+                            }
+                            if (errorMessages.length > 0) {
+                                errorMsg = errorMessages.join(' ');
+                            }
+                        }
+                        showToast(errorMsg, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('Network error. Please check your connection and try again.', 'error');
+                    
+                    // Mark inputs as invalid
+                    inputs.forEach(input => {
+                        input.classList.remove('is-valid');
+                        input.classList.add('is-invalid');
+                    });
+                })
+                .finally(() => {
+                    // Reset button state
+                    btnText.textContent = 'Verify & Complete Registration';
+                    spinner.classList.add('d-none');
+                    verifyBtn.disabled = false;
+                });
+            }
+
+            function resendVerificationCode() {
+                const email = emailInput.value;
+                
+                if (!email) {
+                    showToast('Email address is required.', 'error');
+                    return;
+                }
+
+                // Send resend request
+                fetch('{% url "users:ajax_resend_verification" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: `email=${encodeURIComponent(email)}&csrfmiddlewaretoken=${encodeURIComponent(document.querySelector('[name=csrfmiddlewaretoken]').value)}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast('Verification code resent. Please check your email.', 'success');
+                        startResendCountdown();
+                        
+                        // Clear existing inputs
+                        const inputs = document.querySelectorAll('.verification-code-input');
+                        inputs.forEach(input => {
+                            input.value = '';
+                            input.classList.remove('is-invalid', 'is-valid');
+                        });
+                        inputs[0].focus();
+                    } else {
+                        let errorMsg = 'Failed to resend verification code. Please try again.';
+                        if (typeof data.errors === 'string') {
+                            errorMsg = data.errors;
+                        }
+                        showToast(errorMsg, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('Network error. Please check your connection and try again.', 'error');
+                });
+            }
+
+            function startResendCountdown() {
+                resendTimeLeft = 60;
+                resendLink.classList.add('disabled');
+                resendTimer.style.display = 'block';
+                resendLink.style.display = 'none';
+                
+                resendCountdown = setInterval(() => {
+                    resendTimeLeft--;
+                    countdownSpan.textContent = resendTimeLeft;
+                    
+                    if (resendTimeLeft <= 0) {
+                        clearInterval(resendCountdown);
+                        resendLink.classList.remove('disabled');
+                        resendTimer.style.display = 'none';
+                        resendLink.style.display = 'inline';
+                    }
+                }, 1000);
+            }
+
+            // Toast notification function
+            function showToast(message, type = 'info', duration = 5000) {
+                const toastContainer = document.getElementById('toast-container');
+                const toastId = 'toast-' + Date.now();
+
+                const toastHTML = `
+                    <div id="${toastId}" class="toast custom-toast toast-${type}" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="toast-header">
+                            <i class="fas fa-${getToastIcon(type)} me-2 text-${getToastColor(type)}"></i>
+                            <strong class="me-auto">${getToastTitle(type)}</strong>
+                            <small class="text-muted">now</small>
+                            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                        <div class="toast-body">
+                            ${message}
+                        </div>
+                    </div>
+                `;
+
+                toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+
+                const toastElement = document.getElementById(toastId);
+
+                // If bootstrap Toast is available, use it; otherwise fallback to a simple show/hide implementation
+                if (window.bootstrap && typeof window.bootstrap.Toast === 'function') {
+                    try {
+                        const toast = new bootstrap.Toast(toastElement, { delay: duration });
+                        toast.show();
+                        toastElement.addEventListener('hidden.bs.toast', function() {
+                            toastElement.remove();
+                        });
+                        return;
+                    } catch (e) {
+                        console.warn('Bootstrap toast failed, falling back to simple toast:', e);
+                    }
+                }
+
+                // Fallback: manually toggle visibility and auto-remove
+                toastElement.classList.add('show');
+                // Allow manual close via close button
+                const closeBtn = toastElement.querySelector('.btn-close');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', () => toastElement.remove());
+                }
+
+                setTimeout(() => {
+                    // fade-out effect
+                    toastElement.classList.remove('show');
+                    // remove from DOM shortly after
+                    setTimeout(() => toastElement.remove(), 300);
+                }, duration);
+            }
+            
+            function getToastIcon(type) {
+                const icons = {
+                    'success': 'check-circle',
+                    'error': 'exclamation-triangle',
+                    'warning': 'exclamation-circle',
+                    'info': 'info-circle'
+                };
+                return icons[type] || 'info-circle';
+            }
+            
+            function getToastColor(type) {
+                const colors = {
+                    'success': 'success',
+                    'error': 'danger',
+                    'warning': 'warning',
+                    'info': 'info'
+                };
+                return colors[type] || 'info';
+            }
+            
+            function getToastTitle(type) {
+                const titles = {
+                    'success': 'Success',
+                    'error': 'Error',
+                    'warning': 'Warning',
+                    'info': 'Information'
+                };
+                return titles[type] || 'Information';
+            }
+        });
+    </script>
+</body>
+</html>

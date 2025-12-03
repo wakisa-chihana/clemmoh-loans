@@ -1,7 +1,11 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
-from .models import ActivityLog, UserAudit, LoanAudit, AdminAudit
+from .models import (
+    ActivityLog, UserAudit, LoanAudit, AdminAudit, 
+    SecurityAudit, PaymentAudit, DocumentAudit, 
+    SystemAudit, APIAudit
+)
 
 
 @admin.register(ActivityLog)
@@ -160,3 +164,67 @@ class AdminAuditAdmin(admin.ModelAdmin):
     @admin.display(description='Performed By', ordering='performed_by__email')
     def get_performed_by(self, obj):
         return obj.performed_by.email if obj.performed_by else 'System'
+
+
+@admin.register(SecurityAudit)
+class SecurityAuditAdmin(admin.ModelAdmin):
+    list_display = ('event_type', 'severity', 'user', 'resolved', 'created_at')
+    list_filter = ('event_type', 'severity', 'resolved', 'created_at')
+    search_fields = ('user__email', 'description', 'ip_address')
+    raw_id_fields = ('user', 'resolved_by')
+    ordering = ('-created_at',)
+    readonly_fields = ('created_at',)
+    
+    actions = ['mark_resolved']
+    
+    def mark_resolved(self, request, queryset):
+        count = 0
+        for audit in queryset:
+            if not audit.resolved:
+                audit.mark_resolved(resolved_by=request.user)
+                count += 1
+        self.message_user(request, f'Marked {count} security audits as resolved.')
+    mark_resolved.short_description = 'Mark selected audits as resolved'
+
+
+@admin.register(PaymentAudit)
+class PaymentAuditAdmin(admin.ModelAdmin):
+    list_display = ('action', 'amount', 'transaction_reference', 'performed_by', 'created_at')
+    list_filter = ('action', 'created_at')
+    search_fields = ('transaction_reference', 'details', 'performed_by__email')
+    raw_id_fields = ('payment', 'webhook', 'performed_by')
+    ordering = ('-created_at',)
+    readonly_fields = ('created_at',)
+
+
+@admin.register(DocumentAudit)
+class DocumentAuditAdmin(admin.ModelAdmin):
+    list_display = ('action', 'document', 'previous_status', 'new_status', 'performed_by', 'created_at')
+    list_filter = ('action', 'previous_status', 'new_status', 'created_at')
+    search_fields = ('document__document_type', 'document__user__email', 'details')
+    raw_id_fields = ('document', 'performed_by')
+    ordering = ('-created_at',)
+    readonly_fields = ('created_at',)
+
+
+@admin.register(SystemAudit)
+class SystemAuditAdmin(admin.ModelAdmin):
+    list_display = ('action', 'component', 'success', 'performed_by', 'created_at')
+    list_filter = ('action', 'success', 'created_at')
+    search_fields = ('component', 'description', 'performed_by__email')
+    raw_id_fields = ('performed_by',)
+    ordering = ('-created_at',)
+    readonly_fields = ('created_at',)
+
+
+@admin.register(APIAudit)
+class APIAuditAdmin(admin.ModelAdmin):
+    list_display = ('method', 'endpoint', 'status_code', 'user', 'response_time_ms', 'created_at')
+    list_filter = ('method', 'status_code', 'created_at')
+    search_fields = ('endpoint', 'user__email', 'ip_address')
+    raw_id_fields = ('user',)
+    ordering = ('-created_at',)
+    readonly_fields = ('created_at',)
+    
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related('user')

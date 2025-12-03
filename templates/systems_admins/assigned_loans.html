@@ -343,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // await loadBranches();
             
             // Fetch loans from the admin API endpoint
-            const response = await fetch('/api/admin/loans/', {
+            const response = await fetch('/system-admin/api/loans/', {
                 headers: {
                     'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
                     'Content-Type': 'application/json'
@@ -728,7 +728,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     window.viewLoan = function(loanId) {
         // Navigate to the loan details page using Django URL pattern
-        window.location.href = "{% url 'users:loan_details_admin' 0 %}".replace('0', loanId);
+        window.location.href = "{% url 'system-admin:loan_details' 0 %}".replace('0', loanId);
     };
 
     window.approveLoan = function(loanId) {
@@ -746,7 +746,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return; // Already loaded
         }
         try {
-            const response = await fetch('/api/loan-rejection-reasons/');
+            const response = await fetch('/system-admin/api/loan-rejection-reasons/');
             if (!response.ok) {
                 throw new Error('Failed to load rejection reasons');
             }

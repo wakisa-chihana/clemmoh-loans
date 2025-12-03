@@ -21,6 +21,8 @@ from django.db.models import Sum
 from django.core.exceptions import ObjectDoesNotExist
 from .models import Payment, PaymentWebhook
 from loans.models import Loan
+from logs.utils import log_payment_activity, log_activity, log_security_event
+from logs.models import PaymentAudit
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +67,18 @@ class PayChanguService:
         Returns:
             Tuple of (success: bool, data: dict)
         """
+        # Log verification attempt
+        log_activity(
+            action="payment.verification_started",
+            description=f"Starting payment verification for tx_ref: {tx_ref}",
+            metadata={
+                'tx_ref': tx_ref,
+                'retry_count': retry_count,
+                'force_api_call': force_api_call,
+                'verification_type': 'paychangu_api'
+            }
+        )
+        
         try:
             # STEP 1: Check database FIRST - avoid unnecessary API calls (unless forced)
             if not force_api_call:
@@ -80,6 +94,20 @@ class PayChanguService:
                     if loan.amount_paid >= existing_payment.amount:
                         logger.info(f"✓ Payment {tx_ref} already cleared - Amount: MWK {existing_payment.amount:,.2f}")
                         logger.info(f"  Loan #{loan.id} paid: MWK {loan.amount_paid:,.2f} / MWK {loan.total_amount_to_repay:,.2f}")
+                        
+                        # Log cached payment found
+                        log_payment_activity(
+                            payment=existing_payment,
+                            action="cached_verification",
+                            description="Payment already verified and cleared from database cache",
+                            metadata={
+                                'tx_ref': tx_ref,
+                                'cached_amount': float(existing_payment.amount),
+                                'loan_paid': float(loan.amount_paid),
+                                'source': 'database_cache'
+                            }
+                        )
+                        
                         return True, {
                             'status': 'successful',
                             'tx_ref': tx_ref,
@@ -181,6 +209,20 @@ class PayChanguService:
                 logger.info(f"   Amount: {amount} {currency}")
                 logger.info(f"   Status: {payment_status}")
                 
+                # Log successful API verification
+                log_activity(
+                    action="payment.api_verification_success",
+                    description=f"Payment successfully verified via PayChangu API",
+                    metadata={
+                        'tx_ref': tx_ref,
+                        'amount': amount,
+                        'currency': currency,
+                        'status': payment_status,
+                        'retry_count': retry_count,
+                        'api_response_time': 'logged_separately'
+                    }
+                )
+                
                 # Return success with flattened data for easier processing
                 return True, {
                     'status': payment_status,
@@ -202,16 +244,38 @@ class PayChanguService:
                 
         except requests.exceptions.Timeout:
             logger.error(f"⏱️ Timeout verifying payment: {tx_ref}")
+            log_activity(
+                action="payment.verification_timeout",
+                description=f"Payment verification timeout for tx_ref: {tx_ref}",
+                metadata={'tx_ref': tx_ref, 'retry_count': retry_count, 'error_type': 'timeout'}
+            )
             return False, {'error': 'Request timeout'}
             
         except requests.exceptions.ConnectionError:
             logger.error(f"🔌 Connection error verifying payment: {tx_ref}")
+            log_activity(
+                action="payment.verification_connection_error",
+                description=f"Connection error during payment verification for tx_ref: {tx_ref}",
+                metadata={'tx_ref': tx_ref, 'retry_count': retry_count, 'error_type': 'connection_error'}
+            )
             return False, {'error': 'Connection error'}
             
         except Exception as e:
             logger.error(f"💥 Unexpected error verifying payment {tx_ref}: {str(e)}")
             import traceback
             logger.error(f"   Traceback:\n{traceback.format_exc()}")
+            
+            log_activity(
+                action="payment.verification_error",
+                description=f"Unexpected error during payment verification for tx_ref: {tx_ref}",
+                metadata={
+                    'tx_ref': tx_ref,
+                    'retry_count': retry_count,
+                    'error': str(e),
+                    'error_type': type(e).__name__
+                }
+            )
+            
             return False, {'error': f'Unexpected error: {str(e)}'}
     
     def process_verified_payment(self, webhook: PaymentWebhook, verification_data: Dict[str, Any]) -> bool:
@@ -226,6 +290,18 @@ class PayChanguService:
         Returns:
             bool: Success status
         """
+        # Log payment processing start
+        log_activity(
+            action="payment.processing_started",
+            description=f"Starting payment processing for webhook {webhook.pk}",
+            metadata={
+                'webhook_id': webhook.pk,
+                'tx_ref': webhook.tx_ref,
+                'webhook_amount': float(webhook.amount) if webhook.amount else None,
+                'api_verification_data_keys': list(verification_data.keys())
+            }
+        )
+        
         try:
             # Ensure webhook has loan - extract from tx_ref if needed
             if not webhook.loan and webhook.tx_ref:
@@ -399,6 +475,37 @@ class PayChanguService:
                 webhook.save()
                 logger.info(f"✓ Saved all PayChangu API data to webhook")
                 
+                # Log successful payment processing
+                PaymentAudit.objects.create(
+                    payment=payment,
+                    webhook=webhook,
+                    action='payment_processed',
+                    amount=api_amount,
+                    new_status='completed',
+                    transaction_reference=webhook.tx_ref,
+                    details=f"Payment successfully processed and loan balance updated",
+                    metadata={
+                        'api_amount': float(api_amount),
+                        'loan_id': loan.id,
+                        'webhook_id': webhook.pk,
+                        'payment_created': created,
+                        'verification_source': 'paychangu_api'
+                    }
+                )
+                
+                log_payment_activity(
+                    payment=payment,
+                    action="processed_successfully",
+                    description=f"Payment processed successfully for loan #{loan.id}",
+                    metadata={
+                        'amount': float(api_amount),
+                        'loan_id': loan.id,
+                        'tx_ref': webhook.tx_ref,
+                        'payment_created': created,
+                        'loan_balance_updated': True
+                    }
+                )
+                
                 logger.info("="*70)
                 logger.info(f"✅ PAYMENT PROCESSED SUCCESSFULLY: {webhook.tx_ref}")
                 logger.info(f"   Payment Status: completed")
@@ -414,6 +521,36 @@ class PayChanguService:
             import traceback
             logger.error(f"   Traceback:\n{traceback.format_exc()}")
             logger.error("="*70)
+            
+            # Log payment processing failure
+            try:
+                PaymentAudit.objects.create(
+                    webhook=webhook,
+                    action='payment_processing_failed',
+                    amount=webhook.amount,
+                    transaction_reference=webhook.tx_ref,
+                    details=f"Payment processing failed: {str(e)}",
+                    metadata={
+                        'error': str(e),
+                        'error_type': type(e).__name__,
+                        'webhook_id': webhook.pk,
+                        'loan_id': webhook.loan.id if webhook.loan else None
+                    }
+                )
+                
+                log_activity(
+                    action="payment.processing_failed",
+                    description=f"Payment processing failed for tx_ref: {webhook.tx_ref}",
+                    metadata={
+                        'tx_ref': webhook.tx_ref,
+                        'error': str(e),
+                        'error_type': type(e).__name__,
+                        'webhook_id': webhook.pk
+                    }
+                )
+            except Exception as log_error:
+                logger.error(f"Failed to log payment processing error: {log_error}")
+            
             webhook.processing_errors = str(e)
             try:
                 webhook.save()

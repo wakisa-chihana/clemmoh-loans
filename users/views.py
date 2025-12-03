@@ -16,15 +16,19 @@ from .models import PendingRegistration, EmailVerification, User, VerificationAt
 from .email_utils import send_two_factor_email
 from loans.models import Loan, LoanSchedule, InterestRateConfig
 from notifications.models import Notification
-from django.db.models import Sum, Max, Q, Avg, Count
+from payments.models import Payment
+from django.db.models import Sum, Max, Q, Avg, Count, F
 from django.db import models
 from django.utils import timezone
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from datetime import datetime, timedelta
 import calendar
-from .email_utils import send_verification_email, send_email_change_verification_email, send_two_factor_email
+from .email_utils import send_verification_email, send_email_change_verification_email, send_two_factor_email, send_password_reset_email
 from django.contrib import messages
 from logs.utils import log_activity
 import phonenumbers
 from phonenumbers import NumberParseException, PhoneNumberFormat
+from .forms import SignupStep1Form, SignupStep2Form, SignupStep3Form
 
 
 def login_page(request):
@@ -62,9 +66,12 @@ def ajax_login(request):
 	"""
 	# Check if user is already authenticated
 	if request.user.is_authenticated:
+		redirect_url = '/dashboard/'
+		if getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False):
+			redirect_url = '/system-admin/dashboard/'
 		return JsonResponse({
 			'success': True, 
-			'redirect': '/dashboard/',
+			'redirect': redirect_url,
 			'message': 'Already logged in'
 		})
 	
@@ -143,10 +150,10 @@ def ajax_login(request):
 	auth_login(request, user)
 
 	# Decide redirect based on role/staff status
-	redirect_url = '/dashboard'
+	redirect_url = '/dashboard/'
 	try:
 		if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False):
-			redirect_url = '/system-admin/dashboard'
+			redirect_url = '/system-admin/dashboard/'
 	except Exception:
 		pass
 
@@ -338,13 +345,19 @@ def loan_details_admin(request, loan_id):
 def dashboard(request):
 	"""Render appropriate dashboard based on user role.
 
-	- Admins/staff: use `systems_admins/dashboard.html`
+	- Admins/staff: redirect to system-admin dashboard or render admin template
 	- Normal users: use `systems_users/dashboard.html`
 	"""
 	if not request.user.is_authenticated:
 		return redirect('users:login')
 
+	# For admin users, check if they're accessing via the correct URL
 	if getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False):
+		# If they're accessing /dashboard/, redirect to /system-admin/dashboard/
+		if request.path == '/dashboard/':
+			return redirect('/system-admin/dashboard/')
+		
+		# Otherwise render the admin template
 		template = 'systems_admins/dashboard.html'
 		return render(request, template)
 
@@ -493,7 +506,7 @@ def personal_details(request):
 					file_content = document_file.read()
 					
 					# Create document record with file stored in database
-					UserDocument.objects.create(
+					document = UserDocument.objects.create(
 						user=user,
 						document_type=document_type,
 						document_name=document_name,
@@ -502,6 +515,26 @@ def personal_details(request):
 						file_size=document_file.size,
 						content_type=document_file.content_type,
 					)
+					
+					# Log document upload
+					try:
+						from logs.utils import log_document_activity
+						log_document_activity(
+							document=document,
+							action="uploaded",
+							user=user,
+							description=f"User uploaded {document_type} document: {document_name}",
+							metadata={
+								'document_type': document_type,
+								'file_name': document_file.name,
+								'file_size': document_file.size,
+								'content_type': document_file.content_type
+							},
+							request=request
+						)
+					except Exception as e:
+						print(f"Failed to log document upload: {e}")
+					
 					messages.success(request, 'Document uploaded successfully and is pending review.')
 					return redirect('users:personal_detail')
 		
@@ -513,6 +546,33 @@ def personal_details(request):
 				user.is_active = False
 				user.deleted_at = timezone.now()
 				user.save()
+				
+				# Log account deletion
+				try:
+					from logs.utils import log_user_activity, log_security_event
+					log_user_activity(
+						target_user=user,
+						action="account_deleted",
+						performed_by=user,
+						description=f"User self-deleted account: {user.email}",
+						metadata={
+							'deletion_type': 'self_requested',
+							'confirmation_email': confirmation
+						},
+						request=request
+					)
+					
+					log_security_event(
+						event_type='account_locked',
+						severity='medium',
+						user=user,
+						description=f"User account deleted: {user.email}",
+						metadata={'deletion_type': 'self_requested'},
+						request=request
+					)
+				except Exception as e:
+					print(f"Failed to log account deletion: {e}")
+				
 				auth_logout(request)
 				messages.success(request, 'Your account has been deactivated. You can contact support to reactivate it.')
 				return redirect('users:login')
@@ -776,6 +836,310 @@ def account_settings(request):
 	return render(request, template, context)
 
 
+def history(request):
+	"""Render the history page for system admins."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+
+	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+		return redirect('users:dashboard')
+
+	return render(request, 'systems_admins/history.html')
+
+
+def admin_loans_history_api(request):
+	"""API endpoint for loans history data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+		return JsonResponse({'error': 'Permission denied'}, status=403)
+
+	try:
+		# Get query parameters
+		page = int(request.GET.get('page', 1))
+		page_size = int(request.GET.get('page_size', 20))
+		status_filter = request.GET.get('status', '')
+		date_range = request.GET.get('date_range', 'all')
+		amount_range = request.GET.get('amount_range', '')
+
+		# Base queryset - filter by branch if user has one
+		queryset = Loan.objects.select_related('user').all()
+		if hasattr(request.user, 'admin_profile') and request.user.admin_profile.branch:
+			queryset = queryset.filter(user__admin_profile__branch=request.user.admin_profile.branch)
+
+		# Apply filters
+		if status_filter:
+			queryset = queryset.filter(status=status_filter)
+
+		# Date range filter
+		if date_range != 'all':
+			now = timezone.now()
+			if date_range == 'today':
+				start_date = now.replace(hour=0, minute=0, second=0, microsecond=0)
+			elif date_range == 'week':
+				start_date = now - timedelta(days=7)
+			elif date_range == 'month':
+				start_date = now - timedelta(days=30)
+			elif date_range == 'quarter':
+				start_date = now - timedelta(days=90)
+			elif date_range == 'year':
+				start_date = now - timedelta(days=365)
+			else:
+				start_date = None
+
+			if start_date:
+				queryset = queryset.filter(application_date__gte=start_date)
+
+		# Amount range filter
+		if amount_range:
+			if amount_range == '0-50000':
+				queryset = queryset.filter(amount__gte=0, amount__lte=50000)
+			elif amount_range == '50001-100000':
+				queryset = queryset.filter(amount__gte=50001, amount__lte=100000)
+			elif amount_range == '100001-500000':
+				queryset = queryset.filter(amount__gte=100001, amount__lte=500000)
+			elif amount_range == '500001-1000000':
+				queryset = queryset.filter(amount__gte=500001, amount__lte=1000000)
+			elif amount_range == '1000001+':
+				queryset = queryset.filter(amount__gte=1000001)
+
+		# Order by application date (newest first)
+		queryset = queryset.order_by('-application_date')
+
+		# Calculate statistics
+		stats = queryset.aggregate(
+			total_loans=Count('id'),
+			total_amount=Sum('amount') or 0,
+			avg_amount=Avg('amount') or 0
+		)
+
+		# Calculate success rate (approved + active + paid loans)
+		success_statuses = ['approved', 'active', 'paid']
+		success_count = queryset.filter(status__in=success_statuses).count()
+		total_count = stats['total_loans']
+		success_rate = (success_count / total_count * 100) if total_count > 0 else 0
+
+		stats['success_rate'] = success_rate
+
+		# Pagination
+		paginator = Paginator(queryset, page_size)
+		try:
+			loans_page = paginator.page(page)
+		except PageNotAnInteger:
+			loans_page = paginator.page(1)
+		except EmptyPage:
+			loans_page = paginator.page(paginator.num_pages)
+
+		# Serialize loan data
+		loans_data = []
+		for loan in loans_page:
+			loans_data.append({
+				'id': loan.id,
+				'borrower_name': f"{loan.user.first_name} {loan.user.last_name}",
+				'amount': float(loan.amount),
+				'duration': loan.duration_in_weeks,
+				'interest_rate': float(loan.interest_rate) if loan.interest_rate else 0,
+				'status': loan.status,
+				'application_date': loan.application_date.isoformat(),
+				'due_date': loan.due_date.isoformat() if loan.due_date else None,
+			})
+
+		# Pagination info
+		pagination_info = {
+			'current_page': loans_page.number,
+			'total_pages': paginator.num_pages,
+			'has_previous': loans_page.has_previous(),
+			'has_next': loans_page.has_next(),
+			'total': paginator.count,
+			'start': (loans_page.number - 1) * page_size + 1,
+			'end': min(loans_page.number * page_size, paginator.count)
+		}
+
+		return JsonResponse({
+			'loans': loans_data,
+			'statistics': stats,
+			'pagination': pagination_info
+		})
+
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
+
+
+def admin_payments_history_api(request):
+	"""API endpoint for payments history data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+		return JsonResponse({'error': 'Permission denied'}, status=403)
+
+	try:
+		# Get query parameters
+		page = int(request.GET.get('page', 1))
+		page_size = int(request.GET.get('page_size', 20))
+		payment_status = request.GET.get('payment_status', '')
+		verification_status = request.GET.get('verification_status', '')
+		date_range = request.GET.get('date_range', 'all')
+
+		# Base queryset - filter by branch if user has one
+		queryset = Payment.objects.select_related('loan__user').all()
+		if hasattr(request.user, 'admin_profile') and request.user.admin_profile.branch:
+			queryset = queryset.filter(loan__user__admin_profile__branch=request.user.admin_profile.branch)
+
+		# Apply filters
+		if payment_status:
+			queryset = queryset.filter(status=payment_status)
+
+		if verification_status:
+			queryset = queryset.filter(verification_status=verification_status)
+
+		# Date range filter
+		if date_range != 'all':
+			now = timezone.now()
+			if date_range == 'today':
+				start_date = now.replace(hour=0, minute=0, second=0, microsecond=0)
+			elif date_range == 'week':
+				start_date = now - timedelta(days=7)
+			elif date_range == 'month':
+				start_date = now - timedelta(days=30)
+			elif date_range == 'quarter':
+				start_date = now - timedelta(days=90)
+			elif date_range == 'year':
+				start_date = now - timedelta(days=365)
+			else:
+				start_date = None
+
+			if start_date:
+				queryset = queryset.filter(payment_date__gte=start_date)
+
+		# Order by payment date (newest first)
+		queryset = queryset.order_by('-payment_date')
+
+		# Calculate statistics
+		stats = queryset.aggregate(
+			total_payments=Count('id'),
+			total_collected=Sum('amount', filter=Q(status='completed')) or 0,
+			avg_amount=Avg('amount') or 0
+		)
+
+		# Calculate success rate (completed payments)
+		completed_count = queryset.filter(status='completed').count()
+		total_count = stats['total_payments']
+		success_rate = (completed_count / total_count * 100) if total_count > 0 else 0
+
+		stats['success_rate'] = success_rate
+
+		# Pagination
+		paginator = Paginator(queryset, page_size)
+		try:
+			payments_page = paginator.page(page)
+		except PageNotAnInteger:
+			payments_page = paginator.page(1)
+		except EmptyPage:
+			payments_page = paginator.page(paginator.num_pages)
+
+		# Serialize payment data
+		payments_data = []
+		for payment in payments_page:
+			payments_data.append({
+				'id': payment.id,
+				'loan_id': payment.loan.id,
+				'borrower_name': f"{payment.loan.user.first_name} {payment.loan.user.last_name}",
+				'amount': float(payment.amount),
+				'payment_method': payment.payment_method,
+				'status': payment.status,
+				'verification_status': payment.verification_status,
+				'transaction_id': payment.transaction_id,
+				'payment_date': payment.payment_date.isoformat(),
+			})
+
+		# Pagination info
+		pagination_info = {
+			'current_page': payments_page.number,
+			'total_pages': paginator.num_pages,
+			'has_previous': payments_page.has_previous(),
+			'has_next': payments_page.has_next(),
+			'total': paginator.count,
+			'start': (payments_page.number - 1) * page_size + 1,
+			'end': min(payments_page.number * page_size, paginator.count)
+		}
+
+		return JsonResponse({
+			'payments': payments_data,
+			'statistics': stats,
+			'pagination': pagination_info
+		})
+
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
+
+
+def admin_history_analytics_api(request):
+	"""API endpoint for history analytics charts data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+		return JsonResponse({'error': 'Permission denied'}, status=403)
+
+	try:
+		# Base queries - filter by branch if user has one
+		loans_query = Loan.objects.all()
+		payments_query = Payment.objects.all()
+		
+		if hasattr(request.user, 'admin_profile') and request.user.admin_profile.branch:
+			loans_query = loans_query.filter(user__admin_profile__branch=request.user.admin_profile.branch)
+			payments_query = payments_query.filter(loan__user__admin_profile__branch=request.user.admin_profile.branch)
+
+		# Loans trend data (last 12 months)
+		now = timezone.now()
+		loans_trend = {
+			'labels': [],
+			'applications': [],
+			'approvals': []
+		}
+
+		for i in range(11, -1, -1):
+			month_start = (now.replace(day=1) - timedelta(days=32*i)).replace(day=1)
+			month_end = (month_start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+			
+			month_name = month_start.strftime('%b %Y')
+			loans_trend['labels'].append(month_name)
+			
+			applications = loans_query.filter(
+				application_date__gte=month_start,
+				application_date__lte=month_end
+			).count()
+			
+			approvals = loans_query.filter(
+				application_date__gte=month_start,
+				application_date__lte=month_end,
+				status__in=['approved', 'active', 'paid']
+			).count()
+			
+			loans_trend['applications'].append(applications)
+			loans_trend['approvals'].append(approvals)
+
+		# Payment status distribution
+		payment_status_counts = payments_query.values('status').annotate(
+			count=Count('id')
+		).order_by('status')
+
+		payments_distribution = {
+			'labels': [item['status'].title() for item in payment_status_counts],
+			'values': [item['count'] for item in payment_status_counts]
+		}
+
+		return JsonResponse({
+			'loans_trend': loans_trend,
+			'payments_distribution': payments_distribution
+		})
+
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
+
+
 def two_factor_verify(request):
 	"""Handle 2FA verification after login."""
 	if request.user.is_authenticated:
@@ -812,10 +1176,10 @@ def two_factor_verify(request):
 				del request.session['2fa_token']
 				
 				# Decide redirect based on role/staff status
-				redirect_url = '/dashboard'
+				redirect_url = '/dashboard/'
 				try:
 					if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False):
-						redirect_url = '/system-admin/dashboard'
+						redirect_url = '/system-admin/dashboard/'
 				except Exception:
 					pass
 				
@@ -850,55 +1214,129 @@ def signup_page(request):
 	return render(request, 'auth/signup.html')
 
 
+def email_verification_page(request):
+	"""Render the email verification page."""
+	# Redirect authenticated users to their dashboard
+	if request.user.is_authenticated:
+		return redirect('users:dashboard')
+	
+	# Get email from query parameter
+	email = request.GET.get('email', '')
+	context = {
+		'email': email
+	}
+	
+	return render(request, 'auth/email_verification.html', context)
+
+
+def ajax_validate_step1(request):
+	"""Validate step 1: Personal Information"""
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	form = SignupStep1Form(request.POST)
+	if form.is_valid():
+		# Store validated data in session for later use
+		request.session['signup_step1'] = {
+			'first_name': form.cleaned_data['first_name'],
+			'last_name': form.cleaned_data['last_name'],
+			'email': form.cleaned_data['email']
+		}
+		return JsonResponse({'success': True})
+	else:
+		return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+
+
+def ajax_validate_step2(request):
+	"""Validate step 2: Contact & ID"""
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	form = SignupStep2Form(request.POST)
+	if form.is_valid():
+		# Store validated data in session for later use
+		request.session['signup_step2'] = {
+			'phone': str(form.cleaned_data['phone']),
+			'national_id': form.cleaned_data['national_id']
+		}
+		return JsonResponse({'success': True})
+	else:
+		return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+
+
+def ajax_validate_step3(request):
+	"""Validate step 3: Security"""
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	form = SignupStep3Form(request.POST)
+	if form.is_valid():
+		# Store validated data in session for later use
+		request.session['signup_step3'] = {
+			'password': form.cleaned_data['password'],
+			'terms': form.cleaned_data['terms']
+		}
+		return JsonResponse({'success': True})
+	else:
+		return JsonResponse({'success': False, 'errors': form.errors}, status=400)
+
+
 def ajax_signup(request):
 	"""Handle AJAX signup requests.
 
-	Expects POST form data: first_name, last_name, email, phone, national_id, password, confirm_password.
+	Accepts direct form data and validates all steps before creating registration.
 	Creates a PendingRegistration and sends verification email.
 	Returns JSON with success or errors.
 	"""
 	if request.method != 'POST':
 		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
 
-	first_name = request.POST.get('first_name')
-	last_name = request.POST.get('last_name')
-	email = request.POST.get('email')
-	phone = request.POST.get('phone')
-	national_id = request.POST.get('national_id')
-	password = request.POST.get('password')
-	confirm_password = request.POST.get('confirm_password')
+	# Extract data directly from POST request
+	first_name = request.POST.get('first_name', '').strip()
+	last_name = request.POST.get('last_name', '').strip()
+	email = request.POST.get('email', '').strip()
+	phone = request.POST.get('phone', '').strip()
+	national_id = request.POST.get('national_id', '').strip()
+	password = request.POST.get('password', '')
+	confirm_password = request.POST.get('confirm_password', '')
+	terms = request.POST.get('terms') == 'on'
 
-	# Basic validation
+	# Validate all required fields
 	if not all([first_name, last_name, email, phone, national_id, password, confirm_password]):
 		return JsonResponse({'success': False, 'errors': 'All fields are required'}, status=400)
+
+	if not terms:
+		return JsonResponse({'success': False, 'errors': 'You must accept the terms and privacy policy'}, status=400)
 
 	if password != confirm_password:
 		return JsonResponse({'success': False, 'errors': 'Passwords do not match'}, status=400)
 
 	if len(password) < 8:
-		return JsonResponse({'success': False, 'errors': 'Password must be at least 8 characters'}, status=400)
-	# Validate phone number using phonenumbers and normalize to E.164
-	try:
-		default_region = getattr(settings, 'PHONENUMBER_DEFAULT_REGION', None)
-		parsed = phonenumbers.parse(phone, default_region)
-		if not phonenumbers.is_valid_number(parsed):
-			return JsonResponse({'success': False, 'errors': 'The phone number entered is not valid.'}, status=400)
-		normalized_phone = phonenumbers.format_number(parsed, PhoneNumberFormat.E164)
-	except NumberParseException:
-		# Helpful guidance: if server has no default region and user supplied a local number
-		if (not phone or not phone.strip().startswith('+')) and getattr(settings, 'PHONENUMBER_DEFAULT_REGION', None) is None:
-			return JsonResponse({'success': False, 'errors': 'Please include the country code (e.g. +256...) or set PHONENUMBER_DEFAULT_REGION in settings.'}, status=400)
-		return JsonResponse({'success': False, 'errors': 'The phone number entered is not valid.'}, status=400)
+		return JsonResponse({'success': False, 'errors': 'Password must be at least 8 characters long'}, status=400)
 
-	# Check if email or phone already exists
+	# Validate email format
+	import re
+	email_regex = r'^[^\s@]+@[^\s@]+\.[^\s@]+$'
+	if not re.match(email_regex, email):
+		return JsonResponse({'success': False, 'errors': 'Please enter a valid email address'}, status=400)
+
+	# Check if email already exists
 	if User.objects.filter(email=email).exists():
-		return JsonResponse({'success': False, 'errors': 'Email already registered'}, status=400)
+		return JsonResponse({'success': False, 'errors': 'An account with this email already exists'}, status=400)
 
-	if User.objects.filter(phone=normalized_phone).exists():
-		return JsonResponse({'success': False, 'errors': 'Phone number already registered'}, status=400)
-
+	# Check if national ID already exists
 	if User.objects.filter(id_number=national_id).exists():
-		return JsonResponse({'success': False, 'errors': 'National ID already registered'}, status=400)
+		return JsonResponse({'success': False, 'errors': 'An account with this national ID already exists'}, status=400)
+
+	# Validate phone number
+	try:
+		import phonenumbers
+		parsed_phone = phonenumbers.parse(phone, None)
+		if not phonenumbers.is_valid_number(parsed_phone):
+			return JsonResponse({'success': False, 'errors': 'Please enter a valid phone number'}, status=400)
+		formatted_phone = phonenumbers.format_number(parsed_phone, phonenumbers.PhoneNumberFormat.E164)
+	except phonenumbers.NumberParseException:
+		return JsonResponse({'success': False, 'errors': 'Please enter a valid phone number'}, status=400)
 
 	try:
 		# Create pending registration
@@ -906,11 +1344,16 @@ def ajax_signup(request):
 			first_name=first_name,
 			last_name=last_name,
 			email=email,
-			phone=normalized_phone,
+			phone=formatted_phone,
 			id_number=national_id,
 			password_hash=make_password(password),
 			expires_at=timezone.now() + timedelta(hours=24)
 		)
+
+		# Clear session data
+		for key in ['signup_step1', 'signup_step2', 'signup_step3']:
+			if key in request.session:
+				del request.session[key]
 
 		# Log pending registration creation
 		try:
@@ -919,7 +1362,7 @@ def ajax_signup(request):
 				action='pending_registration_created',
 				obj=pending,
 				description=f'Pending registration created for {email}',
-				metadata={'email': email, 'phone': normalized_phone},
+				metadata={'email': email, 'phone': phone},
 				ip=request.META.get('REMOTE_ADDR')
 			)
 		except Exception:
@@ -963,10 +1406,11 @@ def ajax_signup(request):
 				pass
 			return JsonResponse({'success': False, 'errors': 'Failed to send verification email. Please try again later.'}, status=500)
 
-		# Store verification code in session or somewhere (for simplicity, we'll use the token)
-		# Actually, since we have the code in email, we'll verify against the token
-
-		return JsonResponse({'success': True, 'message': 'Verification email sent. Please check your email.'})
+		return JsonResponse({
+			'success': True, 
+			'message': f'Registration successful! Please check your email ({email}) for the verification code.',
+			'redirect_url': f"{reverse('users:email_verification')}?email={email}"
+		})
 
 	except Exception as e:
 		return JsonResponse({'success': False, 'errors': str(e)}, status=500)
@@ -1479,55 +1923,77 @@ def ajax_verify_code(request):
 	if not pending or pending.processed:
 		return JsonResponse({'success': False, 'errors': 'Registration already processed'}, status=400)
 
-	# Create the user
-	user = pending.create_user_object()
-	email_verification.mark_used(by_user=user)
-
-	# Log user registration via OTP verification
 	try:
-		log_activity(
-			user=user,
-			action='user_registered',
-			obj=user,
-			description='User verified and created via OTP',
-			metadata={'source': 'otp_verification'},
-			ip=request.META.get('REMOTE_ADDR')
-		)
-	except Exception:
-		pass
+		# Create the user
+		print(f"Creating user for pending registration: {pending.email}")
+		user = pending.create_user_object()
+		print(f"User created: {user.email}")
+		email_verification.mark_used(by_user=user)
+		print("Email verification marked as used")
 
-	# Send welcome email
-	try:
-		welcome_content = render_to_string('emails/welcome_email.html', {
-			'first_name': user.first_name,
-			'current_year': timezone.now().year
-		})
-		send_mail(
-			subject='Welcome to Clemmoh Loans!',
-			message='',
-			html_message=welcome_content,
-			from_email=None,
-			recipient_list=[user.email],
-			fail_silently=True
-		)
-	except:
-		pass
+		# Log user registration via OTP verification
+		try:
+			log_activity(
+				user=user,
+				action='user_registered',
+				obj=user,
+				description='User verified and created via OTP',
+				metadata={'source': 'otp_verification'},
+				ip=request.META.get('REMOTE_ADDR')
+			)
+			print("Activity logged")
+		except Exception as e:
+			print(f"Failed to log activity: {e}")
 
-	# Log the verification attempt
-	VerificationAttempt.objects.create(
-		user=user,
-		attempt_type='otp',
-		identifier=user.email,
-		ip_address=request.META.get('REMOTE_ADDR'),
-		success=True
-	)
+		# Send welcome email
+		try:
+			welcome_content = render_to_string('emails/welcome_email.html', {
+				'first_name': user.first_name,
+				'current_year': timezone.now().year
+			})
+			send_mail(
+				subject='Welcome to Clemmoh Loans!',
+				message='',
+				html_message=welcome_content,
+				from_email=settings.DEFAULT_FROM_EMAIL,
+				recipient_list=[user.email],
+				fail_silently=True
+			)
+			print("Welcome email sent")
+		except Exception as e:
+			# Log the error but don't fail
+			print(f"Failed to send welcome email: {e}")
 
-	# Auto-login the user
-	auth_login(request, user)
+		# Log the verification attempt
+		try:
+			VerificationAttempt.objects.create(
+				user=user,
+				attempt_type='email',  # Changed from 'otp' to 'email'
+				identifier=user.email,
+				ip_address=request.META.get('REMOTE_ADDR'),
+				success=True
+			)
+			print("Verification attempt logged")
+		except Exception as e:
+			# Log the error but don't fail the verification
+			print(f"Failed to log verification attempt: {e}")
 
-	return JsonResponse({'success': True, 'redirect': reverse('users:dashboard')})
+		# Auto-login the user
+		try:
+			auth_login(request, user)
+			print("User logged in")
+		except Exception as e:
+			print(f"Failed to login user: {e}")
+			return JsonResponse({'success': False, 'errors': 'Failed to log in user'}, status=500)
 
-
+		print("Verification successful, returning success response")
+		return JsonResponse({'success': True, 'redirect': reverse('users:dashboard')})
+	
+	except Exception as e:
+		print(f"Unexpected error during verification: {e}")
+		import traceback
+		traceback.print_exc()
+		return JsonResponse({'success': False, 'errors': f'Verification failed: {str(e)}'}, status=500)
 def ajax_resend_verification(request):
 	"""Handle AJAX requests to resend verification email.
 
@@ -1578,10 +2044,90 @@ def ajax_resend_verification(request):
 
 
 def forgot_password_page(request):
-	"""Render the forgot-password page (client-side demo)."""
+	"""Render the forgot-password page and handle reset requests."""
 	# Redirect authenticated users to their dashboard
 	if request.user.is_authenticated:
 		return redirect('users:dashboard')
+	
+	if request.method == 'POST':
+		email = request.POST.get('email', '').strip()
+		
+		# Check if AJAX request
+		if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+			if not email:
+				return JsonResponse({'success': False, 'message': 'Email is required.'})
+			
+			# Validate email format
+			import re
+			email_regex = r'^[^\s@]+@[^\s@]+\.[^\s@]+$'
+			if not re.match(email_regex, email):
+				return JsonResponse({'success': False, 'message': 'Please enter a valid email address.'})
+			
+			try:
+				# Check if user exists
+				user = User.objects.get(email=email, is_active=True)
+				
+				# Generate reset token
+				reset_token = ''.join(random.choices(string.ascii_letters + string.digits, k=64))
+				
+				# Create email verification record for password reset
+				email_verification = EmailVerification.objects.create(
+					token=reset_token,
+					token_type='password_reset',
+					user=user,
+					expires_at=timezone.now() + timedelta(hours=1),  # 1 hour expiry
+					metadata={'email': email}
+				)
+				
+				# Send password reset email
+				try:
+					send_password_reset_email(
+						user=user, 
+						token=reset_token, 
+						request=request, 
+						async_send=(not settings.DEBUG)
+					)
+					
+					# Log password reset request
+					try:
+						log_activity(
+							user=user,
+							action='password_reset_requested',
+							description=f'Password reset requested for {email}',
+							metadata={'email': email},
+							ip=request.META.get('REMOTE_ADDR')
+						)
+					except Exception:
+						pass
+					
+					return JsonResponse({
+						'success': True, 
+						'message': 'If an account with this email exists, you will receive a password reset link shortly.'
+					})
+					
+				except Exception as e:
+					if settings.DEBUG:
+						print(f"Failed to send password reset email: {e}")
+					return JsonResponse({'success': False, 'message': 'Failed to send reset email. Please try again later.'})
+				
+			except User.DoesNotExist:
+				# Don't reveal if email exists or not for security
+				pass
+			except Exception as e:
+				if settings.DEBUG:
+					print(f"Error in forgot password: {e}")
+				return JsonResponse({'success': False, 'message': 'An error occurred. Please try again later.'})
+			
+			# Always return the same message for security
+			return JsonResponse({
+				'success': True, 
+				'message': 'If an account with this email exists, you will receive a password reset link shortly.'
+			})
+		
+		# For non-AJAX requests, use Django messages
+		from django.contrib import messages
+		messages.success(request, 'If an account with this email exists, you will receive a password reset link shortly.')
+		return redirect('users:forgot_password')
 	
 	return render(request, 'auth/forgot_password.html')
 
@@ -1637,3 +2183,140 @@ def resend_2fa(request):
 
 	except EmailVerification.DoesNotExist:
 		return JsonResponse({'success': False, 'message': 'Verification session expired'}, status=400)
+
+
+def reset_password_page(request, token):
+	"""Handle password reset via token link."""
+	# Redirect authenticated users to their dashboard
+	if request.user.is_authenticated:
+		return redirect('users:dashboard')
+	
+	try:
+		# Verify token and get email verification record
+		email_verification = EmailVerification.objects.get(
+			token=token,
+			token_type='password_reset',
+			used=False,
+			expires_at__gt=timezone.now()
+		)
+	except EmailVerification.DoesNotExist:
+		return render(request, 'auth/reset_password_expired.html', {
+			'error': 'This password reset link is invalid or has expired. Please request a new one.'
+		})
+	
+	user = email_verification.user
+	if not user or not user.is_active:
+		return render(request, 'auth/reset_password_expired.html', {
+			'error': 'This password reset link is invalid or the account is disabled.'
+		})
+	
+	if request.method == 'POST':
+		new_password = request.POST.get('new_password', '')
+		confirm_password = request.POST.get('confirm_password', '')
+		
+		# Validation
+		if not new_password or not confirm_password:
+			messages.error(request, 'Both password fields are required.')
+			return render(request, 'auth/reset_password.html', {'token': token})
+		
+		if new_password != confirm_password:
+			messages.error(request, 'Passwords do not match.')
+			return render(request, 'auth/reset_password.html', {'token': token})
+		
+		if len(new_password) < 8:
+			messages.error(request, 'Password must be at least 8 characters long.')
+			return render(request, 'auth/reset_password.html', {'token': token})
+		
+		try:
+			# Update user password
+			user.set_password(new_password)
+			user.save()
+			
+			# Mark token as used
+			email_verification.mark_used(by_user=user)
+			
+			# Log password reset
+			try:
+				log_activity(
+					user=user,
+					action='password_reset_completed',
+					description=f'Password reset completed for {user.email}',
+					metadata={'email': user.email},
+					ip=request.META.get('REMOTE_ADDR')
+				)
+			except Exception:
+				pass
+			
+			messages.success(request, 'Your password has been reset successfully. You can now log in with your new password.')
+			return redirect('users:login')
+			
+		except Exception as e:
+			if settings.DEBUG:
+				print(f"Error resetting password: {e}")
+			messages.error(request, 'An error occurred while resetting your password. Please try again.')
+			return render(request, 'auth/reset_password.html', {'token': token})
+	
+	return render(request, 'auth/reset_password.html', {'token': token})
+
+
+def ajax_reset_password(request):
+	"""Handle AJAX password reset requests."""
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'message': 'Invalid request method'}, status=405)
+	
+	token = request.POST.get('token', '')
+	new_password = request.POST.get('new_password', '')
+	confirm_password = request.POST.get('confirm_password', '')
+	
+	if not all([token, new_password, confirm_password]):
+		return JsonResponse({'success': False, 'message': 'All fields are required'}, status=400)
+	
+	if new_password != confirm_password:
+		return JsonResponse({'success': False, 'message': 'Passwords do not match'}, status=400)
+	
+	if len(new_password) < 8:
+		return JsonResponse({'success': False, 'message': 'Password must be at least 8 characters long'}, status=400)
+	
+	try:
+		# Verify token
+		email_verification = EmailVerification.objects.get(
+			token=token,
+			token_type='password_reset',
+			used=False,
+			expires_at__gt=timezone.now()
+		)
+		
+		user = email_verification.user
+		if not user or not user.is_active:
+			return JsonResponse({'success': False, 'message': 'Invalid or expired reset token'}, status=400)
+		
+		# Update password
+		user.set_password(new_password)
+		user.save()
+		
+		# Mark token as used
+		email_verification.mark_used(by_user=user)
+		
+		# Log password reset
+		try:
+			log_activity(
+				user=user,
+				action='password_reset_completed',
+				description=f'Password reset completed via AJAX for {user.email}',
+				metadata={'email': user.email},
+				ip=request.META.get('REMOTE_ADDR')
+			)
+		except Exception:
+			pass
+		
+		return JsonResponse({
+			'success': True, 
+			'message': 'Password reset successfully. You can now log in with your new password.'
+		})
+		
+	except EmailVerification.DoesNotExist:
+		return JsonResponse({'success': False, 'message': 'Invalid or expired reset token'}, status=400)
+	except Exception as e:
+		if settings.DEBUG:
+			print(f"Error in AJAX password reset: {e}")
+		return JsonResponse({'success': False, 'message': 'An error occurred. Please try again later.'}, status=500)

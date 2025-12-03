@@ -1,0 +1,817 @@
+{% extends "systems_admins/base.html" %}
+{% load static %}
+{% block content %}
+
+{% include "systems_admins/includes/mobile_header.html" %}
+
+{% include "systems_admins/includes/script.html" %}
+
+<div class="alert alert-primary border-0 d-flex align-items-center mt-4" role="alert">
+    <small class="mb-0 flex-1" style="font-size: 0.7rem;">
+      <i class="fas fa-bell me-2"></i>Notifications - 
+      Manage and send notifications to users
+    </small>
+</div> 
+<hr/>  
+
+{% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
+                <small class="mb-0 flex-1" style="font-size: 0.7rem;">{{ message }}</small>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div class="row g-3">
+  <!-- Statistics Cards -->
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-1">
+            <h6 class="text-primary mb-1" style="font-size: 0.8rem;">Total Notifications</h6>
+            <div class="d-flex align-items-center">
+              <div class="skeleton skeleton-text medium" id="total-skeleton" style="display: none;"></div>
+              <h3 class="mb-0" id="total-notifications">0</h3>
+            </div>
+          </div>
+          <div class="avatar-md bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+            <i class="fas fa-bell text-primary"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-1">
+            <h6 class="text-warning mb-1" style="font-size: 0.8rem;">Unread</h6>
+            <div class="d-flex align-items-center">
+              <div class="skeleton skeleton-text medium" id="unread-skeleton" style="display: none;"></div>
+              <h3 class="mb-0" id="unread-notifications">0</h3>
+            </div>
+          </div>
+          <div class="avatar-md bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+            <i class="fas fa-envelope text-warning"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="flex-1">
+            <h6 class="text-success mb-1" style="font-size: 0.8rem;">Read</h6>
+            <div class="d-flex align-items-center">
+              <div class="skeleton skeleton-text medium" id="read-skeleton" style="display: none;"></div>
+              <h3 class="mb-0" id="read-notifications">0</h3>
+            </div>
+          </div>
+          <div class="avatar-md bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+            <i class="fas fa-envelope-open text-success"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-3">
+  <!-- Notifications Management -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+        <h6 class="mb-0" style="font-size: 0.8rem;">
+          <i class="fas fa-list me-2"></i>All Notifications
+        </h6>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-success btn-sm" onclick="showNewNotificationModal()" style="font-size: 0.7rem;">
+            <i class="fas fa-plus me-1"></i>Send Notification
+          </button>
+          <button class="btn btn-info btn-sm" onclick="markAllAsRead()" style="font-size: 0.7rem;">
+            <i class="fas fa-check-double me-1"></i>Mark All Read
+          </button>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <!-- Filters and Search -->
+        <div class="p-3 border-bottom bg-light">
+          <div class="row g-2 align-items-center">
+            <div class="col-lg-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">
+                  <i class="fas fa-search" style="font-size: 0.7rem;"></i>
+                </span>
+                <input type="text" class="form-control" placeholder="Search notifications..." id="notification-search" style="font-size: 0.7rem;">
+              </div>
+            </div>
+            <div class="col-lg-3">
+              <select class="form-select form-select-sm" id="status-filter" style="font-size: 0.7rem;">
+                <option value="all">All Status</option>
+                <option value="unread">Unread Only</option>
+                <option value="read">Read Only</option>
+              </select>
+            </div>
+            <div class="col-lg-3">
+              <select class="form-select form-select-sm" id="type-filter" style="font-size: 0.7rem;">
+                <option value="all">All Types</option>
+                <option value="general">General</option>
+                <option value="loan">Loan Related</option>
+                <option value="payment">Payment Related</option>
+                <option value="system">System</option>
+              </select>
+            </div>
+            <div class="col-lg-2">
+              <button class="btn btn-outline-secondary btn-sm w-100" onclick="clearFilters()" style="font-size: 0.7rem;">
+                <i class="fas fa-times me-1"></i>Clear
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notifications Table -->
+        <div class="table-responsive">
+          <!-- Skeleton loading -->
+          <div id="notifications-skeleton" style="display: none;">
+            <div class="p-3">
+              <div class="notification-skeleton border-bottom pb-3 mb-3">
+                <div class="d-flex align-items-start">
+                  <div class="skeleton skeleton-avatar me-3"></div>
+                  <div class="flex-grow-1">
+                    <div class="skeleton skeleton-text medium mb-2"></div>
+                    <div class="skeleton skeleton-text full mb-2"></div>
+                    <div class="skeleton skeleton-text small"></div>
+                  </div>
+                  <div class="skeleton skeleton-badge"></div>
+                </div>
+              </div>
+              <div class="notification-skeleton border-bottom pb-3 mb-3">
+                <div class="d-flex align-items-start">
+                  <div class="skeleton skeleton-avatar me-3"></div>
+                  <div class="flex-grow-1">
+                    <div class="skeleton skeleton-text medium mb-2"></div>
+                    <div class="skeleton skeleton-text full mb-2"></div>
+                    <div class="skeleton skeleton-text small"></div>
+                  </div>
+                  <div class="skeleton skeleton-badge"></div>
+                </div>
+              </div>
+              <div class="notification-skeleton border-bottom pb-3 mb-3">
+                <div class="d-flex align-items-start">
+                  <div class="skeleton skeleton-avatar me-3"></div>
+                  <div class="flex-grow-1">
+                    <div class="skeleton skeleton-text medium mb-2"></div>
+                    <div class="skeleton skeleton-text full mb-2"></div>
+                    <div class="skeleton skeleton-text small"></div>
+                  </div>
+                  <div class="skeleton skeleton-badge"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="notifications-container">
+            <!-- Notifications will be loaded here -->
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="p-3 border-top bg-light">
+          <div class="d-flex justify-content-between align-items-center">
+            <small class="text-muted" id="pagination-info" style="font-size: 0.7rem;">
+              Showing 0 of 0 notifications
+            </small>
+            <nav>
+              <ul class="pagination pagination-sm mb-0" id="pagination-controls">
+                <!-- Pagination will be generated here -->
+              </ul>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- New Notification Modal -->
+<div class="modal fade" id="newNotificationModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Send New Notification</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="new-notification-form">
+          <div class="mb-3">
+            <label class="form-label" style="font-size: 0.8rem;">Recipients:</label>
+            <div class="input-group">
+              <input type="text" class="form-control" id="user-search" placeholder="Search users by name or email..." style="font-size: 0.8rem;">
+              <button type="button" class="btn btn-outline-secondary" onclick="selectAllUsers()" style="font-size: 0.7rem;">
+                Select All
+              </button>
+            </div>
+            <div id="user-search-results" class="mt-2" style="max-height: 200px; overflow-y: auto;"></div>
+            <div id="selected-users" class="mt-2"></div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label" style="font-size: 0.8rem;">Type:</label>
+            <select class="form-select" id="notification-type" style="font-size: 0.8rem;">
+              <option value="general">General</option>
+              <option value="loan">Loan Related</option>
+              <option value="payment">Payment Related</option>
+              <option value="system">System Notification</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label" style="font-size: 0.8rem;">Message:</label>
+            <textarea class="form-control" id="notification-message" rows="5" placeholder="Enter your notification message..." style="font-size: 0.8rem;"></textarea>
+            <div class="form-text" style="font-size: 0.7rem;">
+              Keep your message clear and actionable. Users will receive this notification in their dashboard.
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="sendNotification()">
+          <i class="fas fa-paper-plane me-1"></i>Send Notification
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let notifications = [];
+  let selectedUsers = [];
+  let currentPage = 1;
+  let totalPages = 1;
+
+  // Initialize page
+  document.addEventListener('DOMContentLoaded', function() {
+    loadNotifications();
+    setupEventListeners();
+  });
+
+  function setupEventListeners() {
+    // Search functionality
+    document.getElementById('notification-search').addEventListener('input', debounce(function() {
+      currentPage = 1;
+      loadNotifications();
+    }, 300));
+
+    // Filter changes
+    document.getElementById('status-filter').addEventListener('change', function() {
+      currentPage = 1;
+      loadNotifications();
+    });
+
+    document.getElementById('type-filter').addEventListener('change', function() {
+      currentPage = 1;
+      loadNotifications();
+    });
+
+    // User search
+    document.getElementById('user-search').addEventListener('input', debounce(searchUsers, 300));
+  }
+
+  async function loadNotifications() {
+    try {
+      showNotificationsSkeleton();
+      
+      const search = document.getElementById('notification-search').value;
+      const status = document.getElementById('status-filter').value;
+      const type = document.getElementById('type-filter').value;
+      
+      const params = new URLSearchParams({
+        page: currentPage,
+        per_page: 10,
+        search: search,
+        status: status
+      });
+
+      const response = await fetch(`/system-admin/api/notifications/?${params}`);
+      if (!response.ok) throw new Error('Failed to load notifications');
+      
+      const data = await response.json();
+      notifications = data.notifications;
+      
+      hideNotificationsSkeleton();
+      renderNotifications(notifications);
+      renderPagination(data.pagination);
+      updateStats(data.stats);
+      
+    } catch (error) {
+      console.error('Error loading notifications:', error);
+      hideNotificationsSkeleton();
+      document.getElementById('notifications-container').innerHTML = 
+        '<div class="text-center p-4"><div class="text-danger">Failed to load notifications</div></div>';
+    }
+  }
+
+  function showNotificationsSkeleton() {
+    document.getElementById('total-skeleton').style.display = 'block';
+    document.getElementById('unread-skeleton').style.display = 'block';
+    document.getElementById('read-skeleton').style.display = 'block';
+    document.getElementById('total-notifications').style.display = 'none';
+    document.getElementById('unread-notifications').style.display = 'none';
+    document.getElementById('read-notifications').style.display = 'none';
+    document.getElementById('notifications-skeleton').style.display = 'block';
+    document.getElementById('notifications-container').style.display = 'none';
+  }
+
+  function hideNotificationsSkeleton() {
+    document.getElementById('total-skeleton').style.display = 'none';
+    document.getElementById('unread-skeleton').style.display = 'none';
+    document.getElementById('read-skeleton').style.display = 'none';
+    document.getElementById('total-notifications').style.display = 'block';
+    document.getElementById('unread-notifications').style.display = 'block';
+    document.getElementById('read-notifications').style.display = 'block';
+    document.getElementById('notifications-skeleton').style.display = 'none';
+    document.getElementById('notifications-container').style.display = 'block';
+  }
+
+  function renderNotifications(notifications) {
+    const container = document.getElementById('notifications-container');
+    
+    if (notifications.length === 0) {
+      container.innerHTML = `
+        <div class="text-center p-5">
+          <i class="fas fa-bell-slash" style="font-size: 3rem; color: #dee2e6;"></i>
+          <h5 class="mt-3 text-muted">No Notifications Found</h5>
+          <p class="text-muted">No notifications match your current filters.</p>
+          <button class="btn btn-primary" onclick="clearFilters()">Clear Filters</button>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = notifications.map(notification => {
+      const typeIcons = {
+        'general': 'fas fa-info-circle text-info',
+        'loan': 'fas fa-file-invoice-dollar text-primary',
+        'payment': 'fas fa-credit-card text-success',
+        'system': 'fas fa-cog text-warning',
+        'urgent': 'fas fa-exclamation-triangle text-danger'
+      };
+      
+      const typeIcon = typeIcons[notification.type] || typeIcons['general'];
+      
+      return `
+        <div class="notification-item p-3 border-bottom ${!notification.is_read ? 'bg-light' : ''}" data-id="${notification.id}">
+          <div class="d-flex align-items-start">
+            <div class="me-3">
+              <div class="avatar-sm bg-light rounded-circle d-flex align-items-center justify-content-center">
+                <i class="${typeIcon}" style="font-size: 0.8rem;"></i>
+              </div>
+            </div>
+            <div class="flex-grow-1">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <div>
+                  <h6 class="mb-0" style="font-size: 0.8rem;">
+                    ${notification.user.name || notification.user.email}
+                    ${!notification.is_read ? '<span class="badge bg-warning ms-2" style="font-size: 0.6rem;">New</span>' : ''}
+                  </h6>
+                  <small class="text-muted" style="font-size: 0.7rem;">
+                    <span class="badge bg-${getTypeBadgeColor(notification.type)} me-1" style="font-size: 0.6rem;">
+                      ${notification.type}
+                    </span>
+                    ${notification.time_ago}
+                  </small>
+                </div>
+                <div class="dropdown">
+                  <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" style="font-size: 0.7rem;">
+                    Actions
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    ${!notification.is_read ? `
+                      <li><a class="dropdown-item" href="#" onclick="markAsRead([${notification.id}])">
+                        <i class="fas fa-check me-2"></i>Mark as Read
+                      </a></li>
+                    ` : ''}
+                    <li><a class="dropdown-item text-danger" href="#" onclick="deleteNotifications([${notification.id}])">
+                      <i class="fas fa-trash me-2"></i>Delete
+                    </a></li>
+                  </ul>
+                </div>
+              </div>
+              <p class="mb-0" style="font-size: 0.8rem; line-height: 1.4;">
+                ${notification.message}
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function getTypeBadgeColor(type) {
+    const colors = {
+      'general': 'secondary',
+      'loan': 'primary',
+      'payment': 'success',
+      'system': 'warning',
+      'urgent': 'danger'
+    };
+    return colors[type] || 'secondary';
+  }
+
+  function renderPagination(pagination) {
+    const container = document.getElementById('pagination-controls');
+    const info = document.getElementById('pagination-info');
+    
+    // Update info
+    const start = ((pagination.current_page - 1) * 10) + 1;
+    const end = Math.min(start + 9, pagination.total);
+    info.textContent = `Showing ${start}-${end} of ${pagination.total} notifications`;
+    
+    // Update pagination
+    totalPages = pagination.total_pages;
+    let paginationHTML = '';
+    
+    // Previous button
+    if (pagination.has_previous) {
+      paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${pagination.current_page - 1})">Previous</a></li>`;
+    }
+    
+    // Page numbers
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === pagination.current_page) {
+        paginationHTML += `<li class="page-item active"><span class="page-link">${i}</span></li>`;
+      } else if (i === 1 || i === totalPages || Math.abs(i - pagination.current_page) <= 2) {
+        paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
+      } else if (i === 2 || i === totalPages - 1) {
+        paginationHTML += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+      }
+    }
+    
+    // Next button
+    if (pagination.has_next) {
+      paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${pagination.current_page + 1})">Next</a></li>`;
+    }
+    
+    container.innerHTML = paginationHTML;
+  }
+
+  function updateStats(stats) {
+    document.getElementById('total-notifications').textContent = stats.total;
+    document.getElementById('unread-notifications').textContent = stats.unread;
+    document.getElementById('read-notifications').textContent = stats.read;
+  }
+
+  function changePage(page) {
+    if (page >= 1 && page <= totalPages) {
+      currentPage = page;
+      loadNotifications();
+    }
+  }
+
+  function clearFilters() {
+    document.getElementById('notification-search').value = '';
+    document.getElementById('status-filter').value = 'all';
+    document.getElementById('type-filter').value = 'all';
+    currentPage = 1;
+    loadNotifications();
+  }
+
+  async function markAsRead(notificationIds) {
+    try {
+      const response = await fetch('/system-admin/api/mark-read/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+          notification_ids: notificationIds
+        })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        loadNotifications();
+        showAlert(data.message, 'success');
+      } else {
+        showAlert(data.error, 'error');
+      }
+    } catch (error) {
+      showAlert('Failed to mark notifications as read', 'error');
+    }
+  }
+
+  async function markAllAsRead() {
+    if (!confirm('Mark all notifications as read?')) return;
+
+    try {
+      const response = await fetch('/system-admin/api/mark-all-read/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        }
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        loadNotifications();
+        showAlert(data.message, 'success');
+      } else {
+        showAlert(data.error, 'error');
+      }
+    } catch (error) {
+      showAlert('Failed to mark all notifications as read', 'error');
+    }
+  }
+
+  async function deleteNotifications(notificationIds) {
+    if (!confirm('Delete selected notifications? This action cannot be undone.')) return;
+
+    try {
+      const response = await fetch('/system-admin/api/delete/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+          notification_ids: notificationIds
+        })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        loadNotifications();
+        showAlert(data.message, 'success');
+      } else {
+        showAlert(data.error, 'error');
+      }
+    } catch (error) {
+      showAlert('Failed to delete notifications', 'error');
+    }
+  }
+
+  function showNewNotificationModal() {
+    selectedUsers = [];
+    document.getElementById('user-search').value = '';
+    document.getElementById('notification-type').value = 'general';
+    document.getElementById('notification-message').value = '';
+    document.getElementById('user-search-results').innerHTML = '';
+    document.getElementById('selected-users').innerHTML = '';
+
+    const modal = new bootstrap.Modal(document.getElementById('newNotificationModal'));
+    modal.show();
+  }
+
+  async function searchUsers() {
+    const query = document.getElementById('user-search').value.trim();
+    const container = document.getElementById('user-search-results');
+
+    if (!query) {
+      container.innerHTML = '';
+      return;
+    }
+
+    try {
+      const response = await fetch(`/system-admin/api/search-users/?q=${encodeURIComponent(query)}`);
+      const data = await response.json();
+
+      if (data.success) {
+        container.innerHTML = data.users.map(user => `
+          <div class="user-result p-2 border rounded mb-1 ${selectedUsers.some(u => u.id === user.id) ? 'bg-light' : ''}" 
+               style="cursor: pointer;" onclick="toggleUserSelection(${user.id}, '${user.name}', '${user.email}')">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <div style="font-size: 0.8rem; font-weight: 500;">${user.name || user.email}</div>
+                <small class="text-muted">${user.email}</small>
+              </div>
+              <div>
+                ${user.is_staff ? '<span class="badge bg-info" style="font-size: 0.6rem;">Staff</span>' : ''}
+                ${selectedUsers.some(u => u.id === user.id) ? '<i class="fas fa-check text-success"></i>' : ''}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    } catch (error) {
+      console.error('Error searching users:', error);
+    }
+  }
+
+  function toggleUserSelection(userId, userName, userEmail) {
+    const index = selectedUsers.findIndex(u => u.id === userId);
+    
+    if (index === -1) {
+      selectedUsers.push({ id: userId, name: userName, email: userEmail });
+    } else {
+      selectedUsers.splice(index, 1);
+    }
+    
+    updateSelectedUsersDisplay();
+    searchUsers(); // Refresh search results to update selection state
+  }
+
+  function updateSelectedUsersDisplay() {
+    const container = document.getElementById('selected-users');
+    
+    if (selectedUsers.length === 0) {
+      container.innerHTML = '';
+      return;
+    }
+    
+    container.innerHTML = `
+      <div class="mt-2">
+        <small class="text-muted">Selected Recipients (${selectedUsers.length}):</small>
+        <div class="d-flex flex-wrap gap-1 mt-1">
+          ${selectedUsers.map(user => `
+            <span class="badge bg-primary d-flex align-items-center">
+              ${user.name || user.email}
+              <i class="fas fa-times ms-1" onclick="toggleUserSelection(${user.id}, '${user.name}', '${user.email}')" style="cursor: pointer;"></i>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  async function selectAllUsers() {
+    try {
+      const response = await fetch('/system-admin/api/search-users/?q=');
+      const data = await response.json();
+
+      if (data.success) {
+        selectedUsers = data.users.slice(0, 50); // Limit to 50 users
+        updateSelectedUsersDisplay();
+        document.getElementById('user-search-results').innerHTML = '';
+      }
+    } catch (error) {
+      console.error('Error selecting all users:', error);
+    }
+  }
+
+  async function sendNotification() {
+    const type = document.getElementById('notification-type').value;
+    const message = document.getElementById('notification-message').value.trim();
+
+    if (selectedUsers.length === 0) {
+      showAlert('Please select at least one recipient', 'error');
+      return;
+    }
+
+    if (!message) {
+      showAlert('Please enter a notification message', 'error');
+      return;
+    }
+
+    try {
+      const response = await fetch('/system-admin/api/create/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+          user_ids: selectedUsers.map(u => u.id),
+          type: type,
+          message: message
+        })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('newNotificationModal'));
+        modal.hide();
+        loadNotifications();
+        showAlert(data.message, 'success');
+      } else {
+        showAlert(data.error, 'error');
+      }
+    } catch (error) {
+      showAlert('Failed to send notification', 'error');
+    }
+  }
+
+  // Utility functions
+  function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+      const later = () => {
+        clearTimeout(timeout);
+        func(...args);
+      };
+      clearTimeout(timeout);
+      timeout = setTimeout(later, wait);
+    };
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  function showAlert(message, type = 'info') {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; max-width: 400px;';
+    alertDiv.innerHTML = `
+      ${message}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+      if (alertDiv.parentNode) {
+        alertDiv.remove();
+      }
+    }, 5000);
+  }
+</script>
+
+<style>
+  /* Skeleton loading styles */
+  .skeleton {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: skeleton-loading 1.5s infinite;
+    border-radius: 4px;
+  }
+
+  @keyframes skeleton-loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .skeleton-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+  }
+
+  .skeleton-text {
+    height: 14px;
+    margin-bottom: 8px;
+  }
+
+  .skeleton-text.medium { width: 60%; }
+  .skeleton-text.full { width: 100%; }
+  .skeleton-text.small { width: 40%; height: 12px; }
+
+  .skeleton-badge {
+    width: 60px;
+    height: 20px;
+    border-radius: 10px;
+  }
+
+  .notification-skeleton {
+    opacity: 0.7;
+  }
+
+  /* Notification item styling */
+  .notification-item {
+    transition: all 0.2s ease;
+  }
+
+  .notification-item:hover {
+    background-color: rgba(13, 110, 253, 0.05) !important;
+  }
+
+  .user-result:hover {
+    background-color: rgba(13, 110, 253, 0.1) !important;
+  }
+
+  /* Avatar styling */
+  .avatar-sm {
+    width: 40px;
+    height: 40px;
+  }
+
+  .avatar-md {
+    width: 50px;
+    height: 50px;
+  }
+</style>
+
+{% endblock %}
