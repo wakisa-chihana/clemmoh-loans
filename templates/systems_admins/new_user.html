@@ -27,7 +27,7 @@
                         <h4 class="card-title">Setting up your password</h4>
                     </div>
                     <div class="card-body">
-                        <form method="POST" action="{% url 'system-admin:password_update' %}">
+                        <form method="POST" action="/system-admin/account-settings/">
                             {% csrf_token %}
                             <div class="mb-4">
                                 <label class="form-label" for="default-input">Username (Student ID Number)</label>

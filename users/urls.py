@@ -1,8 +1,12 @@
 from django.urls import path
 from django.views.generic import RedirectView
 from django.shortcuts import redirect
+from django.http import HttpResponse
 from . import views
 from loans import views as loan_views
+from messaging import views as messaging_views
+from notifications import views as notification_views
+from payments import views as payments_views
 
 app_name = 'users'
 
@@ -61,9 +65,41 @@ urlpatterns = [
     path('system-admin/history/', views.history, name='system_admin_history'),
     path('system-admin/loans/', views.assigned_loans, name='system_admin_loans'),
     path('system-admin/loans/<int:loan_id>/', views.loan_details_admin, name='system_admin_loan_details'),
-    path('system-admin/messaging/', lambda request: redirect('/messaging/admin/'), name='system_admin_messaging'),
-    path('system-admin/notifications/', lambda request: redirect('/notifications/admin/'), name='system_admin_notifications'),
-    path('system-admin/payments/', lambda request: redirect('/payments/admin/'), name='system_admin_payments'),
+    path('system-admin/messaging/', messaging_views.admin_messaging, name='system_admin_messaging'),
+    path('system-admin/notifications/', notification_views.admin_notifications, name='system_admin_notifications'),
+    path('system-admin/payments/', payments_views.admin_payments, name='system_admin_payments'),
+    
+    # System Admin API URLs
+    path('system-admin/api/dashboard-stats/', views.admin_dashboard_api, name='system_admin_dashboard_api'),
+    path('system-admin/api/loans-history/', views.admin_loans_history_api, name='system_admin_loans_history_api'),
+    path('system-admin/api/payments-history/', views.admin_payments_history_api, name='system_admin_payments_history_api'),
+    path('system-admin/api/history-analytics/', views.admin_history_analytics_api, name='system_admin_history_analytics_api'),
+    
+    # System Admin API proxies to other apps
+    path('system-admin/api/payments/', views.system_admin_payments_api, name='system_admin_payments_api'),
+    path('system-admin/api/verify-payment/', views.system_admin_verify_payment_api, name='system_admin_verify_payment_api'),
+    path('system-admin/api/notifications/', views.system_admin_notifications_api, name='system_admin_notifications_api'),
+    path('system-admin/api/mark-read/', views.system_admin_mark_read_api, name='system_admin_mark_read_api'),
+    path('system-admin/api/mark-all-read/', views.system_admin_mark_all_read_api, name='system_admin_mark_all_read_api'),
+    path('system-admin/api/delete/', views.system_admin_delete_api, name='system_admin_delete_api'),
+    path('system-admin/api/create/', views.system_admin_create_api, name='system_admin_create_api'),
+    path('system-admin/api/search-users/', views.system_admin_search_users_api, name='system_admin_search_users_api'),
+    
+    # System Admin loan API endpoints
+    path('system-admin/api/loans/', views.system_admin_loans_api, name='system_admin_loans_api'),
+    path('system-admin/api/loan-details/<int:loan_id>/', views.system_admin_loan_details_api, name='system_admin_loan_details_api'),
+    path('system-admin/api/loans/<int:loan_id>/action/', views.system_admin_loan_action_api, name='system_admin_loan_action_api'),
+    path('system-admin/api/branches/', views.system_admin_branches_api, name='system_admin_branches_api'),
+    
+    # System Admin messaging API endpoints
+    path('system-admin/api/conversations/', views.system_admin_conversations_api, name='system_admin_conversations_api'),
+    path('system-admin/api/conversations/<int:conversation_id>/messages/', views.system_admin_conversation_messages_api, name='system_admin_conversation_messages_api'),
+    path('system-admin/api/send-message/', views.system_admin_send_message_api, name='system_admin_send_message_api'),
+    
+    # System Admin profile-specific endpoints
+    path('system-admin/upload-profile-picture/', views.system_admin_upload_profile_picture, name='system_admin_upload_profile_picture'),
+    path('system-admin/export-data/', views.system_admin_export_data, name='system_admin_export_data'),
+    path('system-admin/clear-sessions/', views.system_admin_clear_sessions, name='system_admin_clear_sessions'),
     
     path('logout/', views.logout_view, name='logout'),
 ]

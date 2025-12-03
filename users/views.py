@@ -67,7 +67,7 @@ def ajax_login(request):
 	# Check if user is already authenticated
 	if request.user.is_authenticated:
 		redirect_url = '/dashboard/'
-		if getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False):
+		if user.is_staff or user.is_superuser:
 			redirect_url = '/system-admin/dashboard/'
 		return JsonResponse({
 			'success': True, 
@@ -152,7 +152,7 @@ def ajax_login(request):
 	# Decide redirect based on role/staff status
 	redirect_url = '/dashboard/'
 	try:
-		if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False):
+		if user.is_staff or user.is_superuser:
 			redirect_url = '/system-admin/dashboard/'
 	except Exception:
 		pass
@@ -165,7 +165,7 @@ def admin_dashboard_api(request):
 	if not request.user.is_authenticated:
 		return JsonResponse({'error': 'Unauthorized'}, status=401)
 	
-	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+	if not (request.user.is_staff or request.user.is_superuser):
 		return JsonResponse({'error': 'Forbidden'}, status=403)
 	
 	from django.db.models import Count, Sum, Avg
@@ -323,7 +323,7 @@ def assigned_loans(request):
 		return redirect('users:login')
 	
 	# Check if user is staff/admin
-	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+	if not (request.user.is_staff or request.user.is_superuser):
 		return HttpResponseForbidden('Access denied')
 	
 	return render(request, 'systems_admins/assigned_loans.html')
@@ -335,7 +335,7 @@ def loan_details_admin(request, loan_id):
 		return redirect('users:login')
 	
 	# Check if user is staff/admin
-	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+	if not (request.user.is_staff or request.user.is_superuser):
 		return HttpResponseForbidden('Access denied')
 	
 	return render(request, 'systems_admins/loan_details.html', {'loan_id': loan_id})
@@ -352,7 +352,7 @@ def dashboard(request):
 		return redirect('users:login')
 
 	# For admin users, check if they're accessing via the correct URL
-	if getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False):
+	if request.user.is_staff or request.user.is_superuser:
 		# If they're accessing /dashboard/, redirect to /system-admin/dashboard/
 		if request.path == '/dashboard/':
 			return redirect('/system-admin/dashboard/')
@@ -841,7 +841,7 @@ def history(request):
 	if not request.user.is_authenticated:
 		return redirect('users:login')
 
-	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+	if not (request.user.is_staff or request.user.is_superuser):
 		return redirect('users:dashboard')
 
 	return render(request, 'systems_admins/history.html')
@@ -852,7 +852,7 @@ def admin_loans_history_api(request):
 	if not request.user.is_authenticated:
 		return JsonResponse({'error': 'Authentication required'}, status=401)
 
-	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+	if not (request.user.is_staff or request.user.is_superuser):
 		return JsonResponse({'error': 'Permission denied'}, status=403)
 
 	try:
@@ -866,7 +866,7 @@ def admin_loans_history_api(request):
 		# Base queryset - filter by branch if user has one
 		queryset = Loan.objects.select_related('user').all()
 		if hasattr(request.user, 'admin_profile') and request.user.admin_profile.branch:
-			queryset = queryset.filter(user__admin_profile__branch=request.user.admin_profile.branch)
+			queryset = queryset.filter(branch=request.user.admin_profile.branch)
 
 		# Apply filters
 		if status_filter:
@@ -889,7 +889,7 @@ def admin_loans_history_api(request):
 				start_date = None
 
 			if start_date:
-				queryset = queryset.filter(application_date__gte=start_date)
+				queryset = queryset.filter(applied_at__gte=start_date)
 
 		# Amount range filter
 		if amount_range:
@@ -905,7 +905,7 @@ def admin_loans_history_api(request):
 				queryset = queryset.filter(amount__gte=1000001)
 
 		# Order by application date (newest first)
-		queryset = queryset.order_by('-application_date')
+		queryset = queryset.order_by('-applied_at')
 
 		# Calculate statistics
 		stats = queryset.aggregate(
@@ -938,14 +938,12 @@ def admin_loans_history_api(request):
 				'id': loan.id,
 				'borrower_name': f"{loan.user.first_name} {loan.user.last_name}",
 				'amount': float(loan.amount),
-				'duration': loan.duration_in_weeks,
-				'interest_rate': float(loan.interest_rate) if loan.interest_rate else 0,
+				'duration': loan.current_duration_weeks,
+				'interest_rate': float(loan.current_interest_rate) if loan.current_interest_rate else 0,
 				'status': loan.status,
-				'application_date': loan.application_date.isoformat(),
+				'application_date': loan.applied_at.isoformat(),
 				'due_date': loan.due_date.isoformat() if loan.due_date else None,
-			})
-
-		# Pagination info
+			})		# Pagination info
 		pagination_info = {
 			'current_page': loans_page.number,
 			'total_pages': paginator.num_pages,
@@ -971,7 +969,7 @@ def admin_payments_history_api(request):
 	if not request.user.is_authenticated:
 		return JsonResponse({'error': 'Authentication required'}, status=401)
 
-	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+	if not (request.user.is_staff or request.user.is_superuser):
 		return JsonResponse({'error': 'Permission denied'}, status=403)
 
 	try:
@@ -985,7 +983,7 @@ def admin_payments_history_api(request):
 		# Base queryset - filter by branch if user has one
 		queryset = Payment.objects.select_related('loan__user').all()
 		if hasattr(request.user, 'admin_profile') and request.user.admin_profile.branch:
-			queryset = queryset.filter(loan__user__admin_profile__branch=request.user.admin_profile.branch)
+			queryset = queryset.filter(loan__branch=request.user.admin_profile.branch)
 
 		# Apply filters
 		if payment_status:
@@ -1080,7 +1078,7 @@ def admin_history_analytics_api(request):
 	if not request.user.is_authenticated:
 		return JsonResponse({'error': 'Authentication required'}, status=401)
 
-	if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'is_superuser', False)):
+	if not (request.user.is_staff or request.user.is_superuser):
 		return JsonResponse({'error': 'Permission denied'}, status=403)
 
 	try:
@@ -1089,8 +1087,8 @@ def admin_history_analytics_api(request):
 		payments_query = Payment.objects.all()
 		
 		if hasattr(request.user, 'admin_profile') and request.user.admin_profile.branch:
-			loans_query = loans_query.filter(user__admin_profile__branch=request.user.admin_profile.branch)
-			payments_query = payments_query.filter(loan__user__admin_profile__branch=request.user.admin_profile.branch)
+			loans_query = loans_query.filter(branch=request.user.admin_profile.branch)
+			payments_query = payments_query.filter(loan__branch=request.user.admin_profile.branch)
 
 		# Loans trend data (last 12 months)
 		now = timezone.now()
@@ -1108,13 +1106,13 @@ def admin_history_analytics_api(request):
 			loans_trend['labels'].append(month_name)
 			
 			applications = loans_query.filter(
-				application_date__gte=month_start,
-				application_date__lte=month_end
+				applied_at__gte=month_start,
+				applied_at__lte=month_end
 			).count()
 			
 			approvals = loans_query.filter(
-				application_date__gte=month_start,
-				application_date__lte=month_end,
+				applied_at__gte=month_start,
+				applied_at__lte=month_end,
 				status__in=['approved', 'active', 'paid']
 			).count()
 			
@@ -1178,7 +1176,7 @@ def two_factor_verify(request):
 				# Decide redirect based on role/staff status
 				redirect_url = '/dashboard/'
 				try:
-					if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False):
+					if user.is_staff or user.is_superuser:
 						redirect_url = '/system-admin/dashboard/'
 				except Exception:
 					pass
@@ -2320,3 +2318,98 @@ def ajax_reset_password(request):
 		if settings.DEBUG:
 			print(f"Error in AJAX password reset: {e}")
 		return JsonResponse({'success': False, 'message': 'An error occurred. Please try again later.'}, status=500)
+
+
+# ================================
+# SYSTEM ADMIN API PROXY VIEWS
+# ================================
+
+def system_admin_payments_api(request):
+	"""Proxy payments API calls to the payments app."""
+	from payments.views import api_admin_payments
+	return api_admin_payments(request)
+
+def system_admin_verify_payment_api(request):
+	"""Proxy payment verification API calls to the payments app."""
+	from payments.views import api_verify_payment
+	return api_verify_payment(request)
+
+def system_admin_notifications_api(request):
+	"""Proxy notifications API calls to the notifications app."""
+	from notifications.views import api_notifications
+	return api_notifications(request)
+
+def system_admin_mark_read_api(request):
+	"""Proxy mark read API calls to the notifications app."""
+	from notifications.views import api_mark_notification_read
+	return api_mark_notification_read(request)
+
+def system_admin_mark_all_read_api(request):
+	"""Proxy mark all read API calls to the notifications app."""
+	from notifications.views import api_mark_all_read
+	return api_mark_all_read(request)
+
+def system_admin_delete_api(request):
+	"""Proxy delete API calls to the notifications app."""
+	from notifications.views import api_delete_notifications
+	return api_delete_notifications(request)
+
+def system_admin_create_api(request):
+	"""Proxy create API calls to the notifications app."""
+	from notifications.views import api_create_notification
+	return api_create_notification(request)
+
+def system_admin_search_users_api(request):
+	"""Proxy search users API calls to the notifications app."""
+	from notifications.views import api_search_users
+	return api_search_users(request)
+
+def system_admin_upload_profile_picture(request):
+	"""Handle profile picture uploads for admin users."""
+	if request.method == 'POST':
+		# This will be handled by the existing personal_details view
+		return personal_details(request)
+	return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+def system_admin_export_data(request):
+	"""Export admin data functionality - placeholder."""
+	return JsonResponse({'success': False, 'message': 'Export functionality not implemented yet'})
+
+def system_admin_clear_sessions(request):
+	"""Clear sessions functionality - placeholder."""
+	return JsonResponse({'success': False, 'message': 'Clear sessions functionality not implemented yet'})
+
+def system_admin_loans_api(request):
+	"""Proxy loans API calls to the loans app."""
+	from loans.views import api_admin_loans
+	return api_admin_loans(request)
+
+def system_admin_loan_details_api(request, loan_id):
+	"""Proxy loan details API calls to the loans app."""
+	from loans.views import api_admin_loan_details
+	return api_admin_loan_details(request, loan_id)
+
+def system_admin_loan_action_api(request, loan_id):
+	"""Proxy loan action API calls to the loans app."""
+	from loans.views import api_admin_loan_action
+	return api_admin_loan_action(request, loan_id)
+
+def system_admin_branches_api(request):
+	"""Proxy branches API calls to the loans app."""
+	from loans.views import api_admin_branches
+	return api_admin_branches(request)
+
+def system_admin_conversations_api(request):
+	"""Proxy conversations API calls to the messaging app."""
+	from messaging.views import api_conversations
+	return api_conversations(request)
+
+def system_admin_conversation_messages_api(request, conversation_id):
+	"""Proxy conversation messages API calls to the messaging app."""
+	from messaging.views import api_conversation_messages
+	return api_conversation_messages(request, conversation_id)
+
+def system_admin_send_message_api(request):
+	"""Proxy send message API calls to the messaging app."""
+	from messaging.views import api_send_message
+	return api_send_message(request)

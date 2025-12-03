@@ -31,7 +31,7 @@
             <hr/>
             <div class="card-body pt-0 px-2">
                 <div class="tab-content">
-                    <form class="row g-3" method="POST" action="{% url 'system-admin:employment_record_update' %}">
+                    <form class="row g-3" method="POST" action="/system-admin/personal-details/">
                         {% csrf_token %}
                         <div class="col-12">
                             <label class="form-label"for="{{ employment_form.employment_type.id_for_label }}">Employment Type:</label>
@@ -86,7 +86,7 @@
                 </small>
                 <hr>
                 <div class="border-top">
-                <form method="post" action="{% url 'system-admin:proceed' %}">
+                <form method="post" action="/system-admin/personal-details/">
                     {% csrf_token %}
                     <div class="d-grid gap-2">
                         <button type="submit" class="btn btn-primary">

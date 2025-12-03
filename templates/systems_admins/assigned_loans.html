@@ -728,7 +728,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     window.viewLoan = function(loanId) {
         // Navigate to the loan details page using Django URL pattern
-        window.location.href = "{% url 'system-admin:loan_details' 0 %}".replace('0', loanId);
+        window.location.href = "/system-admin/loans/" + loanId + "/";
     };
 
     window.approveLoan = function(loanId) {

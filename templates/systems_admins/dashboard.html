@@ -30,7 +30,7 @@
                 <div class="card-body position-relative">
                   <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-loans-badge">...</span></h6>
                   <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-loans-count" data-countup='{"endValue":0}'>0</div>
-                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/admin/loans/loan/">View all loans<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/">View all loans<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
               </div>
             </div>
@@ -42,7 +42,7 @@
                 <div class="card-body position-relative">
                   <h6 class="mb-1" style="font-size: 0.7rem;">Pending Approvals<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="pending-badge">...</span></h6>
                   <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="pending-count" data-countup='{"endValue":0}'>0</div>
-                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/admin/loans/loan/?status__exact=pending">Review applications<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=pending">Review applications<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
               </div>
             </div>
@@ -54,7 +54,7 @@
                 <div class="card-body position-relative">
                   <h6 class="mb-1" style="font-size: 0.7rem;">Active Loans<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="active-badge">...</span></h6>
                   <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="active-count" data-countup='{"endValue":0}'>0</div>
-                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/admin/loans/loan/?status__exact=active">Manage active<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=active">Manage active<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
               </div>
             </div>
@@ -66,7 +66,7 @@
                 <div class="card-body position-relative">
                   <h6 class="mb-1" style="font-size: 0.7rem;">Overdue Loans<span class="badge badge-subtle-danger rounded-pill ms-2" style="font-size: 0.65rem;" id="overdue-badge">...</span></h6>
                   <div class="mb-2 fw-normal font-sans-serif text-danger" style="font-size: 1.2rem;" id="overdue-count" data-countup='{"endValue":0}'>0</div>
-                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/admin/loans/loan/?status__exact=overdue">Review overdue<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=overdue">Review overdue<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
               </div>
             </div>
@@ -166,7 +166,7 @@
               <div class="card h-100">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
                   <h6 class="mb-0" style="font-size: 0.7rem;">Recent Loan Applications</h6>
-                  <a class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;" href="/admin/loans/loan/?status__exact=pending">
+                  <a class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;" href="/system-admin/loans/">
                     <span class="fas fa-external-link-alt me-1" style="font-size: 0.7rem;"></span>View all
                   </a>
                 </div>
@@ -220,7 +220,7 @@
                   </div>
                 </div>
                 <div class="card-footer bg-body-tertiary p-0">
-                  <a class="btn btn-sm btn-link d-block w-100 py-2" style="font-size: 0.7rem;" href="/admin/logs/activitylog/">
+                  <a class="btn btn-sm btn-link d-block w-100 py-2" style="font-size: 0.7rem;" href="/system-admin/activity/">
                     View all activity<span class="fas fa-chevron-right ms-1" style="font-size: 0.7rem;"></span>
                   </a>
                 </div>
@@ -233,16 +233,16 @@
                 </div>
                 <div class="card-body">
                   <div class="d-grid gap-2">
-                    <a href="/admin/loans/interestrateconfig/add/" class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;">
+                    <a href="/system-admin/settings/rates/" class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;">
                       <span class="fas fa-plus-circle me-1"></span>New Rate Config
                     </a>
-                    <a href="/admin/loans/loan/?status__exact=pending" class="btn btn-falcon-primary btn-sm" style="font-size: 0.7rem;">
+                    <a href="/system-admin/loans/?status=pending" class="btn btn-falcon-primary btn-sm" style="font-size: 0.7rem;">
                       <span class="fas fa-check-circle me-1"></span>Review Applications
                     </a>
-                    <a href="/admin/users/user/" class="btn btn-falcon-info btn-sm" style="font-size: 0.7rem;">
+                    <a href="/system-admin/users/" class="btn btn-falcon-info btn-sm" style="font-size: 0.7rem;">
                       <span class="fas fa-users me-1"></span>Manage Users
                     </a>
-                    <a href="/admin/users/userdocument/?status__exact=pending" class="btn btn-falcon-warning btn-sm" style="font-size: 0.7rem;">
+                    <a href="/system-admin/documents/" class="btn btn-falcon-warning btn-sm" style="font-size: 0.7rem;">
                       <span class="fas fa-file-alt me-1"></span>Review Documents
                     </a>
                     <button type="button" class="btn btn-falcon-danger btn-sm" style="font-size: 0.7rem;" onclick="exportOverdueLoans()">
@@ -310,7 +310,7 @@
               <div class="card h-100">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between">
                   <h6 class="mb-0" style="font-size: 0.7rem;">Recent Payments</h6>
-                  <a class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;" href="/admin/payments/payment/">View all</a>
+                  <a class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;" href="/system-admin/payments/">View all</a>
                 </div>
                 <div class="card-body p-0">
                   <div class="table-responsive scrollbar" style="max-height: 300px;">
@@ -456,7 +456,7 @@
 
               tbody.innerHTML = applications.map(app => `
                 <tr>
-                  <td><a href="/admin/loans/loan/${app.id}/change/">#${app.id}</a></td>
+                  <td><a href="/system-admin/loans/${app.id}/">#${app.id}</a></td>
                   <td>${app.user_name}</td>
                   <td>MWK ${parseFloat(app.amount).toLocaleString()}</td>
                   <td>${app.duration} weeks</td>
@@ -669,18 +669,18 @@
 
             function quickApprove(loanId) {
               if (confirm('Are you sure you want to approve this loan?')) {
-                window.location.href = `/admin/loans/loan/${loanId}/change/`;
+                window.location.href = `/system-admin/loans/${loanId}/`;
               }
             }
 
             function quickReject(loanId) {
               if (confirm('Are you sure you want to reject this loan?')) {
-                window.location.href = `/admin/loans/loan/${loanId}/change/`;
+                window.location.href = `/system-admin/loans/${loanId}/`;
               }
             }
 
             function exportOverdueLoans() {
-              window.location.href = '/admin/loans/loan/?status__exact=overdue&export=csv';
+              window.location.href = '/system-admin/loans/?status=overdue';
             }
 
             function updateChartMetrics(distribution) {
