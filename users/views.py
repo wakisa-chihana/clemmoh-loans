@@ -1451,12 +1451,12 @@ def admin_payments_history_api(request):
 				'id': payment.id,
 				'loan_id': payment.loan.id if payment.loan else None,
 				'borrower_name': f"{payment.loan.user.first_name} {payment.loan.user.last_name}" if payment.loan and payment.loan.user else (getattr(payment, 'borrower_name', None) or None),
-				'amount': float(payment.amount) if payment.amount is not None else 0,
+				'amount': float(payment.amount or 0),
 				'payment_method': payment.payment_method or None,
 				'status': payment.status or None,
 				'verification_status': payment.verification_status or None,
 				'transaction_id': payment.transaction_id or None,
-				'payment_date': payment.payment_date.isoformat() if getattr(payment, 'payment_date', None) else None,
+				'payment_date': payment.payment_date.isoformat() if payment.payment_date else None,
 			})
 
 		# Pagination info

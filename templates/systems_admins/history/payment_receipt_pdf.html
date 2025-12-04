@@ -486,6 +486,9 @@
                 box-shadow: none !important;
             }
 
+            /* Hide decorative background images when printing */
+            .bg-holder { display: none !important; }
+
             /* Ensure gradients are printed */
             .header h1 {
                 color: #a855f7 !important;
@@ -521,6 +524,9 @@
                         <span class="info-label">Payment ID:</span>
                         <span class="info-value">{{ payment.id }}</span>
                     </div>
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.03; background-size: 120px; background-repeat: no-repeat; background-position: top right;"></div>
+                    
+                    
                     <div class="info-item">
                         <span class="info-label">Transaction ID:</span>
                         <span class="info-value">{{ payment.transaction_id|default:'-' }}</span>
@@ -529,6 +535,9 @@
                         <span class="info-label">Amount Paid:</span>
                         <span class="info-value amount-highlight">{{ payment.amount|floatformat:0|intcomma }} MWK</span>
                     </div>
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.03; background-size: 120px; background-repeat: no-repeat; background-position: top left; filter: grayscale(100%);"></div>
+                    
+                    
                     <div class="info-item">
                         <span class="info-label">Payment Method:</span>
                         <span class="info-value">{{ payment.payment_method|default:'-'|capfirst }}</span>
@@ -539,6 +548,9 @@
                         <span class="info-label">Payment Date:</span>
                         <span class="info-value">{{ payment.payment_date|date:"M d, Y H:i"|default:'-' }}</span>
                     </div>
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.03; background-size: 96px; background-repeat: no-repeat; background-position: top right; filter: drop-shadow(0 0 6px rgba(0,0,0,0.02));"></div>
+                    
+                    
                     <div class="info-item">
                         <span class="info-label">Status:</span>
                         <span class="info-value status-{{ payment.status }}">{{ payment.status|capfirst }}</span>
@@ -560,6 +572,7 @@
                 <h2 class="section-title">Borrower Information</h2>
             </div>
             <div class="info-card">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.03; background-size: 100px; background-repeat: no-repeat; background-position: top right; filter: grayscale(100%);"></div>
                 {% if payment.loan and payment.loan.user %}
                 <div class="info-item">
                     <span class="info-label">Full Name:</span>
@@ -591,14 +604,17 @@
             </div>
             <div class="loan-grid">
                 <div class="loan-stat">
+                    <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.03; background-size: 96px; background-repeat: no-repeat; background-position: top right; filter: drop-shadow(0 0 6px rgba(0,0,0,0.02));"></div>
                     <div class="loan-stat-label">Loan ID</div>
                     <div class="loan-stat-value loan-id">#{{ payment.loan.id }}</div>
                 </div>
                 <div class="loan-stat">
+                    <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.03; background-size: 96px; background-repeat: no-repeat; background-position: center right; filter: drop-shadow(0 0 6px rgba(0,0,0,0.02));"></div>
                     <div class="loan-stat-label">Loan Amount</div>
                     <div class="loan-stat-value">{{ payment.loan.amount|floatformat:0|intcomma }} MWK</div>
                 </div>
                 <div class="loan-stat">
+                    <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.03; background-size: 96px; background-repeat: no-repeat; background-position: top right; filter: drop-shadow(0 0 6px rgba(0,0,0,0.02));"></div>
                     <div class="loan-stat-label">Remaining Balance</div>
                     <div class="loan-stat-value">{{ payment.loan.remaining_balance|floatformat:0|intcomma }} MWK</div>
                 </div>
@@ -629,6 +645,9 @@
                     <span class="verification-icon {% if payment.verification_status == 'verified' %}verified{% elif payment.verification_status == 'verifying' %}verifying{% else %}failed{% endif %}">
                         {% if payment.verification_status == 'verified' %}✓{% elif payment.verification_status == 'verifying' %}⟳{% else %}✗{% endif %}
                     </span>
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.03; background-size: 140px; background-repeat: no-repeat; background-position: top right; transform: rotate(-20deg);"></div>
+                
+                
                     <span>Verification Status: {{ payment.verification_status|default:'not_verified'|capfirst|lower }}</span>
                 </div>
                 {% if payment.verification_attempts %}
@@ -653,6 +672,9 @@
                     <span class="notes-icon">ℹ️</span>
                     Important Information
                 </h3>
+                    <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.03; background-size: 120px; background-repeat: no-repeat; background-position: top left; transform: rotate(10deg);"></div>
+                
+                
                 <ul class="notes-list">
                     <li>• This receipt confirms your payment has been processed</li>
                     <li>• Keep this receipt for your records</li>

@@ -50,7 +50,7 @@ class InterestRateCategoryAdmin(admin.ModelAdmin):
     
     @admin.display(description='Configurations')
     def config_count(self, obj):
-        return obj.interestrateconfig_set.count()
+        return obj.rate_configs.count()
 
 
 @admin.register(InterestRateConfig)
