@@ -16,7 +16,11 @@
                 <div class="col-lg-8">
                   <div class="d-flex">
                     <div class="avatar avatar-5xl">
-                      <img class="rounded-circle" src="{% static 'assets/img/team/avatar.png' %}" alt="User Avatar" />
+                      {% if user_data.user.profile_picture_url %}
+                        <img class="rounded-circle" src="{{ user_data.user.profile_picture_url }}" alt="Profile Picture" />
+                      {% else %}
+                        <img class="rounded-circle" src="{% static 'assets/img/team/avatar.png' %}" alt="User Avatar" />
+                      {% endif %}
                     </div>
                     <div class="ms-3">
                       <h4 class="mb-1">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</h4>
@@ -209,6 +213,34 @@
                   <h6 class="mb-0">Personal Information</h6>
                 </div>
                 <div class="card-body bg-light">
+                  <!-- Profile Picture Upload Section -->
+                  <div class="mb-4">
+                    <h6 class="mb-3">Profile Picture</h6>
+                    <div class="d-flex align-items-center gap-3">
+                      <div class="avatar avatar-lg">
+                        {% if user_data.user.profile_picture_url %}
+                          <img class="rounded-circle" src="{{ user_data.user.profile_picture_url }}" alt="Profile Picture" />
+                        {% else %}
+                          <img class="rounded-circle" src="{% static 'assets/img/team/avatar.png' %}" alt="Default Avatar" />
+                        {% endif %}
+                      </div>
+                      <div class="flex-1">
+                        <form method="POST" enctype="multipart/form-data" class="d-inline">
+                          {% csrf_token %}
+                          <input type="hidden" name="upload_profile_picture" value="1">
+                          <div class="input-group" style="max-width: 300px;">
+                            <input type="file" class="form-control" name="profile_picture" accept="image/*" id="profilePictureInput" style="font-size: 0.8rem;" required>
+                            <button type="submit" class="btn btn-falcon-primary" style="font-size: 0.8rem;">
+                              <i class="fas fa-upload me-1"></i>Upload
+                            </button>
+                          </div>
+                        </form>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">Max 2MB. JPEG, PNG, or GIF only.</small>
+                      </div>
+                    </div>
+                  </div>
+                  <hr>
+                  
                   <form method="post" action="{% url 'users:personal_detail' %}">
                     {% csrf_token %}
                     <div class="row g-3">

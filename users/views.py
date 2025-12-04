@@ -470,6 +470,49 @@ def personal_details(request):
 	user = request.user
 
 	if request.method == 'POST':
+		# Handle profile picture upload
+		if 'upload_profile_picture' in request.POST:
+			profile_picture = request.FILES.get('profile_picture')
+			
+			if not profile_picture:
+				messages.error(request, 'Please select a profile picture to upload.')
+			else:
+				# Validate file size (2MB limit for profile pictures)
+				max_size = 2 * 1024 * 1024  # 2MB in bytes
+				if profile_picture.size > max_size:
+					messages.error(request, 'Profile picture must be less than 2MB.')
+				else:
+					# Validate file type
+					allowed_types = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif']
+					if profile_picture.content_type not in allowed_types:
+						messages.error(request, 'Profile picture must be a JPEG, PNG, or GIF image.')
+					else:
+						# Read file content and save to user
+						file_content = profile_picture.read()
+						user.profile_picture = file_content
+						user.save()
+						
+						# Log profile picture upload
+						try:
+							from logs.utils import log_user_activity
+							log_user_activity(
+								target_user=user,
+								action="profile_picture_uploaded",
+								performed_by=user,
+								description=f"User uploaded profile picture: {profile_picture.name}",
+								metadata={
+									'file_name': profile_picture.name,
+									'file_size': profile_picture.size,
+									'content_type': profile_picture.content_type
+								},
+								request=request
+							)
+						except Exception as e:
+							print(f"Failed to log profile picture upload: {e}")
+						
+						messages.success(request, 'Profile picture uploaded successfully.')
+						return redirect('users:personal_detail')
+		
 		# Handle profile update
 		if 'update_profile' in request.POST:
 			first_name = request.POST.get('first_name')
@@ -614,6 +657,7 @@ def personal_details(request):
 				'gamification_points': user.gamification_points,
 				'credit_score': int(credit_score),
 				'date_joined': user.created_at.date() if user.created_at else None,
+				'profile_picture_url': reverse('users:profile_picture', args=[str(user.id)]) if user.profile_picture else None,
 			},
 			'stats': {
 				'total_loans': total_loans,
@@ -641,7 +685,12 @@ def personal_details(request):
 		}
 	}
 
-	template = 'systems_users/personal_details.html'
+	# Determine which template to use based on user role and request path
+	if request.user.is_staff or request.user.is_superuser:
+		template = 'systems_admins/personal_details.html'
+	else:
+		template = 'systems_users/personal_details.html'
+	
 	return render(request, template, context)
 
 
@@ -700,6 +749,32 @@ def preview_document(request, document_id):
 
 	except UserDocument.DoesNotExist:
 		raise Http404("Document not found.")
+
+
+def profile_picture(request, user_id):
+	"""Serve a user's profile picture from the database."""
+	try:
+		user = get_object_or_404(User, id=user_id)
+		
+		if not user.profile_picture:
+			# Return default profile picture if no custom one exists
+			from django.contrib.staticfiles.storage import staticfiles_storage
+			default_path = 'assets/img/user1.jpg'  # or whatever your default is
+			try:
+				with staticfiles_storage.open(default_path) as f:
+					return HttpResponse(f.read(), content_type='image/jpeg')
+			except:
+				# If static file doesn't exist, return 404
+				raise Http404("Profile picture not found.")
+		
+		# Create HTTP response with profile picture content
+		response = HttpResponse(user.profile_picture, content_type='image/jpeg')  # Assuming JPEG, you might want to detect type
+		response['Content-Length'] = len(user.profile_picture)
+		response['Cache-Control'] = 'max-age=3600'  # Cache for 1 hour
+		return response
+		
+	except User.DoesNotExist:
+		raise Http404("User not found.")
 
 
 def logout_view(request):
@@ -845,6 +920,17 @@ def history(request):
 		return redirect('users:dashboard')
 
 	return render(request, 'systems_admins/history.html')
+
+
+def admin_activity(request):
+	"""Render the activity page for system admins showing all activities."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+
+	if not (request.user.is_staff or request.user.is_superuser):
+		return redirect('users:dashboard')
+
+	return render(request, 'systems_admins/activity.html')
 
 
 def admin_loans_history_api(request):
@@ -2378,6 +2464,79 @@ def system_admin_export_data(request):
 def system_admin_clear_sessions(request):
 	"""Clear sessions functionality - placeholder."""
 	return JsonResponse({'success': False, 'message': 'Clear sessions functionality not implemented yet'})
+
+def system_admin_activities_api(request):
+	"""API endpoint for fetching system activities."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if not (request.user.is_staff or request.user.is_superuser):
+		return JsonResponse({'error': 'Permission denied'}, status=403)
+
+	try:
+		from logs.models import ActivityLog
+		
+		# Get all activities ordered by most recent
+		activities = ActivityLog.objects.select_related('user').order_by('-created_at')[:500]
+		
+		activities_data = []
+		for activity in activities:
+			activities_data.append({
+				'id': activity.id,
+				'user_name': f"{activity.user.first_name} {activity.user.last_name}" if activity.user else 'System',
+				'action': activity.action,
+				'description': activity.description,
+				'ip_address': activity.ip_address,
+				'created_at': activity.created_at.isoformat(),
+				'success': True,
+				'metadata': activity.metadata
+			})
+		
+		return JsonResponse({
+			'activities': activities_data
+		})
+	except Exception as e:
+		import traceback
+		print(f"Error in system_admin_activities_api: {str(e)}")
+		print(traceback.format_exc())
+		return JsonResponse({
+			'error': str(e),
+			'activities': []
+		}, status=500)
+
+def system_admin_activity_details_api(request, activity_id):
+	"""API endpoint for fetching activity details."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if not (request.user.is_staff or request.user.is_superuser):
+		return JsonResponse({'error': 'Permission denied'}, status=403)
+
+	try:
+		from logs.models import ActivityLog
+		
+		activity = ActivityLog.objects.select_related('user').get(id=activity_id)
+		
+		activity_data = {
+			'id': activity.id,
+			'user_name': f"{activity.user.first_name} {activity.user.last_name}" if activity.user else 'System',
+			'action': activity.action,
+			'description': activity.description,
+			'ip_address': activity.ip_address,
+			'created_at': activity.created_at.isoformat(),
+			'success': True,
+			'metadata': activity.metadata
+		}
+		
+		return JsonResponse({'activity': activity_data})
+	
+	except ActivityLog.DoesNotExist:
+		return JsonResponse({'error': 'Activity not found'}, status=404)
+	except Exception as e:
+		import traceback
+		print(f"Error in system_admin_activity_details_api: {str(e)}")
+		print(traceback.format_exc())
+		return JsonResponse({'error': str(e)}, status=500)
 
 def system_admin_loans_api(request):
 	"""Proxy loans API calls to the loans app."""

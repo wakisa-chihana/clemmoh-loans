@@ -57,12 +57,14 @@ urlpatterns = [
     path('resend-2fa/', views.resend_2fa, name='resend_2fa'),
     path('document/<uuid:document_id>/download/', views.download_document, name='download_document'),
     path('document/<uuid:document_id>/preview/', views.preview_document, name='preview_document'),
+    path('profile-picture/<uuid:user_id>/', views.profile_picture, name='profile_picture'),
     
     # System Admin URLs
     path('system-admin/dashboard/', views.dashboard, name='system_admin_dashboard'),
     path('system-admin/personal-details/', views.personal_details, name='system_admin_personal_details'),
     path('system-admin/account-settings/', views.account_settings, name='system_admin_account_settings'),
     path('system-admin/history/', views.history, name='system_admin_history'),
+    path('system-admin/activity/', views.admin_activity, name='system_admin_activity'),
     path('system-admin/loans/', views.assigned_loans, name='system_admin_loans'),
     path('system-admin/loans/<int:loan_id>/', views.loan_details_admin, name='system_admin_loan_details'),
     path('system-admin/messaging/', messaging_views.admin_messaging, name='system_admin_messaging'),
@@ -76,6 +78,8 @@ urlpatterns = [
     path('system-admin/api/history-analytics/', views.admin_history_analytics_api, name='system_admin_history_analytics_api'),
     
     # System Admin API proxies to other apps
+    path('system-admin/api/activities/', views.system_admin_activities_api, name='system_admin_activities_api'),
+    path('system-admin/api/activity-details/<int:activity_id>/', views.system_admin_activity_details_api, name='system_admin_activity_details_api'),
     path('system-admin/api/payments/', views.system_admin_payments_api, name='system_admin_payments_api'),
     path('system-admin/api/verify-payment/', views.system_admin_verify_payment_api, name='system_admin_verify_payment_api'),
     path('system-admin/api/notifications/', views.system_admin_notifications_api, name='system_admin_notifications_api'),

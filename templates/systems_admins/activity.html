@@ -1,0 +1,531 @@
+{% extends "systems_admins/base.html" %}
+{% load static %}
+{% block content %}
+
+          {% include "systems_admins/includes/mobile_header.html" %}
+
+          {% include "systems_admins/includes/script.html" %}
+
+          <div class="alert alert-info border-0 d-flex align-items-center mt-4" role="alert">
+            <small class="mb-0 flex-1" style="font-size: 0.7rem;">
+              <i class="fas fa-history me-2"></i>System Activity Log - Real-time activities across the system
+            </small>
+          </div> 
+          <hr/>  
+          {% if messages %}
+              <div class="messages">
+                  {% for message in messages %}
+                      <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
+                          <small class="mb-0 flex-1" style="font-size: 0.7rem;">{{ message }}</small>
+                          <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                      </div>
+                  {% endfor %}
+              </div>
+          {% endif %}
+
+          <!-- Activity Filters -->
+          <div class="card mb-4">
+            <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+              <h6 class="mb-0" style="font-size: 0.8rem;">
+                <i class="fas fa-filter me-2"></i>Filter Activities
+              </h6>
+              <button class="btn btn-falcon-default btn-sm" onclick="resetActivityFilters()" style="font-size: 0.7rem;">
+                <i class="fas fa-redo me-1"></i>Reset Filters
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="row g-3">
+                <div class="col-md-3">
+                  <label class="form-label" style="font-size: 0.7rem;">Activity Type</label>
+                  <select class="form-select form-select-sm" id="activityTypeFilter" style="font-size: 0.7rem;">
+                    <option value="">All Activities</option>
+                    <option value="user_login">User Login</option>
+                    <option value="user_logout">User Logout</option>
+                    <option value="loan_created">Loan Created</option>
+                    <option value="loan_approved">Loan Approved</option>
+                    <option value="loan_rejected">Loan Rejected</option>
+                    <option value="payment_made">Payment Made</option>
+                    <option value="payment_verified">Payment Verified</option>
+                    <option value="document_uploaded">Document Uploaded</option>
+                    <option value="document_verified">Document Verified</option>
+                    <option value="account_updated">Account Updated</option>
+                    <option value="security_event">Security Event</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label" style="font-size: 0.7rem;">User</label>
+                  <input type="text" class="form-control form-control-sm" id="activityUserFilter" placeholder="Search user..." style="font-size: 0.7rem;">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label" style="font-size: 0.7rem;">Date Range</label>
+                  <select class="form-select form-select-sm" id="activityDateFilter" style="font-size: 0.7rem;">
+                    <option value="all">All Time</option>
+                    <option value="today">Today</option>
+                    <option value="week">This Week</option>
+                    <option value="month">This Month</option>
+                    <option value="24hours">Last 24 Hours</option>
+                  </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                  <div class="btn-group w-100" role="group">
+                    <button class="btn btn-falcon-primary btn-sm" onclick="filterActivities()" style="font-size: 0.7rem;">
+                      <i class="fas fa-search me-1"></i>Search
+                    </button>
+                    <button class="btn btn-falcon-default btn-sm" onclick="exportActivities()" style="font-size: 0.7rem;">
+                      <i class="fas fa-download me-1"></i>Export
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Activity Table -->
+          <div class="card">
+            <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+              <h6 class="mb-0" style="font-size: 0.8rem;">
+                <i class="fas fa-list me-2"></i>Recent Activities
+                <span class="badge bg-primary ms-2" id="activity-count">0</span>
+              </h6>
+              <button class="btn btn-falcon-default btn-sm" onclick="refreshActivities()" style="font-size: 0.7rem;">
+                <i class="fas fa-sync-alt me-1"></i>Refresh
+              </button>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive scrollbar">
+                <table class="table table-sm table-striped mb-0 overflow-hidden" style="font-size: 0.7rem;">
+                  <thead class="bg-200 text-900">
+                    <tr>
+                      <th style="font-size: 0.7rem;">Time</th>
+                      <th style="font-size: 0.7rem;">User</th>
+                      <th style="font-size: 0.7rem;">Activity</th>
+                      <th style="font-size: 0.7rem;">Details</th>
+                      <th style="font-size: 0.7rem;">IP Address</th>
+                      <th style="font-size: 0.7rem;">Status</th>
+                      <th class="text-end" style="font-size: 0.7rem;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="activity-table-tbody">
+                    <tr class="skeleton-loading-row">
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 120px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 150px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 110px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 80px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 60px;"></div></td>
+                    </tr>
+                    <tr class="skeleton-loading-row">
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 120px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 150px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 110px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 80px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 60px;"></div></td>
+                    </tr>
+                    <tr class="skeleton-loading-row">
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 120px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 150px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 110px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 80px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 60px;"></div></td>
+                    </tr>
+                    <tr class="skeleton-loading-row">
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 120px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 150px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 110px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 80px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 60px;"></div></td>
+                    </tr>
+                    <tr class="skeleton-loading-row">
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 120px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 100px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 150px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 110px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 80px;"></div></td>
+                      <td style="padding: 12px;"><div class="skeleton-item" style="width: 60px;"></div></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="card-footer bg-body-tertiary">
+              <nav aria-label="Page navigation" class="d-flex justify-content-between align-items-center">
+                <small class="text-muted" style="font-size: 0.7rem;">
+                  Showing <span id="activity-showing">0</span> to <span id="activity-to">0</span> of <span id="activity-total">0</span> activities
+                </small>
+                <ul class="pagination pagination-sm mb-0" id="activity-pagination">
+                </ul>
+              </nav>
+            </div>
+          </div>
+
+          <!-- Activity Details Modal -->
+          <div class="modal fade" id="activityDetailsModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+              <div class="modal-content">
+                <div class="modal-header bg-body-tertiary">
+                  <h5 class="modal-title" style="font-size: 0.8rem;">Activity Details</h5>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="activityDetailsBody">
+                  <div class="spinner-border text-primary" role="status"></div>
+                </div>
+                <div class="modal-footer bg-body-tertiary">
+                  <button type="button" class="btn btn-falcon-default btn-sm" data-bs-dismiss="modal" style="font-size: 0.7rem;">Close</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <script>
+            let currentActivityPage = 1;
+            const activityPageSize = 25;
+            let allActivities = [];
+
+            document.addEventListener('DOMContentLoaded', function() {
+              loadActivities();
+              // Refresh every 30 seconds
+              setInterval(loadActivities, 30000);
+            });
+
+            async function loadActivities() {
+              try {
+                const response = await fetch('/system-admin/api/activities/', {
+                  method: 'GET',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                  }
+                });
+
+                if (!response.ok) {
+                  console.error('Response status:', response.status);
+                  throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('Activities data:', data);
+                allActivities = data.activities || [];
+                renderActivityTable();
+                renderActivityPagination();
+
+              } catch (error) {
+                console.error('Error loading activities:', error);
+                const tbody = document.getElementById('activity-table-tbody');
+                tbody.innerHTML = `
+                  <tr>
+                    <td colspan="7" class="text-center py-3">
+                      <div class="alert alert-danger mb-0" style="font-size: 0.8rem;">
+                        Error loading activities: ${error.message}<br/>
+                        <small>Please check the browser console for more details</small>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }
+            }
+
+            function renderActivityTable() {
+              const tbody = document.getElementById('activity-table-tbody');
+              const start = (currentActivityPage - 1) * activityPageSize;
+              const end = start + activityPageSize;
+              const paginatedActivities = allActivities.slice(start, end);
+
+              if (paginatedActivities.length === 0) {
+                if (allActivities.length === 0) {
+                  tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3" style="font-size: 0.95rem;">No activities recorded yet. Activities will appear here as users interact with the system.</td></tr>';
+                } else {
+                  tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3" style="font-size: 0.85rem;">No activities on this page</td></tr>';
+                }
+                return;
+              }
+
+              tbody.innerHTML = paginatedActivities.map(activity => `
+                <tr>
+                  <td>
+                    <small>${formatTime(activity.created_at)}</small>
+                  </td>
+                  <td>
+                    <small>${activity.user_name || 'System'}</small>
+                  </td>
+                  <td>
+                    <span class="badge badge-subtle-${getActivityColorClass(activity.action)}" style="font-size: 0.65rem;">
+                      ${formatActivityType(activity.action)}
+                    </span>
+                  </td>
+                  <td>
+                    <small>${activity.description || '-'}</small>
+                  </td>
+                  <td>
+                    <small>${activity.ip_address || '-'}</small>
+                  </td>
+                  <td>
+                    <span class="badge ${activity.success ? 'bg-success' : 'bg-danger'}" style="font-size: 0.65rem;">
+                      ${activity.success ? 'Success' : 'Failed'}
+                    </span>
+                  </td>
+                  <td class="text-end">
+                    <button class="btn btn-link btn-sm p-0" onclick="showActivityDetails(${activity.id})" title="View Details">
+                      <i class="fas fa-info-circle text-primary"></i>
+                    </button>
+                  </td>
+                </tr>
+              `).join('');
+
+              // Update pagination info
+              document.getElementById('activity-showing').textContent = start + 1;
+              document.getElementById('activity-to').textContent = Math.min(end, allActivities.length);
+              document.getElementById('activity-total').textContent = allActivities.length;
+              document.getElementById('activity-count').textContent = allActivities.length;
+            }
+
+            function renderActivityPagination() {
+              const pagination = document.getElementById('activity-pagination');
+              const totalPages = Math.ceil(allActivities.length / activityPageSize);
+
+              let paginationHTML = '';
+
+              // Previous button
+              if (currentActivityPage > 1) {
+                paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="goToActivityPage(${currentActivityPage - 1}); return false;">Previous</a></li>`;
+              }
+
+              // Page numbers
+              for (let i = 1; i <= totalPages; i++) {
+                if (i === currentActivityPage) {
+                  paginationHTML += `<li class="page-item active"><span class="page-link">${i}</span></li>`;
+                } else {
+                  paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="goToActivityPage(${i}); return false;">${i}</a></li>`;
+                }
+              }
+
+              // Next button
+              if (currentActivityPage < totalPages) {
+                paginationHTML += `<li class="page-item"><a class="page-link" href="#" onclick="goToActivityPage(${currentActivityPage + 1}); return false;">Next</a></li>`;
+              }
+
+              pagination.innerHTML = paginationHTML;
+            }
+
+            function goToActivityPage(page) {
+              currentActivityPage = page;
+              renderActivityTable();
+              renderActivityPagination();
+              document.querySelector('.table-responsive').scrollTop = 0;
+            }
+
+            function filterActivities() {
+              const typeFilter = document.getElementById('activityTypeFilter').value;
+              const userFilter = document.getElementById('activityUserFilter').value.toLowerCase();
+              const dateFilter = document.getElementById('activityDateFilter').value;
+
+              // This would typically make an API call with filters
+              // For now, just reload
+              loadActivities();
+            }
+
+            function resetActivityFilters() {
+              document.getElementById('activityTypeFilter').value = '';
+              document.getElementById('activityUserFilter').value = '';
+              document.getElementById('activityDateFilter').value = 'all';
+              currentActivityPage = 1;
+              loadActivities();
+            }
+
+            function refreshActivities() {
+              currentActivityPage = 1;
+              loadActivities();
+            }
+
+            function exportActivities() {
+              // Create CSV from activities
+              const csv = [
+                ['Time', 'User', 'Activity', 'Details', 'IP Address', 'Status'].join(','),
+                ...allActivities.map(a => [
+                  formatTime(a.created_at),
+                  a.user_name || 'System',
+                  formatActivityType(a.action),
+                  a.description || '',
+                  a.ip_address || '',
+                  a.success ? 'Success' : 'Failed'
+                ].map(field => `"${field}"`).join(','))
+              ].join('\n');
+
+              const blob = new Blob([csv], { type: 'text/csv' });
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `activities-${new Date().toISOString().split('T')[0]}.csv`;
+              a.click();
+              window.URL.revokeObjectURL(url);
+            }
+
+            async function showActivityDetails(activityId) {
+              const modal = new bootstrap.Modal(document.getElementById('activityDetailsModal'));
+              const body = document.getElementById('activityDetailsBody');
+
+              try {
+                const response = await fetch(`/system-admin/api/activity-details/${activityId}/`, {
+                  headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                  }
+                });
+
+                if (!response.ok) {
+                  throw new Error('Failed to load details');
+                }
+
+                const data = await response.json();
+                const activity = data.activity;
+
+                body.innerHTML = `
+                  <div class="mb-3">
+                    <h6 style="font-size: 0.8rem;" class="mb-2">Basic Information</h6>
+                    <dl class="row" style="font-size: 0.7rem;">
+                      <dt class="col-sm-3">Time:</dt>
+                      <dd class="col-sm-9">${formatTime(activity.created_at)}</dd>
+                      <dt class="col-sm-3">User:</dt>
+                      <dd class="col-sm-9">${activity.user_name || 'System'}</dd>
+                      <dt class="col-sm-3">Activity:</dt>
+                      <dd class="col-sm-9"><span class="badge badge-subtle-${getActivityColorClass(activity.action)}">${formatActivityType(activity.action)}</span></dd>
+                      <dt class="col-sm-3">IP Address:</dt>
+                      <dd class="col-sm-9"><code>${activity.ip_address || '-'}</code></dd>
+                      <dt class="col-sm-3">Status:</dt>
+                      <dd class="col-sm-9"><span class="badge ${activity.success ? 'bg-success' : 'bg-danger'}">${activity.success ? 'Success' : 'Failed'}</span></dd>
+                    </dl>
+                  </div>
+                  <div class="mb-3">
+                    <h6 style="font-size: 0.8rem;" class="mb-2">Description</h6>
+                    <p style="font-size: 0.7rem;">${activity.description || 'No description available'}</p>
+                  </div>
+                  ${activity.metadata ? `
+                    <div>
+                      <h6 style="font-size: 0.8rem;" class="mb-2">Additional Metadata</h6>
+                      <pre style="font-size: 0.65rem; background: #f8f9fa; padding: 10px; border-radius: 4px;"><code>${JSON.stringify(activity.metadata, null, 2)}</code></pre>
+                    </div>
+                  ` : ''}
+                `;
+
+                modal.show();
+
+              } catch (error) {
+                console.error('Error loading activity details:', error);
+                body.innerHTML = '<div class="alert alert-danger">Error loading activity details</div>';
+                modal.show();
+              }
+            }
+
+            function formatTime(isoString) {
+              const date = new Date(isoString);
+              return date.toLocaleString();
+            }
+
+            function formatActivityType(action) {
+              return action
+                .split('_')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                .join(' ');
+            }
+
+            function getActivityColorClass(action) {
+              const colorMap = {
+                'user_login': 'success',
+                'user_logout': 'info',
+                'loan_created': 'primary',
+                'loan_approved': 'success',
+                'loan_rejected': 'danger',
+                'payment_made': 'success',
+                'payment_verified': 'success',
+                'document_uploaded': 'info',
+                'document_verified': 'success',
+                'account_updated': 'warning',
+                'security_event': 'danger'
+              };
+              return colorMap[action] || 'secondary';
+            }
+
+            function getCookie(name) {
+              let cookieValue = null;
+              if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                  const cookie = cookies[i].trim();
+                  if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                  }
+                }
+              }
+              return cookieValue;
+            }
+          </script>
+
+          <style>
+            .table-responsive {
+              max-height: 600px;
+            }
+
+            .badge-subtle-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+            .badge-subtle-success { background-color: rgba(25, 135, 84, 0.1); color: #198754; }
+            .badge-subtle-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; }
+            .badge-subtle-warning { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; }
+            .badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
+            .badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; }
+
+            .table tbody tr {
+              transition: background-color 0.2s ease;
+            }
+
+            .table tbody tr:hover {
+              background-color: rgba(0, 0, 0, 0.02);
+            }
+
+            .btn-falcon-default:hover,
+            .btn-falcon-primary:hover {
+              transform: translateY(-1px);
+              box-shadow: 0 0.125rem 0.5rem rgba(0,0,0,0.15);
+              transition: all 0.2s;
+            }
+
+            /* Skeleton Loading Styles */
+            .skeleton-loading-row {
+              background-color: transparent;
+            }
+
+            .skeleton-loading-row:hover {
+              background-color: transparent;
+            }
+
+            .skeleton-item {
+              height: 16px;
+              background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+              background-size: 200% 100%;
+              animation: skeleton-loading 1.5s infinite;
+              border-radius: 4px;
+              display: block;
+            }
+
+            @keyframes skeleton-loading {
+              0% { background-position: 200% 0; }
+              100% { background-position: -200% 0; }
+            }
+
+            .skeleton-item-small {
+              height: 12px;
+            }
+
+            .skeleton-item-large {
+              height: 20px;
+            }
+          </style>
+      
+{% endblock content %}
