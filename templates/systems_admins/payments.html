@@ -25,80 +25,51 @@
     </div>
 {% endif %}
 
-<div class="row g-3">
-  <!-- Statistics Cards -->
-  <div class="col-lg-3">
-    <div class="card">
-      <div class="card-body">
-        <div class="d-flex align-items-center">
-          <div class="flex-1">
-            <h6 class="text-primary mb-1" style="font-size: 0.8rem;">Total Payments</h6>
-            <div class="d-flex align-items-center">
-              <div class="skeleton skeleton-text medium" id="total-skeleton" style="display: none;"></div>
-              <h3 class="mb-0" id="total-payments">0</h3>
-            </div>
-          </div>
-          <div class="avatar-md bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-            <i class="fas fa-receipt text-primary"></i>
-          </div>
-        </div>
+<div class="row g-3 mb-4">
+  <!-- Total Payments -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Total Payments<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-payments-badge">...</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-payments-count" data-countup='{"endValue":0}'>0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#payments-table">View all payments<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
       </div>
     </div>
   </div>
-  
-  <div class="col-lg-3">
-    <div class="card">
-      <div class="card-body">
-        <div class="d-flex align-items-center">
-          <div class="flex-1">
-            <h6 class="text-success mb-1" style="font-size: 0.8rem;">Total Amount</h6>
-            <div class="d-flex align-items-center">
-              <div class="skeleton skeleton-text medium" id="amount-skeleton" style="display: none;"></div>
-              <h3 class="mb-0" id="total-amount">MWK 0</h3>
-            </div>
-          </div>
-          <div class="avatar-md bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-            <i class="fas fa-money-bill-wave text-success"></i>
-          </div>
-        </div>
+
+  <!-- Total Amount -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Total Amount<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="total-amount-badge">...</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="total-amount-count" data-countup='{"endValue":0}'>MWK 0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#payments-table">View amounts<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
       </div>
     </div>
   </div>
-  
-  <div class="col-lg-3">
-    <div class="card">
-      <div class="card-body">
-        <div class="d-flex align-items-center">
-          <div class="flex-1">
-            <h6 class="text-success mb-1" style="font-size: 0.8rem;">Completed</h6>
-            <div class="d-flex align-items-center">
-              <div class="skeleton skeleton-text medium" id="completed-skeleton" style="display: none;"></div>
-              <h3 class="mb-0" id="completed-payments">0</h3>
-            </div>
-          </div>
-          <div class="avatar-md bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-            <i class="fas fa-check-circle text-success"></i>
-          </div>
-        </div>
+
+  <!-- Completed -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Completed<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="completed-badge">...</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="completed-count" data-countup='{"endValue":0}'>0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#payments-table">View completed<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
       </div>
     </div>
   </div>
-  
-  <div class="col-lg-3">
-    <div class="card">
-      <div class="card-body">
-        <div class="d-flex align-items-center">
-          <div class="flex-1">
-            <h6 class="text-warning mb-1" style="font-size: 0.8rem;">Pending</h6>
-            <div class="d-flex align-items-center">
-              <div class="skeleton skeleton-text medium" id="pending-skeleton" style="display: none;"></div>
-              <h3 class="mb-0" id="pending-payments">0</h3>
-            </div>
-          </div>
-          <div class="avatar-md bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-            <i class="fas fa-clock text-warning"></i>
-          </div>
-        </div>
+
+  <!-- Pending -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Pending<span class="badge badge-subtle-danger rounded-pill ms-2" style="font-size: 0.65rem;" id="pending-badge">...</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-danger" style="font-size: 1.2rem;" id="pending-count" data-countup='{"endValue":0}'>0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#payments-table">Review pending<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
       </div>
     </div>
   </div>
@@ -265,6 +236,47 @@
   </div>
 </div>
 
+<!-- Manual Verification Confirmation Modal -->
+<div class="modal fade" id="manualVerificationModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-warning text-dark">
+        <h5 class="modal-title">
+          <i class="fas fa-exclamation-triangle me-2"></i>Manual Verification Required
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-warning border-0">
+          <h6 class="alert-heading">Automated verification failed</h6>
+          <p class="mb-2">The system could not automatically verify this payment. This could be due to:</p>
+          <ul class="small mb-0">
+            <li>Network connectivity issues with the payment provider</li>
+            <li>Payment provider API temporarily unavailable</li>
+            <li>Payment reference not found in provider system</li>
+          </ul>
+        </div>
+        <p class="mb-3">Do you want to mark this payment as <strong>VERIFIED</strong> manually?</p>
+        <div id="manual-verify-server-message" class="alert alert-light mt-2 mb-0" style="display:none;"></div>
+        <div class="bg-light p-3 rounded">
+          <small class="text-muted">
+            <strong>Transaction Reference:</strong> <span id="manual-verify-tx-ref"></span><br>
+            <strong>Warning:</strong> Only proceed if you have confirmed the payment through other means.
+          </small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="fas fa-times me-1"></i>Cancel
+        </button>
+        <button type="button" id="manual-verify-confirm-btn" class="btn btn-warning" onclick="confirmManualVerification()">
+          <i class="fas fa-check-circle me-1"></i>Mark as Verified
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Payment Details Modal -->
 <div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg">
@@ -375,28 +387,18 @@
   }
 
   function showPaymentsSkeleton() {
-    document.getElementById('total-skeleton').style.display = 'block';
-    document.getElementById('amount-skeleton').style.display = 'block';
-    document.getElementById('completed-skeleton').style.display = 'block';
-    document.getElementById('pending-skeleton').style.display = 'block';
-    document.getElementById('total-payments').style.display = 'none';
-    document.getElementById('total-amount').style.display = 'none';
-    document.getElementById('completed-payments').style.display = 'none';
-    document.getElementById('pending-payments').style.display = 'none';
+    // Note: New card structure doesn't use skeletons, but keeping for compatibility
+    document.getElementById('total-payments-count').textContent = '...';
+    document.getElementById('total-amount-count').textContent = 'MWK ...';
+    document.getElementById('completed-count').textContent = '...';
+    document.getElementById('pending-count').textContent = '...';
     document.getElementById('payments-skeleton').style.display = 'block';
     document.getElementById('payments-table').style.display = 'none';
     document.getElementById('no-payments').style.display = 'none';
   }
 
   function hidePaymentsSkeleton() {
-    document.getElementById('total-skeleton').style.display = 'none';
-    document.getElementById('amount-skeleton').style.display = 'none';
-    document.getElementById('completed-skeleton').style.display = 'none';
-    document.getElementById('pending-skeleton').style.display = 'none';
-    document.getElementById('total-payments').style.display = 'block';
-    document.getElementById('total-amount').style.display = 'block';
-    document.getElementById('completed-payments').style.display = 'block';
-    document.getElementById('pending-payments').style.display = 'block';
+    // Note: New card structure doesn't use skeletons
     document.getElementById('payments-skeleton').style.display = 'none';
   }
 
@@ -570,10 +572,11 @@
 
   async function verifyPayment(txRef) {
     try {
-      showAlert('Verifying payment...', 'info');
+      console.debug('[payments] verifyPayment called - txRef=', txRef);
       
       const response = await fetch('/system-admin/api/verify-payment/', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
           'X-CSRFToken': getCookie('csrftoken')
@@ -583,17 +586,166 @@
         })
       });
 
-      const data = await response.json();
-      
-      if (data.success) {
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (e) {
+        console.error('Failed to parse JSON response for verifyPayment', e);
+      }
+
+      if (data && data.success) {
         showAlert('Payment verification completed successfully!', 'success');
         loadPayments(); // Refresh the table
       } else {
-        showAlert(`Verification failed: ${data.message}`, 'warning');
+        const message = (data && (typeof data.message === 'string' && data.message.trim().length))
+          ? data.message
+          : (data && (typeof data.error === 'string' && data.error.trim().length))
+            ? data.error
+            : 'Verification failed. Message unavailable.';
+
+        // Show manual verification modal and include server message in modal instead of immediate global alert
+        showManualVerificationModal(txRef, message);
       }
     } catch (error) {
       console.error('Error verifying payment:', error);
       showAlert('Failed to verify payment. Please try again.', 'error');
+    }
+  }
+
+  let currentTxRefForManualVerify = null;
+
+  function showManualVerificationModal(txRef) {
+    // Support optional message parameter
+    let message = null;
+    if (arguments.length > 1) message = arguments[1];
+
+    currentTxRefForManualVerify = txRef;
+    console.debug('[payments] showManualVerificationModal - txRef=', txRef);
+    document.getElementById('manual-verify-tx-ref').textContent = txRef;
+    const msgEl = document.getElementById('manual-verify-server-message');
+    if (message && msgEl) {
+      msgEl.style.display = 'block';
+      msgEl.textContent = message;
+    } else if (msgEl) {
+      msgEl.style.display = 'none';
+      msgEl.textContent = '';
+    }
+    const modal = new bootstrap.Modal(document.getElementById('manualVerificationModal'));
+    modal.show();
+  }
+
+  async function confirmManualVerification() {
+    if (!currentTxRefForManualVerify) return;
+
+    console.debug('[payments] confirmManualVerification clicked - currentTxRefForManualVerify=', currentTxRefForManualVerify);
+
+    const btn = document.getElementById('manual-verify-confirm-btn');
+    const originalHtml = btn ? btn.innerHTML : null;
+    try {
+      // disable button and show spinner
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Processing...`;
+      }
+
+      const result = await markPaymentVerifiedManually(currentTxRefForManualVerify);
+
+      console.debug('[payments] confirmManualVerification result=', result);
+
+      if (result && result.success) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('manualVerificationModal'));
+        if (modal) modal.hide();
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        if (originalHtml) btn.innerHTML = originalHtml;
+      }
+      currentTxRefForManualVerify = null;
+    }
+  }
+
+  async function markPaymentVerifiedManually(txRef) {
+    // Always return a normalized result: { success: bool, message: string, data?: object }
+    const msgEl = document.getElementById('manual-verify-server-message');
+    console.debug('[payments] markPaymentVerifiedManually start - txRef=', txRef);
+    try {
+      // show a transient info message inside the modal while working
+      if (msgEl) {
+        msgEl.style.display = 'block';
+        msgEl.className = 'alert alert-info mt-2 mb-0';
+        msgEl.textContent = 'Processing manual verification...';
+      }
+
+      const response = await fetch('/system-admin/api/mark-payment-verified/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ tx_ref: txRef })
+      });
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (e) {
+        console.error('Failed to parse JSON response for markPaymentVerifiedManually', e);
+      }
+
+      if (response.ok && data && data.success) {
+        // Success: update UI and return
+        if (msgEl) {
+          msgEl.style.display = 'none';
+          msgEl.textContent = '';
+        }
+        showAlert(data.message || 'Payment marked as VERIFIED manually!', 'success');
+        loadPayments();
+        return { success: true, message: data.message || 'Payment marked as verified', data };
+      }
+
+      // Non-success path: determine message and show inside the modal (if present)
+      const message = (data && (typeof data.message === 'string' && data.message.trim().length))
+        ? data.message
+        : (data && (typeof data.error === 'string' && data.error.trim().length))
+          ? data.error
+          : `Manual verification failed (HTTP ${response.status}).`;
+
+      if (msgEl) {
+        msgEl.style.display = 'block';
+        msgEl.classList.remove('text-success');
+        msgEl.classList.add('text-danger');
+        msgEl.textContent = message;
+      } else {
+        showAlert(`Manual verification failed: ${message}`, 'danger');
+      }
+
+      return { success: false, message, data };
+    } catch (error) {
+      console.error('Error marking payment verified manually:', error);
+      let errorMessage = 'Could not mark payment as verified manually.';
+
+      if (error && error.message && error.message.includes('404')) {
+        errorMessage = 'Manual verification endpoint not found. Please contact support.';
+      } else if (error && error.message && error.message.includes('403')) {
+        errorMessage = 'You do not have permission to manually verify payments.';
+      } else if (error && error.message && error.message.includes('500')) {
+        errorMessage = 'Server error during manual verification. Please try again.';
+      } else if (error && error.name === 'TypeError') {
+        errorMessage = 'Network error. Please check your connection and try again.';
+      }
+
+      if (msgEl) {
+        msgEl.style.display = 'block';
+        msgEl.classList.remove('text-success');
+        msgEl.classList.add('text-danger');
+        msgEl.textContent = errorMessage;
+      } else {
+        showAlert(errorMessage, 'danger');
+      }
+
+      return { success: false, message: errorMessage };
     }
   }
 
@@ -642,10 +794,14 @@
   }
 
   function updateStats(stats) {
-    document.getElementById('total-payments').textContent = stats.total_payments;
-    document.getElementById('total-amount').textContent = `MWK ${Number(stats.total_amount).toLocaleString()}`;
-    document.getElementById('completed-payments').textContent = stats.completed_payments;
-    document.getElementById('pending-payments').textContent = stats.pending_payments;
+    document.getElementById('total-payments-count').textContent = stats.total_payments;
+    document.getElementById('total-payments-badge').textContent = stats.total_payments;
+    document.getElementById('total-amount-count').textContent = `MWK ${Number(stats.total_amount).toLocaleString()}`;
+    document.getElementById('total-amount-badge').textContent = `MWK ${Number(stats.total_amount).toLocaleString()}`;
+    document.getElementById('completed-count').textContent = stats.completed_payments;
+    document.getElementById('completed-badge').textContent = stats.completed_payments;
+    document.getElementById('pending-count').textContent = stats.pending_payments;
+    document.getElementById('pending-badge').textContent = stats.pending_payments;
   }
 
   function changePage(page) {
@@ -727,6 +883,29 @@
 </script>
 
 <style>
+  .bg-holder.bg-card {
+    opacity: 0.7;
+  }
+  
+  .card {
+    border: none;
+    box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);
+    transition: all 0.3s ease;
+  }
+
+  .card:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+    transform: translateY(-2px);
+  }
+
+  /* Enhanced badge styles */
+  .badge-subtle-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+  .badge-subtle-success { background-color: rgba(25, 135, 84, 0.1); color: #198754; }
+  .badge-subtle-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; }
+  .badge-subtle-warning { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; }
+  .badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
+  .badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; }
+
   /* Skeleton loading styles */
   .skeleton {
     background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);

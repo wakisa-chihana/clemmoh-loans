@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 @login_required
 def payments_page(request):
     """Render the payments page where users can select loans to pay."""
+    if request.user.is_staff or request.user.is_superuser:
+        return redirect('/system-admin/payments/')
     return render(request, 'systems_users/payments.html')
 
 
@@ -550,9 +552,12 @@ def api_verify_payment(request):
         tx_ref = data.get('tx_ref')
         
         if not tx_ref:
+            message = 'Transaction reference is required'
+            logger.warning(f'api_verify_payment missing tx_ref from user={getattr(request, "user", None)}')
             return JsonResponse({
                 'success': False,
-                'error': 'Transaction reference is required'
+                'message': message,
+                'error': message
             }, status=400)
         
         # Check if user owns this payment
@@ -562,9 +567,12 @@ def api_verify_payment(request):
         ).first()
         
         if not webhook:
+            message = 'Payment not found or access denied'
+            logger.info(f'api_verify_payment webhook not found tx_ref={tx_ref} user={getattr(request, "user", None)}')
             return JsonResponse({
                 'success': False,
-                'error': 'Payment not found or access denied'
+                'message': message,
+                'error': message
             }, status=404)
         
         # Trigger INSTANT verification with force reverify
@@ -581,6 +589,7 @@ def api_verify_payment(request):
         # Get payment status
         payment = Payment.objects.filter(tx_ref=tx_ref).first()
         
+        logger.info(f'api_verify_payment result for tx_ref={tx_ref} user={getattr(request, "user", None)} success={success} message={message}')
         return JsonResponse({
             'success': success,
             'message': message,
@@ -596,9 +605,12 @@ def api_verify_payment(request):
         logger.error(f"Error in manual payment verification: {str(e)}")
         import traceback
         logger.error(f"Traceback: {traceback.format_exc()}")
+        message = f'Verification error: {str(e)}'
+        logger.error(message)
         return JsonResponse({
             'success': False,
-            'error': f'Verification error: {str(e)}'
+            'message': message,
+            'error': message
         }, status=500)
 
 
@@ -703,6 +715,35 @@ def api_admin_payments(request):
         status_filter = request.GET.get('status', 'all')
         verification_filter = request.GET.get('verification', 'all')
         method_filter = request.GET.get('method', 'all')
+        payment_id = request.GET.get('payment_id')
+
+        # If a single payment id is requested, return detailed payment JSON
+        if payment_id:
+            try:
+                payment = Payment.objects.select_related('loan', 'loan__user', 'loan__branch').get(id=int(payment_id))
+            except (Payment.DoesNotExist, ValueError):
+                return JsonResponse({'success': False, 'error': 'Payment not found'}, status=404)
+
+            user = payment.loan.user if payment.loan else None
+            payment_data = {
+                'id': payment.id,
+                'amount': float(payment.amount) if payment.amount is not None else 0,
+                'payment_date': payment.payment_date.isoformat() if payment.payment_date else None,
+                'payment_method': payment.payment_method or 'N/A',
+                'transaction_id': payment.transaction_id or 'N/A',
+                'status': payment.status,
+                'verification_status': payment.verification_status,
+                'tx_ref': payment.tx_ref or 'N/A',
+                'verification_attempts': payment.verification_attempts,
+                'last_verification_attempt': payment.last_verification_attempt.isoformat() if payment.last_verification_attempt else None,
+                'notes': payment.notes or '',
+                'created_at': payment.created_at.isoformat() if payment.created_at else None,
+                'metadata': getattr(payment, 'metadata', None),
+                'loan_id': payment.loan.id if payment.loan else None,
+                'borrower_name': f"{user.first_name} {user.last_name}".strip() if user else getattr(payment, 'borrower_name', None),
+            }
+
+            return JsonResponse({'success': True, 'payment': payment_data})
         
         # Base queryset with related data
         payments = Payment.objects.select_related(
@@ -810,6 +851,176 @@ def api_admin_payments(request):
         return JsonResponse({
             'success': False,
             'error': f'Failed to retrieve payments: {str(e)}'
+        }, status=500)
+
+
+@login_required
+def admin_payment_detail(request, payment_id):
+    """Render a full admin payment detail page using the payments_history template."""
+    if not request.user.is_staff:
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied("You don't have permission to access this page.")
+
+    payment = get_object_or_404(Payment.objects.select_related('loan', 'loan__user'), id=payment_id)
+
+    # Format verification status for display
+    verification_status_display = payment.verification_status.replace('_', ' ').title() if payment.verification_status else '-'
+
+    # Provide the payment object to the template
+    return render(request, 'systems_admins/history/payments_history.html', {
+        'payment': payment,
+        'verification_status_display': verification_status_display,
+        'page_title': f'Payment #{payment.id} Details',
+    })
+
+
+@login_required
+@require_http_methods(["POST"])
+def api_mark_payment_verified(request):
+    """API endpoint for admin to manually mark a payment as verified using the same flow as automatic verification."""
+    if not request.user.is_staff:
+        return JsonResponse({
+            'success': False,
+            'error': 'Permission denied. Admin access required.'
+        }, status=403)
+    
+    try:
+        data = json.loads(request.body)
+        tx_ref = data.get('tx_ref')
+        
+        if not tx_ref:
+            message = 'Transaction reference is required'
+            logger.warning(f'api_mark_payment_verified missing tx_ref from user={getattr(request, "user", None)}')
+            return JsonResponse({
+                'success': False,
+                'message': message,
+                'error': message
+            }, status=400)
+        
+        # Find the payment webhook to ensure it exists
+        webhook = PaymentWebhook.objects.filter(tx_ref=tx_ref).first()
+        if not webhook:
+            message = f'Payment webhook not found for tx_ref: {tx_ref}'
+            logger.info(f'api_mark_payment_verified webhook not found tx_ref={tx_ref} user={getattr(request, "user", None)}')
+            return JsonResponse({
+                'success': False,
+                'message': message,
+                'error': message
+            }, status=404)
+        
+        # Use the EXACT SAME flow as automatic verification
+        # This ensures identical processing logic, balance updates, and error handling
+        logger.info(f"Manual verification triggered by admin {request.user.email} for {tx_ref}")
+        logger.info("Using same verification flow as automatic verification...")
+        
+        # Call the same service method used by automatic verification
+        # force_reverify=True ensures it processes even if already verified
+        # force_complete=True allows manual override of failed states
+        success, message = paychangu_service.verify_and_process_payment(
+            tx_ref=tx_ref,
+            max_retries=1,  # Single attempt for manual verification
+            force_reverify=True,  # Force re-verification even if already verified
+            force_complete=True   # Allow manual completion even if API fails
+        )
+        
+        # Refresh webhook to get latest status after processing
+        webhook.refresh_from_db()
+        
+        # Get payment record after processing
+        payment = Payment.objects.filter(tx_ref=tx_ref).first()
+        
+        if success:
+            # Add manual verification note to the payment
+            if payment and payment.notes:
+                if f'Manually verified by admin {request.user.email}' not in payment.notes:
+                    payment.notes += f' | Manually verified by admin {request.user.email} on {timezone.now()}'
+                    payment.save(update_fields=['notes'])
+            elif payment:
+                payment.notes = f'Manually verified by admin {request.user.email} on {timezone.now()}'
+                payment.save(update_fields=['notes'])
+            
+            # Log the manual verification activity
+            if payment and payment.loan:
+                log_payment_activity(
+                    user=request.user,
+                    action='MANUAL_PAYMENT_VERIFICATION',
+                    payment=payment,
+                    loan=payment.loan,
+                    details={
+                        'tx_ref': tx_ref,
+                        'amount': float(payment.amount) if payment.amount else 0,
+                        'admin_user': request.user.email,
+                        'manual_verification': True,
+                        'verification_message': message,
+                        'verification_status': payment.verification_status,
+                        'loan_status': payment.loan.status,
+                        'remaining_balance': float(payment.loan.remaining_balance)
+                    }
+                )
+            
+            logger.info(f"Manual verification successful for {tx_ref} by admin {request.user.email}")
+            
+            # Return detailed response
+            response_data = {
+                'success': True,
+                'message': f'Payment successfully verified using automatic verification flow. {message}',
+                'tx_ref': tx_ref,
+                'verification_status': webhook.verification_status,
+                'processed': webhook.processed,
+                'verified': webhook.is_verified,
+                'attempts': webhook.verification_attempts
+            }
+            
+            if payment:
+                response_data['payment'] = {
+                    'id': payment.id,
+                    'amount': float(payment.amount),
+                    'status': payment.status,
+                    'verification_status': payment.verification_status,
+                    'payment_date': payment.payment_date.isoformat()
+                }
+                
+                if payment.loan:
+                    response_data['loan'] = {
+                        'id': payment.loan.id,
+                        'application_id': payment.loan.application_id,
+                        'remaining_balance': float(payment.loan.remaining_balance),
+                        'amount_paid': float(payment.loan.amount_paid),
+                        'status': payment.loan.status
+                    }
+            
+            logger.info(f'api_mark_payment_verified success tx_ref={tx_ref} admin={getattr(request.user, "email", None)} message={message}')
+            return JsonResponse(response_data)
+            
+        else:
+            # Verification failed - provide detailed error information
+            logger.error(f"Manual verification failed for {tx_ref}: {message}")
+            
+            logger.error(f'api_mark_payment_verified failed tx_ref={tx_ref} admin={getattr(request.user, "email", None)} message={message}')
+            return JsonResponse({
+                'success': False,
+                'message': f'Manual verification failed using automatic verification flow: {message}',
+                'tx_ref': tx_ref,
+                'verification_status': webhook.verification_status,
+                'processed': webhook.processed,
+                'verified': webhook.is_verified,
+                'attempts': webhook.verification_attempts,
+                'error_details': {
+                    'processing_errors': webhook.processing_errors,
+                    'verification_data': webhook.verification_data
+                }
+            }, status=400)
+        
+    except Exception as e:
+        logger.error(f"Error in manual payment verification for {tx_ref if 'tx_ref' in locals() else 'unknown'}: {str(e)}")
+        import traceback
+        logger.error(f"Traceback: {traceback.format_exc()}")
+        message = f'Manual verification system error: {str(e)}'
+        logger.error(message)
+        return JsonResponse({
+            'success': False,
+            'message': message,
+            'error': message
         }, status=500)
 
 

@@ -12,6 +12,8 @@ from .models import Notification, GamificationEvent
 @login_required
 def user_notifications(request):
     """User notifications page"""
+    if request.user.is_staff or request.user.is_superuser:
+        return redirect('/system-admin/notifications/')
     context = {
         'page_title': 'Notifications',
         'breadcrumb': 'Notifications'
@@ -22,6 +24,8 @@ def user_notifications(request):
 @login_required
 def admin_notifications(request):
     """Admin notifications page"""
+    if not (request.user.is_staff or request.user.is_superuser):
+        return redirect('users:dashboard')
     context = {
         'page_title': 'Notifications Management',
         'breadcrumb': 'Notifications'

@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from payments import views as payments_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -26,6 +27,9 @@ urlpatterns = [
     path('messaging/', include('messaging.urls')),
     path('notifications/', include('notifications.url')),
     path('payments/', include('payments.url')),
+    # Ensure admin API proxies resolve even if users' proxy routes are bypassed
+    path('system-admin/api/verify-payment/', payments_views.api_verify_payment),
+    path('system-admin/api/mark-payment-verified/', payments_views.api_mark_payment_verified),
 ]
 
 # Serve static files during development

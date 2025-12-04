@@ -1,0 +1,424 @@
+{% load static %}
+<!DOCTYPE html>
+<html data-bs-theme="light" lang="en-US" dir="ltr">
+<head>
+	<include src="{% static 'templates/base/css_links.html' %}"/>
+	<include src="{% static 'templates/base/js_links.html' %}"/>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Two-Factor Authentication | Clemmoh Loans</title>
+    <link rel="icon" href="{% static 'web_files/img/clemo-loans-logo.png' %}">
+    <meta name="theme-color" content="#ffffff">
+    <script src="{% static 'assets/js/config.js' %}"></script>
+    <script src="{% static 'vendors/simplebar/simplebar.min.js' %}"></script>
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,500,600,700%7cPoppins:300,400,500,600,700,800,900&amp;display=swap" rel="stylesheet">
+    <link href="{% static 'vendors/simplebar/simplebar.min.css' %}" rel="stylesheet">
+    <link href="{% static 'assets/css/theme-rtl.min.css' %}" rel="stylesheet" id="style-rtl">
+    <link href="{% static 'assets/css/theme.min.css' %}" rel="stylesheet" id="style-default">
+    <link href="{% static 'assets/css/user-rtl.min.css' %}" rel="stylesheet" id="user-style-rtl">
+    <link href="{% static 'assets/css/user.min.css' %}" rel="stylesheet" id="user-style-default">
+    <script>
+      var isRTL = JSON.parse(localStorage.getItem('isRTL'));
+      if (isRTL) {
+        var linkDefault = document.getElementById('style-default');
+        var userLinkDefault = document.getElementById('user-style-default');
+        linkDefault.setAttribute('disabled', true);
+        userLinkDefault.setAttribute('disabled', true);
+        document.querySelector('html').setAttribute('dir', 'rtl');
+      } else {
+        var linkRTL = document.getElementById('style-rtl');
+        var userLinkRTL = document.getElementById('user-style-rtl');
+        linkRTL.setAttribute('disabled', true);
+        userLinkRTL.setAttribute('disabled', true);
+      }
+    </script>
+    <style>
+        .code-input {
+            font-size: 0.85rem;
+            font-weight: bold;
+            height: 40px;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+        .code-input:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.25);
+        }
+        .verification-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .verification-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+        }
+        .countdown {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-top: 1rem;
+        }
+        .resend-section {
+            text-align: center;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e5e7eb;
+        }
+        .alert {
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <main class="main" id="top">
+        <div class="container-fluid">
+            <script>
+                var isFluid = JSON.parse(localStorage.getItem('isFluid'));
+                if (isFluid) {
+                    var container = document.querySelector('[data-layout]');
+                    container.classList.remove('container');
+                    container.classList.add('container-fluid');
+                }
+            </script>
+            <div class="row min-vh-100 flex-center g-0">
+                <div class="col-lg-8 col-xxl-5 py-3 position-relative">
+                    <img class="bg-auth-circle-shape" src="{% static 'assets/img/icons/spot-illustrations/bg-shape.png' %}" alt="" width="250">
+                    <img class="bg-auth-circle-shape-2" src="{% static 'assets/img/icons/spot-illustrations/shape-1.png' %}" alt="" width="150">
+                    <div class="card overflow-hidden z-1">
+                        <div class="card-body p-0">
+                            <div class="row g-0 h-100">
+                                <div class="col-md-5 text-center bg-card-gradient">
+                                    <div class="position-relative p-4 pt-md-5 pb-md-7" data-bs-theme="light">
+                                        <div class="bg-holder bg-auth-card-shape" style="background-image:url({% static 'assets/img/icons/spot-illustrations/half-circle.png' %});"></div>
+                                        <div class="z-1 position-relative">
+                                            <a class="link-light mb-4 font-sans-serif fs-5 d-inline-block fw-bolder" href="{% url 'users:landing' %}"><img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans" style="height: 100px;"></a>
+                                            <p class="opacity-75 text-white">Your account security is our priority. Please verify your identity to continue.</p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 mb-4 mt-md-4 mb-md-5" data-bs-theme="light">
+                                        <p class="text-white">Having trouble?<br><a class="text-decoration-underline link-light" href="{% url 'users:login' %}">Back to Login</a></p>
+                                        <p class="mb-0 mt-4 mt-md-5 fs-10 fw-semi-bold text-white opacity-75">Secure authentication powered by <strong>Clemmoh Loans</strong></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-7 d-flex flex-center">
+                                    <div class="p-4 p-md-5 flex-grow-1">
+                                        <div class="verification-header">
+                                            <div class="verification-icon" style="width: 50px; height: 50px;">
+                                                <i class="fas fa-envelope text-white" style="font-size: 1.2rem;"></i>
+                                            </div>
+                                            <h5 class="mb-2">Two-Factor Authentication</h5>
+                                            <p class="text-muted mb-0" style="font-size: 0.85rem;">We've sent a 6-digit verification code to your email address</p>
+                                        </div>
+
+                                        {% if messages %}
+                                            {% for message in messages %}
+                                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                                    <i class="fas fa-{% if message.tags == 'error' %}exclamation-triangle{% else %}check-circle{% endif %} me-2"></i>
+                                                    {{ message }}
+                                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                                </div>
+                                            {% endfor %}
+                                        {% endif %}
+
+                                        <form method="post" id="verificationForm">
+                                            {% csrf_token %}
+                                            <div class="mb-4">
+                                                <label class="form-label text-center d-block mb-3" style="font-size: 0.9rem;">Enter Verification Code</label>
+                                                <div class="row g-1 justify-content-center" style="max-width: 280px; margin: 0 auto;">
+                                                    <div class="col-2">
+                                                        <input type="text" class="form-control text-center code-input" maxlength="1" name="code_1" required>
+                                                    </div>
+                                                    <div class="col-2">
+                                                        <input type="text" class="form-control text-center code-input" maxlength="1" name="code_2" required>
+                                                    </div>
+                                                    <div class="col-2">
+                                                        <input type="text" class="form-control text-center code-input" maxlength="1" name="code_3" required>
+                                                    </div>
+                                                    <div class="col-2">
+                                                        <input type="text" class="form-control text-center code-input" maxlength="1" name="code_4" required>
+                                                    </div>
+                                                    <div class="col-2">
+                                                        <input type="text" class="form-control text-center code-input" maxlength="1" name="code_5" required>
+                                                    </div>
+                                                    <div class="col-2">
+                                                        <input type="text" class="form-control text-center code-input" maxlength="1" name="code_6" required>
+                                                    </div>
+                                                </div>
+                                                <input type="hidden" name="verification_code" id="verification_code">
+                                                <div class="countdown text-center">
+                                                    <small class="text-muted" style="font-size: 0.75rem;">
+                                                        <i class="fas fa-clock me-1" style="font-size: 0.7rem;"></i>
+                                                        Code expires in <span id="countdown-timer">10:00</span>
+                                                    </small>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <button class="btn btn-primary d-block w-100 btn-sm" type="submit" id="verifyBtn">
+                                                    <span class="btn-text" style="font-size: 0.85rem;">
+                                                        <i class="fas fa-shield-alt me-2" style="font-size: 0.8rem;"></i>Verify & Continue
+                                                    </span>
+                                                    <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
+                                                </button>
+                                            </div>
+                                        </form>
+
+                                        <div class="resend-section">
+                                            <p class="text-muted mb-2" style="font-size: 0.8rem;">
+                                                Didn't receive the code?
+                                            </p>
+                                            <button class="btn btn-link p-0" id="resendBtn" type="button" style="font-size: 0.8rem;">
+                                                <i class="fas fa-paper-plane me-1" style="font-size: 0.75rem;"></i>Resend Verification Code
+                                            </button>
+                                            <div class="mt-2">
+                                                <small class="text-muted" style="font-size: 0.7rem;">
+                                                    Check your spam folder or wait a few moments for the email to arrive
+                                                </small>
+                                            </div>
+                                        </div>
+
+                                
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/list.js@2.3.1/dist/list.min.js"></script>
+    <script src="{% static 'assets/js/theme.js' %}"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const verificationForm = document.getElementById('verificationForm');
+            const codeInputs = document.querySelectorAll('.code-input');
+            const verifyBtn = document.getElementById('verifyBtn');
+            const resendBtn = document.getElementById('resendBtn');
+            const verificationCodeInput = document.getElementById('verification_code');
+            
+            // Countdown timer
+            let timeLeft = 600; // 10 minutes in seconds
+            const countdownTimer = document.getElementById('countdown-timer');
+            
+            function updateCountdown() {
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                countdownTimer.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (timeLeft <= 0) {
+                    countdownTimer.parentElement.innerHTML = '<span class="text-danger"><i class="fas fa-exclamation-triangle me-1"></i>Code expired</span>';
+                    verifyBtn.disabled = true;
+                    return;
+                }
+                
+                timeLeft--;
+                setTimeout(updateCountdown, 1000);
+            }
+            updateCountdown();
+
+            // Auto-focus first input
+            codeInputs[0].focus();
+
+            // Code input handling
+            codeInputs.forEach((input, index) => {
+                input.addEventListener('input', function(e) {
+                    // Only allow numbers
+                    this.value = this.value.replace(/[^0-9]/g, '');
+                    
+                    // Auto-move to next input
+                    if (this.value.length === 1 && index < codeInputs.length - 1) {
+                        codeInputs[index + 1].focus();
+                    }
+                    
+                    // Update hidden input with complete code
+                    updateVerificationCode();
+                });
+
+                input.addEventListener('keydown', function(e) {
+                    // Handle backspace
+                    if (e.key === 'Backspace' && this.value === '' && index > 0) {
+                        codeInputs[index - 1].focus();
+                    }
+                    
+                    // Handle paste
+                    if (e.key === 'v' && (e.ctrlKey || e.metaKey)) {
+                        e.preventDefault();
+                        navigator.clipboard.readText().then(text => {
+                            const numbers = text.replace(/[^0-9]/g, '').slice(0, 6);
+                            numbers.split('').forEach((digit, i) => {
+                                if (codeInputs[i]) {
+                                    codeInputs[i].value = digit;
+                                }
+                            });
+                            updateVerificationCode();
+                            // Focus last filled input or next empty
+                            const lastIndex = Math.min(numbers.length, codeInputs.length - 1);
+                            codeInputs[lastIndex].focus();
+                        });
+                    }
+                });
+
+                input.addEventListener('focus', function() {
+                    this.select();
+                });
+            });
+
+            function updateVerificationCode() {
+                const code = Array.from(codeInputs).map(input => input.value).join('');
+                verificationCodeInput.value = code;
+                
+                // Enable/disable verify button based on code length
+                verifyBtn.disabled = code.length !== 6;
+            }
+
+            // Form submission
+            verificationForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const code = verificationCodeInput.value;
+                if (code.length !== 6) {
+                    showAlert('danger', 'Please enter the complete 6-digit verification code');
+                    return;
+                }
+
+                const btnText = verifyBtn.querySelector('.btn-text');
+                const spinner = verifyBtn.querySelector('.spinner-border');
+                
+                btnText.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Verifying...';
+                spinner.classList.remove('d-none');
+                verifyBtn.disabled = true;
+
+                const formData = new FormData(this);
+                fetch(window.location.href, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        btnText.innerHTML = '<i class="fas fa-check me-2"></i>Verified! Redirecting...';
+                        showAlert('success', 'Verification successful! Redirecting to your dashboard...');
+                        
+                        setTimeout(() => {
+                            window.location.href = data.redirect || '{% url "users:dashboard" %}';
+                        }, 1500);
+                    } else {
+                        showAlert('danger', data.message || 'Invalid verification code. Please try again.');
+                        
+                        // Clear inputs and refocus
+                        codeInputs.forEach(input => input.value = '');
+                        updateVerificationCode();
+                        codeInputs[0].focus();
+                        
+                        // Reset button
+                        btnText.innerHTML = '<i class="fas fa-shield-alt me-2"></i>Verify & Continue';
+                        spinner.classList.add('d-none');
+                        verifyBtn.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Verification error:', error);
+                    showAlert('danger', 'An error occurred during verification. Please try again.');
+                    
+                    // Reset button
+                    btnText.innerHTML = '<i class="fas fa-shield-alt me-2"></i>Verify & Continue';
+                    spinner.classList.add('d-none');
+                    verifyBtn.disabled = false;
+                });
+            });
+
+            // Resend code functionality
+            resendBtn.addEventListener('click', function() {
+                const originalText = this.innerHTML;
+                this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Sending...';
+                this.disabled = true;
+
+                fetch('{% url "users:resend_2fa" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showAlert('success', 'A new verification code has been sent to your email address.');
+                        
+                        // Reset countdown
+                        timeLeft = 600;
+                        updateCountdown();
+                        
+                        // Clear current inputs
+                        codeInputs.forEach(input => input.value = '');
+                        updateVerificationCode();
+                        codeInputs[0].focus();
+                    } else {
+                        showAlert('danger', data.message || 'Failed to resend verification code. Please try again.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Resend error:', error);
+                    showAlert('danger', 'An error occurred while resending the code. Please try again.');
+                })
+                .finally(() => {
+                    this.innerHTML = originalText;
+                    this.disabled = false;
+                });
+            });
+
+            function showAlert(type, message) {
+                // Remove existing alerts
+                const existingAlerts = document.querySelectorAll('.alert');
+                existingAlerts.forEach(alert => {
+                    if (!alert.querySelector('.btn-close')) return; // Skip non-dismissible alerts
+                    alert.remove();
+                });
+
+                // Create new alert
+                const alert = document.createElement('div');
+                alert.className = `alert alert-${type} alert-dismissible fade show`;
+                alert.setAttribute('role', 'alert');
+                
+                const icon = type === 'success' ? 'check-circle' : 'exclamation-triangle';
+                alert.innerHTML = `
+                    <i class="fas fa-${icon} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                `;
+                
+                // Insert before the form
+                verificationForm.parentNode.insertBefore(alert, verificationForm);
+
+                // Auto-dismiss success alerts
+                if (type === 'success') {
+                    setTimeout(() => {
+                        if (alert.parentNode) {
+                            alert.remove();
+                        }
+                    }, 5000);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

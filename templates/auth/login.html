@@ -137,50 +137,6 @@
         </div>
     </main>
 
-    <!-- 2FA Modal -->
-    <div class="modal fade" id="twoFactorModal" tabindex="-1" role="dialog" aria-labelledby="twoFactorModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="twoFactorModalLabel">Two-Factor Authentication</h5>
-                    <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <p>A verification code has been sent to your email address. Please enter it below to continue.</p>
-                    <div class="alert alert-danger d-none" id="twofa-error" role="alert"></div>
-                    <div class="alert alert-success d-none" id="twofa-success" role="alert"></div>
-                    <div class="row g-2">
-                        <div class="col-2">
-                            <input type="text" class="form-control text-center code-input" maxlength="1">
-                        </div>
-                        <div class="col-2">
-                            <input type="text" class="form-control text-center code-input" maxlength="1">
-                        </div>
-                        <div class="col-2">
-                            <input type="text" class="form-control text-center code-input" maxlength="1">
-                        </div>
-                        <div class="col-2">
-                            <input type="text" class="form-control text-center code-input" maxlength="1">
-                        </div>
-                        <div class="col-2">
-                            <input type="text" class="form-control text-center code-input" maxlength="1">
-                        </div>
-                        <div class="col-2">
-                            <input type="text" class="form-control text-center code-input" maxlength="1">
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Close</button>
-                    <button class="btn btn-primary" id="verify-2fa-btn" type="button">
-                        <span class="btn-text">Verify</span>
-                        <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
@@ -191,7 +147,6 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const loginForm = document.getElementById('loginForm');
-            const twoFactorModal = new bootstrap.Modal(document.getElementById('twoFactorModal'));
 
             loginForm.addEventListener('submit', function(e) {
                 e.preventDefault();
@@ -211,7 +166,8 @@
                 .then(r => r.json())
                 .then(data => {
                     if (data.success && data.requires_2fa) {
-                        twoFactorModal.show();
+                        // Redirect to 2FA verification page instead of showing modal
+                        window.location.href = '{% url "users:two_factor_verify" %}';
                     } else if (data.success) {
                         window.location.href = data.redirect || '{% url "users:landing" %}';
                     } else {
@@ -232,71 +188,6 @@
                 }
             });
 
-            // 2FA Code Inputs
-            const codeInputs = document.querySelectorAll('.code-input');
-            codeInputs.forEach((input, index) => {
-                input.addEventListener('input', function() {
-                    this.value = this.value.replace(/[^0-9]/g, '');
-                    if (this.value.length === 1 && index < codeInputs.length - 1) {
-                        codeInputs[index + 1].focus();
-                    }
-                });
-                input.addEventListener('keydown', function(e) {
-                    if (e.key === 'Backspace' && this.value === '' && index > 0) {
-                        codeInputs[index - 1].focus();
-                    }
-                });
-            });
-
-            // 2FA Verification
-            document.getElementById('verify-2fa-btn').addEventListener('click', function() {
-                const code = Array.from(codeInputs).map(i => i.value).join('');
-                if (code.length !== 6) { 
-                    showTwoFAAlert('danger', 'Please enter the complete 6-digit code'); 
-                    return; 
-                }
-                
-                const btn = this; 
-                const btnText = btn.querySelector('.btn-text'); 
-                const spinner = btn.querySelector('.spinner-border');
-                btnText.textContent = 'Verifying...'; 
-                spinner.classList.remove('d-none'); 
-                btn.disabled = true;
-                
-                fetch('{% url "users:two_factor_verify" %}', {
-                    method: 'POST', 
-                    headers: { 
-                        'Content-Type': 'application/x-www-form-urlencoded', 
-                        'X-Requested-With': 'XMLHttpRequest', 
-                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value 
-                    },
-                    body: new URLSearchParams({ verification_code: code })
-                })
-                .then(r => r.json())
-                .then(data => {
-                    if (data.success) {
-                        showTwoFAAlert('success', '✓ Verified. Redirecting...');
-                        setTimeout(() => { 
-                            window.location.href = data.redirect || '{% url "users:landing" %}'; 
-                        }, 800);
-                    } else {
-                        showTwoFAAlert('danger', data.message || 'Invalid code');
-                        codeInputs.forEach(i => i.value = ''); 
-                        codeInputs[0].focus();
-                        btnText.textContent = 'Verify'; 
-                        spinner.classList.add('d-none'); 
-                        btn.disabled = false;
-                    }
-                })
-                .catch(err => {
-                    console.error(err); 
-                    showTwoFAAlert('danger', 'Verification failed. Please try again.');
-                    btnText.textContent = 'Verify'; 
-                    spinner.classList.add('d-none'); 
-                    btn.disabled = false;
-                });
-            });
-
             function showAlert(type, message) {
                 const existingAlert = loginForm.querySelector('.alert');
                 if (existingAlert) existingAlert.remove();
@@ -305,20 +196,6 @@
                 alert.setAttribute('role', 'alert');
                 alert.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>`;
                 loginForm.insertBefore(alert, loginForm.firstChild);
-            }
-
-            function showTwoFAAlert(type, message) {
-                const errorAlert = document.getElementById('twofa-error');
-                const successAlert = document.getElementById('twofa-success');
-                errorAlert.classList.add('d-none'); 
-                successAlert.classList.add('d-none');
-                if (type === 'danger') { 
-                    errorAlert.textContent = message; 
-                    errorAlert.classList.remove('d-none'); 
-                } else { 
-                    successAlert.textContent = message; 
-                    successAlert.classList.remove('d-none'); 
-                }
             }
         });
     </script>

@@ -395,3 +395,206 @@ def send_password_reset_email(user, token, request=None, async_send=True):
         # Send synchronously - exceptions will propagate to caller
         _send_email(subject, html_content, to_email, from_email)
         return True
+
+
+def send_security_notification_email(user, notification_type, action, request=None, async_send=True):
+    """
+    Render and send security notification emails (2FA toggle, password change, etc.).
+
+    Args:
+        user: User instance
+        notification_type: Type of security notification (2fa_toggle, password_change, etc.)
+        action: Action performed (enabled, disabled, changed, etc.)
+        request: Django request object (optional)
+        async_send: If True, send in background thread; if False, send synchronously
+
+    Returns:
+        True if email was queued/sent successfully
+
+    Raises:
+        Exception: If async_send=False and email sending fails
+    """
+    # Get user's IP address from request
+    ip_address = 'Unknown'
+    if request:
+        ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip()
+        if not ip_address:
+            ip_address = request.META.get('REMOTE_ADDR', 'Unknown')
+
+    # Prepare template context
+    context = {
+        'first_name': user.first_name,
+        'action': action,
+        'notification_type': notification_type,
+        'ip_address': ip_address,
+        'timestamp': timezone.now(),
+        'current_year': timezone.now().year
+    }
+
+    # Determine subject and template based on notification type
+    if notification_type == '2fa_toggle':
+        subject = f'Two-Factor Authentication {action.title()} - Clemmoh Loans'
+        template = 'emails/security_notification_email.html'
+        context.update({
+            'action_description': f"Two-factor authentication has been {action} for your account",
+            'security_tip': "If you didn't make this change, please contact our support team immediately."
+        })
+    elif notification_type == 'password_change':
+        subject = 'Password Changed Successfully - Clemmoh Loans'
+        template = 'emails/security_notification_email.html'
+        context.update({
+            'action_description': "Your account password has been changed successfully",
+            'security_tip': "If you didn't make this change, please contact our support team immediately and consider changing your password."
+        })
+    else:
+        subject = 'Security Alert - Clemmoh Loans'
+        template = 'emails/security_notification_email.html'
+        context.update({
+            'action_description': f"A security action has been performed on your account: {action}",
+            'security_tip': "If you didn't make this change, please contact our support team immediately."
+        })
+
+    # Render email template
+    try:
+        html_content = render_to_string(template, context)
+    except Exception as e:
+        if settings.DEBUG:
+            print(f"Error rendering security notification email template: {e}")
+        raise
+
+    to_email = user.email
+    from_email = settings.DEFAULT_FROM_EMAIL
+
+    if settings.DEBUG:
+        print(f"\n{'='*80}")
+        print(f"PREPARING TO SEND SECURITY NOTIFICATION EMAIL")
+        print(f"{'='*80}")
+        print(f"To: {to_email}")
+        print(f"From: {from_email}")
+        print(f"Subject: {subject}")
+        print(f"Notification Type: {notification_type}")
+        print(f"Action: {action}")
+        print(f"IP Address: {ip_address}")
+        print(f"Async Send: {async_send}")
+        print(f"{'='*80}\n")
+
+    if async_send:
+        # Send in background thread
+        def send_async():
+            try:
+                _send_email(subject, html_content, to_email, from_email)
+            except Exception as e:
+                if settings.DEBUG:
+                    print(f"Async security notification email send failed: {e}")
+        
+        thread = threading.Thread(target=send_async, daemon=True)
+        thread.start()
+        return True
+    else:
+        # Send synchronously - exceptions will propagate to caller
+        _send_email(subject, html_content, to_email, from_email)
+        return True
+
+
+def send_document_notification_email(user, document, notification_type, request=None, async_send=True):
+    """
+    Render and send document-related notification emails.
+
+    Args:
+        user: User instance
+        document: Document instance
+        notification_type: Type of document notification (document_uploaded, document_approved, etc.)
+        request: Django request object (optional)
+        async_send: If True, send in background thread; if False, send synchronously
+
+    Returns:
+        True if email was queued/sent successfully
+
+    Raises:
+        Exception: If async_send=False and email sending fails
+    """
+    # Prepare template context
+    context = {
+        'first_name': user.first_name,
+        'document': document,
+        'document_type': document.get_document_type_display() if hasattr(document, 'get_document_type_display') else document.document_type,
+        'document_name': document.document_name,
+        'notification_type': notification_type,
+        'timestamp': timezone.now(),
+        'current_year': timezone.now().year
+    }
+
+    # Determine subject and template based on notification type
+    if notification_type == 'document_uploaded':
+        subject = 'Document Uploaded Successfully - Clemmoh Loans'
+        template = 'emails/document_notification_email.html'
+        context.update({
+            'action_description': f"Your {context['document_type']} document '{document.document_name}' has been uploaded successfully",
+            'next_steps': "Your document is now pending review by our team. You will receive another email once the review is complete.",
+            'status': 'uploaded'
+        })
+    elif notification_type == 'document_approved':
+        subject = 'Document Approved - Clemmoh Loans'
+        template = 'emails/document_notification_email.html'
+        context.update({
+            'action_description': f"Your {context['document_type']} document '{document.document_name}' has been approved",
+            'next_steps': "You can now proceed with your loan application or other services.",
+            'status': 'approved'
+        })
+    elif notification_type == 'document_rejected':
+        subject = 'Document Requires Attention - Clemmoh Loans'
+        template = 'emails/document_notification_email.html'
+        context.update({
+            'action_description': f"Your {context['document_type']} document '{document.document_name}' requires attention",
+            'next_steps': "Please check your account for more details and upload a corrected version if needed.",
+            'status': 'rejected'
+        })
+    else:
+        subject = 'Document Update - Clemmoh Loans'
+        template = 'emails/document_notification_email.html'
+        context.update({
+            'action_description': f"There has been an update to your {context['document_type']} document '{document.document_name}'",
+            'next_steps': "Please check your account for more details.",
+            'status': 'updated'
+        })
+
+    # Render email template
+    try:
+        html_content = render_to_string(template, context)
+    except Exception as e:
+        if settings.DEBUG:
+            print(f"Error rendering document notification email template: {e}")
+        raise
+
+    to_email = user.email
+    from_email = settings.DEFAULT_FROM_EMAIL
+
+    if settings.DEBUG:
+        print(f"\n{'='*80}")
+        print(f"PREPARING TO SEND DOCUMENT NOTIFICATION EMAIL")
+        print(f"{'='*80}")
+        print(f"To: {to_email}")
+        print(f"From: {from_email}")
+        print(f"Subject: {subject}")
+        print(f"Notification Type: {notification_type}")
+        print(f"Document: {document.document_name}")
+        print(f"Document Type: {context['document_type']}")
+        print(f"Async Send: {async_send}")
+        print(f"{'='*80}\n")
+
+    if async_send:
+        # Send in background thread
+        def send_async():
+            try:
+                _send_email(subject, html_content, to_email, from_email)
+            except Exception as e:
+                if settings.DEBUG:
+                    print(f"Async document notification email send failed: {e}")
+        
+        thread = threading.Thread(target=send_async, daemon=True)
+        thread.start()
+        return True
+    else:
+        # Send synchronously - exceptions will propagate to caller
+        _send_email(subject, html_content, to_email, from_email)
+        return True

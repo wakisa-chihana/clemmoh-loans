@@ -844,7 +844,7 @@
 
               tbody.innerHTML = payments.map(payment => `
                 <tr>
-                  <td><a href="/system-admin/payments/${payment.id}/" class="text-decoration-none">#${payment.id}</a></td>
+                  <td><a href="/system-admin/payments-history/${payment.id}/" class="text-decoration-none">#${payment.id}</a></td>
                   <td><a href="/system-admin/loans/${payment.loan_id}/" class="text-decoration-none">#${payment.loan_id}</a></td>
                   <td>${payment.borrower_name}</td>
                   <td>MWK ${parseFloat(payment.amount).toLocaleString()}</td>
@@ -866,11 +866,11 @@
                         <i class="fas fa-ellipsis-v"></i>
                       </button>
                       <ul class="dropdown-menu dropdown-menu-end" style="z-index: 1050;">
-                        <li><a class="dropdown-item" href="/system-admin/payments/${payment.id}/">
+                        <li><a class="dropdown-item" href="/system-admin/payments-history/${payment.id}/">
                           <i class="fas fa-eye me-2"></i>View Details
                         </a></li>
                         ${payment.status === 'pending' ? 
-                          `<li><a class="dropdown-item text-success" onclick="verifyPayment(${payment.id})">
+                          `<li><a class="dropdown-item text-success" onclick="verifyPayment(${JSON.stringify(payment.tx_ref)})">
                             <i class="fas fa-check me-2"></i>Verify Payment
                           </a></li>` : ''
                         }
@@ -1218,17 +1218,27 @@
               if (confirm('Are you sure you want to verify this payment?')) {
                 fetch(`/system-admin/api/verify-payment/`, {
                   method: 'POST',
+                  credentials: 'same-origin',
                   headers: {
                     'X-CSRFToken': getCookie('csrftoken'),
                     'Content-Type': 'application/json'
                   },
-                  body: JSON.stringify({ payment_id: paymentId })
-                .then(response => response.json())
-                .then(data => {
-                  if (data.success) {
+                  body: JSON.stringify({ tx_ref: paymentId })
+                })
+                .then(async response => {
+                  let data = null;
+                  try {
+                    data = await response.json();
+                  } catch (e) {
+                    console.error('Failed to parse JSON:', e);
+                  }
+
+                  if (data && data.success) {
                     refreshPaymentsHistory();
                   } else {
-                    alert('Failed to verify payment: ' + data.message);
+                    const message = (data && data.message) ? data.message : (data && data.error) ? data.error : 'Verification failed. Message unavailable.';
+                    // No modal on this page — show the server message and advise manual action
+                    alert('Failed to verify payment: ' + message + '\n\nYou can open Payments Management to perform manual verification.');
                   }
                 })
                 .catch(error => {
@@ -1252,7 +1262,123 @@
               }
               return cookieValue;
             }
+
+            // Payment details modal functions
+            async function openPaymentDetails(id) {
+              const modal = document.getElementById('payment-detail-modal');
+              const body = document.getElementById('payment-detail-body');
+              if (!modal || !body) return;
+              modal.style.display = 'block';
+              modal.setAttribute('aria-hidden', 'false');
+              body.innerHTML = '<div style="padding:2rem;text-align:center;"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div><div style="margin-top:0.75rem;font-size:0.9rem;color:#6c757d;">Loading payment details...</div></div>';
+
+              try {
+                // Fetch single payment JSON from admin API (supports ?payment_id=)
+                let resp = await fetch(`/system-admin/api/payments/?payment_id=${id}`);
+                if (resp.ok) {
+                  const contentType = resp.headers.get('content-type') || '';
+                  if (contentType.includes('application/json')) {
+                    const data = await resp.json();
+                    body.innerHTML = renderPaymentDetailHtml(data);
+                    return;
+                  }
+                }
+
+                // Fallback: try the admin HTML page if JSON isn't available
+                resp = await fetch(`/system-admin/payments-history/${id}/`);
+                if (!resp.ok) throw new Error('Failed to load payment details');
+                const text = await resp.text();
+                body.innerHTML = text;
+              } catch (err) {
+                console.error('Error loading payment details:', err);
+                body.innerHTML = `<div class="p-3 text-danger">Failed to load payment details. ${err.message || ''}</div>`;
+              }
+            }
+
+            function closePaymentModal() {
+              const modal = document.getElementById('payment-detail-modal');
+              if (!modal) return;
+              modal.style.display = 'none';
+              modal.setAttribute('aria-hidden', 'true');
+              document.getElementById('payment-detail-body').innerHTML = '';
+            }
+
+            function renderPaymentDetailHtml(payment) {
+              // Accept either {payment: {...}} or direct object
+              const p = payment.payment || payment;
+              const tx = p.transaction_id || '-';
+              const loanLink = p.loan_id ? `<a href="/system-admin/loans/${p.loan_id}/" onclick="window.location='/system-admin/loans/${p.loan_id}/'; return false;">#${p.loan_id}</a>` : '-';
+              const verification = p.verification_status ? formatStatus(p.verification_status) : '-';
+              const status = p.status ? formatStatus(p.status) : '-';
+              const created = p.payment_date ? formatDate(p.payment_date) : '-';
+              const method = p.payment_method || '-';
+
+              let metadataHtml = '';
+              if (p.metadata) {
+                try {
+                  const md = (typeof p.metadata === 'string') ? JSON.parse(p.metadata) : p.metadata;
+                  metadataHtml = `<pre style="white-space:pre-wrap;font-size:0.8rem;background:#f8f9fa;padding:0.75rem;border-radius:6px;">${JSON.stringify(md, null, 2)}</pre>`;
+                } catch (e) {
+                  metadataHtml = `<div style="font-size:0.8rem;color:#6c757d;">${p.metadata}</div>`;
+                }
+              }
+
+              return `
+                <div style="padding:1rem 1.25rem;max-height:80vh;overflow:auto;">
+                  <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                      <h5 class="mb-1">Payment #${p.id}</h5>
+                      <small class="text-muted">Full payment details</small>
+                    </div>
+                    <div><button class="btn btn-sm btn-outline-secondary" onclick="closePaymentModal()">Close</button></div>
+                  </div>
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <div><strong>Amount</strong></div>
+                      <div>MWK ${parseFloat(p.amount || 0).toLocaleString()}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Loan</strong></div>
+                      <div>${loanLink}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Payment Method</strong></div>
+                      <div>${method}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Status</strong></div>
+                      <div>${status}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Verification</strong></div>
+                      <div>${verification}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Transaction ID</strong></div>
+                      <div><code style="font-size:0.85rem;">${tx}</code></div>
+                    </div>
+                    <div class="col-12">
+                      <div><strong>Paid On</strong></div>
+                      <div>${created}</div>
+                    </div>
+                    <div class="col-12 mt-2">
+                      <div><strong>Metadata</strong></div>
+                      <div>${metadataHtml || '<div style="color:#6c757d;">No metadata</div>'}</div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }
           </script>
+
+          <!-- Payment Detail Modal (renders full payment info and overlays everything) -->
+          <div id="payment-detail-modal" class="payment-modal" role="dialog" aria-hidden="true" style="display:none;">
+            <div class="payment-modal-overlay" onclick="closePaymentModal()"></div>
+            <div class="payment-modal-content">
+              <button type="button" class="btn-close modal-close" aria-label="Close" onclick="closePaymentModal()"></button>
+              <div id="payment-detail-body">Loading...</div>
+            </div>
+          </div>
 
           <style>
             /* Enhanced styling for history page with Falcon Analytics colors */
@@ -1626,6 +1752,44 @@
 
             .dropdown-item i {
               width: 16px;
+            }
+
+            /* Payment modal styles - ensure it overlays everything */
+            .payment-modal {
+              position: fixed;
+              inset: 0;
+              display: none;
+              align-items: center;
+              justify-content: center;
+              z-index: 2147483647; /* very high to overlay everything */
+            }
+
+            .payment-modal[aria-hidden="false"] { display: flex; }
+
+            .payment-modal-overlay {
+              position: absolute;
+              inset: 0;
+              background: rgba(0,0,0,0.55);
+              backdrop-filter: blur(2px);
+              -webkit-backdrop-filter: blur(2px);
+            }
+
+            .payment-modal-content {
+              position: relative;
+              z-index: 2147483648;
+              background: #fff;
+              border-radius: 0.5rem;
+              width: min(94%, 980px);
+              max-height: 90vh;
+              overflow: auto;
+              box-shadow: 0 1rem 3rem rgba(0,0,0,0.45);
+            }
+
+            .payment-modal .modal-close {
+              position: absolute;
+              right: 0.5rem;
+              top: 0.5rem;
+              z-index: 2147483649;
             }
           </style>
 

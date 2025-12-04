@@ -11,6 +11,7 @@ urlpatterns = [
     path('api/user-loans/', views.api_user_loans, name='api_user_loans'),
     path('api/initiate-payment/', views.api_initiate_payment, name='api_initiate_payment'),
     path('api/verify-payment/', views.api_verify_payment, name='api_verify_payment'),
+    path('api/mark-payment-verified/', views.api_mark_payment_verified, name='api_mark_payment_verified'),
     path('api/payment-status/<str:tx_ref>/', views.api_payment_status, name='api_payment_status'),
     path('api/payment-history/', views.api_user_payment_history, name='api_user_payment_history'),
     path('api/trigger-background-verification/', views.api_trigger_background_verification, name='api_trigger_background_verification'),

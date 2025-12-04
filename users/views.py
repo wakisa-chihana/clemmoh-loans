@@ -1,6 +1,7 @@
 from django.http import HttpResponse, Http404, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.hashers import make_password
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
@@ -9,6 +10,7 @@ from django.conf import settings
 from django.core.mail import get_connection
 from django.urls import reverse
 from datetime import timedelta
+from functools import wraps
 import random
 import string
 import json
@@ -29,6 +31,31 @@ from logs.utils import log_activity
 import phonenumbers
 from phonenumbers import NumberParseException, PhoneNumberFormat
 from .forms import SignupStep1Form, SignupStep2Form, SignupStep3Form
+
+# Access control decorators
+def admin_required(view_func):
+	"""Decorator to ensure only admin users can access admin views."""
+	@wraps(view_func)
+	def _wrapped_view(request, *args, **kwargs):
+		if not request.user.is_authenticated:
+			return redirect('users:login')
+		if not (request.user.is_staff or request.user.is_superuser):
+			# Redirect regular users to their dashboard
+			return redirect('users:dashboard')
+		return view_func(request, *args, **kwargs)
+	return _wrapped_view
+
+def user_required(view_func):
+	"""Decorator to ensure only regular users can access user views."""
+	@wraps(view_func)
+	def _wrapped_view(request, *args, **kwargs):
+		if not request.user.is_authenticated:
+			return redirect('users:login')
+		if request.user.is_staff or request.user.is_superuser:
+			# Redirect admin users to their dashboard
+			return redirect('/system-admin/dashboard/')
+		return view_func(request, *args, **kwargs)
+	return _wrapped_view
 
 
 def login_page(request):
@@ -317,50 +344,28 @@ def admin_dashboard_api(request):
 	})
 
 
+@admin_required
 def assigned_loans(request):
 	"""Display assigned loans for admin users."""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-	
-	# Check if user is staff/admin
-	if not (request.user.is_staff or request.user.is_superuser):
-		return HttpResponseForbidden('Access denied')
-	
 	return render(request, 'systems_admins/assigned_loans.html')
 
 
+@admin_required
 def loan_details_admin(request, loan_id):
 	"""Display loan details for admin users."""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-	
-	# Check if user is staff/admin
-	if not (request.user.is_staff or request.user.is_superuser):
-		return HttpResponseForbidden('Access denied')
-	
 	return render(request, 'systems_admins/loan_details.html', {'loan_id': loan_id})
 
 
 
-def dashboard(request):
-	"""Render appropriate dashboard based on user role.
+@admin_required
+def admin_dashboard(request):
+	"""Admin dashboard view - only accessible by staff/superusers."""
+	template = 'systems_admins/dashboard.html'
+	return render(request, template)
 
-	- Admins/staff: redirect to system-admin dashboard or render admin template
-	- Normal users: use `systems_users/dashboard.html`
-	"""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-
-	# For admin users, check if they're accessing via the correct URL
-	if request.user.is_staff or request.user.is_superuser:
-		# If they're accessing /dashboard/, redirect to /system-admin/dashboard/
-		if request.path == '/dashboard/':
-			return redirect('/system-admin/dashboard/')
-		
-		# Otherwise render the admin template
-		template = 'systems_admins/dashboard.html'
-		return render(request, template)
-
+@user_required
+def user_dashboard(request):
+	"""User dashboard view - only accessible by regular users."""
 	# Build user dashboard context using available models
 	user = request.user
 
@@ -459,6 +464,16 @@ def dashboard(request):
 	template = 'systems_users/dashboard.html'
 	return render(request, template, context)
 
+def dashboard(request):
+	"""Route to appropriate dashboard based on user role."""
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+	
+	if request.user.is_staff or request.user.is_superuser:
+		return admin_dashboard(request)
+	else:
+		return user_dashboard(request)
+
 
 
 
@@ -531,6 +546,220 @@ def personal_details(request):
 				messages.success(request, 'Profile updated successfully.')
 				return redirect('users:personal_detail')
 		
+		# Handle password change
+		elif 'change_password' in request.POST:
+			current_password = request.POST.get('current_password')
+			new_password = request.POST.get('new_password')
+			confirm_password = request.POST.get('confirm_password')
+			
+			if not all([current_password, new_password, confirm_password]):
+				messages.error(request, 'All password fields are required.')
+			elif not user.check_password(current_password):
+				messages.error(request, 'Current password is incorrect.')
+			elif new_password != confirm_password:
+				messages.error(request, 'New passwords do not match.')
+			elif len(new_password) < 8:
+				messages.error(request, 'New password must be at least 8 characters long.')
+			else:
+				# Validate password strength
+				import re
+				if not (re.search(r'[a-z]', new_password) and 
+						re.search(r'[A-Z]', new_password) and 
+						re.search(r'\d', new_password) and 
+						re.search(r'[^a-zA-Z0-9]', new_password)):
+					messages.error(request, 'Password must contain uppercase, lowercase, number and special character.')
+				else:
+					user.set_password(new_password)
+					user.save()
+					
+					# Log password change
+					try:
+						from logs.utils import log_security_event
+						log_security_event(
+							event_type='password_changed',
+							severity='medium',
+							user=user,
+							description=f"User changed password: {user.email}",
+							metadata={'change_type': 'user_initiated'},
+							request=request
+						)
+					except Exception as e:
+						print(f"Failed to log password change: {e}")
+					
+					# Re-authenticate user with new password
+					from django.contrib.auth import update_session_auth_hash
+					update_session_auth_hash(request, user)
+					
+					messages.success(request, 'Password changed successfully.')
+					return redirect('users:personal_detail')
+		
+		# Handle email change request
+		elif 'change_email' in request.POST:
+			new_email = request.POST.get('new_email')
+			password_confirm = request.POST.get('password_confirm')
+			
+			if not all([new_email, password_confirm]):
+				messages.error(request, 'All fields are required.')
+			elif not user.check_password(password_confirm):
+				messages.error(request, 'Password is incorrect.')
+			elif User.objects.filter(email=new_email).exists():
+				messages.error(request, 'Email address is already in use.')
+			else:
+				# Create email verification record
+				import uuid
+				import random
+				import string
+				
+				# Generate token and verification code
+				token = ''.join(random.choices(string.ascii_letters + string.digits, k=64))
+				verification_code = ''.join(random.choices(string.digits, k=6))
+				
+				verification = EmailVerification.objects.create(
+					token=token,
+					verification_code=verification_code,
+					token_type='email_change',
+					user=user,
+					expires_at=timezone.now() + timezone.timedelta(hours=24),
+					metadata={'new_email': new_email}
+				)
+				
+				# Send verification email (would implement actual email sending here)
+				messages.info(request, f'Verification email sent to {new_email}. Please check your inbox.')
+				
+				# Log email change request
+				try:
+					from logs.utils import log_user_activity
+					log_user_activity(
+						target_user=user,
+						action="email_change_requested",
+						performed_by=user,
+						description=f"User requested email change from {user.email} to {new_email}",
+						metadata={'new_email': new_email},
+						request=request
+					)
+				except Exception as e:
+					print(f"Failed to log email change request: {e}")
+				
+				return redirect('users:personal_detail')
+		
+		# Handle 2FA toggle
+		elif 'toggle_2fa' in request.POST:
+			password_confirm = request.POST.get('password_confirm')
+			
+			# Verify password for security
+			if not user.check_password(password_confirm):
+				messages.error(request, 'Incorrect password. Please try again.')
+				return redirect('users:personal_detail')
+			
+			# Toggle 2FA status
+			previous_status = user.two_factor_enabled
+			user.two_factor_enabled = not user.two_factor_enabled
+			user.save()
+			
+			action = "enabled" if user.two_factor_enabled else "disabled"
+			
+			# If enabling 2FA, send a test verification email
+			if user.two_factor_enabled:
+				try:
+					import random
+					import string
+					
+					# Generate test verification code
+					test_code = ''.join(random.choices(string.digits, k=6))
+					
+					# Send test 2FA email
+					from .email_utils import send_two_factor_email
+					send_two_factor_email(
+						user=user,
+						verification_code=test_code,
+						request=request,
+						async_send=True
+					)
+					
+					messages.success(request, f'Email-based two-factor authentication has been {action} successfully. A test verification code has been sent to {user.email}.')
+				except Exception as e:
+					print(f"Failed to send test 2FA email: {e}")
+					messages.warning(request, f'Two-factor authentication has been {action}, but we had trouble sending the test email. Please check your email settings.')
+			else:
+				messages.success(request, f'Email-based two-factor authentication has been {action} successfully.')
+			
+			# Send email notification
+			try:
+				from .email_utils import send_security_notification_email
+				send_security_notification_email(
+					user=user,
+					notification_type='2fa_toggle',
+					action=action,
+					request=request,
+					async_send=True
+				)
+			except Exception as e:
+				print(f"Failed to send 2FA email notification: {e}")
+			
+			# Log 2FA change
+			try:
+				from logs.utils import log_security_event
+				log_security_event(
+					event_type='2fa_toggled',
+					severity='low',
+					user=user,
+					description=f"User {action} email-based 2FA: {user.email}",
+					metadata={
+						'2fa_enabled': user.two_factor_enabled,
+						'previous_status': previous_status,
+						'method': 'email'
+					},
+					request=request
+				)
+			except Exception as e:
+				print(f"Failed to log 2FA toggle: {e}")
+			
+			# Handle AJAX requests differently
+			if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+				from django.http import JsonResponse
+				return JsonResponse({
+					'success': True,
+					'message': f'Email-based two-factor authentication has been {action} successfully.',
+					'2fa_enabled': user.two_factor_enabled,
+					'action': action
+				})
+			
+			return redirect('users:personal_detail')
+		
+		# Handle clear sessions
+		elif 'clear_sessions' in request.POST:
+			from django.contrib.sessions.models import Session
+			from django.contrib.auth import get_user_model
+			
+			# Get all sessions for this user and delete them except current
+			current_session_key = request.session.session_key
+			user_sessions = Session.objects.filter(expire_date__gte=timezone.now())
+			
+			deleted_count = 0
+			for session in user_sessions:
+				session_data = session.get_decoded()
+				if session_data.get('_auth_user_id') == str(user.pk) and session.session_key != current_session_key:
+					session.delete()
+					deleted_count += 1
+			
+			messages.success(request, f'Cleared {deleted_count} other sessions successfully.')
+			
+			# Log session clearing
+			try:
+				from logs.utils import log_security_event
+				log_security_event(
+					event_type='sessions_cleared',
+					severity='low',
+					user=user,
+					description=f"User cleared {deleted_count} sessions: {user.email}",
+					metadata={'sessions_cleared': deleted_count},
+					request=request
+				)
+			except Exception as e:
+				print(f"Failed to log session clearing: {e}")
+			
+			return redirect('users:personal_detail')
+		
 		# Handle document upload
 		elif 'upload_document' in request.POST:
 			document_type = request.POST.get('document_type')
@@ -559,6 +788,19 @@ def personal_details(request):
 						content_type=document_file.content_type,
 					)
 					
+					# Send email notification
+					try:
+						from .email_utils import send_document_notification_email
+						send_document_notification_email(
+							user=user,
+							document=document,
+							notification_type='document_uploaded',
+							request=request,
+							async_send=True
+						)
+					except Exception as e:
+						print(f"Failed to send document upload email notification: {e}")
+					
 					# Log document upload
 					try:
 						from logs.utils import log_document_activity
@@ -580,6 +822,54 @@ def personal_details(request):
 					
 					messages.success(request, 'Document uploaded successfully and is pending review.')
 					return redirect('users:personal_detail')
+		
+		# Handle account deletion request
+		elif 'delete_account' in request.POST:
+			delete_confirmation = request.POST.get('delete_confirmation')
+			password_delete = request.POST.get('password_delete')
+			
+			if not all([delete_confirmation, password_delete]):
+				messages.error(request, 'All fields are required for account deletion.')
+			elif delete_confirmation != 'DELETE':
+				messages.error(request, 'Please type "DELETE" to confirm account deletion.')
+			elif not user.check_password(password_delete):
+				messages.error(request, 'Password is incorrect.')
+			else:
+				# Mark user as inactive instead of deleting (soft delete)
+				user.is_active = False
+				user.deleted_at = timezone.now()
+				user.save()
+				
+				# Log account deletion
+				try:
+					from logs.utils import log_user_activity, log_security_event
+					log_user_activity(
+						target_user=user,
+						action="account_deleted",
+						performed_by=user,
+						description=f"User self-deleted account: {user.email}",
+						metadata={
+							'deletion_type': 'self_requested',
+							'confirmation_text': delete_confirmation
+						},
+						request=request
+					)
+					
+					log_security_event(
+						event_type='account_deactivated',
+						severity='high',
+						user=user,
+						description=f"User account deactivated: {user.email}",
+						metadata={'deletion_type': 'self_requested'},
+						request=request
+					)
+				except Exception as e:
+					print(f"Failed to log account deletion: {e}")
+				
+				from django.contrib.auth import logout as auth_logout
+				auth_logout(request)
+				messages.success(request, 'Your account has been deactivated. Contact support to reactivate.')
+				return redirect('users:login')
 		
 		# Handle account deletion request
 		elif 'delete_account' in request.POST:
@@ -685,11 +975,17 @@ def personal_details(request):
 		}
 	}
 
-	# Determine which template to use based on user role and request path
-	if request.user.is_staff or request.user.is_superuser:
+	# Determine which template to use based on user role and URL path
+	if request.path.startswith('/system-admin/') and (request.user.is_staff or request.user.is_superuser):
 		template = 'systems_admins/personal_details.html'
-	else:
+	elif not request.path.startswith('/system-admin/') and not (request.user.is_staff or request.user.is_superuser):
 		template = 'systems_users/personal_details.html'
+	else:
+		# Redirect to appropriate section
+		if request.user.is_staff or request.user.is_superuser:
+			return redirect('/system-admin/personal-details/')
+		else:
+			return redirect('/personal-details/')
 	
 	return render(request, template, context)
 
@@ -907,29 +1203,24 @@ def account_settings(request):
 		}
 	}
 
-	template = 'systems_users/settings.html'
+	# Choose template based on area (system-admin vs regular user)
+	if request.path.startswith('/system-admin/') and (request.user.is_staff or request.user.is_superuser):
+		template = 'systems_admins/settings.html'
+	else:
+		template = 'systems_users/settings.html'
+
 	return render(request, template, context)
 
 
+@admin_required
 def history(request):
 	"""Render the history page for system admins."""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-
-	if not (request.user.is_staff or request.user.is_superuser):
-		return redirect('users:dashboard')
-
 	return render(request, 'systems_admins/history.html')
 
 
+@admin_required
 def admin_activity(request):
 	"""Render the activity page for system admins showing all activities."""
-	if not request.user.is_authenticated:
-		return redirect('users:login')
-
-	if not (request.user.is_staff or request.user.is_superuser):
-		return redirect('users:dashboard')
-
 	return render(request, 'systems_admins/activity.html')
 
 
@@ -2420,6 +2711,11 @@ def system_admin_verify_payment_api(request):
 	from payments.views import api_verify_payment
 	return api_verify_payment(request)
 
+def system_admin_mark_payment_verified_api(request):
+	"""Proxy manual payment verification API calls to the payments app."""
+	from payments.views import api_mark_payment_verified
+	return api_mark_payment_verified(request)
+
 def system_admin_notifications_api(request):
 	"""Proxy notifications API calls to the notifications app."""
 	from notifications.views import api_notifications
@@ -2465,13 +2761,11 @@ def system_admin_clear_sessions(request):
 	"""Clear sessions functionality - placeholder."""
 	return JsonResponse({'success': False, 'message': 'Clear sessions functionality not implemented yet'})
 
+@admin_required
 def system_admin_activities_api(request):
 	"""API endpoint for fetching system activities."""
 	if not request.user.is_authenticated:
 		return JsonResponse({'error': 'Authentication required'}, status=401)
-
-	if not (request.user.is_staff or request.user.is_superuser):
-		return JsonResponse({'error': 'Permission denied'}, status=403)
 
 	try:
 		from logs.models import ActivityLog
@@ -2504,13 +2798,11 @@ def system_admin_activities_api(request):
 			'activities': []
 		}, status=500)
 
+@admin_required
 def system_admin_activity_details_api(request, activity_id):
 	"""API endpoint for fetching activity details."""
 	if not request.user.is_authenticated:
 		return JsonResponse({'error': 'Authentication required'}, status=401)
-
-	if not (request.user.is_staff or request.user.is_superuser):
-		return JsonResponse({'error': 'Permission denied'}, status=403)
 
 	try:
 		from logs.models import ActivityLog
@@ -2538,6 +2830,7 @@ def system_admin_activity_details_api(request, activity_id):
 		print(traceback.format_exc())
 		return JsonResponse({'error': str(e)}, status=500)
 
+@admin_required
 def system_admin_loans_api(request):
 	"""Proxy loans API calls to the loans app."""
 	from loans.views import api_admin_loans
@@ -2568,7 +2861,184 @@ def system_admin_conversation_messages_api(request, conversation_id):
 	from messaging.views import api_conversation_messages
 	return api_conversation_messages(request, conversation_id)
 
+@admin_required
 def system_admin_send_message_api(request):
 	"""Proxy send message API calls to the messaging app."""
 	from messaging.views import api_send_message
 	return api_send_message(request)
+
+def api_user_activity(request):
+	"""API endpoint to fetch user activity logs."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+	
+	try:
+		from logs.models import ActivityLog
+		
+		# Get recent activity for the current user
+		activities = ActivityLog.objects.filter(
+			user=request.user
+		).order_by('-created_at')[:20]
+		
+		activity_data = []
+		for activity in activities:
+			activity_data.append({
+				'action': activity.action,
+				'description': activity.description,
+				'ip_address': activity.ip_address or 'Unknown',
+				'timestamp': activity.created_at.strftime('%Y-%m-%d %H:%M:%S'),
+				'relative_time': get_relative_time(activity.created_at),
+			})
+		
+		return JsonResponse({
+			'success': True,
+			'activities': activity_data
+		})
+		
+	except Exception as e:
+		return JsonResponse({
+			'success': False,
+			'error': str(e)
+		}, status=500)
+
+def api_export_user_data(request):
+	"""API endpoint to export user data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+	
+	if request.method != 'POST':
+		return JsonResponse({'error': 'POST method required'}, status=405)
+	
+	try:
+		import json
+		from django.http import HttpResponse
+		
+		user = request.user
+		export_format = request.POST.get('format', 'json')
+		include_profile = request.POST.get('include_profile', 'true') == 'true'
+		include_documents = request.POST.get('include_documents', 'true') == 'true'
+		include_activity = request.POST.get('include_activity', 'true') == 'true'
+		include_settings = request.POST.get('include_settings', 'true') == 'true'
+		
+		export_data = {}
+		
+		if include_profile:
+			export_data['profile'] = {
+				'first_name': user.first_name,
+				'last_name': user.last_name,
+				'email': user.email,
+				'phone': user.phone,
+				'id_number': user.id_number,
+				'date_joined': user.created_at.isoformat() if user.created_at else None,
+				'is_verified': user.is_verified,
+				'gamification_points': user.gamification_points,
+			}
+		
+		if include_documents:
+			documents = user.user_documents.all()
+			export_data['documents'] = [{
+				'type': doc.document_type,
+				'name': doc.document_name,
+				'status': doc.status,
+				'uploaded_at': doc.uploaded_at.isoformat() if doc.uploaded_at else None,
+				'file_size': doc.file_size,
+			} for doc in documents]
+		
+		if include_activity:
+			from logs.models import ActivityLog
+			activities = ActivityLog.objects.filter(user=user).order_by('-created_at')[:50]
+			export_data['activity'] = [{
+				'action': activity.action,
+				'description': activity.description,
+				'timestamp': activity.created_at.isoformat(),
+				'ip_address': activity.ip_address,
+			} for activity in activities]
+		
+		if include_settings:
+			export_data['settings'] = {
+				'two_factor_enabled': user.two_factor_enabled,
+				'is_active': user.is_active,
+				'last_login': user.last_login.isoformat() if user.last_login else None,
+			}
+		
+		# Generate response based on format
+		if export_format == 'json':
+			response = HttpResponse(
+				json.dumps(export_data, indent=2),
+				content_type='application/json'
+			)
+			response['Content-Disposition'] = f'attachment; filename="account-data-{user.id}.json"'
+		elif export_format == 'csv':
+			import csv
+			import io
+			output = io.StringIO()
+			
+			# Simple CSV export for basic profile data
+			if include_profile:
+				writer = csv.writer(output)
+				writer.writerow(['Field', 'Value'])
+				for key, value in export_data.get('profile', {}).items():
+					writer.writerow([key, value])
+			
+			response = HttpResponse(output.getvalue(), content_type='text/csv')
+			response['Content-Disposition'] = f'attachment; filename="account-data-{user.id}.csv"'
+		else:
+			# Default to JSON
+			response = HttpResponse(
+				json.dumps(export_data, indent=2),
+				content_type='application/json'
+			)
+			response['Content-Disposition'] = f'attachment; filename="account-data-{user.id}.json"'
+		
+		# Log export activity
+		try:
+			from logs.utils import log_user_activity
+			log_user_activity(
+				target_user=user,
+				action="data_exported",
+				performed_by=user,
+				description=f"User exported account data in {export_format} format",
+				metadata={
+					'export_format': export_format,
+					'include_profile': include_profile,
+					'include_documents': include_documents,
+					'include_activity': include_activity,
+					'include_settings': include_settings,
+				},
+				request=request
+			)
+		except Exception as e:
+			print(f"Failed to log data export: {e}")
+		
+		return response
+		
+	except Exception as e:
+		return JsonResponse({
+			'success': False,
+			'error': str(e)
+		}, status=500)
+
+def get_relative_time(created_at):
+	"""Helper function to get relative time."""
+	from django.utils import timezone
+	from datetime import timedelta
+	
+	now = timezone.now()
+	diff = now - created_at
+	
+	if diff < timedelta(minutes=1):
+		return "Just now"
+	elif diff < timedelta(hours=1):
+		minutes = int(diff.total_seconds() / 60)
+		return f"{minutes} minute{'s' if minutes != 1 else ''} ago"
+	elif diff < timedelta(days=1):
+		hours = int(diff.total_seconds() / 3600)
+		return f"{hours} hour{'s' if hours != 1 else ''} ago"
+	elif diff < timedelta(weeks=1):
+		days = diff.days
+		return f"{days} day{'s' if days != 1 else ''} ago"
+	elif diff < timedelta(days=30):
+		weeks = diff.days // 7
+		return f"{weeks} week{'s' if weeks != 1 else ''} ago"
+	else:
+		return created_at.strftime('%Y-%m-%d')

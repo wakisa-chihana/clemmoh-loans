@@ -24,6 +24,8 @@ def api_loan_rejection_reasons(request):
 @login_required
 def user_messaging(request):
     """Messaging page for regular users."""
+    if request.user.is_staff or request.user.is_superuser:
+        return redirect('/system-admin/messaging/')
     return render(request, 'systems_users/messaging.html')
 
 

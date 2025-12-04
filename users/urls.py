@@ -59,8 +59,8 @@ urlpatterns = [
     path('document/<uuid:document_id>/preview/', views.preview_document, name='preview_document'),
     path('profile-picture/<uuid:user_id>/', views.profile_picture, name='profile_picture'),
     
-    # System Admin URLs
-    path('system-admin/dashboard/', views.dashboard, name='system_admin_dashboard'),
+    # System Admin URLs (staff/superusers only)
+    path('system-admin/dashboard/', views.admin_dashboard, name='system_admin_dashboard'),
     path('system-admin/personal-details/', views.personal_details, name='system_admin_personal_details'),
     path('system-admin/account-settings/', views.account_settings, name='system_admin_account_settings'),
     path('system-admin/history/', views.history, name='system_admin_history'),
@@ -70,6 +70,7 @@ urlpatterns = [
     path('system-admin/messaging/', messaging_views.admin_messaging, name='system_admin_messaging'),
     path('system-admin/notifications/', notification_views.admin_notifications, name='system_admin_notifications'),
     path('system-admin/payments/', payments_views.admin_payments, name='system_admin_payments'),
+    path('system-admin/payments-history/<int:payment_id>/', payments_views.admin_payment_detail, name='system_admin_payment_detail'),
     
     # System Admin API URLs
     path('system-admin/api/dashboard-stats/', views.admin_dashboard_api, name='system_admin_dashboard_api'),
@@ -82,6 +83,7 @@ urlpatterns = [
     path('system-admin/api/activity-details/<int:activity_id>/', views.system_admin_activity_details_api, name='system_admin_activity_details_api'),
     path('system-admin/api/payments/', views.system_admin_payments_api, name='system_admin_payments_api'),
     path('system-admin/api/verify-payment/', views.system_admin_verify_payment_api, name='system_admin_verify_payment_api'),
+    path('system-admin/api/mark-payment-verified/', views.system_admin_mark_payment_verified_api, name='system_admin_mark_payment_verified_api'),
     path('system-admin/api/notifications/', views.system_admin_notifications_api, name='system_admin_notifications_api'),
     path('system-admin/api/mark-read/', views.system_admin_mark_read_api, name='system_admin_mark_read_api'),
     path('system-admin/api/mark-all-read/', views.system_admin_mark_all_read_api, name='system_admin_mark_all_read_api'),
@@ -99,6 +101,10 @@ urlpatterns = [
     path('system-admin/api/conversations/', views.system_admin_conversations_api, name='system_admin_conversations_api'),
     path('system-admin/api/conversations/<int:conversation_id>/messages/', views.system_admin_conversation_messages_api, name='system_admin_conversation_messages_api'),
     path('system-admin/api/send-message/', views.system_admin_send_message_api, name='system_admin_send_message_api'),
+    
+    # Personal Details API endpoints
+    path('api/user-activity/', views.api_user_activity, name='api_user_activity'),
+    path('api/export-data/', views.api_export_user_data, name='api_export_user_data'),
     
     # System Admin profile-specific endpoints
     path('system-admin/upload-profile-picture/', views.system_admin_upload_profile_picture, name='system_admin_upload_profile_picture'),

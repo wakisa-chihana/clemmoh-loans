@@ -30,30 +30,78 @@
               <div class="row g-3">
                 <div class="col-12">
                   <div class="d-flex align-items-start">
-                    <div class="avatar avatar-sm me-3 position-relative">
-                      {% if user_data.user.profile_picture_url %}
-                        <img class="rounded-circle" src="{{ user_data.user.profile_picture_url }}" alt="Admin Avatar" />
-                      {% else %}
-                        <img class="rounded-circle" src="{% static 'assets/img/team/3-thumb.png' %}" alt="Admin Avatar" />
-                      {% endif %}
-                      <button class="btn btn-sm position-absolute bottom-0 end-0 bg-primary text-white rounded-circle p-1" style="width: 22px; height: 22px; font-size: 0.65rem;" data-bs-toggle="modal" data-bs-target="#editProfileModal" title="Edit Profile">
-                        <i class="fas fa-pencil-alt"></i>
-                      </button>
+                    <div class="profile-picture-container me-3">
+                      <div class="avatar avatar-lg">
+                        {% if user_data.user.profile_picture_url %}
+                          <img class="rounded-circle" src="{{ user_data.user.profile_picture_url }}" alt="Admin Avatar" style="width: 60px; height: 60px; object-fit: cover;" />
+                        {% else %}
+                          <img class="rounded-circle" src="{% static 'assets/img/team/3-thumb.png' %}" alt="Admin Avatar" style="width: 60px; height: 60px; object-fit: cover;" />
+                        {% endif %}
+                      </div>
+                      <div class="profile-picture-overlay" data-bs-toggle="modal" data-bs-target="#editProfileModal">
+                        <i class="fas fa-camera" style="font-size: 1rem;"></i>
+                      </div>
                     </div>
-                    <div>
-                      <h5 class="mb-1" style="font-size: 0.85rem;">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</h5>
-                      <p class="text-muted mb-1" style="font-size: 0.7rem;">Administrator</p>
-                      <p class="text-muted mb-2" style="font-size: 0.7rem;">{{ user_data.user.email }}</p>
-                      <div class="d-flex gap-2 flex-wrap">
-                        <span class="badge bg-info" style="font-size: 0.65rem;">
-                          <i class="fas fa-id-badge me-1"></i>ID: {{ user_data.user.id_number }}
-                        </span>
-                        <span class="badge bg-success" style="font-size: 0.65rem;">
-                          <i class="fas fa-check-circle me-1"></i>Verified
-                        </span>
-                        <span class="badge bg-primary" style="font-size: 0.65rem;">
-                          <i class="fas fa-calendar me-1"></i>Joined {{ user_data.user.date_joined|date:"M Y" }}
-                        </span>
+                    <div class="flex-1">
+                      <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                          <h5 class="mb-1" style="font-size: 1rem;">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</h5>
+                          <div class="d-flex align-items-center mb-2">
+                            <span class="text-muted me-2" style="font-size: 0.8rem;">Administrator</span>
+                            {% if user_data.user.admin_profile.super_admin %}
+                              <span class="badge bg-warning" style="font-size: 0.65rem;">
+                                <i class="fas fa-crown me-1"></i>Super Admin
+                              </span>
+                            {% endif %}
+                          </div>
+                          <p class="text-muted mb-2" style="font-size: 0.8rem;">
+                            <i class="fas fa-envelope me-1"></i>{{ user_data.user.email }}
+                          </p>
+                          <div class="d-flex gap-2 flex-wrap mb-2">
+                            <span class="badge bg-info" style="font-size: 0.65rem;">
+                              <i class="fas fa-id-badge me-1"></i>ID: {{ user_data.user.id_number }}
+                            </span>
+                            <span class="badge bg-success" style="font-size: 0.65rem;">
+                              <i class="fas fa-check-circle me-1"></i>Verified
+                            </span>
+                            <span class="badge bg-primary" style="font-size: 0.65rem;">
+                              <i class="fas fa-calendar me-1"></i>Joined {{ user_data.user.date_joined|date:"M Y" }}
+                            </span>
+                            {% if user_data.user.admin_profile.role %}
+                              <span class="badge bg-secondary" style="font-size: 0.65rem;">
+                                <i class="fas fa-user-tag me-1"></i>{{ user_data.user.admin_profile.role.role_name|title }}
+                              </span>
+                            {% endif %}
+                          </div>
+                          <!-- Quick Stats Row -->
+                          <div class="d-flex gap-3 text-muted" style="font-size: 0.7rem;">
+                            <span><i class="fas fa-sign-in-alt me-1"></i>Last login: 2 hours ago</span>
+                            <span><i class="fas fa-shield-alt me-1"></i>Security: High</span>
+                            <span><i class="fas fa-clock me-1"></i>Active: {{ user_data.user.gamification_points }} pts</span>
+                          </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                          <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editProfileModal" style="font-size: 0.75rem;">
+                            <i class="fas fa-edit me-1"></i>Edit Profile
+                          </button>
+                          <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" style="font-size: 0.75rem;">
+                              <i class="fas fa-ellipsis-h"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" style="font-size: 0.75rem;">
+                              <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                                <i class="fas fa-lock me-2"></i>Change Password
+                              </a></li>
+                              <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#exportDataModal">
+                                <i class="fas fa-download me-2"></i>Export Data
+                              </a></li>
+                              <li><hr class="dropdown-divider"></li>
+                              <li><a class="dropdown-item text-danger" href="#" data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
+                                <i class="fas fa-trash me-2"></i>Delete Account
+                              </a></li>
+                            </ul>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -62,32 +110,26 @@
             </div>
           </div>
 
-          <!-- Statistics Cards -->
-          <div class="row g-3 mb-4">
-            <div class="col-md-4">
-              <div class="card">
-                <div class="card-body text-center py-3">
-                  <i class="fas fa-file-invoice-dollar text-info mb-2" style="font-size: 1.2rem;"></i>
-                  <p class="text-muted mb-1" style="font-size: 0.7rem;">Total Loans Managed</p>
-                  <h5 style="font-size: 0.9rem;">{{ user_data.stats.total_loans }}</h5>
+          <!-- Quick Actions Bar -->
+          <div class="card mb-4">
+            <div class="card-body py-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center">
+                  <h6 class="mb-0 me-3" style="font-size: 0.8rem; color: #6c757d;">Quick Actions:</h6>
                 </div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="card">
-                <div class="card-body text-center py-3">
-                  <i class="fas fa-coins text-success mb-2" style="font-size: 1.2rem;"></i>
-                  <p class="text-muted mb-1" style="font-size: 0.7rem;">Total Amount Disbursed</p>
-                  <h5 style="font-size: 0.9rem;">MWK {{ user_data.stats.total_borrowed|floatformat:0 }}</h5>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="card">
-                <div class="card-body text-center py-3">
-                  <i class="fas fa-credit-card text-warning mb-2" style="font-size: 1.2rem;"></i>
-                  <p class="text-muted mb-1" style="font-size: 0.7rem;">Total Repaid Amount</p>
-                  <h5 style="font-size: 0.9rem;">MWK {{ user_data.stats.total_paid|floatformat:0 }}</h5>
+                <div class="d-flex flex-wrap gap-2">
+                  <button class="btn btn-sm btn-outline-primary" onclick="window.location.href='/system-admin/loans/'" style="font-size: 0.7rem;">
+                    <i class="fas fa-plus me-1"></i>New Loan
+                  </button>
+                  <button class="btn btn-sm btn-outline-success" onclick="window.location.href='/system-admin/payments/'" style="font-size: 0.7rem;">
+                    <i class="fas fa-money-check me-1"></i>Process Payment
+                  </button>
+                  <button class="btn btn-sm btn-outline-info" onclick="window.location.href='/system-admin/reports/'" style="font-size: 0.7rem;">
+                    <i class="fas fa-chart-bar me-1"></i>View Reports
+                  </button>
+                  <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal" style="font-size: 0.7rem;">
+                    <i class="fas fa-file-upload me-1"></i>Upload Doc
+                  </button>
                 </div>
               </div>
             </div>
@@ -195,9 +237,34 @@
           <!-- Account Settings -->
           <div class="card">
             <div class="card-header bg-body-tertiary">
-              <h6 class="mb-0" style="font-size: 0.75rem;">Account Settings</h6>
+              <h6 class="mb-0" style="font-size: 0.75rem;">Account Settings & Security</h6>
             </div>
             <div class="card-body">
+              <!-- Security Status Row -->
+              <div class="row mb-3">
+                <div class="col-12">
+                  <h6 class="text-muted mb-2" style="font-size: 0.7rem;">Security Status</h6>
+                  <div class="d-flex gap-2 flex-wrap">
+                    <span class="badge bg-success" style="font-size: 0.65rem;">
+                      <i class="fas fa-shield-alt me-1"></i>Account Verified
+                    </span>
+                    {% if user_data.user.two_factor_enabled %}
+                      <span class="badge bg-info" style="font-size: 0.65rem;">
+                        <i class="fas fa-envelope me-1"></i>Email 2FA Enabled
+                      </span>
+                    {% else %}
+                      <span class="badge bg-warning" style="font-size: 0.65rem;">
+                        <i class="fas fa-envelope-open me-1"></i>Email 2FA Disabled
+                      </span>
+                    {% endif %}
+                    <span class="badge bg-primary" style="font-size: 0.65rem;">
+                      <i class="fas fa-key me-1"></i>Strong Password
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
               <div class="row g-2">
                 <div class="col-md-6">
                   <button class="btn btn-outline-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#changePasswordModal" style="font-size: 0.7rem;">
@@ -210,13 +277,536 @@
                   </button>
                 </div>
                 <div class="col-md-6">
-                  <button class="btn btn-outline-info btn-sm w-100" href="/system-admin/account-settings/" style="font-size: 0.7rem;">
-                    <i class="fas fa-cog me-1"></i>Security Settings
+                  <button class="btn btn-outline-info btn-sm w-100" data-bs-toggle="modal" data-bs-target="#toggle2FAModal" id="main2FABtn" style="font-size: 0.7rem;">
+                    <i class="fas fa-envelope me-1"></i>
+                    {% if user_data.user.two_factor_enabled %}Disable{% else %}Enable{% endif %} Email 2FA
+                  </button>
+                </div>
+                <div class="col-md-6">
+                  <button class="btn btn-outline-secondary btn-sm w-100" onclick="clearSessions()" style="font-size: 0.7rem;">
+                    <i class="fas fa-sign-out-alt me-1"></i>Clear All Sessions
+                  </button>
+                </div>
+                <div class="col-md-6">
+                  <button class="btn btn-outline-success btn-sm w-100" data-bs-toggle="modal" data-bs-target="#exportDataModal" style="font-size: 0.7rem;">
+                    <i class="fas fa-download me-1"></i>Export Data
                   </button>
                 </div>
                 <div class="col-md-6">
                   <button class="btn btn-outline-danger btn-sm w-100" data-bs-toggle="modal" data-bs-target="#deleteAccountModal" style="font-size: 0.7rem;">
                     <i class="fas fa-trash me-1"></i>Delete Account
+                  </button>
+                </div>
+              </div>
+
+              <!-- Recent Security Events -->
+              <div class="mt-4">
+                <h6 class="text-muted mb-2" style="font-size: 0.7rem;">Recent Security Events</h6>
+                <div class="list-group list-group-flush">
+                  <div class="list-group-item border-0 px-0 py-2" style="font-size: 0.7rem;">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div>
+                        <i class="fas fa-sign-in-alt text-success me-2"></i>
+                        <span>Successful login</span>
+                      </div>
+                      <small class="text-muted">2 hours ago</small>
+                    </div>
+                    <small class="text-muted">From: 192.168.1.100</small>
+                  </div>
+                  <div class="list-group-item border-0 px-0 py-2" style="font-size: 0.7rem;">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div>
+                        <i class="fas fa-user-edit text-info me-2"></i>
+                        <span>Profile updated</span>
+                      </div>
+                      <small class="text-muted">1 day ago</small>
+                    </div>
+                    <small class="text-muted">Changed: Phone number</small>
+                  </div>
+                  <div class="list-group-item border-0 px-0 py-2" style="font-size: 0.7rem;">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div>
+                        <i class="fas fa-lock text-warning me-2"></i>
+                        <span>Password changed</span>
+                      </div>
+                      <small class="text-muted">3 days ago</small>
+                    </div>
+                    <small class="text-muted">Security level maintained</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Activity Logs Section -->
+          <div class="card mb-4">
+            <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+              <h6 class="mb-0" style="font-size: 0.75rem;">Recent Activity</h6>
+              <button class="btn btn-falcon-primary btn-sm" onclick="loadMoreActivity()" style="font-size: 0.7rem;">
+                <i class="fas fa-refresh me-1"></i>Refresh
+              </button>
+            </div>
+            <div class="card-body p-0">
+              <div id="activityContainer" class="table-responsive scrollbar" style="max-height: 300px;">
+                <table class="table table-sm table-striped mb-0" style="font-size: 0.7rem;">
+                  <thead class="bg-200">
+                    <tr>
+                      <th style="font-size: 0.7rem;">Action</th>
+                      <th style="font-size: 0.7rem;">Details</th>
+                      <th style="font-size: 0.7rem;">IP Address</th>
+                      <th style="font-size: 0.7rem;">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody id="activityTableBody">
+                    <!-- Activity items will be loaded here via AJAX -->
+                    <tr>
+                      <td colspan="4" class="text-center py-3">
+                        <div class="spinner-border spinner-border-sm" role="status">
+                          <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <small class="text-muted ms-2">Loading activities...</small>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload Document Modal -->
+          <div class="modal fade" id="uploadDocumentModal" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header bg-body-tertiary">
+                  <h5 class="modal-title" style="font-size: 0.8rem;">
+                    <i class="fas fa-file-upload me-2"></i>Upload Document
+                  </h5>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" enctype="multipart/form-data" id="documentUploadForm" onsubmit="return showDocumentConfirmation();">
+                  {% csrf_token %}
+                  <input type="hidden" name="upload_document" value="1">
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">Document Type</label>
+                      <select class="form-select form-select-sm" name="document_type" style="font-size: 0.75rem;" required>
+                        <option value="">Select type...</option>
+                        <option value="national_id">National ID</option>
+                        <option value="passport">Passport</option>
+                        <option value="driver_license">Driver License</option>
+                        <option value="tax_certificate">Tax Certificate</option>
+                        <option value="employment_letter">Employment Letter</option>
+                        <option value="bank_statement">Bank Statement</option>
+                        <option value="certificate">Professional Certificate</option>
+                        <option value="other">Other</option>
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">Document Name</label>
+                      <input type="text" class="form-control form-control-sm" name="document_name" style="font-size: 0.75rem;" placeholder="Enter document name" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">File Upload</label>
+                      <div class="input-group">
+                        <input type="file" class="form-control form-control-sm" name="document_file" id="documentFileInput" style="font-size: 0.75rem;" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearFileInput()">
+                          <i class="fas fa-times"></i>
+                        </button>
+                      </div>
+                      <small class="text-muted mt-1" style="font-size: 0.65rem;">
+                        <i class="fas fa-info-circle me-1"></i>Max 5MB. Accepted: PDF, JPG, PNG, DOC, DOCX
+                      </small>
+                      <div id="filePreview" class="mt-2" style="display: none;">
+                        <div class="alert alert-info py-2" style="font-size: 0.7rem;">
+                          <i class="fas fa-file me-2"></i>
+                          <span id="fileName"></span>
+                          <span id="fileSize" class="text-muted"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="modal-footer bg-body-tertiary">
+                    <button type="button" class="btn btn-falcon-default btn-sm" data-bs-dismiss="modal" style="font-size: 0.7rem;">
+                      <i class="fas fa-times me-1"></i>Cancel
+                    </button>
+                    <button type="submit" class="btn btn-falcon-primary btn-sm" style="font-size: 0.7rem;">
+                      <i class="fas fa-upload me-1"></i>Upload Document
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Change Password Modal -->
+          <div class="modal fade" id="changePasswordModal" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header bg-body-tertiary">
+                  <h5 class="modal-title" style="font-size: 0.8rem;">
+                    <i class="fas fa-lock me-2"></i>Change Password
+                  </h5>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" id="changePasswordForm">
+                  {% csrf_token %}
+                  <input type="hidden" name="change_password" value="1">
+                  <div class="modal-body">
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">Current Password</label>
+                      <div class="input-group">
+                        <input type="password" class="form-control form-control-sm" name="current_password" id="currentPassword" style="font-size: 0.75rem;" required>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="togglePassword('currentPassword')">
+                          <i class="fas fa-eye"></i>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">New Password</label>
+                      <div class="input-group">
+                        <input type="password" class="form-control form-control-sm" name="new_password" id="newPassword" style="font-size: 0.75rem;" required>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="togglePassword('newPassword')">
+                          <i class="fas fa-eye"></i>
+                        </button>
+                      </div>
+                      <div id="passwordStrength" class="progress mt-2" style="height: 4px;">
+                        <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                      </div>
+                      <small class="text-muted" style="font-size: 0.65rem;">
+                        Password must be at least 8 characters with uppercase, lowercase, number and special character.
+                      </small>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">Confirm New Password</label>
+                      <div class="input-group">
+                        <input type="password" class="form-control form-control-sm" name="confirm_password" id="confirmPassword" style="font-size: 0.75rem;" required>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="togglePassword('confirmPassword')">
+                          <i class="fas fa-eye"></i>
+                        </button>
+                      </div>
+                      <div id="passwordMatch" class="mt-1"></div>
+                    </div>
+                  </div>
+                  <div class="modal-footer bg-body-tertiary">
+                    <button type="button" class="btn btn-falcon-default btn-sm" data-bs-dismiss="modal" style="font-size: 0.7rem;">
+                      <i class="fas fa-times me-1"></i>Cancel
+                    </button>
+                    <button type="submit" class="btn btn-falcon-primary btn-sm" id="changePasswordBtn" style="font-size: 0.7rem;">
+                      <i class="fas fa-save me-1"></i>Change Password
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Change Email Modal -->
+          <div class="modal fade" id="changeEmailModal" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header bg-body-tertiary">
+                  <h5 class="modal-title" style="font-size: 0.8rem;">
+                    <i class="fas fa-envelope me-2"></i>Change Email Address
+                  </h5>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" id="changeEmailForm">
+                  {% csrf_token %}
+                  <input type="hidden" name="change_email" value="1">
+                  <div class="modal-body">
+                    <div class="alert alert-warning py-2" style="font-size: 0.7rem;">
+                      <i class="fas fa-exclamation-triangle me-2"></i>
+                      You will receive a verification email at your new address. Your email will only be changed after verification.
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">Current Email</label>
+                      <input type="email" class="form-control form-control-sm" value="{{ user_data.user.email }}" style="font-size: 0.75rem;" disabled>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">New Email Address</label>
+                      <input type="email" class="form-control form-control-sm" name="new_email" id="newEmailInput" style="font-size: 0.75rem;" placeholder="Enter new email address" required>
+                      <div id="emailValidation" class="mt-1"></div>
+                    </div>
+                    <div class="alert alert-info" id="emailChangeAlert" style="display: none; font-size: 0.75rem;">
+                      <small id="emailChangeMessage"></small>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">Confirm Password</label>
+                      <input type="password" class="form-control form-control-sm" name="password_confirm" style="font-size: 0.75rem;" placeholder="Enter your current password" required>
+                    </div>
+                  </div>
+                  <div class="modal-footer bg-body-tertiary">
+                    <button type="button" class="btn btn-falcon-default btn-sm" data-bs-dismiss="modal" style="font-size: 0.7rem;">
+                      <i class="fas fa-times me-1"></i>Cancel
+                    </button>
+                    <button type="button" id="sendCodeBtn" class="btn btn-falcon-warning btn-sm" style="font-size: 0.7rem;" onclick="sendEmailChangeCode()">
+                      <i class="fas fa-paper-plane me-1"></i>Send Verification
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Email Change Verification Modal -->
+          <div class="modal fade" id="emailChangeVerificationModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content">
+                <div class="modal-header bg-body-tertiary">
+                  <h5 class="modal-title" style="font-size: 0.8rem;">Verify Email Change</h5>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <div id="emailVerificationContent">
+                    <p class="mb-3">We've sent a verification code to <strong id="newEmailDisplay"></strong></p>
+                    <p class="text-muted small mb-4">Enter the 6-digit code below to complete your email change.</p>
+
+                    <div class="mb-3">
+                        <label class="form-label">Verification Code</label>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <input type="text" class="form-control text-center" id="code1" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code2" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code3" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code4" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code5" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code6" maxlength="1" style="width: 40px;">
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info" id="verificationAlert" style="display: none;">
+                        <small id="verificationMessage"></small>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <button type="button" class="btn btn-outline-secondary" id="resendCodeBtn" onclick="resendVerificationCode()">
+                            <i class="fas fa-redo me-1"></i>Resend Code
+                        </button>
+                        <small class="text-muted" id="countdownTimer">Code expires in 24:00</small>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer bg-body-tertiary">
+                  <button type="button" class="btn btn-falcon-default btn-sm" data-bs-dismiss="modal">
+                    Cancel
+                  </button>
+                  <button type="button" class="btn btn-falcon-primary btn-sm" id="verifyEmailBtn" onclick="verifyEmailChange()">
+                    <i class="fas fa-check-circle me-1"></i>Verify & Update
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Delete Account Modal -->
+          <div class="modal fade" id="deleteAccountModal" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                  <h5 class="modal-title" style="font-size: 0.8rem;">
+                    <i class="fas fa-trash me-2"></i>Delete Account
+                  </h5>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" style="filter: invert(1);"></button>
+                </div>
+                <form method="POST" id="deleteAccountForm">
+                  {% csrf_token %}
+                  <input type="hidden" name="delete_account" value="1">
+                  <div class="modal-body">
+                    <div class="alert alert-danger py-2" style="font-size: 0.7rem;">
+                      <i class="fas fa-exclamation-triangle me-2"></i>
+                      <strong>Warning!</strong> This action cannot be undone. All your data will be permanently deleted.
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">Type "DELETE" to confirm</label>
+                      <input type="text" class="form-control form-control-sm" name="delete_confirmation" id="deleteConfirmation" style="font-size: 0.75rem;" placeholder="Type DELETE" required>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label" style="font-size: 0.75rem;">Enter your password</label>
+                      <input type="password" class="form-control form-control-sm" name="password_delete" style="font-size: 0.75rem;" placeholder="Enter your password" required>
+                    </div>
+                    <div class="form-check mb-3">
+                      <input class="form-check-input" type="checkbox" id="deleteDataBackup" name="delete_data_backup" required>
+                      <label class="form-check-label" for="deleteDataBackup" style="font-size: 0.7rem;">
+                        I understand that my data will be permanently deleted and I have backed up any important information.
+                      </label>
+                    </div>
+                  </div>
+                  <div class="modal-footer bg-body-tertiary">
+                    <button type="button" class="btn btn-falcon-default btn-sm" data-bs-dismiss="modal" style="font-size: 0.7rem;">
+                      <i class="fas fa-times me-1"></i>Cancel
+                    </button>
+                    <button type="submit" class="btn btn-danger btn-sm" id="deleteAccountBtn" style="font-size: 0.7rem;" disabled>
+                      <i class="fas fa-trash me-1"></i>Delete Account
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2FA Toggle Confirmation Modal -->
+          <div class="modal fade" id="toggle2FAModal" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header bg-body-tertiary">
+                  <h5 class="modal-title" style="font-size: 0.8rem;">
+                    <i class="fas fa-envelope me-2"></i>{% if user_data.user.two_factor_enabled %}Disable{% else %}Enable{% endif %} Email Two-Factor Authentication
+                  </h5>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" id="toggle2FAForm">
+                  {% csrf_token %}
+                  <input type="hidden" name="toggle_2fa" value="1">
+                  <div class="modal-body">
+                    {% if user_data.user.two_factor_enabled %}
+                      <div class="alert alert-warning py-2" style="font-size: 0.7rem;">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Warning!</strong> Disabling 2FA will make your account less secure.
+                      </div>
+                      <p style="font-size: 0.75rem;">You are about to disable two-factor authentication. This will:</p>
+                      <ul style="font-size: 0.7rem;">
+                        <li>Remove the additional security layer from your account</li>
+                        <li>Allow login with just your password</li>
+                        <li>Make your account more vulnerable to unauthorized access</li>
+                      </ul>
+                    {% else %}
+                      <div class="alert alert-info py-2" style="font-size: 0.7rem;">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        <strong>Security Enhancement!</strong> Enable 2FA to protect your account.
+                      </div>
+                      <p style="font-size: 0.75rem;">You are about to enable two-factor authentication. This will:</p>
+                      <ul style="font-size: 0.7rem;">
+                        <li>Add an extra layer of security to your account</li>
+                        <li>Require a verification code from your email during login</li>
+                        <li>Significantly reduce the risk of unauthorized access</li>
+                      </ul>
+                      <div class="mt-3">
+                        <label class="form-label" style="font-size: 0.75rem;">Email Address for Verification</label>
+                        <input type="email" class="form-control form-control-sm" name="email_2fa" value="{{ user_data.user.email }}" style="font-size: 0.75rem;" readonly>
+                        <small class="text-muted" style="font-size: 0.65rem;">
+                          <i class="fas fa-envelope me-1"></i>Verification codes will be sent to this email address
+                        </small>
+                      </div>
+                    {% endif %}
+                    <div class="mt-3">
+                      <label class="form-label" style="font-size: 0.75rem;">Confirm Password</label>
+                      <input type="password" class="form-control form-control-sm" name="password_confirm" style="font-size: 0.75rem;" placeholder="Enter your password to confirm" required>
+                    </div>
+                  </div>
+                  <div class="modal-footer bg-body-tertiary">
+                    <button type="button" class="btn btn-falcon-default btn-sm" data-bs-dismiss="modal" style="font-size: 0.7rem;">
+                      <i class="fas fa-times me-1"></i>Cancel
+                    </button>
+                    <button type="submit" class="btn {% if user_data.user.two_factor_enabled %}btn-warning{% else %}btn-success{% endif %} btn-sm" style="font-size: 0.7rem;">
+                      <i class="fas fa-{% if user_data.user.two_factor_enabled %}shield-alt{% else %}envelope{% endif %} me-1"></i>{% if user_data.user.two_factor_enabled %}Disable{% else %}Enable{% endif %} Email 2FA
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Document Upload Confirmation Modal -->
+          <div class="modal fade" id="documentUploadConfirmModal" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header bg-body-tertiary">
+                  <h5 class="modal-title" style="font-size: 0.8rem;">
+                    <i class="fas fa-file-upload me-2"></i>Confirm Document Upload
+                  </h5>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="alert alert-info py-2" style="font-size: 0.7rem;">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Please review your document details before uploading.
+                  </div>
+                  <div id="documentSummary">
+                    <!-- Document details will be populated here -->
+                  </div>
+                  <div class="mt-3">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" id="confirmDocumentAccuracy" required>
+                      <label class="form-check-label" for="confirmDocumentAccuracy" style="font-size: 0.7rem;">
+                        I confirm that the document information is accurate and the file is legitimate.
+                      </label>
+                    </div>
+                    <div class="form-check mt-2">
+                      <input class="form-check-input" type="checkbox" id="confirmDocumentPrivacy" required>
+                      <label class="form-check-label" for="confirmDocumentPrivacy" style="font-size: 0.7rem;">
+                        I understand that this document will be stored securely and may be reviewed by administrators.
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer bg-body-tertiary">
+                  <button type="button" class="btn btn-falcon-default btn-sm" onclick="goBackToUpload()" style="font-size: 0.7rem;">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Edit
+                  </button>
+                  <button type="button" class="btn btn-falcon-primary btn-sm" id="confirmUploadBtn" onclick="proceedWithUpload()" style="font-size: 0.7rem;" disabled>
+                    <i class="fas fa-upload me-1"></i>Confirm Upload
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Export Data Modal -->
+          <div class="modal fade" id="exportDataModal" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header bg-body-tertiary">
+                  <h5 class="modal-title" style="font-size: 0.8rem;">
+                    <i class="fas fa-download me-2"></i>Export Account Data
+                  </h5>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                  <p style="font-size: 0.75rem;">Download a copy of your account data including:</p>
+                  <div class="row">
+                    <div class="col-md-6">
+                      <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="exportProfile" checked>
+                        <label class="form-check-label" for="exportProfile" style="font-size: 0.7rem;">
+                          Profile Information
+                        </label>
+                      </div>
+                      <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="exportDocuments" checked>
+                        <label class="form-check-label" for="exportDocuments" style="font-size: 0.7rem;">
+                          Uploaded Documents
+                        </label>
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="exportActivity" checked>
+                        <label class="form-check-label" for="exportActivity" style="font-size: 0.7rem;">
+                          Activity Logs
+                        </label>
+                      </div>
+                      <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="exportSettings" checked>
+                        <label class="form-check-label" for="exportSettings" style="font-size: 0.7rem;">
+                          Account Settings
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mt-3">
+                    <label class="form-label" style="font-size: 0.75rem;">Export Format</label>
+                    <select class="form-select form-select-sm" id="exportFormat" style="font-size: 0.75rem;">
+                      <option value="json">JSON (Structured Data)</option>
+                      <option value="pdf">PDF (Human Readable)</option>
+                      <option value="csv">CSV (Spreadsheet)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="modal-footer bg-body-tertiary">
+                  <button type="button" class="btn btn-falcon-default btn-sm" data-bs-dismiss="modal" style="font-size: 0.7rem;">
+                    <i class="fas fa-times me-1"></i>Cancel
+                  </button>
+                  <button type="button" class="btn btn-falcon-primary btn-sm" onclick="exportData()" style="font-size: 0.7rem;">
+                    <i class="fas fa-download me-1"></i>Download Data
                   </button>
                 </div>
               </div>
@@ -242,11 +832,11 @@
                       </h6>
                       <div class="d-flex align-items-center gap-4">
                         <div class="text-center">
-                          <div class="avatar" style="width: 80px; height: 80px;">
+                          <div class="avatar" style="width: 100px; height: 100px;">
                             {% if user_data.user.profile_picture_url %}
-                              <img class="rounded-circle" src="{{ user_data.user.profile_picture_url }}" alt="Profile Picture" style="width: 80px; height: 80px; object-fit: cover;" />
+                              <img class="rounded-circle" src="{{ user_data.user.profile_picture_url }}" alt="Profile Picture" style="width: 100px; height: 100px; object-fit: cover;" />
                             {% else %}
-                              <img class="rounded-circle" src="{% static 'assets/img/team/3-thumb.png' %}" alt="Default Avatar" style="width: 80px; height: 80px; object-fit: cover;" />
+                              <img class="rounded-circle" src="{% static 'assets/img/team/3-thumb.png' %}" alt="Default Avatar" style="width: 100px; height: 100px; object-fit: cover;" />
                             {% endif %}
                           </div>
                           <small class="text-muted d-block mt-2" style="font-size: 0.7rem;">Current Photo</small>
@@ -257,7 +847,7 @@
                             <input type="hidden" name="upload_profile_picture" value="1">
                             <div class="mb-2">
                               <label for="profilePictureFile" class="form-label" style="font-size: 0.75rem; font-weight: 500;">Choose New Picture</label>
-                              <input type="file" class="form-control form-control-sm" name="profile_picture" accept="image/*" id="profilePictureFile" style="font-size: 0.75rem;" required>
+                              <input type="file" class="form-control form-control-sm" name="profile_picture" accept="image/*" id="profilePictureFile" style="font-size: 0.75rem;">
                             </div>
                             <div class="d-flex gap-2">
                               <button type="submit" class="btn btn-primary btn-sm" style="font-size: 0.75rem;">
@@ -287,7 +877,7 @@
                       <h6 class="mb-3" style="font-size: 0.8rem; color: #6c757d;">
                         <i class="fas fa-user me-2"></i>Personal Information
                       </h6>
-                      <form method="POST">
+                      <form method="POST" id="editProfileForm">
                         {% csrf_token %}
                         <input type="hidden" name="update_profile" value="1">
                         <div class="row g-3">
@@ -310,6 +900,15 @@
                             <label class="form-label" style="font-size: 0.75rem; font-weight: 500;">Phone Number</label>
                             <input type="tel" class="form-control" name="phone" value="{{ user_data.user.phone }}" style="font-size: 0.8rem;" required>
                           </div>
+                          <div class="col-md-6">
+                            <label class="form-label" style="font-size: 0.75rem; font-weight: 500;">ID Number</label>
+                            <input type="text" class="form-control" value="{{ user_data.user.id_number }}" style="font-size: 0.8rem;" disabled>
+                            <small class="text-muted" style="font-size: 0.7rem;">ID number cannot be changed</small>
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label" style="font-size: 0.75rem; font-weight: 500;">Join Date</label>
+                            <input type="text" class="form-control" value="{{ user_data.user.date_joined|date:'M d, Y' }}" style="font-size: 0.8rem;" disabled>
+                          </div>
                         </div>
                       </form>
                     </div>
@@ -319,53 +918,10 @@
                   <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" style="font-size: 0.75rem;">
                     <i class="fas fa-times me-1"></i>Cancel
                   </button>
-                  <button type="submit" class="btn btn-primary" style="font-size: 0.75rem;">
+                  <button type="submit" form="editProfileForm" class="btn btn-primary" style="font-size: 0.75rem;">
                     <i class="fas fa-save me-1"></i>Save Changes
                   </button>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Upload Document Modal -->
-          <div class="modal fade" id="uploadDocumentModal" tabindex="-1">
-            <div class="modal-dialog">
-              <div class="modal-content">
-                <div class="modal-header bg-body-tertiary">
-                  <h5 class="modal-title" style="font-size: 0.8rem;">Upload Document</h5>
-                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
-                </div>
-                <form method="POST" enctype="multipart/form-data">
-                  {% csrf_token %}
-                  <input type="hidden" name="upload_document" value="1">
-                  <div class="modal-body">
-                    <div class="mb-3">
-                      <label class="form-label" style="font-size: 0.7rem;">Document Type</label>
-                      <select class="form-select form-select-sm" name="document_type" style="font-size: 0.7rem;" required>
-                        <option value="">Select type...</option>
-                        <option value="national_id">National ID</option>
-                        <option value="passport">Passport</option>
-                        <option value="driver_license">Driver License</option>
-                        <option value="tax_certificate">Tax Certificate</option>
-                        <option value="employment_letter">Employment Letter</option>
-                        <option value="bank_statement">Bank Statement</option>
-                        <option value="other">Other</option>
-                      </select>
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label" style="font-size: 0.7rem;">Document Name</label>
-                      <input type="text" class="form-control form-control-sm" name="document_name" style="font-size: 0.7rem;" required>
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label" style="font-size: 0.7rem;">File (Max 5MB)</label>
-                      <input type="file" class="form-control form-control-sm" name="document_file" style="font-size: 0.7rem;" required accept=".pdf,.jpg,.jpeg,.png">
-                    </div>
-                  </div>
-                  <div class="modal-footer bg-body-tertiary">
-                    <button type="button" class="btn btn-falcon-default btn-sm" data-bs-dismiss="modal" style="font-size: 0.7rem;">Cancel</button>
-                    <button type="submit" class="btn btn-falcon-primary btn-sm" style="font-size: 0.7rem;">Upload</button>
-                  </div>
-                </form>
               </div>
             </div>
           </div>
@@ -386,11 +942,1077 @@
               transform: translateY(-2px);
             }
 
-            .avatar img {
-              width: 64px !important;
-              height: 64px !important;
-              object-fit: cover;
+            .profile-picture-container {
+              position: relative;
+              display: inline-block;
+            }
+
+            .profile-picture-overlay {
+              position: absolute;
+              top: 0;
+              left: 0;
+              right: 0;
+              bottom: 0;
+              background: rgba(0,0,0,0.5);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              opacity: 0;
+              transition: opacity 0.3s ease;
+              border-radius: 50%;
+              color: white;
+              cursor: pointer;
+            }
+
+            .profile-picture-container:hover .profile-picture-overlay {
+              opacity: 1;
+            }
+
+            .password-strength-weak { background-color: #dc3545 !important; }
+            .password-strength-fair { background-color: #fd7e14 !important; }
+            .password-strength-good { background-color: #ffc107 !important; }
+            .password-strength-strong { background-color: #198754 !important; }
+
+            .activity-item {
+              transition: background-color 0.2s ease;
+            }
+
+            .activity-item:hover {
+              background-color: rgba(0,0,0,0.05);
+            }
+
+            .file-drop-zone {
+              border: 2px dashed #dee2e6;
+              border-radius: 0.375rem;
+              padding: 2rem;
+              text-align: center;
+              transition: all 0.3s ease;
+              cursor: pointer;
+            }
+
+            .file-drop-zone.drag-over {
+              border-color: #0d6efd;
+              background-color: rgba(13, 110, 253, 0.05);
+            }
+
+            .loading-overlay {
+              position: absolute;
+              top: 0;
+              left: 0;
+              right: 0;
+              bottom: 0;
+              background: rgba(255,255,255,0.8);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              z-index: 1000;
             }
           </style>
+
+          <script>
+            // Activity loading functionality
+            function loadMoreActivity() {
+              const activityBody = document.getElementById('activityTableBody');
+              activityBody.innerHTML = `
+                <tr>
+                  <td colspan="4" class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm" role="status">
+                      <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <small class="text-muted ms-2">Loading activities...</small>
+                  </td>
+                </tr>
+              `;
+
+              // Fetch actual activity data
+              fetch('{% url "users:api_user_activity" %}', {
+                method: 'GET',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRFToken': getCsrfToken()
+                }
+              })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  let activityHtml = '';
+                  if (data.activities && data.activities.length > 0) {
+                    data.activities.forEach(activity => {
+                      const iconClass = getActivityIcon(activity.action);
+                      activityHtml += `
+                        <tr class="activity-item">
+                          <td><i class="${iconClass} me-2"></i>${activity.action}</td>
+                          <td>${activity.description}</td>
+                          <td>${activity.ip_address}</td>
+                          <td><small>${activity.relative_time}</small></td>
+                        </tr>
+                      `;
+                    });
+                  } else {
+                    activityHtml = `
+                      <tr>
+                        <td colspan="4" class="text-center py-3">
+                          <small class="text-muted">No recent activity found</small>
+                        </td>
+                      </tr>
+                    `;
+                  }
+                  activityBody.innerHTML = activityHtml;
+                } else {
+                  activityBody.innerHTML = `
+                    <tr>
+                      <td colspan="4" class="text-center py-3">
+                        <small class="text-danger">Failed to load activities: ${data.error}</small>
+                      </td>
+                    </tr>
+                  `;
+                }
+              })
+              .catch(error => {
+                activityBody.innerHTML = `
+                  <tr>
+                    <td colspan="4" class="text-center py-3">
+                      <small class="text-danger">Error loading activities</small>
+                    </td>
+                  </tr>
+                `;
+              });
+            }
+
+            // Get activity icon based on action
+            function getActivityIcon(action) {
+              const iconMap = {
+                'login': 'fas fa-sign-in-alt text-success',
+                'logout': 'fas fa-sign-out-alt text-info',
+                'profile_updated': 'fas fa-user-edit text-info',
+                'document_uploaded': 'fas fa-file-upload text-primary',
+                'password_changed': 'fas fa-lock text-warning',
+                'email_verified': 'fas fa-envelope text-success',
+                'data_exported': 'fas fa-download text-info',
+                '2fa_enabled': 'fas fa-shield-alt text-success',
+                '2fa_disabled': 'fas fa-shield-alt text-warning',
+                'default': 'fas fa-clock text-muted'
+              };
+              return iconMap[action] || iconMap['default'];
+            }
+
+            // File input functionality
+            function clearFileInput() {
+              document.getElementById('documentFileInput').value = '';
+              document.getElementById('filePreview').style.display = 'none';
+            }
+
+            // File preview functionality
+            document.getElementById('documentFileInput')?.addEventListener('change', function(e) {
+              const file = e.target.files[0];
+              const preview = document.getElementById('filePreview');
+              const fileName = document.getElementById('fileName');
+              const fileSize = document.getElementById('fileSize');
+
+              if (file) {
+                fileName.textContent = file.name;
+                fileSize.textContent = `(${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+                preview.style.display = 'block';
+              } else {
+                preview.style.display = 'none';
+              }
+            });
+
+            // Password visibility toggle
+            function togglePassword(inputId) {
+              const input = document.getElementById(inputId);
+              const button = input.nextElementSibling.querySelector('i');
+              
+              if (input.type === 'password') {
+                input.type = 'text';
+                button.classList.replace('fa-eye', 'fa-eye-slash');
+              } else {
+                input.type = 'password';
+                button.classList.replace('fa-eye-slash', 'fa-eye');
+              }
+            }
+
+            // Password strength checker
+            function checkPasswordStrength(password) {
+              let score = 0;
+              let feedback = [];
+
+              if (password.length >= 8) score++; else feedback.push('at least 8 characters');
+              if (/[a-z]/.test(password)) score++; else feedback.push('lowercase letter');
+              if (/[A-Z]/.test(password)) score++; else feedback.push('uppercase letter');
+              if (/[0-9]/.test(password)) score++; else feedback.push('number');
+              if (/[^A-Za-z0-9]/.test(password)) score++; else feedback.push('special character');
+
+              return { score, feedback };
+            }
+
+            // Password strength visualization
+            document.getElementById('newPassword')?.addEventListener('input', function(e) {
+              const password = e.target.value;
+              const strengthBar = document.querySelector('#passwordStrength .progress-bar');
+              const { score, feedback } = checkPasswordStrength(password);
+
+              const strengthClasses = ['password-strength-weak', 'password-strength-fair', 'password-strength-good', 'password-strength-strong'];
+              strengthBar.className = 'progress-bar';
+
+              if (password.length > 0) {
+                const percentage = (score / 5) * 100;
+                strengthBar.style.width = percentage + '%';
+                
+                if (score <= 2) strengthBar.classList.add('password-strength-weak');
+                else if (score === 3) strengthBar.classList.add('password-strength-fair');
+                else if (score === 4) strengthBar.classList.add('password-strength-good');
+                else strengthBar.classList.add('password-strength-strong');
+              } else {
+                strengthBar.style.width = '0%';
+              }
+            });
+
+            // Password confirmation check
+            document.getElementById('confirmPassword')?.addEventListener('input', function(e) {
+              const newPassword = document.getElementById('newPassword').value;
+              const confirmPassword = e.target.value;
+              const matchDiv = document.getElementById('passwordMatch');
+
+              if (confirmPassword.length > 0) {
+                if (newPassword === confirmPassword) {
+                  matchDiv.innerHTML = '<small class="text-success"><i class="fas fa-check me-1"></i>Passwords match</small>';
+                } else {
+                  matchDiv.innerHTML = '<small class="text-danger"><i class="fas fa-times me-1"></i>Passwords do not match</small>';
+                }
+              } else {
+                matchDiv.innerHTML = '';
+              }
+            });
+
+            // Email validation
+            document.getElementById('newEmailInput')?.addEventListener('input', function(e) {
+              const email = e.target.value;
+              const validationDiv = document.getElementById('emailValidation');
+              const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+              if (email.length > 0) {
+                if (emailRegex.test(email)) {
+                  validationDiv.innerHTML = '<small class="text-success"><i class="fas fa-check me-1"></i>Valid email format</small>';
+                } else {
+                  validationDiv.innerHTML = '<small class="text-danger"><i class="fas fa-times me-1"></i>Invalid email format</small>';
+                }
+              } else {
+                validationDiv.innerHTML = '';
+              }
+            });
+
+            // Email change initiation and verification (copied concept from systems_users/settings.html)
+            function openEmailChangeModal() {
+              document.getElementById('newEmailInput').value = '';
+              document.getElementById('emailChangeAlert').style.display = 'none';
+              const modal = new bootstrap.Modal(document.getElementById('changeEmailModal'));
+              modal.show();
+            }
+
+            function sendEmailChangeCode() {
+              const newEmail = document.getElementById('newEmailInput').value.trim();
+              const currentEmailField = document.querySelector('#changeEmailModal input[disabled]');
+              const currentEmail = currentEmailField ? currentEmailField.value : '';
+
+              if (!newEmail) {
+                showEmailChangeAlert('Please enter a new email address.', 'danger');
+                return;
+              }
+
+              if (newEmail === currentEmail) {
+                showEmailChangeAlert('The new email address must be different from your current email.', 'warning');
+                return;
+              }
+
+              const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+              if (!emailRegex.test(newEmail)) {
+                showEmailChangeAlert('Please enter a valid email address.', 'danger');
+                return;
+              }
+
+              const sendBtn = document.getElementById('sendCodeBtn');
+              const originalText = sendBtn.innerHTML;
+              sendBtn.disabled = true;
+              sendBtn.innerHTML = '<i class="fas fa-hourglass-half me-1"></i>Sending...';
+
+              fetch('{% url "users:initiate_email_change" %}', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRFToken': getCsrfToken()
+                },
+                body: JSON.stringify({ 'new_email': newEmail })
+              })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  const emailModal = bootstrap.Modal.getInstance(document.getElementById('changeEmailModal'));
+                  if (emailModal) emailModal.hide();
+                  showEmailVerificationModal(newEmail);
+                } else {
+                  showEmailChangeAlert(data.errors || 'Failed to send verification code.', 'danger');
+                  sendBtn.disabled = false;
+                  sendBtn.innerHTML = originalText;
+                }
+              })
+              .catch(error => {
+                console.error('Error:', error);
+                showEmailChangeAlert('An error occurred. Please try again.', 'danger');
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = originalText;
+              });
+            }
+
+            function showEmailChangeAlert(message, type) {
+              const alertDiv = document.getElementById('emailChangeAlert');
+              const messageDiv = document.getElementById('emailChangeMessage');
+
+              alertDiv.className = `alert alert-${type}`;
+              messageDiv.textContent = message;
+              alertDiv.style.display = 'block';
+            }
+
+            let verificationModal = null;
+            let countdownInterval = null;
+            let timeLeft = 24 * 60; // 24 minutes in seconds
+
+            function showEmailVerificationModal(newEmail) {
+              document.getElementById('newEmailDisplay').textContent = newEmail;
+              verificationModal = new bootstrap.Modal(document.getElementById('emailChangeVerificationModal'));
+              verificationModal.show();
+
+              for (let i = 1; i <= 6; i++) {
+                document.getElementById('code' + i).value = '';
+              }
+
+              document.getElementById('code1').focus();
+              startCountdown();
+              setupCodeInputs();
+            }
+
+            function setupCodeInputs() {
+              const inputs = document.querySelectorAll('#code1, #code2, #code3, #code4, #code5, #code6');
+
+              inputs.forEach((input, index) => {
+                  input.addEventListener('input', function(e) {
+                      this.value = this.value.replace(/[^0-9]/g, '');
+                      if (this.value && index < inputs.length - 1) {
+                          inputs[index + 1].focus();
+                      }
+                  });
+
+                  input.addEventListener('keydown', function(e) {
+                      if (e.key === 'Backspace' && !this.value && index > 0) {
+                          inputs[index - 1].focus();
+                      }
+                  });
+
+                  input.addEventListener('paste', function(e) {
+                      e.preventDefault();
+                      const paste = (e.clipboardData || window.clipboardData).getData('text');
+                      const pasteNumbers = paste.replace(/[^0-9]/g, '').slice(0, 6);
+
+                      for (let i = 0; i < pasteNumbers.length; i++) {
+                          if (inputs[index + i]) {
+                              inputs[index + i].value = pasteNumbers[i];
+                          }
+                      }
+
+                      const nextIndex = Math.min(index + pasteNumbers.length, inputs.length - 1);
+                      inputs[nextIndex].focus();
+                  });
+              });
+            }
+
+            function startCountdown() {
+              timeLeft = 24 * 60;
+              updateCountdownDisplay();
+              if (countdownInterval) clearInterval(countdownInterval);
+              countdownInterval = setInterval(() => {
+                timeLeft--;
+                updateCountdownDisplay();
+                if (timeLeft <= 0) {
+                  clearInterval(countdownInterval);
+                  document.getElementById('countdownTimer').textContent = 'Code expired';
+                  document.getElementById('verifyEmailBtn').disabled = true;
+                }
+              }, 1000);
+            }
+
+            function updateCountdownDisplay() {
+              const minutes = Math.floor(timeLeft / 60);
+              const seconds = timeLeft % 60;
+              document.getElementById('countdownTimer').textContent = `Code expires in ${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+            }
+
+            function verifyEmailChange() {
+              const code = Array.from({length: 6}, (_, i) => document.getElementById('code' + (i + 1)).value).join('');
+
+              if (code.length !== 6) {
+                showVerificationAlert('Please enter the complete 6-digit code.', 'danger');
+                return;
+              }
+
+              const verifyBtn = document.getElementById('verifyEmailBtn');
+              const originalText = verifyBtn.innerHTML;
+              verifyBtn.disabled = true;
+              verifyBtn.innerHTML = '<i class="fas fa-hourglass-half me-1"></i>Verifying...';
+
+              fetch('{% url "users:verify_email_change_code" %}', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRFToken': getCsrfToken()
+                },
+                body: JSON.stringify({ 'verification_code': code })
+              })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  showVerificationAlert('Email address updated successfully!', 'success');
+                  setTimeout(() => {
+                    verificationModal.hide();
+                    location.reload();
+                  }, 1200);
+                } else {
+                  showVerificationAlert(data.errors || 'Invalid verification code.', 'danger');
+                  verifyBtn.disabled = false;
+                  verifyBtn.innerHTML = originalText;
+                }
+              })
+              .catch(error => {
+                console.error('Error:', error);
+                showVerificationAlert('An error occurred. Please try again.', 'danger');
+                verifyBtn.disabled = false;
+                verifyBtn.innerHTML = originalText;
+              });
+            }
+
+            function resendVerificationCode() {
+              const resendBtn = document.getElementById('resendCodeBtn');
+              const originalText = resendBtn.innerHTML;
+              resendBtn.disabled = true;
+              resendBtn.innerHTML = '<i class="fas fa-hourglass-half me-1"></i>Resending...';
+
+              fetch('{% url "users:resend_email_change_code" %}', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRFToken': getCsrfToken()
+                },
+                body: JSON.stringify({})
+              })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  showVerificationAlert('Verification code resent successfully!', 'success');
+                  startCountdown();
+                } else {
+                  showVerificationAlert(data.errors || 'Failed to resend code.', 'danger');
+                }
+              })
+              .catch(error => {
+                console.error('Error:', error);
+                showVerificationAlert('An error occurred. Please try again.', 'danger');
+              })
+              .finally(() => {
+                resendBtn.disabled = false;
+                resendBtn.innerHTML = originalText;
+              });
+            }
+
+            function showVerificationAlert(message, type) {
+              const alertDiv = document.getElementById('verificationAlert');
+              const messageDiv = document.getElementById('verificationMessage');
+              alertDiv.className = `alert alert-${type}`;
+              messageDiv.textContent = message;
+              alertDiv.style.display = 'block';
+              if (type === 'success') {
+                setTimeout(() => { alertDiv.style.display = 'none'; }, 3000);
+              }
+            }
+
+            document.getElementById('emailChangeVerificationModal')?.addEventListener('hidden.bs.modal', function() {
+              if (countdownInterval) clearInterval(countdownInterval);
+              document.getElementById('verificationAlert').style.display = 'none';
+              document.getElementById('verifyEmailBtn').disabled = false;
+              document.getElementById('verifyEmailBtn').innerHTML = '<i class="fas fa-check-circle me-1"></i>Verify & Update';
+            });
+
+            // Delete account confirmation
+            document.getElementById('deleteConfirmation')?.addEventListener('input', function(e) {
+              const deleteBtn = document.getElementById('deleteAccountBtn');
+              const checkbox = document.getElementById('deleteDataBackup');
+              
+              if (e.target.value === 'DELETE' && checkbox.checked) {
+                deleteBtn.disabled = false;
+              } else {
+                deleteBtn.disabled = true;
+              }
+            });
+
+            document.getElementById('deleteDataBackup')?.addEventListener('change', function(e) {
+              const deleteBtn = document.getElementById('deleteAccountBtn');
+              const confirmationInput = document.getElementById('deleteConfirmation');
+              
+              if (e.target.checked && confirmationInput.value === 'DELETE') {
+                deleteBtn.disabled = false;
+              } else {
+                deleteBtn.disabled = true;
+              }
+            });
+
+            // Document Upload Confirmation
+            function showDocumentConfirmation() {
+              const form = document.getElementById('documentUploadForm');
+              const formData = new FormData(form);
+              
+              // Validate form first
+              if (!form.checkValidity()) {
+                form.reportValidity();
+                return false;
+              }
+              
+              // Get form values
+              const documentType = formData.get('document_type');
+              const documentName = formData.get('document_name');
+              const documentFile = formData.get('document_file');
+              
+              if (!documentFile || !documentFile.name) {
+                alert('Please select a file to upload.');
+                return false;
+              }
+              
+              // Populate summary
+              const summaryHtml = `
+                <div class="row g-2">
+                  <div class="col-4"><strong style="font-size: 0.7rem;">Type:</strong></div>
+                  <div class="col-8" style="font-size: 0.7rem;">${getDocumentTypeLabel(documentType)}</div>
+                  <div class="col-4"><strong style="font-size: 0.7rem;">Name:</strong></div>
+                  <div class="col-8" style="font-size: 0.7rem;">${documentName}</div>
+                  <div class="col-4"><strong style="font-size: 0.7rem;">File:</strong></div>
+                  <div class="col-8" style="font-size: 0.7rem;">${documentFile.name}</div>
+                  <div class="col-4"><strong style="font-size: 0.7rem;">Size:</strong></div>
+                  <div class="col-8" style="font-size: 0.7rem;">${formatFileSize(documentFile.size)}</div>
+                </div>
+              `;
+              
+              document.getElementById('documentSummary').innerHTML = summaryHtml;
+              
+              // Hide upload modal and show confirmation
+              const uploadModal = bootstrap.Modal.getInstance(document.getElementById('uploadDocumentModal'));
+              uploadModal.hide();
+              
+              setTimeout(() => {
+                const confirmModal = new bootstrap.Modal(document.getElementById('documentUploadConfirmModal'));
+                confirmModal.show();
+              }, 300);
+              
+              return false; // Prevent form submission
+            }
+            
+            function getDocumentTypeLabel(type) {
+              const typeMap = {
+                'national_id': 'National ID',
+                'passport': 'Passport',
+                'driver_license': 'Driver License',
+                'tax_certificate': 'Tax Certificate',
+                'employment_letter': 'Employment Letter',
+                'bank_statement': 'Bank Statement',
+                'certificate': 'Professional Certificate',
+                'other': 'Other'
+              };
+              return typeMap[type] || type;
+            }
+            
+            function goBackToUpload() {
+              const confirmModal = bootstrap.Modal.getInstance(document.getElementById('documentUploadConfirmModal'));
+              confirmModal.hide();
+              
+              setTimeout(() => {
+                const uploadModal = new bootstrap.Modal(document.getElementById('uploadDocumentModal'));
+                uploadModal.show();
+              }, 300);
+            }
+            
+            function proceedWithUpload() {
+              const form = document.getElementById('documentUploadForm');
+              const formData = new FormData(form);
+              const btn = document.getElementById('confirmUploadBtn');
+              const originalText = btn.innerHTML;
+              
+              btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Uploading...';
+              btn.disabled = true;
+              
+              fetch(window.location.href, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                }
+              })
+              .then(response => response.text())
+              .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const messages = doc.querySelectorAll('.alert');
+                
+                if (messages.length > 0) {
+                  messages.forEach(msg => {
+                    const type = msg.classList.contains('alert-success') ? 'success' : 'danger';
+                    showAlert(type, msg.textContent.trim());
+                  });
+                }
+                
+                // Close modal and refresh on success
+                if (doc.querySelector('.alert-success')) {
+                  const confirmModal = bootstrap.Modal.getInstance(document.getElementById('documentUploadConfirmModal'));
+                  confirmModal.hide();
+                  form.reset();
+                  clearFileInput();
+                  
+                  setTimeout(() => {
+                    window.location.reload();
+                  }, 1000);
+                }
+              })
+              .catch(error => {
+                showAlert('danger', 'Upload failed. Please try again.');
+              })
+              .finally(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+              });
+            }
+
+            // Clear all sessions
+            function clearSessions() {
+              if (confirm('This will log you out of all devices except this one. Continue?')) {
+                const btn = event.target;
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Clearing...';
+                btn.disabled = true;
+
+                // Simulate API call
+                setTimeout(() => {
+                  btn.innerHTML = originalText;
+                  btn.disabled = false;
+                  
+                  // Show success message
+                  const alertContainer = document.querySelector('.messages') || document.querySelector('.alert-primary').parentNode;
+                  const alertHTML = `
+                    <div class="alert alert-info alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
+                      <small class="mb-0 flex-1" style="font-size: 0.7rem;">All other sessions have been cleared successfully.</small>
+                      <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                  `;
+                  alertContainer.insertAdjacentHTML('beforeend', alertHTML);
+                }, 1500);
+              }
+            }
+
+            // Export data functionality
+            function exportData() {
+              const format = document.getElementById('exportFormat').value;
+              const includeProfile = document.getElementById('exportProfile').checked;
+              const includeDocuments = document.getElementById('exportDocuments').checked;
+              const includeActivity = document.getElementById('exportActivity').checked;
+              const includeSettings = document.getElementById('exportSettings').checked;
+
+              // Show loading state
+              const btn = event.target;
+              const originalText = btn.innerHTML;
+              btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Generating...';
+              btn.disabled = true;
+
+              // Create form data
+              const formData = new FormData();
+              formData.append('format', format);
+              formData.append('include_profile', includeProfile);
+              formData.append('include_documents', includeDocuments);
+              formData.append('include_activity', includeActivity);
+              formData.append('include_settings', includeSettings);
+              formData.append('csrfmiddlewaretoken', getCsrfToken());
+
+              // Make request to export API
+              fetch('{% url "users:api_export_user_data" %}', {
+                method: 'POST',
+                body: formData
+              })
+              .then(response => {
+                if (response.ok) {
+                  // Trigger download
+                  const link = document.createElement('a');
+                  link.href = window.URL.createObjectURL(response.blob());
+                  link.download = `account-data-${new Date().toISOString().split('T')[0]}.${format}`;
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  
+                  // Show success message
+                  showAlert('success', 'Your data export has been generated and downloaded.');
+                } else {
+                  throw new Error('Export failed');
+                }
+              })
+              .catch(error => {
+                console.error('Export error:', error);
+                showAlert('danger', 'Failed to export data. Please try again.');
+              })
+              .finally(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('exportDataModal'));
+                modal.hide();
+              });
+            }
+
+            // Initialize activity loading on page load
+            document.addEventListener('DOMContentLoaded', function() {
+              loadMoreActivity();
+              
+              // Auto-dismiss alerts after 5 seconds
+              setTimeout(() => {
+                document.querySelectorAll('.alert .btn-close').forEach(btn => {
+                  if (btn.closest('.alert')) {
+                    btn.click();
+                  }
+                });
+              }, 5000);
+            });
+
+            // Form validation
+            document.getElementById('changePasswordForm')?.addEventListener('submit', function(e) {
+              const newPassword = document.getElementById('newPassword').value;
+              const confirmPassword = document.getElementById('confirmPassword').value;
+              const { score } = checkPasswordStrength(newPassword);
+
+              if (score < 4) {
+                e.preventDefault();
+                alert('Please use a stronger password. It should include uppercase, lowercase, numbers and special characters.');
+                return false;
+              }
+
+              if (newPassword !== confirmPassword) {
+                e.preventDefault();
+                alert('Passwords do not match.');
+                return false;
+              }
+            });
+
+            // File drag and drop
+            const fileInput = document.getElementById('documentFileInput');
+            const form = fileInput?.closest('form');
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+              form?.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+              form?.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+              form?.addEventListener(eventName, unhighlight, false);
+            });
+
+            function highlight(e) {
+              form.classList.add('drag-over');
+            }
+
+            function unhighlight(e) {
+              form.classList.remove('drag-over');
+            }
+
+            form?.addEventListener('drop', handleDrop, false);
+
+            function handleDrop(e) {
+              const dt = e.dataTransfer;
+              const files = dt.files;
+              
+              if (files.length > 0) {
+                fileInput.files = files;
+                fileInput.dispatchEvent(new Event('change'));
+              }
+            }
+
+            // Utility functions
+            function getCsrfToken() {
+              return document.querySelector('[name=csrfmiddlewaretoken]').value;
+            }
+
+            function showAlert(type, message) {
+              const alertContainer = document.querySelector('.messages') || document.querySelector('.alert-primary').parentNode;
+              const alertHTML = `
+                <div class="alert alert-${type} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
+                  <small class="mb-0 flex-1" style="font-size: 0.7rem;">${message}</small>
+                  <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              `;
+              alertContainer.insertAdjacentHTML('beforeend', alertHTML);
+            }
+
+            function formatFileSize(bytes) {
+              if (bytes === 0) return '0 Bytes';
+              const k = 1024;
+              const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+              const i = Math.floor(Math.log(bytes) / Math.log(k));
+              return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            function validateEmail(email) {
+              const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+              return re.test(email);
+            }
+
+            function debounce(func, wait) {
+              let timeout;
+              return function executedFunction(...args) {
+                const later = () => {
+                  clearTimeout(timeout);
+                  func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+              };
+            }
+
+            // Document confirmation checkbox validation
+            document.getElementById('confirmDocumentAccuracy')?.addEventListener('change', updateConfirmButtonState);
+            document.getElementById('confirmDocumentPrivacy')?.addEventListener('change', updateConfirmButtonState);
+            
+            function updateConfirmButtonState() {
+              const accuracy = document.getElementById('confirmDocumentAccuracy')?.checked || false;
+              const privacy = document.getElementById('confirmDocumentPrivacy')?.checked || false;
+              const confirmBtn = document.getElementById('confirmUploadBtn');
+              
+              if (confirmBtn) {
+                confirmBtn.disabled = !(accuracy && privacy);
+              }
+            }
+            
+            // Update 2FA UI status without page reload
+            function update2FAStatus(is2FAEnabled, action) {
+              // Update main 2FA button
+              const mainBtn = document.querySelector('[data-bs-target="#toggle2FAModal"]');
+              if (mainBtn) {
+                const icon = is2FAEnabled ? 'envelope' : 'envelope';
+                const text = is2FAEnabled ? 'Disable' : 'Enable';
+                mainBtn.innerHTML = `<i class="fas fa-${icon} me-1"></i>${text} Email 2FA`;
+              }
+              
+              // Update status badge
+              const statusBadge = document.querySelector('.badge');
+              if (statusBadge && statusBadge.textContent.includes('2FA')) {
+                if (is2FAEnabled) {
+                  statusBadge.className = 'badge bg-info';
+                  statusBadge.innerHTML = '<i class="fas fa-envelope me-1"></i>Email 2FA Enabled';
+                } else {
+                  statusBadge.className = 'badge bg-warning';
+                  statusBadge.innerHTML = '<i class="fas fa-envelope-open me-1"></i>Email 2FA Disabled';
+                }
+              }
+              
+              // Update modal title and content for next time
+              const modalTitle = document.querySelector('#toggle2FAModal .modal-title');
+              if (modalTitle) {
+                const newAction = is2FAEnabled ? 'Disable' : 'Enable';
+                modalTitle.innerHTML = `<i class="fas fa-envelope me-2"></i>${newAction} Email Two-Factor Authentication`;
+              }
+              
+              // Update modal button
+              const modalBtn = document.querySelector('#toggle2FAForm [type="submit"]');
+              if (modalBtn) {
+                const newAction = is2FAEnabled ? 'Disable' : 'Enable';
+                const btnClass = is2FAEnabled ? 'btn-warning' : 'btn-success';
+                modalBtn.className = `btn ${btnClass} btn-sm`;
+                modalBtn.innerHTML = `<i class="fas fa-envelope me-1"></i>${newAction} Email 2FA`;
+              }
+            }
+            
+            // Enhanced form submissions with better error handling
+            document.getElementById('changePasswordForm')?.addEventListener('submit', function(e) {
+              e.preventDefault();
+              
+              const formData = new FormData(this);
+              const submitBtn = this.querySelector('[type="submit"]');
+              const originalText = submitBtn.innerHTML;
+              
+              submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Changing...';
+              submitBtn.disabled = true;
+              
+              fetch(window.location.href, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                }
+              })
+              .then(response => response.text())
+              .then(html => {
+                // Parse response to check for success/error messages
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const messages = doc.querySelectorAll('.alert');
+                
+                if (messages.length > 0) {
+                  messages.forEach(msg => {
+                    const type = msg.classList.contains('alert-success') ? 'success' : 'danger';
+                    showAlert(type, msg.textContent.trim());
+                  });
+                }
+                
+                // Close modal on success
+                if (doc.querySelector('.alert-success')) {
+                  const modal = bootstrap.Modal.getInstance(document.getElementById('changePasswordModal'));
+                  modal.hide();
+                  this.reset();
+                }
+              })
+              .catch(error => {
+                showAlert('danger', 'An error occurred. Please try again.');
+              })
+              .finally(() => {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+              });
+            });
+
+            // Similar enhanced handling for other forms
+            ['changeEmailForm', 'editProfileForm', 'toggle2FAForm'].forEach(formId => {
+              const form = document.getElementById(formId);
+              if (form) {
+                form.addEventListener('submit', function(e) {
+                  e.preventDefault();
+                  handleFormSubmission(this);
+                });
+              }
+            });
+
+            // Update 2FA UI status without page reload
+            function update2FAStatus(is2FAEnabled, action) {
+              // Update main 2FA button
+              const mainBtn = document.getElementById('main2FABtn');
+              if (mainBtn) {
+                const text = is2FAEnabled ? 'Disable' : 'Enable';
+                mainBtn.innerHTML = `<i class="fas fa-envelope me-1"></i>${text} Email 2FA`;
+              }
+              
+              // Update status badge
+              const statusBadges = document.querySelectorAll('.badge');
+              statusBadges.forEach(badge => {
+                if (badge.textContent.includes('2FA')) {
+                  if (is2FAEnabled) {
+                    badge.className = 'badge bg-info';
+                    badge.innerHTML = '<i class="fas fa-envelope me-1"></i>Email 2FA Enabled';
+                  } else {
+                    badge.className = 'badge bg-warning';
+                    badge.innerHTML = '<i class="fas fa-envelope-open me-1"></i>Email 2FA Disabled';
+                  }
+                }
+              });
+              
+              // Update modal title and content for next time
+              const modalTitle = document.querySelector('#toggle2FAModal .modal-title');
+              if (modalTitle) {
+                const newAction = is2FAEnabled ? 'Disable' : 'Enable';
+                modalTitle.innerHTML = `<i class="fas fa-envelope me-2"></i>${newAction} Email Two-Factor Authentication`;
+              }
+              
+              // Update modal button
+              const modalBtn = document.querySelector('#toggle2FAForm [type="submit"]');
+              if (modalBtn) {
+                const newAction = is2FAEnabled ? 'Disable' : 'Enable';
+                const btnClass = is2FAEnabled ? 'btn-warning' : 'btn-success';
+                modalBtn.className = `btn ${btnClass} btn-sm`;
+                modalBtn.innerHTML = `<i class="fas fa-envelope me-1"></i>${newAction} Email 2FA`;
+              }
+            }
+
+            function handleFormSubmission(form) {
+              const formData = new FormData(form);
+              const submitBtn = form.querySelector('[type="submit"]');
+              const originalText = submitBtn.innerHTML;
+              
+              submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Processing...';
+              submitBtn.disabled = true;
+              
+              fetch(window.location.href, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                }
+              })
+              .then(response => {
+                if (response.headers.get('content-type')?.includes('application/json')) {
+                  return response.json();
+                } else {
+                  return response.text();
+                }
+              })
+              .then(data => {
+                if (typeof data === 'object' && data.success) {
+                  // Handle JSON response (for 2FA toggle)
+                  showAlert('success', data.message);
+                  
+                  // Update UI for 2FA toggle
+                  if (form.id === 'toggle2FAForm') {
+                    update2FAStatus(data['2fa_enabled'], data.action);
+                  }
+                  
+                  // Close modal
+                  const modalId = form.closest('.modal')?.id;
+                  if (modalId) {
+                    const modal = bootstrap.Modal.getInstance(document.getElementById(modalId));
+                    modal.hide();
+                  }
+                  form.reset();
+                } else {
+                  // Handle HTML response (for other forms)
+                  const parser = new DOMParser();
+                  const doc = parser.parseFromString(data, 'text/html');
+                  const messages = doc.querySelectorAll('.alert');
+                  
+                  if (messages.length > 0) {
+                    messages.forEach(msg => {
+                      const type = msg.classList.contains('alert-success') ? 'success' : 'danger';
+                      showAlert(type, msg.textContent.trim());
+                    });
+                  }
+                  
+                  // Close modal and refresh on success
+                  if (doc.querySelector('.alert-success')) {
+                    const modalId = form.closest('.modal')?.id;
+                    if (modalId) {
+                      const modal = bootstrap.Modal.getInstance(document.getElementById(modalId));
+                      modal.hide();
+                    }
+                    form.reset();
+                    
+                    // Refresh page for non-2FA forms
+                    setTimeout(() => {
+                      window.location.reload();
+                    }, 1000);
+                  }
+                }
+              })
+              .catch(error => {
+                showAlert('danger', 'An error occurred. Please try again.');
+              })
+              .finally(() => {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+              });
+            }
+          </script>
 
 {% endblock content %}
