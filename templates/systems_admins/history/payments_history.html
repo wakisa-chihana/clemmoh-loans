@@ -281,14 +281,14 @@
                   <div class="table-responsive">
                     <table class="table table-borderless">
                       <tbody>
-                        {% if payment.borrower %}
+                        {% if payment.loan and payment.loan.user %}
                         <tr>
                           <th style="width: 40%;">
                             <i class="fas fa-user text-muted me-2"></i>Name
                           </th>
                           <td>
-                            <a href="/system-admin/users/{{ payment.borrower.id }}/" class="text-decoration-none fw-semibold">
-                              {{ payment.borrower.get_full_name }}
+                            <a href="/system-admin/users/{{ payment.loan.user.id }}/" class="text-decoration-none fw-semibold">
+                              {{ payment.loan.user.first_name }} {{ payment.loan.user.last_name }}
                             </a>
                           </td>
                         </tr>
@@ -296,20 +296,20 @@
                           <th>
                             <i class="fas fa-envelope text-muted me-2"></i>Email
                           </th>
-                          <td>{{ payment.borrower.email|default:'-' }}</td>
+                          <td>{{ payment.loan.user.email|default:'-' }}</td>
                         </tr>
                         <tr>
                           <th>
                             <i class="fas fa-phone text-muted me-2"></i>Phone
                           </th>
-                          <td>{{ payment.borrower.phone|default:'-' }}</td>
+                          <td>{{ payment.loan.user.phone|default:'-' }}</td>
                         </tr>
                         {% else %}
                         <tr>
                           <th style="width: 40%;">
                             <i class="fas fa-user text-muted me-2"></i>Borrower Name
                           </th>
-                          <td>{{ payment.borrower_name|default:'-' }}</td>
+                          <td>{{ payment.loan.first_name|default:'-' }} {{ payment.loan.last_name|default:'-' }}</td>
                         </tr>
                         {% endif %}
                       </tbody>

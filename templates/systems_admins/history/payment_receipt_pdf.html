@@ -1,0 +1,676 @@
+{% load static %}
+{% load humanize %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Receipt - {{ payment.id }}</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #111827;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Enhanced Watermark */
+        body::before {
+            content: "CLEMMOH LOANS";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 140px;
+            font-weight: 900;
+            color: rgba(168, 85, 247, 0.08);
+            z-index: -1;
+            pointer-events: none;
+            letter-spacing: 10px;
+            text-transform: uppercase;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* Additional Watermark */
+        body::after {
+            content: url('{% static "web_files/img/clemo-loans-logo.png" %}');
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            width: 400px;
+            height: 400px;
+            opacity: 0.08;
+            z-index: -1;
+            pointer-events: none;
+            filter: grayscale(100%) blur(1px);
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 2rem auto;
+            padding: 2.5rem;
+            background: linear-gradient(145deg, #ffffff 0%, #fefefe 100%);
+            border-radius: 20px;
+            box-shadow:
+                0 25px 50px -12px rgba(0, 0, 0, 0.25),
+                0 0 0 1px rgba(168, 85, 247, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Unique border gradient */
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #a855f7 0%, #ec4899 25%, #f59e0b 50%, #22c55e 75%, #a855f7 100%);
+            border-radius: 20px 20px 0 0;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem 0;
+            position: relative;
+        }
+
+        .header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 4px;
+            background: linear-gradient(90deg, #a855f7, #ec4899);
+            border-radius: 2px;
+        }
+
+        .logo {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 2rem;
+            object-fit: contain;
+            filter: drop-shadow(0 10px 20px rgba(168, 85, 247, 0.3)) brightness(1.1) contrast(1.1);
+            transition: transform 0.4s ease, filter 0.4s ease;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(236, 72, 153, 0.15));
+            padding: 15px;
+            border: 3px solid transparent;
+            background-clip: padding-box;
+            border-image: linear-gradient(135deg, #a855f7, #ec4899) 1;
+        }
+
+        .logo:hover {
+            transform: scale(1.08) rotate(2deg);
+            filter: drop-shadow(0 15px 30px rgba(168, 85, 247, 0.4)) brightness(1.2) contrast(1.2);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #1f2937;
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.025em;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .receipt-id {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #a855f7;
+        }
+
+        .section {
+            margin-bottom: 1.5rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .section-icon {
+            width: 1rem;
+            height: 1rem;
+            color: #4f46e5;
+            margin-right: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .section-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .info-card {
+            background: linear-gradient(145deg, #ffffff 0%, #fafafa 100%);
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow:
+                0 8px 16px -4px rgba(0, 0, 0, 0.1),
+                0 4px 8px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .info-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #a855f7, #ec4899);
+            border-radius: 16px 16px 0 0;
+        }
+
+        .info-card:hover {
+            transform: translateY(-4px);
+            box-shadow:
+                0 16px 32px -8px rgba(0, 0, 0, 0.15),
+                0 8px 16px -4px rgba(0, 0, 0, 0.1);
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            font-size: 0.875rem;
+        }
+
+        .info-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .info-label {
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .info-value {
+            color: #111827;
+            font-weight: 500;
+            text-align: right;
+            max-width: 60%;
+            word-break: break-word;
+        }
+
+        .bg-holder {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: -1;
+        }
+
+        .bg-card {
+            opacity: 0.05;
+        }
+
+        .status-completed { color: #22c55e; font-weight: 600; }
+        .status-pending { color: #f59e0b; font-weight: 600; }
+        .status-failed { color: #ef4444; font-weight: 600; }
+
+        .loan-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .loan-stat {
+            text-align: center;
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 8px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .loan-stat::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #22c55e, #06b6d4);
+        }
+
+        .loan-stat:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.12);
+        }
+
+        .loan-stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #1f2937;
+            margin-top: 0.5rem;
+        }
+
+        .loan-stat-value.loan-id {
+            color: #a855f7;
+            font-weight: 900;
+        }
+
+        .verification-section {
+            background: linear-gradient(145deg, #ffffff 0%, #fefefe 100%);
+            border: 1px solid #d1d5db;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 8px -2px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .verification-section::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #22c55e, #10b981);
+            border-radius: 16px 16px 0 0;
+        }
+
+        .notes-section {
+            background: linear-gradient(145deg, #fefce8 0%, #fef9c3 100%);
+            border: 1px solid #fde68a;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 8px -2px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .notes-section::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            border-radius: 16px 16px 0 0;
+        }
+
+        .notes-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .notes-icon {
+            width: 1rem;
+            height: 1rem;
+            color: #4f46e5;
+            margin-right: 0.5rem;
+        }
+
+        .notes-list {
+            font-size: 0.875rem;
+            color: #374151;
+        }
+
+        .notes-list li {
+            margin-bottom: 0.25rem;
+        }
+
+        .footer {
+            border-top: 3px solid #e5e7eb;
+            padding-top: 2rem;
+            text-align: center;
+            margin-top: 3rem;
+            position: relative;
+        }
+
+        .footer::before {
+            content: "";
+            position: absolute;
+            top: -1px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 250px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #a855f7, transparent);
+        }
+
+        .footer-text {
+            font-size: 1rem;
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        .footer-date {
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            color: #a855f7;
+        }
+
+        /* Enhanced section headers */
+        .section-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .section-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            color: #a855f7;
+            margin-right: 0.75rem;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #1f2937;
+            letter-spacing: -0.025em;
+        }
+
+        /* Amount highlight enhancement */
+        .amount-highlight {
+            color: #4f46e5 !important;
+            font-weight: 800 !important;
+            font-size: 1.1em !important;
+            text-shadow: 0 1px 2px rgba(79, 70, 229, 0.1);
+        }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                color-adjust: exact;
+            }
+
+            body::before,
+            body::after {
+                display: none !important;
+            }
+
+            .container {
+                box-shadow: none !important;
+                margin: 0 !important;
+                max-width: none !important;
+                border-radius: 0 !important;
+            }
+
+            .container::before {
+                display: none !important;
+            }
+
+            .info-card,
+            .loan-stat,
+            .verification-section,
+            .notes-section {
+                box-shadow: none !important;
+                border: 1px solid #e5e7eb !important;
+            }
+
+            .info-card::before,
+            .loan-stat::before,
+            .verification-section::before,
+            .notes-section::before,
+            .header::after,
+            .footer::before {
+                display: none !important;
+            }
+
+            .logo:hover {
+                transform: none !important;
+            }
+
+            .info-card:hover,
+            .loan-stat:hover {
+                transform: none !important;
+                box-shadow: none !important;
+            }
+
+            /* Ensure gradients are printed */
+            .header h1 {
+                color: #a855f7 !important;
+                -webkit-text-fill-color: #a855f7 !important;
+            }
+
+            .section-icon {
+                background: #a855f7 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="bg-holder bg-card" style="background-image:url({% static 'web_files/img/clemo-loans-logo.png' %}); opacity: 0.03; background-size: 200px; background-repeat: no-repeat; background-position: top right;"></div>
+        <!-- Header -->
+        <div class="header">
+            <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans Logo" class="logo" />
+            <h1>Payment Receipt</h1>
+            <p>Payment ID: <span class="receipt-id">{{ payment.id }}</span><br />
+            Generated on {{ payment.created_at|date:"M d, Y H:i" }}</p>
+        </div>
+
+        <!-- Payment Information -->
+        <div class="section">
+            <div class="section-header">
+                <span class="section-icon">💳</span>
+                <h2 class="section-title">Payment Information</h2>
+            </div>
+            <div class="info-grid">
+                <div class="info-card">
+                    <div class="info-item">
+                        <span class="info-label">Payment ID:</span>
+                        <span class="info-value">{{ payment.id }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Transaction ID:</span>
+                        <span class="info-value">{{ payment.transaction_id|default:'-' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Amount Paid:</span>
+                        <span class="info-value amount-highlight">{{ payment.amount|floatformat:0|intcomma }} MWK</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Payment Method:</span>
+                        <span class="info-value">{{ payment.payment_method|default:'-'|capfirst }}</span>
+                    </div>
+                </div>
+                <div class="info-card">
+                    <div class="info-item">
+                        <span class="info-label">Payment Date:</span>
+                        <span class="info-value">{{ payment.payment_date|date:"M d, Y H:i"|default:'-' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Status:</span>
+                        <span class="info-value status-{{ payment.status }}">{{ payment.status|capfirst }}</span>
+                    </div>
+                    {% if payment.tx_ref %}
+                    <div class="info-item">
+                        <span class="info-label">Reference:</span>
+                        <span class="info-value" style="font-family: 'Courier New', monospace; font-size: 0.75rem;">{{ payment.tx_ref }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Borrower Information -->
+        <div class="section">
+            <div class="section-header">
+                <span class="section-icon">👤</span>
+                <h2 class="section-title">Borrower Information</h2>
+            </div>
+            <div class="info-card">
+                {% if payment.loan and payment.loan.user %}
+                <div class="info-item">
+                    <span class="info-label">Full Name:</span>
+                    <span class="info-value">{{ payment.loan.user.first_name }} {{ payment.loan.user.last_name }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Email:</span>
+                    <span class="info-value">{{ payment.loan.user.email }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Phone:</span>
+                    <span class="info-value">{{ payment.loan.user.phone|default:'-' }}</span>
+                </div>
+                {% else %}
+                <div class="info-item">
+                    <span class="info-label">Name:</span>
+                    <span class="info-value">{{ payment.loan.first_name|default:'-' }} {{ payment.loan.last_name|default:'-' }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Loan Information -->
+        {% if payment.loan %}
+        <div class="section">
+            <div class="section-header">
+                <span class="section-icon">💰</span>
+                <h2 class="section-title">Associated Loan Details</h2>
+            </div>
+            <div class="loan-grid">
+                <div class="loan-stat">
+                    <div class="loan-stat-label">Loan ID</div>
+                    <div class="loan-stat-value loan-id">#{{ payment.loan.id }}</div>
+                </div>
+                <div class="loan-stat">
+                    <div class="loan-stat-label">Loan Amount</div>
+                    <div class="loan-stat-value">{{ payment.loan.amount|floatformat:0|intcomma }} MWK</div>
+                </div>
+                <div class="loan-stat">
+                    <div class="loan-stat-label">Remaining Balance</div>
+                    <div class="loan-stat-value">{{ payment.loan.remaining_balance|floatformat:0|intcomma }} MWK</div>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+                <div class="info-item" style="margin-bottom: 0;">
+                    <span class="info-label">Loan Status:</span>
+                    <span class="info-value status-{% if payment.loan.status == 'active' %}completed{% elif payment.loan.status == 'paid' %}completed{% elif payment.loan.status == 'overdue' %}failed{% else %}pending{% endif %}">{{ payment.loan.status|capfirst }}</span>
+                </div>
+                {% if payment.loan.branch %}
+                <div class="info-item" style="margin-bottom: 0;">
+                    <span class="info-label">Branch:</span>
+                    <span class="info-value">{{ payment.loan.branch.branch_name }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Verification Status -->
+        <div class="section">
+            <div class="section-header">
+                <span class="section-icon">🛡️</span>
+                <h2 class="section-title">Payment Verification</h2>
+            </div>
+            <div class="verification-section">
+                <div class="verification-item">
+                    <span class="verification-icon {% if payment.verification_status == 'verified' %}verified{% elif payment.verification_status == 'verifying' %}verifying{% else %}failed{% endif %}">
+                        {% if payment.verification_status == 'verified' %}✓{% elif payment.verification_status == 'verifying' %}⟳{% else %}✗{% endif %}
+                    </span>
+                    <span>Verification Status: {{ payment.verification_status|default:'not_verified'|capfirst|lower }}</span>
+                </div>
+                {% if payment.verification_attempts %}
+                <div class="verification-item">
+                    <span class="verification-icon default">↻</span>
+                    <span>Verification Attempts: {{ payment.verification_attempts }}</span>
+                </div>
+                {% endif %}
+                {% if payment.last_verification_attempt %}
+                <div class="verification-item">
+                    <span class="verification-icon default">🕐</span>
+                    <span>Last Verification: {{ payment.last_verification_attempt|date:"M d, Y H:i" }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Important Notes -->
+        <div class="section">
+            <div class="notes-section">
+                <h3 class="notes-title">
+                    <span class="notes-icon">ℹ️</span>
+                    Important Information
+                </h3>
+                <ul class="notes-list">
+                    <li>• This receipt confirms your payment has been processed</li>
+                    <li>• Keep this receipt for your records</li>
+                    <li>• Contact support if you have any questions about this payment</li>
+                    <li>• Payment verification may take a few minutes to complete</li>
+                    {% if payment.status == 'completed' %}
+                    <li>• Your loan balance has been updated accordingly</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p class="footer-text">
+                Payment processed on <span class="footer-date">{{ payment.payment_date|date:"M d, Y H:i" }}</span>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

@@ -57,7 +57,11 @@
                   
                   <!-- Loans Filters -->
                   <div class="row g-3 mb-4">
-                    <div class="col-md-3">
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Search</label>
+                      <input type="text" class="form-control form-control-sm" id="loanSearch" placeholder="Borrower name or loan ID" style="font-size: 0.7rem;">
+                    </div>
+                    <div class="col-md-2">
                       <label class="form-label" style="font-size: 0.7rem;">Status Filter</label>
                       <select class="form-select form-select-sm" id="loanStatusFilter" style="font-size: 0.7rem;">
                         <option value="">All Statuses</option>
@@ -70,7 +74,7 @@
                         <option value="cancelled">Cancelled</option>
                       </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                       <label class="form-label" style="font-size: 0.7rem;">Date Range</label>
                       <select class="form-select form-select-sm" id="loanDateFilter" style="font-size: 0.7rem;">
                         <option value="all">All Time</option>
@@ -81,7 +85,7 @@
                         <option value="year">This Year</option>
                       </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                       <label class="form-label" style="font-size: 0.7rem;">Amount Range</label>
                       <select class="form-select form-select-sm" id="loanAmountFilter" style="font-size: 0.7rem;">
                         <option value="">All Amounts</option>
@@ -92,10 +96,13 @@
                         <option value="1000001+">MWK 1,000,000+</option>
                       </select>
                     </div>
-                    <div class="col-md-3 d-flex align-items-end">
+                    <div class="col-md-4 d-flex align-items-end">
                       <div class="btn-group w-100" role="group">
                         <button class="btn btn-falcon-primary btn-sm" onclick="filterLoansHistory()" style="font-size: 0.7rem;">
                           <i class="fas fa-filter me-1"></i>Filter
+                        </button>
+                        <button class="btn btn-falcon-default btn-sm" onclick="clearLoansFilters()" style="font-size: 0.7rem;">
+                          <i class="fas fa-times me-1"></i>Clear
                         </button>
                         <button class="btn btn-falcon-default btn-sm" onclick="exportLoansHistory()" style="font-size: 0.7rem;">
                           <i class="fas fa-download me-1"></i>Export
@@ -309,7 +316,11 @@
                   
                   <!-- Payments Filters -->
                   <div class="row g-3 mb-4">
-                    <div class="col-md-3">
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Search</label>
+                      <input type="text" class="form-control form-control-sm" id="paymentSearch" placeholder="Borrower name, payment ID, or transaction ID" style="font-size: 0.7rem;">
+                    </div>
+                    <div class="col-md-2">
                       <label class="form-label" style="font-size: 0.7rem;">Payment Status</label>
                       <select class="form-select form-select-sm" id="paymentStatusFilter" style="font-size: 0.7rem;">
                         <option value="">All Statuses</option>
@@ -321,7 +332,7 @@
                         <option value="refunded">Refunded</option>
                       </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                       <label class="form-label" style="font-size: 0.7rem;">Verification Status</label>
                       <select class="form-select form-select-sm" id="verificationStatusFilter" style="font-size: 0.7rem;">
                         <option value="">All Verifications</option>
@@ -331,7 +342,7 @@
                         <option value="verification_failed">Verification Failed</option>
                       </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                       <label class="form-label" style="font-size: 0.7rem;">Date Range</label>
                       <select class="form-select form-select-sm" id="paymentDateFilter" style="font-size: 0.7rem;">
                         <option value="all">All Time</option>
@@ -342,10 +353,13 @@
                         <option value="year">This Year</option>
                       </select>
                     </div>
-                    <div class="col-md-3 d-flex align-items-end">
+                    <div class="col-md-4 d-flex align-items-end">
                       <div class="btn-group w-100" role="group">
                         <button class="btn btn-falcon-success btn-sm" onclick="filterPaymentsHistory()" style="font-size: 0.7rem;">
                           <i class="fas fa-filter me-1"></i>Filter
+                        </button>
+                        <button class="btn btn-falcon-default btn-sm" onclick="clearPaymentsFilters()" style="font-size: 0.7rem;">
+                          <i class="fas fa-times me-1"></i>Clear
                         </button>
                         <button class="btn btn-falcon-default btn-sm" onclick="exportPaymentsHistory()" style="font-size: 0.7rem;">
                           <i class="fas fa-download me-1"></i>Export
@@ -624,19 +638,85 @@
 
             // Initialize the history page
             document.addEventListener('DOMContentLoaded', function() {
-              loadHistoryData();
+              // Add enter key listeners for search inputs
+              document.getElementById('loanSearch').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                  filterLoansHistory();
+                }
+              });
+              document.getElementById('paymentSearch').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                  filterPaymentsHistory();
+                }
+              });
+
+              // Add input listeners for instant search with debounce
+              document.getElementById('loanSearch').addEventListener('input', function() {
+                clearTimeout(this.searchTimeout);
+                this.searchTimeout = setTimeout(() => filterLoansHistory(), 500);
+              });
+              document.getElementById('paymentSearch').addEventListener('input', function() {
+                clearTimeout(this.searchTimeout);
+                this.searchTimeout = setTimeout(() => filterPaymentsHistory(), 500);
+              });
+
+              // Check URL hash for initial tab
+              const hash = window.location.hash;
+              if (hash === '#payments-history') {
+                const paymentsTab = new bootstrap.Tab(document.getElementById('payments-history-tab'));
+                paymentsTab.show();
+                loadPaymentsHistory();
+              } else {
+                loadLoansHistory();
+              }
+              
+              // Load charts
+              loadTrendCharts();
               
               // Tab switch event listeners
               const tabButtons = document.querySelectorAll('#historyTabs button');
               tabButtons.forEach(button => {
                 button.addEventListener('shown.bs.tab', function (e) {
                   if (e.target.id === 'payments-history-tab') {
+                    window.location.hash = '#payments-history';
                     loadPaymentsHistory();
                   } else if (e.target.id === 'loans-history-tab') {
+                    window.location.hash = '#loans-history';
                     loadLoansHistory();
                   }
                 });
               });
+
+              // Clickable row handlers for loans & payments - delegated for performance
+              function initClickableRows() {
+                document.addEventListener('click', function(e) {
+                  const row = e.target.closest('tr.clickable-row');
+                  if (!row) return; // not a clickable row
+
+                  // If the click originated from an anchor, dropdown or button, allow those to handle it
+                  if (e.target.closest('a') || e.target.closest('button') || e.target.closest('.dropdown')) return;
+
+                  const href = row.dataset.href;
+                  if (href) {
+                    window.location.href = href;
+                  }
+                });
+
+                // Keyboard accessibility: Enter or Space on focus navigates
+                document.addEventListener('keydown', function(e) {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    const active = document.activeElement;
+                    if (active && active.tagName.toLowerCase() === 'tr' && active.classList.contains('clickable-row')) {
+                      const href = active.dataset.href;
+                      if (href) {
+                        window.location.href = href;
+                        e.preventDefault();
+                      }
+                    }
+                  }
+                });
+              }
+              initClickableRows();
             });
 
             async function loadHistoryData() {
@@ -667,7 +747,7 @@
                   ...filters
                 });
 
-                const response = await fetch(`/api/admin/loans-history/?${queryParams}`);
+                const response = await fetch(`/system-admin/api/loans-history/?${queryParams}`);
                 if (!response.ok) throw new Error('Failed to fetch loans history');
                 
                 const data = await response.json();
@@ -707,7 +787,7 @@
                   ...filters
                 });
 
-                const response = await fetch(`/api/admin/payments-history/?${queryParams}`);
+                const response = await fetch(`/system-admin/api/payments-history/?${queryParams}`);
                 if (!response.ok) throw new Error('Failed to fetch payments history');
                 
                 const data = await response.json();
@@ -765,6 +845,7 @@
 
             function getLoansFilters() {
               return {
+                search: document.getElementById('loanSearch').value.trim(),
                 status: document.getElementById('loanStatusFilter').value,
                 date_range: document.getElementById('loanDateFilter').value,
                 amount_range: document.getElementById('loanAmountFilter').value
@@ -773,6 +854,7 @@
 
             function getPaymentsFilters() {
               return {
+                search: document.getElementById('paymentSearch').value.trim(),
                 payment_status: document.getElementById('paymentStatusFilter').value,
                 verification_status: document.getElementById('verificationStatusFilter').value,
                 date_range: document.getElementById('paymentDateFilter').value
@@ -802,7 +884,7 @@
               }
 
               tbody.innerHTML = loans.map(loan => `
-                <tr>
+                <tr class="clickable-row" role="link" tabindex="0" data-href="/system-admin/loans/${loan.id}/">
                   <td><a href="/system-admin/loans/${loan.id}/" class="text-decoration-none">#${loan.id}</a></td>
                   <td>
                     <div class="d-flex align-items-center">
@@ -830,7 +912,7 @@
                       </ul>
                     </div>
                   </td>
-                </tr>
+                  <td>
               `).join('');
             }
 
@@ -843,7 +925,7 @@
               }
 
               tbody.innerHTML = payments.map(payment => `
-                <tr>
+                <tr class="clickable-row" role="link" tabindex="0" data-href="/system-admin/payments-history/${payment.id}/">
                   <td><a href="/system-admin/payments-history/${payment.id}/" class="text-decoration-none">#${payment.id}</a></td>
                   <td><a href="/system-admin/loans/${payment.loan_id}/" class="text-decoration-none">#${payment.loan_id}</a></td>
                   <td>${payment.borrower_name}</td>
@@ -877,7 +959,7 @@
                       </ul>
                     </div>
                   </td>
-                </tr>
+                  <td>
               `).join('');
             }
 
@@ -1023,7 +1105,7 @@
 
             async function loadTrendCharts() {
               try {
-                const response = await fetch('/api/admin/history-analytics/');
+                const response = await fetch('/system-admin/api/history-analytics/');
                 if (!response.ok) throw new Error('Failed to fetch analytics data');
                 
                 const data = await response.json();
@@ -1186,6 +1268,22 @@
               loadPaymentsHistory();
             }
 
+            function clearLoansFilters() {
+              document.getElementById('loanSearch').value = '';
+              document.getElementById('loanStatusFilter').value = '';
+              document.getElementById('loanDateFilter').value = 'all';
+              document.getElementById('loanAmountFilter').value = '';
+              filterLoansHistory();
+            }
+
+            function clearPaymentsFilters() {
+              document.getElementById('paymentSearch').value = '';
+              document.getElementById('paymentStatusFilter').value = '';
+              document.getElementById('verificationStatusFilter').value = '';
+              document.getElementById('paymentDateFilter').value = 'all';
+              filterPaymentsHistory();
+            }
+
             function refreshLoansHistory() {
               loadLoansHistory(currentLoansPage);
             }
@@ -1267,7 +1365,10 @@
             async function openPaymentDetails(id) {
               const modal = document.getElementById('payment-detail-modal');
               const body = document.getElementById('payment-detail-body');
-              if (!modal || !body) return;
+              if (!modal || !body) {
+                console.error('Payment modal elements not found');
+                return;
+              }
               modal.style.display = 'block';
               modal.setAttribute('aria-hidden', 'false');
               body.innerHTML = '<div style="padding:2rem;text-align:center;"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div><div style="margin-top:0.75rem;font-size:0.9rem;color:#6c757d;">Loading payment details...</div></div>';
@@ -1301,6 +1402,49 @@
               modal.style.display = 'none';
               modal.setAttribute('aria-hidden', 'true');
               document.getElementById('payment-detail-body').innerHTML = '';
+            }
+
+            // Loan details modal functions
+            async function openLoanDetails(id) {
+              const modal = document.getElementById('loan-detail-modal');
+              const body = document.getElementById('loan-detail-body');
+              if (!modal || !body) {
+                console.error('Loan modal elements not found');
+                return;
+              }
+              modal.style.display = 'block';
+              modal.setAttribute('aria-hidden', 'false');
+              body.innerHTML = '<div style="padding:2rem;text-align:center;"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div><div style="margin-top:0.75rem;font-size:0.9rem;color:#6c757d;">Loading loan details...</div></div>';
+
+              try {
+                // Fetch single loan JSON from admin API
+                let resp = await fetch(`/system-admin/api/loan-details/${id}/`);
+                if (resp.ok) {
+                  const contentType = resp.headers.get('content-type') || '';
+                  if (contentType.includes('application/json')) {
+                    const data = await resp.json();
+                    body.innerHTML = renderLoanDetailHtml(data);
+                    return;
+                  }
+                }
+
+                // Fallback: try the admin HTML page
+                resp = await fetch(`/system-admin/loans/${id}/`);
+                if (!resp.ok) throw new Error('Failed to load loan details');
+                const text = await resp.text();
+                body.innerHTML = text;
+              } catch (err) {
+                console.error('Error loading loan details:', err);
+                body.innerHTML = `<div class="p-3 text-danger">Failed to load loan details. ${err.message || ''}</div>`;
+              }
+            }
+
+            function closeLoanModal() {
+              const modal = document.getElementById('loan-detail-modal');
+              if (!modal) return;
+              modal.style.display = 'none';
+              modal.setAttribute('aria-hidden', 'true');
+              document.getElementById('loan-detail-body').innerHTML = '';
             }
 
             function renderPaymentDetailHtml(payment) {
@@ -1369,6 +1513,60 @@
                 </div>
               `;
             }
+
+            function renderLoanDetailHtml(loan) {
+              // Accept either {loan: {...}} or direct object
+              const l = loan.loan || loan;
+              const borrower = l.borrower_name || '-';
+              const amount = parseFloat(l.amount || 0).toLocaleString();
+              const duration = l.duration ? `${l.duration} weeks` : '-';
+              const interest = l.interest_rate ? `${l.interest_rate}%` : '-';
+              const status = l.status ? formatStatus(l.status) : '-';
+              const applied = l.application_date ? formatDate(l.application_date) : '-';
+              const due = l.due_date ? formatDate(l.due_date) : '-';
+
+              return `
+                <div style="padding:1rem 1.25rem;max-height:80vh;overflow:auto;">
+                  <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                      <h5 class="mb-1">Loan #${l.id}</h5>
+                      <small class="text-muted">Full loan details</small>
+                    </div>
+                    <div><button class="btn btn-sm btn-outline-secondary" onclick="closeLoanModal()">Close</button></div>
+                  </div>
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <div><strong>Borrower</strong></div>
+                      <div>${borrower}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Amount</strong></div>
+                      <div>MWK ${amount}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Duration</strong></div>
+                      <div>${duration}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Interest Rate</strong></div>
+                      <div>${interest}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Status</strong></div>
+                      <div>${status}</div>
+                    </div>
+                    <div class="col-md-6">
+                      <div><strong>Applied On</strong></div>
+                      <div>${applied}</div>
+                    </div>
+                    <div class="col-12">
+                      <div><strong>Due Date</strong></div>
+                      <div>${due}</div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }
           </script>
 
           <!-- Payment Detail Modal (renders full payment info and overlays everything) -->
@@ -1377,6 +1575,15 @@
             <div class="payment-modal-content">
               <button type="button" class="btn-close modal-close" aria-label="Close" onclick="closePaymentModal()"></button>
               <div id="payment-detail-body">Loading...</div>
+            </div>
+          </div>
+
+          <!-- Loan Detail Modal -->
+          <div id="loan-detail-modal" class="payment-modal" role="dialog" aria-hidden="true" style="display:none;">
+            <div class="payment-modal-overlay" onclick="closeLoanModal()"></div>
+            <div class="payment-modal-content">
+              <button type="button" class="btn-close modal-close" aria-label="Close" onclick="closeLoanModal()"></button>
+              <div id="loan-detail-body">Loading...</div>
             </div>
           </div>
 
@@ -1431,6 +1638,16 @@
             .table tbody tr:hover {
               background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
               transform: scale(1.01);
+            }
+
+            /* Make clickable rows feel like links */
+            .clickable-row {
+              cursor: pointer;
+            }
+
+            .clickable-row:focus {
+              outline: 2px solid rgba(102, 126, 234, 0.3);
+              outline-offset: 2px;
             }
 
             .nav-tabs {

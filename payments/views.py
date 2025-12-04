@@ -863,14 +863,44 @@ def admin_payment_detail(request, payment_id):
 
     payment = get_object_or_404(Payment.objects.select_related('loan', 'loan__user'), id=payment_id)
 
+    # Get webhook metadata if available
+    webhook = PaymentWebhook.objects.filter(tx_ref=payment.tx_ref).first() if payment.tx_ref else None
+    metadata = webhook.metadata if webhook else getattr(payment, 'metadata', None)
+
     # Format verification status for display
     verification_status_display = payment.verification_status.replace('_', ' ').title() if payment.verification_status else '-'
 
     # Provide the payment object to the template
     return render(request, 'systems_admins/history/payments_history.html', {
         'payment': payment,
+        'metadata': metadata,
         'verification_status_display': verification_status_display,
         'page_title': f'Payment #{payment.id} Details',
+    })
+
+
+@login_required
+def download_payment_receipt(request, payment_id):
+    """Render the payment receipt page for download."""
+    if not request.user.is_staff:
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied("You don't have permission to access this page.")
+
+    payment = get_object_or_404(Payment.objects.select_related('loan', 'loan__user'), id=payment_id)
+
+    # Get webhook metadata if available
+    webhook = PaymentWebhook.objects.filter(tx_ref=payment.tx_ref).first() if payment.tx_ref else None
+    metadata = webhook.metadata if webhook else getattr(payment, 'metadata', None)
+
+    # Format verification status for display
+    verification_status_display = payment.verification_status.replace('_', ' ').title() if payment.verification_status else '-'
+
+    # Provide the payment object to the template
+    return render(request, 'systems_admins/history/payment_receipt.html', {
+        'payment': payment,
+        'metadata': metadata,
+        'verification_status_display': verification_status_display,
+        'page_title': f'Payment #{payment.id} Receipt',
     })
 
 

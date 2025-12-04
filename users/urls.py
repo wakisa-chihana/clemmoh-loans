@@ -71,6 +71,7 @@ urlpatterns = [
     path('system-admin/notifications/', notification_views.admin_notifications, name='system_admin_notifications'),
     path('system-admin/payments/', payments_views.admin_payments, name='system_admin_payments'),
     path('system-admin/payments-history/<int:payment_id>/', payments_views.admin_payment_detail, name='system_admin_payment_detail'),
+    path('system-admin/payments-history/<int:payment_id>/download/', payments_views.download_payment_receipt, name='system_admin_payment_receipt_download'),
     
     # System Admin API URLs
     path('system-admin/api/dashboard-stats/', views.admin_dashboard_api, name='system_admin_dashboard_api'),
