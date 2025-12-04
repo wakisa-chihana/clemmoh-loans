@@ -8,7 +8,7 @@ from .models import Payment, PaymentWebhook
 class PaymentAdmin(admin.ModelAdmin):
     list_display = (
         'get_loan_id', 'get_borrower', 'amount_display',
-        'payment_method', 'status_display', 'payment_date'
+        'payment_method_display', 'status_display', 'payment_date'
     )
     list_filter = ('status', 'payment_method', 'payment_date')
     search_fields = (
@@ -45,11 +45,22 @@ class PaymentAdmin(admin.ModelAdmin):
     @admin.display(description='Borrower', ordering='loan__user__email')
     def get_borrower(self, obj):
         user = obj.loan.user
-        return f"{user.first_name} {user.last_name} ({user.email})"
+        return format_html(
+            "{}<br><small style='color: #666;'>{}</small>",
+            f"{user.first_name} {user.last_name}",
+            user.email
+        )
     
     @admin.display(description='Amount')
     def amount_display(self, obj):
-        return f"${obj.amount:,.2f}"
+        amount_str = f"{obj.amount:,.2f}"
+        return format_html('<strong>MWK {}</strong>', amount_str)
+    
+    @admin.display(description='Payment Method')
+    def payment_method_display(self, obj):
+        if obj.payment_method:
+            return obj.payment_method.title()
+        return '-'
     
     @admin.display(description='Status')
     def status_display(self, obj):

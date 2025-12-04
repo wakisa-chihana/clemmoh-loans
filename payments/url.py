@@ -16,6 +16,7 @@ urlpatterns = [
     path('api/payment-history/', views.api_user_payment_history, name='api_user_payment_history'),
     path('api/trigger-background-verification/', views.api_trigger_background_verification, name='api_trigger_background_verification'),
     path('webhook/', views.paychangu_webhook, name='paychangu_webhook'),
+    path('return/', views.payment_return, name='payment_return'),
     path('success/', views.payment_success, name='payment_success'),
     path('cancel/', views.payment_cancel, name='payment_cancel'),
 ]

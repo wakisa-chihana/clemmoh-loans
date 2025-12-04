@@ -1,4 +1,4 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse, HttpResponse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
@@ -188,14 +188,16 @@ def api_initiate_payment(request):
         if base_url:
             protocol = 'https' if use_https else 'http'
             callback_url = f'{protocol}://{base_url}/payments/webhook/'
+            return_url = f'{protocol}://{base_url}/payments/return/?tx_ref={tx_ref}'
             success_url = f'{protocol}://{base_url}/payments/success/?tx_ref={tx_ref}'
             cancel_url = f'{protocol}://{base_url}/payments/cancel/?tx_ref={tx_ref}'
-            logger.info(f"Using external URLs - callback: {callback_url}, success: {success_url}, cancel: {cancel_url}")
+            logger.info(f"Using external URLs - callback: {callback_url}, return: {return_url}, success: {success_url}, cancel: {cancel_url}")
         else:
             callback_url = request.build_absolute_uri('/payments/webhook/')
+            return_url = request.build_absolute_uri(f'/payments/return/?tx_ref={tx_ref}')
             success_url = request.build_absolute_uri(f'/payments/success/?tx_ref={tx_ref}')
             cancel_url = request.build_absolute_uri(f'/payments/cancel/?tx_ref={tx_ref}')
-            logger.info(f"Using local URLs - callback: {callback_url}, success: {success_url}, cancel: {cancel_url}")
+            logger.info(f"Using local URLs - callback: {callback_url}, return: {return_url}, success: {success_url}, cancel: {cancel_url}")
         
         # Log payment configuration for debugging
         payment_config = {
@@ -204,10 +206,10 @@ def api_initiate_payment(request):
             'amount': float(amount),
             'currency': 'MWK',
             'callback_url': callback_url,
-            'return_url': success_url,  # Primary redirect after payment
-            'success_url': success_url,  # Explicit success redirect
-            'cancel_url': cancel_url,    # Explicit cancel redirect
-            'redirect_url': success_url,  # Alternative redirect parameter
+            'return_url': return_url,  # Always redirect here to check status
+            'success_url': return_url,  # PayChangu may use this
+            'cancel_url': return_url,   # PayChangu may use this
+            'redirect_url': return_url, # PayChangu may use this
             'customer': {
                 'email': request.user.email or 'user@example.com',
                 'first_name': request.user.first_name or 'Customer',
@@ -422,19 +424,90 @@ def paychangu_webhook(request):
 
 
 @login_required
+def payment_return(request):
+    """Handle return from PayChangu payment gateway and redirect based on actual payment status."""
+    tx_ref = request.GET.get('tx_ref')
+    
+    if not tx_ref:
+        logger.warning("Payment return without tx_ref")
+        return redirect('/payments/')
+    
+    # Verify payment status with PayChangu API
+    try:
+        logger.info(f"Checking payment status on return for: {tx_ref}")
+        success, verification_data = paychangu_service.verify_payment(tx_ref, force_api_call=True)
+        
+        if success:
+            api_status = verification_data.get('status', '').lower()
+            if api_status in ['successful', 'completed', 'success']:
+                logger.info(f"Payment successful, redirecting to success page: {tx_ref}")
+                return redirect(f'/payments/success/?tx_ref={tx_ref}')
+            else:
+                logger.warning(f"Payment not successful ({api_status}), redirecting to payments page: {tx_ref}")
+                return redirect('/payments/')
+        else:
+            logger.warning(f"Payment verification failed on return, redirecting to payments page: {tx_ref}")
+            return redirect('/payments/')
+            
+    except Exception as e:
+        logger.error(f"Error checking payment status on return: {tx_ref} - {str(e)}")
+        # On error, redirect to payments page
+        return redirect('/payments/')
+
+
+@login_required
 def payment_success(request):
     """Payment success page with instant verification trigger."""
     tx_ref = request.GET.get('tx_ref')
     
-    # Immediately verify payment when user lands on success page
-    if tx_ref:
+    if not tx_ref:
+        # No transaction reference provided
+        return redirect('/payments/')
+    
+    # ALWAYS verify payment status with PayChangu API before showing success
+    try:
+        logger.info(f"Verifying payment status with PayChangu API for success page: {tx_ref}")
+        success, verification_data = paychangu_service.verify_payment(tx_ref, force_api_call=True)
+        
+        if not success:
+            logger.warning(f"Payment verification failed for success page, redirecting to payments page: {tx_ref}")
+            return redirect('/payments/')
+        
+        # Check if the API response indicates successful payment
+        api_status = verification_data.get('status', '').lower()
+        if api_status not in ['successful', 'completed', 'success']:
+            logger.warning(f"PayChangu API shows payment not successful ({api_status}), redirecting to payments page: {tx_ref}")
+            return redirect('/payments/')
+        
+        logger.info(f"PayChangu API confirmed successful payment: {tx_ref}")
+        
+    except Exception as e:
+        logger.error(f"Error verifying payment on success page: {tx_ref} - {str(e)}")
+        # On verification error, redirect to payments page
+        return redirect('/payments/')
+    
+    # Check database records as additional verification
+    webhook = PaymentWebhook.objects.filter(tx_ref=tx_ref).first()
+    payment = Payment.objects.filter(tx_ref=tx_ref).first()
+    
+    # If webhook exists and is verified/processed, show success
+    if webhook and webhook.processed and webhook.is_verified and webhook.verification_status == 'verified':
+        # Payment is verified, show success page
+        pass  # Continue to render success template
+    elif payment and payment.status == 'completed' and payment.verification_status == 'verified':
+        # Payment record shows completed, show success
+        pass  # Continue to render success template
+    else:
+        # Payment not verified in database, but API says success - process it
+        logger.info(f"API shows success but database not updated, processing payment: {tx_ref}")
         try:
-            from .tasks import verify_payment_task
-            # Trigger immediate verification in background
-            verify_payment_task.apply_async(args=[tx_ref], countdown=1)
-            logger.info(f"Triggered instant verification for {tx_ref} on success page")
+            process_success, message = paychangu_service.verify_and_process_payment(tx_ref, force_reverify=True)
+            if not process_success:
+                logger.warning(f"Failed to process payment despite API success: {tx_ref} - {message}")
+                return redirect('/payments/')
         except Exception as e:
-            logger.warning(f"Could not trigger instant verification: {e}")
+            logger.error(f"Error processing payment on success page: {tx_ref} - {str(e)}")
+            return redirect('/payments/')
     
     # Extract loan ID from tx_ref if available
     loan = None
@@ -447,28 +520,44 @@ def payment_success(request):
     
     return render(request, 'systems_users/payments/payment_success.html', {
         'tx_ref': tx_ref,
-        'loan': loan
+        'loan': loan,
+        'payment': payment,  # Pass payment object to template
     })
 
 
 @login_required
 def payment_cancel(request):
-    """Payment cancelled page."""
+    """Payment cancelled page - redirect back to payments page instead of showing cancel page."""
     tx_ref = request.GET.get('tx_ref')
     
-    # Extract loan ID from tx_ref if available
-    loan = None
-    if tx_ref and tx_ref.startswith('LOAN') and request.user:
+    # Check if payment was actually successful despite user cancelling on payment page
+    if tx_ref:
+        # First check with PayChangu API
         try:
-            loan_id = tx_ref.split('_')[0][4:]  # Remove 'LOAN' prefix
-            loan = Loan.objects.get(id=loan_id, user=request.user)
-        except (Loan.DoesNotExist, IndexError, ValueError):
-            pass
+            logger.info(f"Checking if cancelled payment was actually successful: {tx_ref}")
+            success, verification_data = paychangu_service.verify_payment(tx_ref, force_api_call=True)
+            
+            if success:
+                api_status = verification_data.get('status', '').lower()
+                if api_status in ['successful', 'completed', 'success']:
+                    logger.info(f"Payment was actually successful despite cancel redirect, redirecting to success: {tx_ref}")
+                    return redirect(f'/payments/success/?tx_ref={tx_ref}')
+        except Exception as e:
+            logger.warning(f"Error checking payment status on cancel page: {tx_ref} - {str(e)}")
+        
+        # Also check database records
+        webhook = PaymentWebhook.objects.filter(tx_ref=tx_ref).first()
+        payment = Payment.objects.filter(tx_ref=tx_ref).first()
+        
+        # If payment is actually verified in database, redirect to success
+        if (webhook and webhook.processed and webhook.is_verified and webhook.verification_status == 'verified') or \
+           (payment and payment.status == 'completed' and payment.verification_status == 'verified'):
+            logger.info(f"Payment verified in database despite cancel redirect, redirecting to success: {tx_ref}")
+            return redirect(f'/payments/success/?tx_ref={tx_ref}')
     
-    return render(request, 'systems_users/payments/payment_cancel.html', {
-        'tx_ref': tx_ref,
-        'loan': loan
-    })
+    # Payment was actually cancelled - redirect back to payments page instead of showing cancel page
+    logger.info(f"Payment cancelled, redirecting back to payments page: {tx_ref}")
+    return redirect('/payments/')
 
 
 

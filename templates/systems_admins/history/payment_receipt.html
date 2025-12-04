@@ -1,8 +1,10 @@
 {% extends "systems_admins/base.html" %}
 {% load static %}
-{% load humanize %}
-
 {% block content %}
+
+          {% include "systems_admins/includes/mobile_header.html" %}
+
+          {% include "systems_admins/includes/script.html" %}
 <div class="bg-white rounded-lg sm:rounded-xl p-2 sm:p-3 md:p-4 max-w-3xl mx-auto shadow-sm sm:shadow-md">
   <div id="receipt-content" class="bg-white p-2 sm:p-3 md:p-4 rounded-lg" style="color-adjust: exact; -webkit-print-color-adjust: exact;">
     <!-- Professional Header with Clemmoh Logo -->
