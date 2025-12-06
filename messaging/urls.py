@@ -15,5 +15,5 @@ urlpatterns = [
     path('api/conversations/<int:conversation_id>/', views.api_delete_conversation, name='api_delete_conversation'),
     path('api/send-message/', views.api_send_message, name='api_send_message'),
     path('api/search-users/', views.api_search_users, name='api_search_users'),
-    path('api/get-support-user/', views.api_get_support_user, name='api_get_support_user'),
+    path('api/unread-messages-count/', views.api_unread_messages_count, name='api_unread_messages_count'),
 ]

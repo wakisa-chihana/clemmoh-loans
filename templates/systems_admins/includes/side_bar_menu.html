@@ -42,7 +42,7 @@
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/messaging' in request.path %}active{% endif %}" href="/system-admin/messaging/">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-comments"></span></span><span class="nav-link-text ps-1">Messages</span></div>
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-comments"></span></span><span class="nav-link-text ps-1">Messages</span><span class="badge bg-danger ms-2" id="messages-unread-count" style="display: none;">0</span></div>
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/system-admin/notifications' in request.path %}active{% endif %}" href="/system-admin/notifications/">

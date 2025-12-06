@@ -2,7 +2,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse, Http404
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Q, Max, Count
+from django.db.models import Q, Max, Count, Sum
 import logging
 from django.utils import timezone
 from django.contrib import messages
@@ -206,7 +206,7 @@ def api_send_message(request):
                 raw = request.body.decode('utf-8') if isinstance(request.body, (bytes, bytearray)) else str(request.body)
                 data = json.loads(raw) if raw else {}
             except Exception as ex:
-                logging.debug('api_send_message: json parse failed: %s', ex)
+                logging.warning('api_send_message: json parse failed: %s raw_length=%s', ex, len(raw) if 'raw' in locals() and raw is not None else 'unknown')
                 data = {}
             conversation_id = data.get('conversation_id')
             recipient_id = data.get('recipient_id')
@@ -221,7 +221,8 @@ def api_send_message(request):
 
         # Allow messages that have either a non-empty body or file attachments
         has_files = bool(request.FILES)
-        if not body and not has_files:
+        if not (body and body.strip()) and not has_files:
+            logging.warning('api_send_message: missing or empty body and no attachments; content_type=%s conversation_id=%s recipient_id=%s body=%r body_preview=%s', content_type, conversation_id, recipient_id, body, body_preview)
             return JsonResponse({'error': 'Message body is required'}, status=400)
 
         user = request.user
@@ -272,6 +273,8 @@ def api_send_message(request):
                 participants=user
             ).filter(
                 participants=recipient
+            ).filter(
+                subject=subject
             ).first()
 
             if existing_conversation:
@@ -424,10 +427,32 @@ def api_delete_conversation(request, conversation_id):
             logging.warning('api_delete_conversation access denied: user=%s conversation=%s', getattr(user, 'id', None), getattr(conversation, 'id', None))
             return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
 
-        conversation.delete()
-        logging.info('Conversation deleted: id=%s by user=%s', conversation_id, getattr(user, 'id', None))
-        return JsonResponse({'success': True})
+@login_required
+def api_unread_messages_count(request):
+    """API endpoint to get total unread messages count for user."""
+    try:
+        user = request.user
+        is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
+
+        if is_admin:
+            # Admin view: count unread messages in their conversations
+            conversations = MessagingService.get_conversations_for_admin(user)
+        else:
+            # User view: count unread messages in their conversations
+            conversations = MessagingService.get_conversations_for_user(user)
+
+        total_unread = conversations.annotate(
+            unread_count=Count(
+                'messages',
+                filter=Q(messages__is_read=False) & ~Q(messages__sender=user)
+            )
+        ).aggregate(
+            total=Sum('unread_count')
+        )['total'] or 0
+
+        return JsonResponse({'unread_count': total_unread})
 
     except Exception as e:
-        logging.exception('api_delete_conversation failed')
+        logging.exception('api_unread_messages_count failed')
+        return JsonResponse({'error': 'Failed to get unread count', 'detail': str(e)}, status=500)
         return JsonResponse({'error': 'Failed to delete conversation', 'detail': str(e)}, status=500)

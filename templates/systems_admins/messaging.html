@@ -253,8 +253,16 @@
             }
 
             // Initialize messaging page
-            document.addEventListener('DOMContentLoaded', function() {
-              loadConversations();
+            document.addEventListener('DOMContentLoaded', async function() {
+              await loadConversations();
+
+              // Restore last selected conversation if available, otherwise select first if exists
+              const storedConvId = localStorage.getItem('currentConversationId');
+              if (storedConvId && conversations.some(c => String(c.id) === String(storedConvId))) {
+                selectConversation(storedConvId);
+              } else if (conversations.length > 0) {
+                selectConversation(conversations[0].id);
+              }
 
               // Setup message form
               document.getElementById('message-form').addEventListener('submit', function(e) {
@@ -423,6 +431,9 @@
             async function selectConversation(conversationId) {
               currentConversationId = conversationId;
 
+              // Save to localStorage
+              localStorage.setItem('currentConversationId', conversationId);
+
               // Update UI
               document.querySelectorAll('.conversation-item').forEach(item => {
                 item.classList.remove('active');
@@ -430,7 +441,7 @@
               document.querySelector(`[onclick="selectConversation(${conversationId})"]`).classList.add('active');
 
               // Show messages container immediately (do not block on network)
-              document.getElementById('no-conversation-selected').style.display = 'none';
+              document.getElementById('no-conversation-selected').classList.add('d-none');
               document.getElementById('messages-container').style.display = 'block';
 
               // Render cached messages immediately (if any)
@@ -505,17 +516,17 @@
 
                 // Handle tagged users
                 const taggedUsersHtml = message.tagged_users && message.tagged_users.length > 0
-                  ? `<div class="tagged-users mt-1" style="font-size: 0.7rem; opacity: 0.8;">
+                  ? `<div class="tagged-users mt-1" style="font-size: 0.65rem; opacity: 0.8;">
                        Tagged: ${message.tagged_users.map(u => `<span class="badge bg-warning text-dark">@${u.name}</span>`).join(' ')}
                      </div>`
                   : '';
 
                 // Handle attachments
                 const attachmentsHtml = message.attachments && message.attachments.length > 0
-                  ? `<div class="attachments mt-2">
+                  ? `<div class="attachments mt-1">
                        ${message.attachments.map(att => `
                          <div class="attachment-item d-inline-block me-2 mb-1">
-                           <a href="${att.file_url}" target="_blank" class="btn btn-sm btn-outline-secondary" style="font-size: 0.7rem;">
+                           <a href="${att.file_url}" target="_blank" class="btn btn-sm btn-outline-secondary" style="font-size: 0.65rem;">
                              <i class="fas fa-paperclip me-1"></i>${att.file_name}
                            </a>
                          </div>
@@ -524,15 +535,15 @@
                   : '';
 
                 return `
-                  <div class="message-bubble ${isCurrentUser ? 'sent' : 'received'} p-3">
+                  <div class="message-bubble ${isCurrentUser ? 'sent' : 'received'} p-1">
                     <div class="d-flex ${isCurrentUser ? 'justify-content-end' : ''}">
                       <div class="message-content ${isCurrentUser ? 'bg-primary text-white' : 'bg-light'}"
-                           style="max-width: 80%; padding: 12px; border-radius: 12px;">
-                        ${!isCurrentUser ? `<div class="message-sender" style="font-size: 0.7rem; font-weight: 600; margin-bottom: 4px;">${message.sender.name}</div>` : ''}
-                        <div class="message-body" style="font-size: 0.8rem;">${message.body}</div>
+                           style="max-width: 80%; padding: 6px; border-radius: 12px;">
+                        ${!isCurrentUser ? `<div class="message-sender" style="font-size: 0.6rem; font-weight: 600; margin-bottom: 2px;">${message.sender.name}</div>` : ''}
+                        <div class="message-body" style="font-size: 0.7rem;">${message.body}</div>
                         ${attachmentsHtml}
                         ${taggedUsersHtml}
-                        <div class="message-time text-end mt-2" style="font-size: 0.65rem; opacity: 0.8; display:flex; justify-content:flex-end; gap:8px; align-items:center;">
+                        <div class="message-time text-end mt-1" style="font-size: 0.55rem; opacity: 0.8; display:flex; justify-content:flex-end; gap:6px; align-items:center;">
                           <div>${messageTime}</div>
                           ${message.local_status === 'sending' ? '<div class="spinner-border spinner-border-sm text-light" role="status" aria-hidden="true"></div>' : ''}
                           ${message.local_status === 'failed' ? `<button class="btn btn-sm btn-outline-light" onclick="retrySend('${message.id}')" style="font-size:0.65rem;">Retry</button>` : ''}
@@ -718,7 +729,9 @@
 
                 if (String(currentConversationId) === String(convId)) {
                   currentConversationId = null;
+                  localStorage.removeItem('currentConversationId');
                   document.getElementById('messages-container').style.display = 'none';
+                  document.getElementById('no-conversation-selected').classList.remove('d-none');
                   document.getElementById('no-conversation-selected').style.display = 'flex';
                 }
 
