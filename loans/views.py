@@ -13,8 +13,11 @@ from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.urls import reverse
 from users.models import Branch, AdminProfile
+from payments.models import Payment, PaymentWebhook
 import os, json
 from logs.utils import log_activity  # Assuming log_activity is in logs.utils
+from messaging.services.messaging_service import MessagingService
+from messaging.models import LoanRejectionReason
 
 
 def loan_details(request, loan_id):
@@ -565,14 +568,14 @@ def my_loans(request):
 			"approved_at": loan.approved_at.isoformat() if loan.approved_at else None,
 			"closed_at": loan.closed_at.isoformat() if loan.closed_at else None,
 			"monthly_payment": float(loan.monthly_payment),
-			"total_paid": float(loan.total_paid),
+			"total_paid": float(loan.amount_paid),
 			"remaining_balance": float(loan.remaining_balance),
 			"next_payment_date": loan.next_payment_date.isoformat() if loan.next_payment_date else None,
 			"payments_made": loan.payments_made,
 			"total_payments": loan.total_payments,
 			"credit_score": loan.credit_score,
 			"total_repayment_due": float(loan.total_repayment_due),
-			"progress": int((loan.amount_paid / loan.total_repayment_due) * 100) if loan.total_repayment_due > 0 else 0,
+			"progress": min(100, int((loan.amount_paid / (loan.amount_paid + loan.remaining_balance)) * 100)) if (loan.amount_paid + loan.remaining_balance) > 0 else 0,
 			"schedules": [
 				{
 					"schedule_id": schedule.id,
@@ -614,13 +617,14 @@ def my_loans(request):
 	
 	# Monthly trends - payments by month
 	from django.db.models.functions import TruncMonth
-	monthly_payments = LoanSchedule.objects.filter(
-		loan__user=user, 
-		paid=True
+	monthly_payments = PaymentWebhook.objects.filter(
+		loan__user=user,
+		status='successful',
+		is_verified=True
 	).annotate(
-		month=TruncMonth('paid_at')
+		month=TruncMonth('created_at')
 	).values('month').annotate(
-		amount=Sum('payment_amount'),
+		amount=Sum('amount'),
 		count=Count('id')
 	).order_by('month')
 	
@@ -638,7 +642,7 @@ def my_loans(request):
 			"loan": f"Loan #{loan.id}",
 			"branch": loan.branch.branch_name if loan.branch else "Unknown",
 			"status": loan.status,
-			"progress": int((loan.amount_paid / loan.total_repayment_due) * 100) if loan.total_repayment_due > 0 else 0,
+			"progress": min(100, int((loan.amount_paid / (loan.amount_paid + loan.remaining_balance)) * 100)) if (loan.amount_paid + loan.remaining_balance) > 0 else 0,
 			"remaining": float(loan.remaining_balance),
 			"paid": float(loan.amount_paid),
 			"amount": float(loan.total_repayment_due)
@@ -1187,8 +1191,17 @@ def api_admin_loan_action(request, loan_id):
 			elif action == 'reject':
 				loan.status = 'cancelled'
 				loan.rejection_reason = reason  # Store the rejection reason
+				loan.rejected_at = timezone.now()
 				loan.admin = user
 				loan.save()
+
+				# Send automatic rejection message if reason is from predefined reasons
+				try:
+					if reason and reason.isdigit():
+						rejection_reason_obj = LoanRejectionReason.objects.get(id=int(reason), is_active=True)
+						MessagingService.send_loan_rejection_message(loan, rejection_reason_obj)
+				except (LoanRejectionReason.DoesNotExist, ValueError):
+					pass  # If not a predefined reason, don't send automated message
 
 				# Log the action
 				log_activity(

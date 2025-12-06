@@ -2,7 +2,27 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.urls import reverse
 from django.utils.safestring import mark_safe
+from django.utils import timezone
+from django.contrib import messages as django_messages
+from django import forms
 from .models import Loan, LoanSchedule, LoanPenalty, InterestRateCategory, InterestRateConfig
+from messaging.models import LoanRejectionReason
+from messaging.services.messaging_service import MessagingService
+
+
+class LoanRejectionForm(forms.Form):
+    rejection_reason = forms.ModelChoiceField(
+        queryset=LoanRejectionReason.objects.filter(is_active=True),
+        empty_label="Select a rejection reason",
+        widget=forms.Select(attrs={'class': 'form-control'}),
+        label="Rejection Reason"
+    )
+    custom_reason = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+        label="Custom Reason (optional)",
+        help_text="If no predefined reason fits, provide a custom explanation"
+    )
 
 
 class LoanScheduleInline(admin.TabularInline):
@@ -148,7 +168,7 @@ class LoanAdmin(admin.ModelAdmin):
         }),
     )
     
-    actions = ['approve_loans', 'reject_loans', 'mark_under_review']
+    actions = ['approve_loans', 'reject_loans_with_reason', 'mark_under_review']
     
     @admin.display(description='User Email', ordering='user__email')
     def user_email(self, obj):
@@ -201,12 +221,34 @@ class LoanAdmin(admin.ModelAdmin):
         self.message_user(request, f"{updated} loans were approved.")
     
     @admin.action(description='Reject selected loans')
-    def reject_loans(self, request, queryset):
-        updated = queryset.filter(status__in=['pending', 'under_review']).update(
-            status='rejected',
-            admin=request.user
-        )
-        self.message_user(request, f"{updated} loans were rejected.")
+    def reject_loans_with_reason(self, request, queryset):
+        # For now, use the first active rejection reason as default
+        # In a real implementation, you'd want a form to select the reason
+        default_reason = LoanRejectionReason.objects.filter(is_active=True).first()
+        
+        if not default_reason:
+            self.message_user(request, "No active rejection reasons found. Please create rejection reasons first.", level='error')
+            return
+        
+        updated_count = 0
+        for loan in queryset.filter(status__in=['pending', 'under_review']):
+            # Update loan status and rejection details
+            loan.status = 'rejected'
+            loan.admin = request.user
+            loan.rejection_reason = default_reason.message_template  # Store the template as reason
+            loan.rejected_at = timezone.now()
+            loan.save(update_fields=['status', 'admin', 'rejection_reason', 'rejected_at'])
+            
+            # Send rejection message
+            try:
+                MessagingService.send_loan_rejection_message(loan, default_reason)
+            except Exception as e:
+                # Log error but don't fail the rejection
+                print(f"Failed to send rejection message for loan {loan.id}: {e}")
+            
+            updated_count += 1
+        
+        self.message_user(request, f"{updated_count} loans were rejected and rejection messages sent.")
     
     @admin.action(description='Mark selected loans as under review')
     def mark_under_review(self, request, queryset):

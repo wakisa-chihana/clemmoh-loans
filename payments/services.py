@@ -392,6 +392,9 @@ class PayChanguService:
                 
                 logger.info(f"🔄 Clearing balance for Loan #{loan.id}...")
                 
+                # Capture previous balance before updating
+                previous_balance = loan.remaining_balance
+                
                 # Check if this exact transaction already affected the loan balance
                 # Only check for exact tx_ref matches, not partial matches which cause false positives
                 duplicate_loan_payment = Payment.objects.filter(
@@ -409,6 +412,9 @@ class PayChanguService:
                     # Duplicate payment - recalculate to ensure accuracy (no double-counting)
                     logger.warning(f"⚠️ Duplicate payment detected for {webhook.tx_ref}, recalculating balance")
                     self._update_loan_balance(loan, Decimal('0'), webhook.tx_ref)
+                
+                # Capture new balance after updating
+                new_balance = loan.remaining_balance
                 
                 # Update webhook with ALL PayChangu API response data
                 webhook.amount = api_amount  # CRITICAL: use API amount from PayChangu
@@ -482,6 +488,8 @@ class PayChanguService:
                     action='payment_processed',
                     amount=api_amount,
                     new_status='completed',
+                    previous_balance=previous_balance,
+                    new_balance=new_balance,
                     transaction_reference=webhook.tx_ref,
                     details=f"Payment successfully processed and loan balance updated",
                     metadata={
@@ -489,7 +497,8 @@ class PayChanguService:
                         'loan_id': loan.id,
                         'webhook_id': webhook.pk,
                         'payment_created': created,
-                        'verification_source': 'paychangu_api'
+                        'verification_source': 'paychangu_api',
+                        'balance_change': float(new_balance - previous_balance)
                     }
                 )
                 

@@ -124,6 +124,8 @@ class PaymentAudit(models.Model):
     amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     previous_status = models.CharField(max_length=50, null=True, blank=True)
     new_status = models.CharField(max_length=50, null=True, blank=True)
+    previous_balance = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    new_balance = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='performed_payment_audits')
     transaction_reference = models.CharField(max_length=200, null=True, blank=True)
     details = models.TextField(null=True, blank=True)

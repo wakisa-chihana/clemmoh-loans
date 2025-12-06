@@ -101,6 +101,7 @@ urlpatterns = [
     # System Admin messaging API endpoints
     path('system-admin/api/conversations/', views.system_admin_conversations_api, name='system_admin_conversations_api'),
     path('system-admin/api/conversations/<int:conversation_id>/messages/', views.system_admin_conversation_messages_api, name='system_admin_conversation_messages_api'),
+    path('system-admin/api/conversations/<int:conversation_id>/', views.system_admin_delete_conversation_api, name='system_admin_delete_conversation_api'),
     path('system-admin/api/send-message/', views.system_admin_send_message_api, name='system_admin_send_message_api'),
     
     # Personal Details API endpoints

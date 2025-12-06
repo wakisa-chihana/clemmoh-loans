@@ -2,6 +2,7 @@ from django.http import HttpResponse, Http404, JsonResponse, HttpResponseForbidd
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.hashers import make_password
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
@@ -2773,9 +2774,9 @@ def system_admin_create_api(request):
 	return api_create_notification(request)
 
 def system_admin_search_users_api(request):
-	"""Proxy search users API calls to the notifications app."""
-	from notifications.views import api_search_users
-	return api_search_users(request)
+  """Proxy search users API calls to the messaging app."""
+  from messaging.views import api_search_users
+  return api_search_users(request)
 
 def system_admin_upload_profile_picture(request):
 	"""Handle profile picture uploads for admin users."""
@@ -2882,6 +2883,7 @@ def system_admin_branches_api(request):
 	from loans.views import api_admin_branches
 	return api_admin_branches(request)
 
+@admin_required
 def system_admin_conversations_api(request):
 	"""Proxy conversations API calls to the messaging app."""
 	from messaging.views import api_conversations
@@ -2893,10 +2895,19 @@ def system_admin_conversation_messages_api(request, conversation_id):
 	return api_conversation_messages(request, conversation_id)
 
 @admin_required
+@csrf_exempt
 def system_admin_send_message_api(request):
 	"""Proxy send message API calls to the messaging app."""
 	from messaging.views import api_send_message
 	return api_send_message(request)
+
+
+@admin_required
+@csrf_exempt
+def system_admin_delete_conversation_api(request, conversation_id):
+	"""Proxy delete conversation API calls to the messaging app."""
+	from messaging.views import api_delete_conversation
+	return api_delete_conversation(request, conversation_id)
 
 def api_user_activity(request):
 	"""API endpoint to fetch user activity logs."""

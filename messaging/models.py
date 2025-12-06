@@ -23,6 +23,7 @@ class Message(models.Model):
 	is_read = models.BooleanField(default=False)
 	sent_at = models.DateTimeField(default=timezone.now)
 	metadata = models.JSONField(null=True, blank=True)
+	tagged_users = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='tagged_messages', help_text="Admins tagged in this message")
 
 	class Meta:
 		ordering = ('sent_at',)

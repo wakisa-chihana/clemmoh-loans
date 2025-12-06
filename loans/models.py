@@ -270,6 +270,8 @@ class Loan(models.Model):
 
 	# Rejection/Cancellation reason
 	rejection_reason = models.TextField(null=True, blank=True, help_text="Reason for loan rejection or cancellation")
+	rejected_at = models.DateTimeField(null=True, blank=True, help_text="Timestamp when loan was rejected")
+	conversation = models.OneToOneField('messaging.Conversation', null=True, blank=True, on_delete=models.SET_NULL, related_name='loan', help_text="Associated messaging conversation for this loan")
 
 	# Payment tracking
 	base_repayment_amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)

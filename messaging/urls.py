@@ -12,6 +12,8 @@ urlpatterns = [
     path('api/loan-rejection-reasons/', views.api_loan_rejection_reasons, name='api_loan_rejection_reasons'),
     path('api/conversations/', views.api_conversations, name='api_conversations'),
     path('api/conversations/<int:conversation_id>/messages/', views.api_conversation_messages, name='api_conversation_messages'),
+    path('api/conversations/<int:conversation_id>/', views.api_delete_conversation, name='api_delete_conversation'),
     path('api/send-message/', views.api_send_message, name='api_send_message'),
     path('api/search-users/', views.api_search_users, name='api_search_users'),
+    path('api/get-support-user/', views.api_get_support_user, name='api_get_support_user'),
 ]

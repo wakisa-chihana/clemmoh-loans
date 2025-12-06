@@ -1,5 +1,6 @@
 {% extends "systems_users/base.html" %}
 {% load static %}
+{% csrf_token %}
 {% block content %}
 
 {% include "systems_users/includes/mobile_header.html" %}
@@ -144,14 +145,21 @@
 
         <!-- Message Input -->
         <div class="card-footer bg-light">
-          <form id="message-form">
+          <form id="message-form" enctype="multipart/form-data">
             <div class="input-group">
               <textarea class="form-control border-0" placeholder="Type your message..." id="message-input" rows="1" style="font-size: 0.8rem; resize: none; box-shadow: none;"></textarea>
+              <input type="file" class="d-none" id="file-input" multiple accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif">
+              <button class="btn btn-outline-secondary" type="button" onclick="document.getElementById('file-input').click()" style="border-radius: 0;">
+                <i class="fas fa-paperclip"></i>
+              </button>
               <div class="input-group-append">
                 <button class="btn btn-primary" type="submit" style="border-radius: 0 0.375rem 0.375rem 0;">
                   <i class="fas fa-paper-plane"></i>
                 </button>
               </div>
+            </div>
+            <div id="file-preview" class="mt-2" style="display: none;">
+              <small class="text-muted" style="font-size: 0.7rem;">Selected files: <span id="file-names"></span></small>
             </div>
             <div class="d-flex justify-content-between align-items-center mt-2">
               <small class="text-muted" style="font-size: 0.65rem;">
@@ -219,6 +227,30 @@
   let conversations = [];
   let messagesPolling = null;
 
+  // In-memory messages cache (conversationId -> messages[])
+  let messagesCache = {};
+  const CACHE_KEY = 'messaging_messages_cache_v1';
+  try {
+    const stored = localStorage.getItem(CACHE_KEY);
+    if (stored) messagesCache = JSON.parse(stored) || {};
+  } catch (e) {
+    console.warn('Failed to read messages cache', e);
+    messagesCache = {};
+  }
+
+  function saveMessagesCache(convId, messages) {
+    try {
+      messagesCache[convId] = messages;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(messagesCache));
+    } catch (e) {
+      console.warn('Failed to save messages cache', e);
+    }
+  }
+
+  function getCachedMessages(convId) {
+    return messagesCache[convId] || [];
+  }
+
   // Initialize messaging page
   document.addEventListener('DOMContentLoaded', function() {
     loadConversations();
@@ -244,12 +276,7 @@
       }
     });
 
-    // Search conversations
-    document.getElementById('conversation-search').addEventListener('input', function() {
-      filterConversations(this.value);
-    });
-
-    // Handle subject selection
+    // Subject dropdown toggle for custom subject
     document.getElementById('message-subject').addEventListener('change', function() {
       const customGroup = document.getElementById('custom-subject-group');
       if (this.value === 'Custom') {
@@ -257,6 +284,26 @@
       } else {
         customGroup.style.display = 'none';
         document.getElementById('custom-subject').value = '';
+      }
+    });
+
+    // Search conversations
+    document.getElementById('conversation-search').addEventListener('input', function() {
+      filterConversations(this.value);
+    });
+
+    // Handle file selection
+    document.getElementById('file-input').addEventListener('change', function(e) {
+      const files = e.target.files;
+      const fileNames = Array.from(files).map(f => f.name).join(', ');
+      const preview = document.getElementById('file-preview');
+      const fileNamesSpan = document.getElementById('file-names');
+
+      if (files.length > 0) {
+        fileNamesSpan.textContent = fileNames;
+        preview.style.display = 'block';
+      } else {
+        preview.style.display = 'none';
       }
     });
   });
@@ -314,32 +361,64 @@
       const lastMessage = conv.last_message;
       const timeAgo = lastMessage ? formatTimeAgo(new Date(lastMessage.sent_at)) : formatTimeAgo(new Date(conv.created_at));
       
+      // Loan status indicator
+      let loanStatusBadge = '';
+      if (conv.is_loan_conversation) {
+        const statusColors = {
+          'pending': 'warning',
+          'approved': 'success', 
+          'active': 'primary',
+          'rejected': 'danger',
+          'paid': 'success',
+          'defaulted': 'dark'
+        };
+        const statusColor = statusColors[conv.loan_status] || 'secondary';
+        loanStatusBadge = `<span class="badge bg-${statusColor} ms-1" style="font-size: 0.6rem;">${conv.loan_status?.toUpperCase()}</span>`;
+      }
+      
+      // Typing indicator placeholder (for future enhancement)
+      const typingIndicator = ''; // Could be implemented later
+      
       return `
         <div class="conversation-item p-3 border-bottom ${currentConversationId === conv.id ? 'active' : ''}" 
              onclick="selectConversation(${conv.id})" style="cursor: pointer;">
           <div class="d-flex align-items-start">
             <div class="avatar-sm me-3">
               <div class="avatar-name rounded-circle bg-info text-white d-flex align-items-center justify-content-center">
-                <i class="fas fa-user-tie" style="font-size: 0.8rem;"></i>
+                ${conv.is_loan_conversation ? '<i class="fas fa-money-bill-wave" style="font-size: 0.8rem;"></i>' : '<i class="fas fa-user-tie" style="font-size: 0.8rem;"></i>'}
               </div>
             </div>
             <div class="flex-grow-1">
               <div class="d-flex justify-content-between align-items-start mb-1">
                 <h6 class="mb-0" style="font-size: 0.8rem;">
                   ${participant ? participant.name + ' (Support)' : 'Support Team'}
+                  ${loanStatusBadge}
                 </h6>
                 <small class="text-muted" style="font-size: 0.7rem;">${timeAgo}</small>
               </div>
               <p class="mb-1" style="font-size: 0.75rem; color: #6c757d; font-weight: 500;">
-                ${conv.subject || 'No Subject'}
+                ${conv.subject || (conv.is_loan_conversation ? `Loan ${conv.loan_id}` : 'No Subject')}
+                ${conv.is_loan_conversation ? '<i class="fas fa-tag ms-1" style="font-size: 0.6rem;"></i>' : ''}
               </p>
               <p class="mb-0 text-muted" style="font-size: 0.7rem; line-height: 1.3;">
                 ${lastMessage ? (lastMessage.sender === 'You' ? 'You: ' : '') + lastMessage.body : 'No messages yet'}
+                ${typingIndicator}
               </p>
+              ${conv.tagged_users && conv.tagged_users.length > 0 ? `
+                <div class="mt-1">
+                  <small class="text-primary" style="font-size: 0.65rem;">
+                    <i class="fas fa-at"></i> Tagged: ${conv.tagged_users.slice(0, 2).join(', ')}${conv.tagged_users.length > 2 ? '...' : ''}
+                  </small>
+                </div>
+              ` : ''}
             </div>
+            <!-- Per-conversation inline spinner (hidden by default) -->
+            <span class="conv-spinner ms-2" id="conv-loading-${conv.id}" style="display:none;">
+              <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            </span>
             ${conv.unread_count > 0 ? `
               <div class="ms-2">
-                <span class="badge bg-danger">${conv.unread_count}</span>
+                <span class="badge bg-danger rounded-pill">${conv.unread_count}</span>
               </div>
             ` : ''}
           </div>
@@ -379,8 +458,18 @@
     document.getElementById('no-conversation-selected').style.display = 'none';
     document.getElementById('messages-container').style.display = 'block';
     
-    // Load messages
-    await loadMessages(conversationId);
+    // Render cached messages immediately (if any), then load fresh messages in background
+    const cached = getCachedMessages(conversationId);
+    if (cached.length > 0) {
+      const convObj = conversations.find(c => String(c.id) === String(conversationId));
+      if (convObj) {
+        document.getElementById('conversation-title').textContent = convObj.subject || 'Conversation';
+        document.getElementById('conversation-participants').textContent = 'with ' + convObj.participants.map(p => p.name).join(', ');
+      }
+      renderMessages(cached);
+    }
+    // Load fresh messages in background
+    loadMessages(conversationId);
     
     // Start polling for new messages
     if (messagesPolling) {
@@ -390,27 +479,47 @@
   }
 
   async function loadMessages(conversationId) {
+    const messagesContainer = document.getElementById('messages-list');
+
+    // Show per-conversation spinner (non-blocking)
+    const convSpinner = document.getElementById(`conv-loading-${conversationId}`);
+    if (convSpinner) convSpinner.style.display = 'inline-block';
+
     try {
       const response = await fetch(`/messaging/api/conversations/${conversationId}/messages/`);
+      if (response.status === 403) {
+        messagesContainer.innerHTML = `
+          <div class="text-center p-4 text-danger">
+            <i class="fas fa-lock fa-2x mb-2"></i>
+            <div>Access denied to this conversation.</div>
+          </div>
+        `;
+        return;
+      }
       if (!response.ok) throw new Error('Failed to load messages');
-      
+
       const data = await response.json();
-      
+      try { saveMessagesCache(conversationId, data.messages || []); } catch (e) { console.warn('cache save failed', e); }
+
       // Update conversation header
       document.getElementById('conversation-title').textContent = data.conversation.subject || 'Conversation';
       document.getElementById('conversation-participants').textContent = 
         'with ' + data.conversation.participants.map(p => p.name).join(', ');
-      
+
       // Render messages
       renderMessages(data.messages);
     } catch (error) {
       console.error('Error loading messages:', error);
+      // Fail silently in background — keep existing messages visible
+    } finally {
+      // Hide per-conversation spinner
+      if (convSpinner) convSpinner.style.display = 'none';
     }
   }
 
   function renderMessages(messages) {
     const container = document.getElementById('messages-list');
-    
+
     if (messages.length === 0) {
       container.innerHTML = `
         <div class="text-center p-4">
@@ -420,14 +529,47 @@
       `;
       return;
     }
-    
+
     container.innerHTML = messages.map((message, index) => {
       const isCurrentUser = message.sender.is_current_user;
       const messageTime = formatTime(new Date(message.sent_at));
       const showAvatar = index === 0 || messages[index - 1].sender.is_current_user !== isCurrentUser;
       
+      // Check if this is a loan rejection message
+      const isLoanRejection = message.body.startsWith('[LOAN REJECTED]');
+      const displayBody = isLoanRejection ? message.body.replace('[LOAN REJECTED] ', '') : message.body;
+
+      // Handle tagged users
+      const taggedUsersHtml = message.tagged_users && message.tagged_users.length > 0
+        ? `<div class="tagged-users mt-1" style="font-size: 0.7rem; color: #6c757d;">
+             <i class="fas fa-at me-1"></i>Tagged: ${message.tagged_users.map(u => `<span class="badge bg-warning text-dark">@${u.name}</span>`).join(' ')}
+           </div>`
+        : '';
+
+      // Handle attachments
+      const attachmentsHtml = message.attachments && message.attachments.length > 0
+        ? `<div class="attachments mt-2">
+             ${message.attachments.map(att => `
+               <div class="attachment-item d-inline-block me-2 mb-1">
+                 <a href="${att.file_url}" target="_blank" class="btn btn-sm btn-outline-primary" style="font-size: 0.7rem;">
+                   <i class="fas fa-paperclip me-1"></i>${att.file_name}
+                 </a>
+               </div>
+             `).join('')}
+           </div>`
+        : '';
+
+      // Special styling for loan rejection messages
+      const rejectionStyling = isLoanRejection ? 'border-left: 4px solid #dc3545; background: linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%);' : '';
+
       return `
-        <div class="message-bubble ${isCurrentUser ? 'sent' : 'received'} p-3">
+        <div class="message-bubble ${isCurrentUser ? 'sent' : 'received'} p-3" style="${rejectionStyling}">
+          ${isLoanRejection ? `
+            <div class="alert alert-danger border-0 mb-2 p-2" style="font-size: 0.7rem; background: rgba(220, 53, 69, 0.1);">
+              <i class="fas fa-exclamation-triangle me-1"></i>
+              <strong>Loan Rejected</strong> - This loan application has been rejected
+            </div>
+          ` : ''}
           <div class="d-flex ${isCurrentUser ? 'justify-content-end' : ''}">
             ${!isCurrentUser && showAvatar ? `
               <div class="avatar-sm me-2 mt-1" style="width: 32px; height: 32px;">
@@ -436,63 +578,160 @@
                 </div>
               </div>
             ` : (!isCurrentUser ? '<div style="width: 40px;"></div>' : '')}
-            <div class="message-content ${isCurrentUser ? 'user-message' : 'support-message'}" 
+            <div class="message-content ${isCurrentUser ? 'user-message' : 'support-message'}"
                  style="max-width: 80%; padding: 12px 16px; border-radius: 18px; position: relative;">
               ${!isCurrentUser && showAvatar ? `
                 <div class="message-sender" style="font-size: 0.7rem; font-weight: 600; margin-bottom: 4px; color: #0d6efd;">
                   ${message.sender.name} <span class="badge bg-info" style="font-size: 0.6rem;">Support</span>
                 </div>
               ` : ''}
-              <div class="message-body" style="font-size: 0.85rem; line-height: 1.4;">${message.body}</div>
-              <div class="message-time text-end mt-2" style="font-size: 0.65rem; opacity: 0.7;">
-                ${messageTime}
+              <div class="message-body" style="font-size: 0.85rem; line-height: 1.4;">${displayBody}</div>
+              ${attachmentsHtml}
+              ${taggedUsersHtml}
+              <div class="message-time text-end mt-2" style="font-size: 0.65rem; opacity: 0.7; display:flex; justify-content:flex-end; gap:8px; align-items:center;">
+                <div>${messageTime}</div>
+                ${message.local_status === 'sending' ? '<div class="spinner-border spinner-border-sm text-secondary" role="status" aria-hidden="true"></div>' : ''}
+                ${message.local_status === 'failed' ? `<button class="btn btn-sm btn-outline-secondary" onclick="retrySend('${message.id}')" style="font-size:0.65rem;">Retry</button>` : ''}
+                ${message.is_read ? '<i class="fas fa-check-double ms-1 text-primary" style="font-size: 0.6rem;"></i>' : '<i class="fas fa-check ms-1" style="font-size: 0.6rem;"></i>'}
               </div>
             </div>
           </div>
         </div>
       `;
     }).join('');
-    
+
     // Scroll to bottom
     container.scrollTop = container.scrollHeight;
   }
 
+  // Append optimistic message
+  function appendOptimisticMessage(convId, body) {
+    const tempId = 'local-' + Date.now();
+    const tempMsg = {
+      id: tempId,
+      body: body,
+      sender: { id: null, name: 'You', is_current_user: true },
+      sent_at: new Date().toISOString(),
+      is_read: false,
+      tagged_users: [],
+      attachments: [],
+      local_status: 'sending'
+    };
+    const existing = getCachedMessages(convId);
+    const next = existing.concat([tempMsg]);
+    saveMessagesCache(convId, next);
+    if (String(currentConversationId) === String(convId)) renderMessages(next);
+    return tempId;
+  }
+
+  // Retry sending failed message
+  async function retrySend(localId) {
+    const convId = currentConversationId;
+    const cached = getCachedMessages(convId);
+    const idx = cached.findIndex(m => m.id === localId);
+    if (idx === -1) return;
+    const msg = cached[idx];
+    msg.local_status = 'sending';
+    saveMessagesCache(convId, cached);
+    renderMessages(cached);
+
+    try {
+      const formData = new FormData();
+      formData.append('conversation_id', convId);
+      formData.append('body', msg.body);
+
+      const response = await fetch('/messaging/api/send-message/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken') },
+        body: formData
+      });
+
+      if (!response.ok) throw new Error('Failed to send message');
+      const data = await response.json();
+      if (data.success) {
+        await loadMessages(convId);
+        await loadConversations();
+      } else {
+        throw new Error('Send failed');
+      }
+    } catch (e) {
+      console.error('Retry send failed', e);
+      msg.local_status = 'failed';
+      saveMessagesCache(convId, cached);
+      if (String(currentConversationId) === String(convId)) renderMessages(cached);
+    }
+  }
+
   async function sendMessage() {
     const messageInput = document.getElementById('message-input');
+    const fileInput = document.getElementById('file-input');
+    const sendButton = document.querySelector('#message-form button[type="submit"]');
+    
     const body = messageInput.value.trim();
-    
-    if (!body || !currentConversationId) return;
-    
+    const files = fileInput.files;
+
+    if (!body && files.length === 0 || !currentConversationId) return;
+
+    // Set loading state
+    setLoading(sendButton, true);
+
     try {
+      const formData = new FormData();
+      formData.append('conversation_id', currentConversationId);
+      if (body) {
+        formData.append('body', body);
+      }
+
+      // Add files
+      for (let i = 0; i < files.length; i++) {
+        formData.append('attachment', files[i]);
+      }
+
+      // Append optimistic message immediately
+      const localId = appendOptimisticMessage(currentConversationId, body);
+
       const response = await fetch('/messaging/api/send-message/', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           'X-CSRFToken': getCookie('csrftoken')
         },
-        body: JSON.stringify({
-          conversation_id: currentConversationId,
-          body: body
-        })
+        body: formData
       });
-      
+
       if (!response.ok) throw new Error('Failed to send message');
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         messageInput.value = '';
         messageInput.style.height = 'auto';
-        
-        // Reload messages
+        fileInput.value = '';
+        document.getElementById('file-preview').style.display = 'none';
+
+        // Refresh messages from server to reconcile optimistic entry
         await loadMessages(currentConversationId);
-        
+
         // Reload conversations to update last message
         await loadConversations();
+        
+        showToast('Message sent successfully!', 'success');
       }
     } catch (error) {
       console.error('Error sending message:', error);
-      alert('Failed to send message. Please try again.');
+      // mark optimistic message as failed
+      try {
+        const cached = getCachedMessages(currentConversationId);
+        const idx = cached.findIndex(m => m.id && m.id.startsWith('local-'));
+        if (idx !== -1) {
+          cached[idx].local_status = 'failed';
+          saveMessagesCache(currentConversationId, cached);
+          if (String(currentConversationId) === String(currentConversationId)) renderMessages(cached);
+        }
+      } catch (e) { console.warn('Failed to mark message failed', e); }
+      // keep failure silent (small UI indicates retry option)
+    } finally {
+      // Remove loading state
+      setLoading(sendButton, false);
     }
   }
 
@@ -507,19 +746,34 @@
   }
 
   async function sendNewMessage() {
+    const sendButton = document.querySelector('#newMessageModal .btn-primary');
     const subjectSelect = document.getElementById('message-subject').value;
     const customSubject = document.getElementById('custom-subject').value.trim();
     const subject = subjectSelect === 'Custom' ? customSubject : subjectSelect;
     const body = document.getElementById('new-message-body').value.trim();
     
     if (!subject || !body) {
-      alert('Please select a subject and enter a message');
+      showToast('Please select a subject and enter a message', 'warning');
       return;
     }
     
+    // Set loading state
+    setLoading(sendButton, true);
+    
     try {
-      // For users, we'll send to admin/support (assuming admin users have is_staff=true)
-      // This is a simplified approach - in production you might have dedicated support user accounts
+      // Get support user ID
+      const supportResponse = await fetch('/messaging/api/get-support-user/', {
+        method: 'GET',
+        headers: {
+          'X-CSRFToken': getCookie('csrftoken')
+        }
+      });
+      
+      if (!supportResponse.ok) throw new Error('Failed to get support contact');
+      
+      const supportData = await supportResponse.json();
+      
+      // Send message to support
       const response = await fetch('/messaging/api/send-message/', {
         method: 'POST',
         headers: {
@@ -527,7 +781,7 @@
           'X-CSRFToken': getCookie('csrftoken')
         },
         body: JSON.stringify({
-          recipient_id: 1, // Assuming admin user has ID 1 - you may need to adjust this
+          recipient_id: supportData.id,
           subject: subject,
           body: body
         })
@@ -549,11 +803,14 @@
         await selectConversation(data.conversation_id);
         
         // Show success message
-        showAlert('Message sent successfully!', 'success');
+        showToast('Message sent successfully!', 'success');
       }
     } catch (error) {
       console.error('Error sending new message:', error);
-      alert('Failed to send message. Please try again.');
+      showToast('Failed to send message. Please try again.', 'error');
+    } finally {
+      // Remove loading state
+      setLoading(sendButton, false);
     }
   }
 
@@ -609,6 +866,78 @@
     setTimeout(() => {
       alertDiv.remove();
     }, 5000);
+  }
+
+  // Toast notification system
+  function showToast(message, type = 'info', duration = 5000) {
+    const toastContainer = document.getElementById('toast-container');
+    
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    
+    const icons = {
+      success: 'fas fa-check-circle',
+      error: 'fas fa-exclamation-circle',
+      warning: 'fas fa-exclamation-triangle',
+      info: 'fas fa-info-circle'
+    };
+    
+    toast.innerHTML = `
+      <div class="toast-header">
+        <i class="${icons[type] || icons.info} me-2"></i>
+        <strong class="me-auto">${type.charAt(0).toUpperCase() + type.slice(1)}</strong>
+        <button type="button" class="toast-close" onclick="this.parentElement.parentElement.remove()">&times;</button>
+      </div>
+      <div class="toast-body">
+        ${message}
+      </div>
+    `;
+    
+    toastContainer.appendChild(toast);
+    
+    // Trigger animation
+    setTimeout(() => toast.classList.add('show'), 10);
+    
+    // Auto-remove
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, duration);
+  }
+
+  // Loading state management
+  function setLoading(button, loading = true) {
+    if (loading) {
+      button.classList.add('btn-loading');
+      button.disabled = true;
+      button.dataset.originalText = button.innerHTML;
+    } else {
+      button.classList.remove('btn-loading');
+      button.disabled = false;
+      if (button.dataset.originalText) {
+        button.innerHTML = button.dataset.originalText;
+      }
+    }
+  }
+
+  function showLoadingOverlay(element, message = 'Loading...') {
+    const overlay = document.createElement('div');
+    overlay.className = 'loading-overlay';
+    overlay.innerHTML = `
+      <div class="text-center">
+        <div class="text-muted">${message}</div>
+        <div class="loading-spinner mt-2"></div>
+      </div>
+    `;
+    element.style.position = 'relative';
+    element.appendChild(overlay);
+    return overlay;
+  }
+
+  function hideLoadingOverlay(overlay) {
+    if (overlay && overlay.parentElement) {
+      overlay.remove();
+    }
   }
 
   // Cleanup on page unload
@@ -742,6 +1071,117 @@
     border: none;
     box-shadow: 0 10px 30px rgba(0,0,0,0.15);
   }
+
+  /* Toast notifications */
+  .toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+  }
+
+  .toast {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    margin-bottom: 10px;
+    min-width: 300px;
+    border-left: 4px solid;
+    opacity: 0;
+    transform: translateX(100%);
+    transition: all 0.3s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .toast.success {
+    border-left-color: #28a745;
+  }
+
+  .toast.error {
+    border-left-color: #dc3545;
+  }
+
+  .toast.warning {
+    border-left-color: #ffc107;
+  }
+
+  .toast.info {
+    border-left-color: #17a2b8;
+  }
+
+  .toast-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .toast-body {
+    padding: 12px 16px;
+  }
+
+  .toast-close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    opacity: 0.7;
+  }
+
+  /* Loading states */
+  .btn-loading {
+    position: relative;
+    color: transparent !important;
+  }
+
+  .btn-loading::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 50%;
+    left: 50%;
+    margin-left: -8px;
+    margin-top: -8px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+
+  .loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #007bff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
 </style>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
 
 {% endblock %}

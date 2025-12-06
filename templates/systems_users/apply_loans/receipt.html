@@ -1,8 +1,10 @@
 
 <div class="bg-white rounded-lg sm:rounded-xl p-3 sm:p-4 md:p-6 lg:p-8 max-w-4xl mx-auto shadow-sm sm:shadow-md">
-  <div id="receipt-content" class="bg-white p-3 sm:p-4 md:p-6 lg:p-8 rounded-lg" style="color-adjust: exact; -webkit-print-color-adjust: exact;">
+  <div id="receipt-content" class="bg-white p-3 sm:p-4 md:p-6 lg:p-8 rounded-lg" style="color-adjust: exact; -webkit-print-color-adjust: exact; position: relative;">
+    <!-- Watermark for authenticity -->
+    <div class="watermark"></div>
     <!-- Professional Header with Clemmoh Logo -->
-    <div class="text-center mb-6 sm:mb-8">
+    <div class="text-center mb-6 sm:mb-8" style="position: relative; z-index: 1;">
       <div class="flex items-center justify-center mb-4">
         <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans Logo" class="w-40 h-40 object-contain mx-auto" loading="lazy" aria-label="Clemmoh Loans Logo" />
       </div>
@@ -14,7 +16,7 @@
     </div>
 
     <!-- Application Details -->
-    <div class="space-y-6 sm:space-y-8">
+    <div class="space-y-6 sm:space-y-8" style="position: relative; z-index: 1;">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
         <div class="bg-white rounded-lg p-4 sm:p-6 border border-gray-200">
           <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-3 flex items-center">
@@ -129,7 +131,7 @@
       </div>
 
       <!-- Important Notes -->
-      <div class="bg-yellow-50 rounded-lg p-4 sm:p-6 border border-yellow-200">
+      <div class="bg-yellow-50 rounded-lg p-4 sm:p-6 border border-yellow-200" style="position: relative; z-index: 1;">
         <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-3 flex items-center">
           <i class="fas fa-info-circle w-4 h-4 text-indigo-600 mr-2"></i>
           Important Information
@@ -144,7 +146,7 @@
       </div>
 
       <!-- Footer -->
-      <div class="border-t border-gray-300 pt-3 sm:pt-4 text-center">
+      <div class="border-t border-gray-300 pt-3 sm:pt-4 text-center" style="position: relative; z-index: 1;">
         <p class="text-xs sm:text-sm text-gray-400">
           Application submitted on <span class="font-mono" id="submitted-date"></span>
         </p>
@@ -495,7 +497,7 @@ document.addEventListener('DOMContentLoaded', function() {
       // Capture with high quality settings against the clone
       const canvas = await html2canvas(pdfClone, {
         backgroundColor: '#ffffff',
-        scale: 3, // Higher scale for better quality
+        scale: 2, // Optimized scale for single page
         useCORS: true,
         allowTaint: false,
         logging: false,
@@ -533,7 +535,7 @@ document.addEventListener('DOMContentLoaded', function() {
       // Calculate dimensions to fit A4 perfectly
       const pageWidth = 210; // A4 width in mm
       const pageHeight = 297; // A4 height in mm
-      const margin = 8;
+      const margin = 5; // Reduced margin for more content
       const maxWidth = pageWidth - (margin * 2);
       const maxHeight = pageHeight - (margin * 2);
       
@@ -545,6 +547,13 @@ document.addEventListener('DOMContentLoaded', function() {
       if (imgHeight > maxHeight) {
         imgHeight = maxHeight;
         imgWidth = maxHeight * imgAspectRatio;
+      }
+      
+      // Ensure proportional scaling to fit entire content on one page
+      const scaleFactor = Math.min(maxWidth / imgWidth, maxHeight / imgHeight);
+      if (scaleFactor < 1) {
+        imgWidth *= scaleFactor;
+        imgHeight *= scaleFactor;
       }
 
       // Center the image on the page
@@ -720,6 +729,21 @@ document.addEventListener('DOMContentLoaded', function() {
 
 .disabled\:cursor-not-allowed:disabled {
   cursor: not-allowed;
+}
+
+/* Watermark for authenticity */
+.watermark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("{% static 'web_files/img/clemo-loans-logo.png' %}");
+  background-repeat: repeat;
+  background-size: 150px 150px;
+  opacity: 0.05;
+  pointer-events: none;
+  z-index: 0;
 }
 </style>
 

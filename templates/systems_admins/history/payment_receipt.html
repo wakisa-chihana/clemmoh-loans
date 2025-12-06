@@ -1,14 +1,14 @@
 {% extends "systems_admins/base.html" %}
 {% load static %}
+{% load humanize %}
+
 {% block content %}
-
-          {% include "systems_admins/includes/mobile_header.html" %}
-
-          {% include "systems_admins/includes/script.html" %}
 <div class="bg-white rounded-lg sm:rounded-xl p-2 sm:p-3 md:p-4 max-w-3xl mx-auto shadow-sm sm:shadow-md">
-  <div id="receipt-content" class="bg-white p-2 sm:p-3 md:p-4 rounded-lg" style="color-adjust: exact; -webkit-print-color-adjust: exact;">
+  <div id="receipt-content" class="bg-white p-2 sm:p-3 md:p-4 rounded-lg" style="color-adjust: exact; -webkit-print-color-adjust: exact; position: relative;">
+    <!-- Watermark for authenticity -->
+    <div class="watermark"></div>
     <!-- Professional Header with Clemmoh Logo -->
-    <div class="text-center mb-4 sm:mb-6">
+    <div class="text-center mb-4 sm:mb-6" style="position: relative; z-index: 1;">
       <div class="flex items-center justify-center mb-3">
         <img src="{% static 'web_files/img/clemo-loans-logo.png' %}" alt="Clemmoh Loans Logo" style="width: 160px; height: 160px; object-fit: contain;" loading="lazy" aria-label="Clemmoh Loans Logo" />
       </div>
@@ -20,7 +20,7 @@
     </div>
 
     <!-- Payment Details -->
-    <div class="space-y-4 sm:space-y-6">
+    <div class="space-y-4 sm:space-y-6" style="position: relative; z-index: 1;">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
         <div class="bg-white rounded-lg p-3 sm:p-4 border border-gray-200">
           <h3 class="text-sm font-semibold text-gray-900 mb-2 flex items-center">
@@ -159,7 +159,7 @@
       </div>
 
       <!-- Important Notes -->
-      <div class="bg-yellow-50 rounded-lg p-3 sm:p-4 border border-yellow-200">
+      <div class="bg-yellow-50 rounded-lg p-3 sm:p-4 border border-yellow-200" style="position: relative; z-index: 1;">
         <h3 class="text-sm font-semibold text-gray-900 mb-2 flex items-center">
           <i class="fas fa-info-circle w-4 h-4 text-indigo-600 mr-2"></i>
           Important Information
@@ -176,7 +176,7 @@
       </div>
 
       <!-- Footer -->
-      <div class="border-t border-gray-300 pt-2 sm:pt-3 text-center">
+      <div class="border-t border-gray-300 pt-2 sm:pt-3 text-center" style="position: relative; z-index: 1;">
         <p class="text-xs text-gray-400">
           Payment processed on <span class="font-mono" id="processed-date"></span>
         </p>
@@ -565,7 +565,7 @@ document.addEventListener('DOMContentLoaded', function() {
       // Calculate dimensions to fit A4 with better margins
       const pageWidth = 210; // A4 width in mm
       const pageHeight = 297; // A4 height in mm
-      const margin = 10; // Increased margin for better positioning
+      const margin = 5; // Reduced margin for more content
       const maxWidth = pageWidth - (margin * 2);
       const maxHeight = pageHeight - (margin * 2);
 
@@ -577,6 +577,13 @@ document.addEventListener('DOMContentLoaded', function() {
       if (imgHeight > maxHeight) {
         imgHeight = maxHeight;
         imgWidth = maxHeight * imgAspectRatio;
+      }
+      
+      // Ensure proportional scaling to fit entire content on one page
+      const scaleFactor = Math.min(maxWidth / imgWidth, maxHeight / imgHeight);
+      if (scaleFactor < 1) {
+        imgWidth *= scaleFactor;
+        imgHeight *= scaleFactor;
       }
 
       // Center the image on the page with better positioning
@@ -766,6 +773,21 @@ document.addEventListener('DOMContentLoaded', function() {
 
 .disabled\:cursor-not-allowed:disabled {
   cursor: not-allowed;
+}
+
+/* Watermark for authenticity */
+.watermark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("{% static 'web_files/img/clemo-loans-logo.png' %}");
+  background-repeat: repeat;
+  background-size: 150px 150px;
+  opacity: 0.05;
+  pointer-events: none;
+  z-index: 0;
 }
 </style>
 {% endblock %}

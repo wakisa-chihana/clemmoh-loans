@@ -1,11 +1,14 @@
 from django.shortcuts import render, get_object_or_404, redirect
-from django.http import JsonResponse
+from django.http import JsonResponse, Http404
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Q, Max, Count
+import logging
 from django.utils import timezone
 from django.contrib import messages
 from django.core.paginator import Paginator
 from .models import LoanRejectionReason, Conversation, Message, MessageAttachment
+from .services.messaging_service import MessagingService
 from users.models import User
 from loans.models import Loan
 import json
@@ -43,49 +46,36 @@ def api_conversations(request):
     """API endpoint to get user's conversations."""
     try:
         user = request.user
-        conversations = Conversation.objects.filter(
-            participants=user
-        ).prefetch_related(
-            'participants', 'messages'
+        is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
+
+        if is_admin:
+            # Admin view: only conversations for loans in their branch
+            conversations = MessagingService.get_conversations_for_admin(user)
+        else:
+            # User view: all their conversations
+            conversations = MessagingService.get_conversations_for_user(user)
+
+        conversations = conversations.prefetch_related(
+            'participants', 'messages', 'messages__tagged_users'
         ).annotate(
             last_message_time=Max('messages__sent_at'),
             unread_count=Count(
-                'messages', 
+                'messages',
                 filter=Q(messages__is_read=False) & ~Q(messages__sender=user)
             )
         ).order_by('-last_message_time')
-        
+
         # Pagination
         page = int(request.GET.get('page', 1))
         paginator = Paginator(conversations, 10)
         conversations_page = paginator.get_page(page)
-        
+
         conversations_data = []
         for conversation in conversations_page:
-            # Get last message
-            last_message = conversation.messages.last()
-            
-            # Get other participants
-            other_participants = conversation.participants.exclude(id=user.id)
-            
-            conversations_data.append({
-                'id': conversation.id,
-                'subject': conversation.subject,
-                'participants': [{
-                    'id': p.id,
-                    'name': f"{p.first_name} {p.last_name}",
-                    'email': p.email
-                } for p in other_participants],
-                'last_message': {
-                    'body': last_message.body[:100] + '...' if last_message and len(last_message.body) > 100 else (last_message.body if last_message else ''),
-                    'sender': f"{last_message.sender.first_name} {last_message.sender.last_name}" if last_message and last_message.sender else '',
-                    'sent_at': last_message.sent_at.isoformat() if last_message else conversation.created_at.isoformat()
-                } if last_message else None,
-                'unread_count': conversation.unread_count,
-                'created_at': conversation.created_at.isoformat(),
-                'updated_at': conversation.updated_at.isoformat()
-            })
-        
+            # Use enhanced context
+            conv_context = MessagingService.get_conversation_context(conversation, user)
+            conversations_data.append(conv_context)
+
         return JsonResponse({
             'conversations': conversations_data,
             'pagination': {
@@ -96,31 +86,62 @@ def api_conversations(request):
                 'total': paginator.count
             }
         })
-    
+
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        logging.exception('api_conversations failed')
+        return JsonResponse({'error': 'Failed to load conversations', 'detail': str(e)}, status=500)
 
 
 @login_required
 def api_conversation_messages(request, conversation_id):
     """API endpoint to get messages in a conversation."""
     try:
-        conversation = get_object_or_404(Conversation, id=conversation_id)
-        
-        # Check if user is participant
-        if not conversation.participants.filter(id=request.user.id).exists():
-            return JsonResponse({'error': 'Access denied'}, status=403)
-        
-        # Mark messages as read
-        conversation.messages.filter(
-            is_read=False
-        ).exclude(
-            sender=request.user
-        ).update(is_read=True)
-        
-        # Get messages
-        messages = conversation.messages.select_related('sender').order_by('sent_at')
-        
+        try:
+            conversation = get_object_or_404(Conversation, id=conversation_id)
+        except Http404:
+            return JsonResponse({'error': 'Conversation not found'}, status=404)
+        user = request.user
+        is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
+
+        # Check access permissions
+        has_access = False
+        if is_admin:
+            # Admin should be allowed if they're a participant OR if the conversation
+            # is linked to a loan in their branch.
+            if conversation.participants.filter(id=user.id).exists():
+                has_access = True
+            else:
+                # Safely attempt to get reverse OneToOne loan relation
+                try:
+                    loan = conversation.loan
+                except Loan.DoesNotExist:
+                    loan = None
+
+                if loan:
+                    admin_branch = user.admin_profile.branch if hasattr(user, 'admin_profile') else None
+                    has_access = bool(admin_branch and loan.branch == admin_branch)
+                else:
+                    has_access = False
+        else:
+            # Regular user must be participant
+            has_access = conversation.participants.filter(id=user.id).exists()
+
+        if not has_access:
+            logging.warning(
+                'api_conversation_messages access denied: user=%s conversation=%s is_admin=%s',
+                getattr(user, 'id', None), getattr(conversation, 'id', None), is_admin
+            )
+            return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
+
+        # Mark messages as read using service
+        try:
+            MessagingService.mark_messages_as_read(conversation, user)
+        except Exception:
+            logging.exception('mark_messages_as_read failed')
+
+        # Get messages with related data
+        messages = conversation.messages.select_related('sender').prefetch_related('tagged_users', 'attachments').order_by('sent_at')
+
         messages_data = []
         for message in messages:
             messages_data.append({
@@ -128,68 +149,131 @@ def api_conversation_messages(request, conversation_id):
                 'body': message.body,
                 'sender': {
                     'id': message.sender.id if message.sender else None,
-                    'name': f"{message.sender.first_name} {message.sender.last_name}" if message.sender else 'Unknown',
-                    'is_current_user': message.sender.id == request.user.id if message.sender else False
+                    'name': f"{message.sender.first_name} {message.sender.last_name}" if message.sender else 'System',
+                    'is_current_user': message.sender.id == user.id if message.sender else False
                 },
                 'sent_at': message.sent_at.isoformat(),
-                'is_read': message.is_read
+                'is_read': message.is_read,
+                'tagged_users': [{'id': u.id, 'name': f"{u.first_name} {u.last_name}"} for u in message.tagged_users.all()],
+                'attachments': [{
+                    'id': att.id,
+                    'file_name': att.file.name.split('/')[-1],
+                    'file_url': att.file.url,
+                    'file_size': att.file.size
+                } for att in message.attachments.all()]
             })
-        
-        # Get conversation details
-        other_participants = conversation.participants.exclude(id=request.user.id)
-        
+
+        # Get conversation context
+        conversation_context = MessagingService.get_conversation_context(conversation, user)
+
         return JsonResponse({
-            'conversation': {
-                'id': conversation.id,
-                'subject': conversation.subject,
-                'participants': [{
-                    'id': p.id,
-                    'name': f"{p.first_name} {p.last_name}",
-                    'email': p.email
-                } for p in other_participants]
-            },
+            'conversation': conversation_context,
             'messages': messages_data
         })
-    
+
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        logging.exception('api_conversation_messages failed')
+        return JsonResponse({'error': 'Failed to load messages', 'detail': str(e)}, status=500)
 
 
 @login_required
+@csrf_exempt
 def api_send_message(request):
     """API endpoint to send a message."""
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
-    
+
     try:
-        data = json.loads(request.body)
-        conversation_id = data.get('conversation_id')
-        recipient_id = data.get('recipient_id')
-        subject = data.get('subject', '')
-        body = data.get('body')
-        
-        if not body:
+        # Debug: log content type and a short preview of the body to help diagnose Bad Request issues
+        try:
+            ct = request.META.get('CONTENT_TYPE', '') or request.content_type or ''
+        except Exception:
+            ct = ''
+        try:
+            body_preview = (request.body.decode('utf-8')[:1024]) if isinstance(request.body, (bytes, bytearray)) else str(request.body)[:1024]
+        except Exception:
+            body_preview = '<unreadable body>'
+        logging.debug('api_send_message called: method=%s content_type=%s content_length=%s body_preview=%s', request.method, ct, request.META.get('CONTENT_LENGTH'), body_preview)
+        # Support both JSON and form-data (multipart) requests
+        conversation_id = None
+        recipient_id = None
+        subject = ''
+        body = None
+
+        content_type = request.META.get('CONTENT_TYPE', '') or request.content_type or ''
+        if content_type.startswith('application/json'):
+            try:
+                raw = request.body.decode('utf-8') if isinstance(request.body, (bytes, bytearray)) else str(request.body)
+                data = json.loads(raw) if raw else {}
+            except Exception as ex:
+                logging.debug('api_send_message: json parse failed: %s', ex)
+                data = {}
+            conversation_id = data.get('conversation_id')
+            recipient_id = data.get('recipient_id')
+            subject = data.get('subject', '')
+            body = data.get('body')
+        else:
+            # Fallback for form-encoded or multipart requests
+            conversation_id = request.POST.get('conversation_id') or request.POST.get('conversation')
+            recipient_id = request.POST.get('recipient_id')
+            subject = request.POST.get('subject', '')
+            body = request.POST.get('body')
+
+        # Allow messages that have either a non-empty body or file attachments
+        has_files = bool(request.FILES)
+        if not body and not has_files:
             return JsonResponse({'error': 'Message body is required'}, status=400)
-        
+
+        user = request.user
+        is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
+
         if conversation_id:
             # Send to existing conversation
             conversation = get_object_or_404(Conversation, id=conversation_id)
-            
-            # Check if user is participant
-            if not conversation.participants.filter(id=request.user.id).exists():
-                return JsonResponse({'error': 'Access denied'}, status=403)
-        
+
+            # Check access permissions
+            if is_admin:
+                # Admin may send if they are a participant OR if the conversation is linked
+                # to a loan in their branch.
+                if conversation.participants.filter(id=user.id).exists():
+                    pass
+                else:
+                    # Safely check for reverse OneToOne loan relation without raising
+                    try:
+                        loan = conversation.loan
+                    except Loan.DoesNotExist:
+                        loan = None
+
+                    if loan:
+                        admin_branch = user.admin_profile.branch if hasattr(user, 'admin_profile') else None
+                        if not admin_branch or loan.branch != admin_branch:
+                            logging.warning('api_send_message access denied: admin not in loan branch: user=%s conversation=%s', getattr(user, 'id', None), getattr(conversation, 'id', None))
+                            return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
+                    else:
+                        logging.warning('api_send_message access denied: admin not a participant: user=%s conversation=%s', getattr(user, 'id', None), getattr(conversation, 'id', None))
+                        return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
+            else:
+                # Regular user must be participant
+                if not conversation.participants.filter(id=user.id).exists():
+                    logging.warning('api_send_message access denied: user not a participant: user=%s conversation=%s', getattr(user, 'id', None), getattr(conversation, 'id', None))
+                    return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
+
         elif recipient_id:
             # Start new conversation
             recipient = get_object_or_404(User, id=recipient_id)
-            
+
+            # Check permissions: admins can start conversations with anyone,
+            # regular users can only start conversations with admins
+            if not is_admin and not (getattr(recipient, 'is_staff', False) or getattr(recipient, 'is_superuser', False)):
+                return JsonResponse({'error': 'You can only start conversations with support staff'}, status=403)
+
             # Check if conversation already exists
             existing_conversation = Conversation.objects.filter(
-                participants=request.user
+                participants=user
             ).filter(
                 participants=recipient
             ).first()
-            
+
             if existing_conversation:
                 conversation = existing_conversation
             else:
@@ -197,36 +281,83 @@ def api_send_message(request):
                 conversation = Conversation.objects.create(
                     subject=subject or f"Conversation with {recipient.first_name} {recipient.last_name}"
                 )
-                conversation.participants.add(request.user, recipient)
-        
+                conversation.participants.add(user, recipient)
+
         else:
             return JsonResponse({'error': 'Either conversation_id or recipient_id is required'}, status=400)
-        
-        # Create message
-        message = Message.objects.create(
+
+        # Parse tagged users from message body
+        cleaned_body, tagged_users = MessagingService.parse_tagged_users(body)
+
+        # Handle file attachments
+        attachments = []
+        if request.FILES:
+            for file_key in request.FILES:
+                file = request.FILES[file_key]
+                try:
+                    MessagingService.validate_file_upload(file)
+                    attachments.append(file)
+                except ValueError as e:
+                    return JsonResponse({'error': str(e)}, status=400)
+
+        # Send message using service
+        message = MessagingService.send_message(
             conversation=conversation,
-            sender=request.user,
-            body=body
+            sender=user,
+            body=cleaned_body,
+            tagged_users=tagged_users,
+            attachments=attachments
         )
-        
-        # Update conversation timestamp
-        conversation.updated_at = timezone.now()
-        conversation.save()
-        
+
         return JsonResponse({
             'success': True,
             'message': {
                 'id': message.id,
                 'body': message.body,
                 'sender': {
-                    'id': message.sender.id,
-                    'name': f"{message.sender.first_name} {message.sender.last_name}",
-                    'is_current_user': True
+                    'id': message.sender.id if message.sender else None,
+                    'name': f"{message.sender.first_name} {message.sender.last_name}" if message.sender else 'System',
+                    'is_current_user': message.sender == user if message.sender else False
                 },
                 'sent_at': message.sent_at.isoformat(),
-                'is_read': message.is_read
+                'is_read': message.is_read,
+                'tagged_users': [{'id': u.id, 'name': f"{u.first_name} {u.last_name}"} for u in message.tagged_users.all()],
+                'attachments': [{
+                    'id': att.id,
+                    'file_name': att.file.name.split('/')[-1],
+                    'file_url': att.file.url
+                } for att in message.attachments.all()]
             },
             'conversation_id': conversation.id
+        })
+
+    except Exception as e:
+        logging.exception('api_send_message failed')
+        return JsonResponse({'error': 'Failed to send message', 'detail': str(e)}, status=500)
+
+
+@login_required
+def api_get_support_user(request):
+    """
+    API endpoint to get a support user ID for regular users to contact.
+    """
+    try:
+        # Find an admin user (preferably one with AdminProfile)
+        from users.models import AdminProfile
+        admin_profile = AdminProfile.objects.select_related('user').first()
+        if admin_profile:
+            support_user = admin_profile.user
+        else:
+            # Fallback to superuser
+            support_user = User.objects.filter(is_superuser=True).first()
+        
+        if not support_user:
+            return JsonResponse({'error': 'No support staff available'}, status=404)
+        
+        return JsonResponse({
+            'id': str(support_user.id),
+            'name': f"{support_user.first_name} {support_user.last_name}".strip(),
+            'email': support_user.email
         })
     
     except Exception as e:
@@ -261,3 +392,42 @@ def api_search_users(request):
     
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
+
+
+@login_required
+def api_delete_conversation(request, conversation_id):
+    """API endpoint to delete a conversation. Accepts DELETE or POST methods."""
+    try:
+        if request.method not in ('DELETE', 'POST'):
+            return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+        conversation = get_object_or_404(Conversation, id=conversation_id)
+        user = request.user
+        is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
+
+        # Permission: participants may delete their own conversations; admins may delete if participant or in same loan branch
+        allowed = False
+        if conversation.participants.filter(id=user.id).exists():
+            allowed = True
+        elif is_admin:
+            # allow admin if conversation linked to a loan in their branch
+            try:
+                loan = conversation.loan
+            except Loan.DoesNotExist:
+                loan = None
+
+            if loan:
+                admin_branch = getattr(getattr(user, 'admin_profile', None), 'branch', None)
+                allowed = bool(admin_branch and loan.branch == admin_branch)
+
+        if not allowed:
+            logging.warning('api_delete_conversation access denied: user=%s conversation=%s', getattr(user, 'id', None), getattr(conversation, 'id', None))
+            return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
+
+        conversation.delete()
+        logging.info('Conversation deleted: id=%s by user=%s', conversation_id, getattr(user, 'id', None))
+        return JsonResponse({'success': True})
+
+    except Exception as e:
+        logging.exception('api_delete_conversation failed')
+        return JsonResponse({'error': 'Failed to delete conversation', 'detail': str(e)}, status=500)

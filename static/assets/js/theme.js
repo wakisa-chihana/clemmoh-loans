@@ -6288,13 +6288,84 @@ var chartScatter = function chartScatter() {
 var chartJsInit = function chartJsInit(chartEl, config) {
   if (!chartEl) return;
   var ctx = chartEl.getContext('2d');
-  var chart = new window.Chart(ctx, config());
+
+  var mergeDeep = function mergeDeep(target, source) {
+    var out = Object.assign({}, target || {});
+    if (!source) return out;
+    Object.keys(source).forEach(function (key) {
+      var val = source[key];
+      if (val && typeof val === 'object' && !Array.isArray(val)) {
+        out[key] = mergeDeep(out[key] || {}, val);
+      } else {
+        out[key] = val;
+      }
+    });
+    return out;
+  };
+
+  var defaultChartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: {
+      duration: 500,
+      easing: 'easeOutCubic'
+    },
+    plugins: {
+      legend: {
+        labels: {
+          color: utils.getGrays()['600']
+        }
+      },
+      tooltip: chartJsDefaultTooltip()
+    },
+    scales: {
+      x: {
+        ticks: {
+          autoSkip: true,
+          maxRotation: 0,
+          autoSkipPadding: 8,
+          color: utils.getGrays()['500'],
+          maxTicksLimit: 8
+        },
+        grid: {
+          color: utils.getGrays()['300'],
+          drawBorder: false
+        }
+      },
+      y: {
+        ticks: {
+          callback: function callback(value) {
+            if (typeof value === 'number') {
+              return value >= 1000 ? (value / 1000).toLocaleString() + 'k' : value.toLocaleString();
+            }
+            return value;
+          },
+          color: utils.getGrays()['500'],
+          maxTicksLimit: 6
+        },
+        grid: {
+          color: utils.getGrays()['300'],
+          drawBorder: false
+        }
+      }
+    }
+  };
+
+  var userConfig = config();
+  // merge defaults with user config (user settings take precedence)
+  var mergedConfig = Object.assign({}, userConfig);
+  mergedConfig.options = mergeDeep(defaultChartOptions, userConfig.options || {});
+
+  var chart = new window.Chart(ctx, mergedConfig);
   var themeController = document.body;
   themeController.addEventListener('clickControl', function (_ref16) {
     var control = _ref16.detail.control;
     if (control === 'theme') {
       chart.destroy();
-      chart = new window.Chart(ctx, config());
+      var rebuiltUserConfig = config();
+      var rebuilt = Object.assign({}, rebuiltUserConfig);
+      rebuilt.options = mergeDeep(defaultChartOptions, rebuiltUserConfig.options || {});
+      chart = new window.Chart(ctx, rebuilt);
     }
     return null;
   });
