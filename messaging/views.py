@@ -2,7 +2,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse, Http404
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
-from django.db.models import Q, Max, Count, Sum
+from django.db.models import Q, Max, Count
 import logging
 from django.utils import timezone
 from django.contrib import messages
@@ -427,32 +427,10 @@ def api_delete_conversation(request, conversation_id):
             logging.warning('api_delete_conversation access denied: user=%s conversation=%s', getattr(user, 'id', None), getattr(conversation, 'id', None))
             return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
 
-@login_required
-def api_unread_messages_count(request):
-    """API endpoint to get total unread messages count for user."""
-    try:
-        user = request.user
-        is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
-
-        if is_admin:
-            # Admin view: count unread messages in their conversations
-            conversations = MessagingService.get_conversations_for_admin(user)
-        else:
-            # User view: count unread messages in their conversations
-            conversations = MessagingService.get_conversations_for_user(user)
-
-        total_unread = conversations.annotate(
-            unread_count=Count(
-                'messages',
-                filter=Q(messages__is_read=False) & ~Q(messages__sender=user)
-            )
-        ).aggregate(
-            total=Sum('unread_count')
-        )['total'] or 0
-
-        return JsonResponse({'unread_count': total_unread})
+        conversation.delete()
+        logging.info('Conversation deleted: id=%s by user=%s', conversation_id, getattr(user, 'id', None))
+        return JsonResponse({'success': True})
 
     except Exception as e:
-        logging.exception('api_unread_messages_count failed')
-        return JsonResponse({'error': 'Failed to get unread count', 'detail': str(e)}, status=500)
+        logging.exception('api_delete_conversation failed')
         return JsonResponse({'error': 'Failed to delete conversation', 'detail': str(e)}, status=500)
