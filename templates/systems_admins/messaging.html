@@ -587,8 +587,26 @@
                   credentials: 'same-origin',
                   headers: { 'X-CSRFToken': getCookie('csrftoken') }
                 });
-                if (!response.ok) throw new Error('Failed to load conversations');
-                
+
+                // If server redirected (e.g., session locked or login required), follow redirect in the main window
+                if (response.redirected) {
+                  // Redirect the whole page so user can re-authenticate / unlock
+                  window.location.href = response.url;
+                  return;
+                }
+
+                const contentType = response.headers.get('content-type') || '';
+                if (!response.ok || !contentType.includes('application/json')) {
+                  // Could be an HTML login/lock page returned — redirect to login
+                  console.warn('Unexpected response while loading conversations', response.status, contentType);
+                  // If the response URL looks like a lock or login page, navigate there
+                  if (response.url && (response.url.includes('/lock-screen') || response.url.includes('/accounts/login') || response.url.includes('/login'))) {
+                    window.location.href = response.url;
+                    return;
+                  }
+                  throw new Error('Failed to load conversations');
+                }
+
                 const data = await response.json();
                 conversations = data.conversations;
                 

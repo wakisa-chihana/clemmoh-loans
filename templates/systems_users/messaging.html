@@ -484,7 +484,7 @@
 
   function updateConversationInList(conversationId, latestMessage) {
     // Update the conversation item in the list with new message info
-    const convItem = document.querySelector(`[onclick="selectConversation(${conversationId})"]`);
+    const convItem = document.querySelector(`[onclick="selectConversation('${conversationId}')"]`);
     if (convItem) {
       const lastMessageEl = convItem.querySelector('.last-message');
       const timeEl = convItem.querySelector('.message-time');
@@ -592,8 +592,22 @@
         credentials: 'same-origin',
         headers: { 'X-CSRFToken': getCookie('csrftoken') }
       });
-      if (!response.ok) throw new Error('Failed to load conversations');
-      
+
+      if (response.redirected) {
+        window.location.href = response.url;
+        return;
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('application/json')) {
+        console.warn('Unexpected response while loading conversations', response.status, contentType);
+        if (response.url && (response.url.includes('/lock-screen') || response.url.includes('/accounts/login') || response.url.includes('/login'))) {
+          window.location.href = response.url;
+          return;
+        }
+        throw new Error('Failed to load conversations');
+      }
+
       const data = await response.json();
       conversations = data.conversations;
       
@@ -724,7 +738,7 @@
     document.querySelectorAll('.conversation-item').forEach(item => {
       item.classList.remove('active');
     });
-    document.querySelector(`[onclick="selectConversation(${conversationId})"]`).classList.add('active');
+    document.querySelector(`[onclick="selectConversation('${conversationId}')"]`).classList.add('active');
     
     // Show messages container
     document.getElementById('no-conversation-selected').classList.add('d-none');

@@ -16,10 +16,11 @@ class TemplateAccessControlMiddleware:
 
     def __call__(self, request):
         # Skip for unauthenticated users, static files, and API endpoints
+        # Allow API endpoints anywhere under the site (e.g. /messaging/api/, /system-admin/api/)
         if (not request.user.is_authenticated or 
             request.path.startswith('/static/') or
             request.path.startswith('/media/') or
-            request.path.startswith('/api/') or
+            '/api/' in request.path or
             request.path in ['/', '/login/', '/signup/', '/blog.html', '/blog-details.html', '/lock-screen/']):
             return self.get_response(request)
         

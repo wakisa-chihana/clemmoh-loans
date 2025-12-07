@@ -15,6 +15,7 @@ from functools import wraps
 import random
 import string
 import json
+import logging
 from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument, Device
 from .email_utils import send_two_factor_email
 from loans.models import Loan, LoanSchedule, InterestRateConfig
@@ -32,6 +33,8 @@ from logs.utils import log_activity
 import phonenumbers
 from phonenumbers import NumberParseException, PhoneNumberFormat
 from .forms import SignupStep1Form, SignupStep2Form, SignupStep3Form
+
+logger = logging.getLogger(__name__)
 
 # Access control decorators
 def admin_required(view_func):
@@ -70,10 +73,20 @@ def login_page(request):
 
 def lock_session_view(request):
 	"""AJAX endpoint to lock the current session."""
-	if request.method == 'POST' and request.user.is_authenticated:
-		request.session['locked'] = True
-		return JsonResponse({'success': True})
-	return JsonResponse({'success': False}, status=400)
+	# Expect a POST and an authenticated user. Return clearer statuses for diagnostics.
+	if request.method == 'POST':
+		if not request.user.is_authenticated:
+			logger.warning('lock_session_view: unauthenticated POST attempt from %s', request.META.get('REMOTE_ADDR'))
+			return JsonResponse({'success': False, 'error': 'unauthenticated'}, status=401)
+		try:
+			request.session['locked'] = True
+			request.session.modified = True
+			return JsonResponse({'success': True})
+		except Exception as e:
+			logger.exception('lock_session_view: failed to lock session')
+			return JsonResponse({'success': False, 'error': 'server_error'}, status=500)
+	# Non-POST methods
+	return JsonResponse({'success': False, 'error': 'invalid_method'}, status=405)
 
 def lock_screen_view(request):
 	"""Handle the lock screen for inactive users."""

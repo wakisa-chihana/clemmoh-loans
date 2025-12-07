@@ -69,20 +69,47 @@
             warningModal.remove();
         }
 
-        // Lock the session on the server before redirecting
-        fetch('/lock-session/', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'X-CSRFToken': getCookie('csrftoken')
+        // Lock the session on the server before redirecting.
+        // Best practices: include CSRF token, mark request as AJAX, handle 401/403 explicitly,
+        // and ensure cookies are sent for same-origin requests.
+        (async function() {
+            try {
+                const resp = await fetch('/lock-session/', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                // If the server indicates the user is unauthenticated, send to login.
+                if (resp.status === 401) {
+                    window.location.href = '/login/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+                    return;
+                }
+
+                // CSRF or permission problems — redirect to login so user can reauthenticate.
+                if (resp.status === 403) {
+                    window.location.href = '/login/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+                    return;
+                }
+
+                // For other non-success responses, fall back to showing lock screen.
+                if (!resp.ok) {
+                    console.debug('lockSession: unexpected status', resp.status);
+                    window.location.href = '/lock-screen/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+                    return;
+                }
+
+                // Success — redirect to lock screen.
+                window.location.href = '/lock-screen/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+            } catch (err) {
+                // Network error or other issue — fallback to lock screen.
+                console.debug('lockSession: fetch failed', err);
+                window.location.href = '/lock-screen/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
             }
-        }).then(() => {
-            // Redirect to lock screen after locking session
-            window.location.href = '/lock-screen/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
-        }).catch(() => {
-            // If locking fails, still redirect to lock screen
-            window.location.href = '/lock-screen/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
-        });
+        })();
     }
 
     // Set warning timer
