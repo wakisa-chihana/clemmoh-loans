@@ -7,3 +7,163 @@
 <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
 <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/list.js/2.3.1/list.min.js"></script> -->
 <script src="{% static 'assets/js/theme.js' %}"></script>
+
+<!-- Inactivity timeout script -->
+<script>
+(function() {
+    // Only run on authenticated pages
+    if (!document.querySelector('[data-user-authenticated]')) {
+        return;
+    }
+
+    var inactivityTimeout = 10 * 60 * 1000; // 10 minutes in milliseconds
+    var warningTime = 1 * 60 * 1000; // Show warning 1 minute before lock
+    var timeoutId;
+    var warningShown = false;
+
+    function resetTimer() {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(lockScreen, inactivityTimeout);
+        warningShown = false;
+    }
+
+    function showWarning() {
+        if (warningShown) return;
+        warningShown = true;
+
+        // Create warning modal
+        var modal = document.createElement('div');
+        modal.className = 'modal fade';
+        modal.id = 'inactivityWarningModal';
+        modal.innerHTML = `
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-warning">
+                        <h5 class="modal-title text-dark">
+                            <i class="fas fa-clock me-2"></i>Session Timeout Warning
+                        </h5>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-0">Your session will expire in 1 minute due to inactivity.</p>
+                        <p class="text-muted small">Interact with the page to stay logged in.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        var bsModal = new bootstrap.Modal(modal);
+        bsModal.show();
+
+        // Auto-hide after 30 seconds
+        setTimeout(function() {
+            bsModal.hide();
+            modal.remove();
+        }, 30000);
+    }
+
+    function lockScreen() {
+        // Hide any warning modal
+        var warningModal = document.getElementById('inactivityWarningModal');
+        if (warningModal) {
+            warningModal.remove();
+        }
+
+        // Lock the session on the server before redirecting
+        fetch('/lock-session/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        }).then(() => {
+            // Redirect to lock screen after locking session
+            window.location.href = '/lock-screen/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+        }).catch(() => {
+            // If locking fails, still redirect to lock screen
+            window.location.href = '/lock-screen/?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+        });
+    }
+
+    // Set warning timer
+    setTimeout(function() {
+        setInterval(showWarning, warningTime);
+    }, inactivityTimeout - warningTime);
+
+    // Reset timer on user activity - comprehensive site interactions
+    var activityEvents = [
+        // Mouse and touch events
+        'mousedown', 'mousemove', 'mouseup', 'click', 'dblclick', 'contextmenu',
+        'touchstart', 'touchmove', 'touchend', 'touchcancel',
+        
+        // Keyboard events
+        'keydown', 'keypress', 'keyup',
+        
+        // Scroll and wheel events
+        'scroll', 'wheel', 'mousewheel',
+        
+        // Form and input events
+        'input', 'change', 'focus', 'blur', 'submit',
+        
+        // Window and document events
+        'resize', 'focus', 'blur', 'load', 'beforeunload',
+        
+        // Drag and drop events
+        'drag', 'dragstart', 'dragend', 'drop'
+    ];
+    
+    // Add event listeners for user interactions
+    activityEvents.forEach(function(event) {
+        document.addEventListener(event, resetTimer, true);
+        window.addEventListener(event, resetTimer, true);
+    });
+    
+    // Monitor AJAX requests (fetch API)
+    var originalFetch = window.fetch;
+    window.fetch = function() {
+        resetTimer();
+        return originalFetch.apply(this, arguments);
+    };
+    
+    // Monitor XMLHttpRequest
+    var originalOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function() {
+        this.addEventListener('loadstart', resetTimer);
+        return originalOpen.apply(this, arguments);
+    };
+    
+    // Monitor page visibility changes (tab switching)
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) {
+            resetTimer(); // Reset when user returns to tab
+        }
+    });
+    
+    // Monitor for any clicks on interactive elements
+    document.addEventListener('click', function(e) {
+        // Reset timer for any interactive element clicks
+        if (e.target.closest('button, a, input, select, textarea, [role="button"], [tabindex]')) {
+            resetTimer();
+        }
+    }, true);
+
+    // Start the timer
+    resetTimer();
+    
+    // Helper function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+})();
+</script>

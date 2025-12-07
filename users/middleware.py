@@ -5,9 +5,10 @@ from django.http import HttpResponseForbidden
 
 class TemplateAccessControlMiddleware:
     """
-    Middleware to enforce template access control.
+    Middleware to enforce template access control and session lock checking.
     - Admins can only access systems_admins templates via /system-admin/ URLs
     - Users can only access systems_users templates via regular URLs
+    - Check for locked sessions and redirect to lock screen
     """
     
     def __init__(self, get_response):
@@ -19,11 +20,19 @@ class TemplateAccessControlMiddleware:
             request.path.startswith('/static/') or
             request.path.startswith('/media/') or
             request.path.startswith('/api/') or
-            request.path in ['/', '/login/', '/signup/', '/blog.html', '/blog-details.html']):
+            request.path in ['/', '/login/', '/signup/', '/blog.html', '/blog-details.html', '/lock-screen/']):
             return self.get_response(request)
         
+        # Check if session is locked
+        if request.session.get('locked', False):
+            return redirect(f'/lock-screen/?next={request.path}')
+        
+        # Update last activity
+        from django.utils import timezone
+        request.session['last_activity'] = timezone.now().isoformat()
+        
         # Check admin access control
-        if request.user.is_staff or request.user.is_superuser:
+        if getattr(request.user, 'is_staff', False) or request.user.is_superuser:
             # Admins trying to access user areas
             if (request.path.startswith('/dashboard/') or
                 request.path.startswith('/personal-details/') or 

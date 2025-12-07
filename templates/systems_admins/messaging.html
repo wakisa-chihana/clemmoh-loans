@@ -134,6 +134,10 @@
                     <div class="scrollbar" style="height: 500px; overflow-y: auto;" id="messages-list">
                       <!-- Messages will be loaded here -->
                     </div>
+                    <!-- Typing Indicator -->
+                    <div id="typing-indicator" class="px-3 py-2 text-muted" style="display: none; font-size: 0.75rem; font-style: italic;">
+                      Someone is typing...
+                    </div>
                   </div>
 
                   <!-- Message Input -->
@@ -252,6 +256,263 @@
               return messagesCache[convId] || [];
             }
 
+            // WebSocket management
+            let messagingSocket = null;
+            let typingSocket = null;
+            let statusSocket = null;
+            let reconnectAttempts = 0;
+            const MAX_RECONNECT_ATTEMPTS = 5;
+            const RECONNECT_DELAY = 3000;
+
+            function getWebSocketURL(path) {
+              const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+              const host = window.location.host;
+              return `${protocol}//${host}${path}`;
+            }
+
+            function connectMessagingWebSocket(conversationId) {
+              if (messagingSocket && messagingSocket.readyState === WebSocket.OPEN) {
+                messagingSocket.close();
+              }
+
+              const wsUrl = getWebSocketURL(`/ws/messaging/${conversationId}/`);
+              messagingSocket = new WebSocket(wsUrl);
+
+              messagingSocket.onopen = function(event) {
+                console.log('Messaging WebSocket connected for conversation:', conversationId);
+                reconnectAttempts = 0;
+                showToast('Connected to real-time messaging', 'success', 2000);
+              };
+
+              messagingSocket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleWebSocketMessage(data);
+              };
+
+              messagingSocket.onclose = function(event) {
+                console.log('Messaging WebSocket closed:', event.code, event.reason);
+                if (event.code !== 1000 && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+                  reconnectAttempts++;
+                  setTimeout(() => connectMessagingWebSocket(conversationId), RECONNECT_DELAY);
+                }
+              };
+
+              messagingSocket.onerror = function(error) {
+                console.error('Messaging WebSocket error:', error);
+              };
+            }
+
+            function connectTypingWebSocket(conversationId) {
+              if (typingSocket && typingSocket.readyState === WebSocket.OPEN) {
+                typingSocket.close();
+              }
+
+              const wsUrl = getWebSocketURL(`/ws/typing/${conversationId}/`);
+              typingSocket = new WebSocket(wsUrl);
+
+              typingSocket.onopen = function(event) {
+                console.log('Typing WebSocket connected');
+              };
+
+              typingSocket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleTypingIndicator(data);
+              };
+
+              typingSocket.onclose = function(event) {
+                console.log('Typing WebSocket closed');
+              };
+
+              typingSocket.onerror = function(error) {
+                console.error('Typing WebSocket error:', error);
+              };
+            }
+
+            function connectStatusWebSocket() {
+              if (statusSocket && statusSocket.readyState === WebSocket.OPEN) {
+                return; // Already connected
+              }
+
+              const wsUrl = getWebSocketURL('/ws/status/');
+              statusSocket = new WebSocket(wsUrl);
+
+              statusSocket.onopen = function(event) {
+                console.log('Status WebSocket connected');
+              };
+
+              statusSocket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleStatusUpdate(data);
+              };
+
+              statusSocket.onclose = function(event) {
+                console.log('Status WebSocket closed');
+                // Auto-reconnect status socket
+                setTimeout(connectStatusWebSocket, RECONNECT_DELAY);
+              };
+
+              statusSocket.onerror = function(error) {
+                console.error('Status WebSocket error:', error);
+              };
+            }
+
+            function handleWebSocketMessage(data) {
+              console.log('Received WebSocket message:', data);
+
+              // Support events from different naming conventions to be robust
+              const type = data.type || data.event || '';
+              switch(type) {
+                // channels sends 'message' from chat_message; older code used 'new_message'
+                case 'message':
+                case 'new_message':
+                  handleNewMessage(data.message || data.message);
+                  break;
+                // channels sends 'reaction' from message_reaction; older code used 'message_reaction'
+                case 'reaction':
+                case 'message_reaction':
+                  // pass full event for better handling
+                  handleMessageReaction(data);
+                  break;
+                case 'conversation_info':
+                  updateConversationInfo(data.conversation);
+                  break;
+                case 'typing_start':
+                case 'typing_stop':
+                case 'typing_indicator':
+                  handleTypingIndicator(data);
+                  break;
+                default:
+                  console.log('Unknown message type:', data.type);
+              }
+            }
+
+            function handleNewMessage(message) {
+              // Add message to cache
+              const cached = getCachedMessages(message.conversation_id);
+              const exists = cached.some(m => m.id === message.id);
+              if (!exists) {
+                cached.push(message);
+                saveMessagesCache(message.conversation_id, cached);
+
+                // Update UI if this conversation is active
+                if (String(currentConversationId) === String(message.conversation_id)) {
+                  renderMessages(cached);
+                  // Play notification sound (optional)
+                  playNotificationSound();
+                }
+
+                // Update conversations list
+                updateConversationInList(message.conversation_id, message);
+              }
+            }
+
+            function handleMessageReaction(event) {
+              // Accept both shapes: {message_id, reaction, user_id} or {reaction: {message_id, emoji, user_id}}
+              const messageId = event.message_id || (event.reaction && event.reaction.message_id);
+              const emoji = event.reaction || event.reaction?.emoji || event.reaction;
+              const userId = event.user_id || (event.reaction && event.reaction.user_id);
+
+              if (!messageId) return;
+
+              const cached = getCachedMessages(messageId);
+              const message = cached.find(m => String(m.id) === String(messageId));
+              if (message) {
+                if (!message.reactions) message.reactions = {};
+                // Keep reactions as mapping userId -> emoji
+                message.reactions[userId] = emoji;
+                saveMessagesCache(message.conversation_id, cached);
+
+                if (String(currentConversationId) === String(message.conversation_id)) {
+                  renderMessages(cached);
+                }
+              }
+            }
+
+            function handleTypingIndicator(data) {
+              // Handle both {is_typing: true/false} and {action: 'start'|'stop'} shapes
+              const typingIndicator = document.getElementById('typing-indicator');
+              const isTyping = (typeof data.is_typing !== 'undefined') ? data.is_typing : (data.action === 'start');
+              const userId = data.user_id || data.user?.id;
+              const userName = data.user_name || (data.user && (data.user.first_name + ' ' + data.user.last_name)) || '';
+              if (isTyping && String(userId) !== String('{{ user.id|default:"0" }}')) {
+                typingIndicator.style.display = 'block';
+                typingIndicator.textContent = `${userName} is typing...`;
+              } else {
+                typingIndicator.style.display = 'none';
+              }
+            }
+
+            function handleStatusUpdate(data) {
+              // Update user online status in conversations list
+              const conversationItems = document.querySelectorAll('.conversation-item');
+              conversationItems.forEach(item => {
+                const userId = item.dataset.userId;
+                if (String(userId) === String(data.user_id)) {
+                  const statusIndicator = item.querySelector('.online-status');
+                  if (statusIndicator) {
+                    statusIndicator.className = `online-status ${data.is_online ? 'bg-success' : 'bg-secondary'}`;
+                  }
+                }
+              });
+            }
+
+            function sendTypingIndicator(isTyping) {
+              if (typingSocket && typingSocket.readyState === WebSocket.OPEN) {
+                typingSocket.send(JSON.stringify({
+                  'type': isTyping ? 'typing_start' : 'typing_stop',
+                  'conversation_id': currentConversationId
+                }));
+              }
+            }
+
+            function updateConversationInfo(conv) {
+              try {
+                // Merge into conversations array
+                const idx = conversations.findIndex(c => String(c.id) === String(conv.id));
+                if (idx !== -1) {
+                  conversations[idx] = Object.assign({}, conversations[idx], conv);
+                } else {
+                  conversations.unshift(conv);
+                }
+                renderConversations(conversations);
+              } catch (e) {
+                console.warn('updateConversationInfo failed', e);
+              }
+            }
+
+            function playNotificationSound() {
+              // Optional: Add notification sound
+              try {
+                const audio = new Audio('/static/assets/audio/notification.mp3');
+                audio.volume = 0.3;
+                audio.play().catch(e => console.log('Could not play notification sound'));
+              } catch (e) {
+                // Silently fail if audio not available
+              }
+            }
+
+            function updateConversationInList(conversationId, latestMessage) {
+              // Update the conversation item in the list with new message info
+              const convItem = document.querySelector(`[onclick="selectConversation('${conversationId}')"]`);
+              if (convItem) {
+                const lastMessageEl = convItem.querySelector('.last-message');
+                const timeEl = convItem.querySelector('.message-time');
+
+                if (lastMessageEl && latestMessage) {
+                  lastMessageEl.textContent = latestMessage.body.substring(0, 50) + (latestMessage.body.length > 50 ? '...' : '');
+                }
+                if (timeEl) {
+                  timeEl.textContent = formatTimeAgo(new Date(latestMessage.sent_at));
+                }
+
+                // Move to top of list
+                const container = document.getElementById('conversations-list');
+                if (container && convItem.parentNode) {
+                  container.insertBefore(convItem, container.firstChild);
+                }
+              }
+            }
+
             // Initialize messaging page
             document.addEventListener('DOMContentLoaded', async function() {
               await loadConversations();
@@ -270,10 +531,26 @@
                 sendMessage();
               });
 
-              // Auto-resize textarea
+              // Auto-resize textarea with typing indicators
+              const messageInput = document.getElementById('message-input');
+              let typingTimeout;
+
               document.getElementById('message-input').addEventListener('input', function() {
                 this.style.height = 'auto';
                 this.style.height = this.scrollHeight + 'px';
+
+                // Send typing indicator
+                if (currentConversationId) {
+                  sendTypingIndicator(true);
+
+                  // Clear previous timeout
+                  clearTimeout(typingTimeout);
+
+                  // Stop typing after 2 seconds of inactivity
+                  typingTimeout = setTimeout(() => {
+                    sendTypingIndicator(false);
+                  }, 2000);
+                }
               });
 
               // Search conversations
@@ -306,7 +583,10 @@
               try {
                 showConversationsSkeleton();
                 
-                const response = await fetch('/system-admin/api/conversations/');
+                const response = await fetch('/messaging/api/conversations/', {
+                  credentials: 'same-origin',
+                  headers: { 'X-CSRFToken': getCookie('csrftoken') }
+                });
                 if (!response.ok) throw new Error('Failed to load conversations');
                 
                 const data = await response.json();
@@ -369,7 +649,7 @@
                 
                 return `
                   <div class="conversation-item p-3 border-bottom ${currentConversationId === conv.id ? 'active' : ''}" 
-                       onclick="selectConversation(${conv.id})" style="cursor: pointer;">
+                       onclick="selectConversation('${conv.id}')" style="cursor: pointer;">
                     <div class="d-flex">
                       <div class="avatar-sm me-3">
                         <div class="avatar-name rounded-circle bg-primary text-white d-flex align-items-center justify-content-center">
@@ -385,25 +665,19 @@
                           <small class="text-muted" style="font-size: 0.7rem;">${timeAgo}</small>
                         </div>
                         <p class="mb-1 text-muted" style="font-size: 0.7rem;">
-                          ${conv.subject || (conv.is_loan_conversation ? `Loan ${conv.loan_id}` : 'No Subject')}
+                          ${conv.subject || (conv.is_loan_conversation ? ('Loan ' + conv.loan_id) : 'No Subject')}
                           ${conv.is_loan_conversation ? '<i class="fas fa-tag ms-1" style="font-size: 0.6rem;"></i>' : ''}
                         </p>
                         <p class="mb-0 text-muted" style="font-size: 0.7rem;">
                           ${lastMessage ? lastMessage.body : 'No messages yet'}
                         </p>
-                        ${conv.tagged_users && conv.tagged_users.length > 0 ? `
-                          <div class="mt-1">
-                            <small class="text-primary" style="font-size: 0.65rem;">
-                              <i class="fas fa-at"></i> Tagged: ${conv.tagged_users.slice(0, 2).join(', ')}${conv.tagged_users.length > 2 ? '...' : ''}
-                            </small>
-                          </div>
-                        ` : ''}
+                        ${conv.tagged_users && conv.tagged_users.length > 0 ? ('<div class="mt-1"><small class="text-primary" style="font-size: 0.65rem;"><i class="fas fa-at"></i> Tagged: ' + conv.tagged_users.slice(0, 2).join(', ') + (conv.tagged_users.length > 2 ? '...' : '') + '</small></div>') : ''}
                       </div>
                       <!-- Per-conversation inline spinner (hidden by default) -->
                       <span class="conv-spinner ms-2" id="conv-loading-${conv.id}" style="display:none;">
                         <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
                       </span>
-                      ${conv.unread_count > 0 ? `<span class="badge bg-danger ms-2 rounded-pill">${conv.unread_count}</span>` : ''}
+                      ${conv.unread_count > 0 ? ('<span class="badge bg-danger ms-2 rounded-pill">' + conv.unread_count + '</span>') : ''}
                     </div>
                   </div>
                 `;
@@ -438,7 +712,7 @@
               document.querySelectorAll('.conversation-item').forEach(item => {
                 item.classList.remove('active');
               });
-              document.querySelector(`[onclick="selectConversation(${conversationId})"]`).classList.add('active');
+              document.querySelector(`[onclick="selectConversation('${conversationId}')"]`).classList.add('active');
 
               // Show messages container immediately (do not block on network)
               document.getElementById('no-conversation-selected').classList.add('d-none');
@@ -459,11 +733,14 @@
               // Load fresh messages in background (do not await) so UI remains responsive
               loadMessages(conversationId);
 
-              // Start polling for new messages
-              if (messagesPolling) {
-                clearInterval(messagesPolling);
+              // Connect to WebSockets for real-time messaging
+              connectMessagingWebSocket(conversationId);
+              connectTypingWebSocket(conversationId);
+
+              // Connect to status WebSocket if not already connected
+              if (!statusSocket || statusSocket.readyState !== WebSocket.OPEN) {
+                connectStatusWebSocket();
               }
-              messagesPolling = setInterval(() => loadMessages(conversationId), 10000);
             }
 
             async function loadMessages(conversationId) {
@@ -474,7 +751,9 @@
               if (convSpinner) convSpinner.style.display = 'inline-block';
 
               try {
-                const response = await fetch(`/system-admin/api/conversations/${conversationId}/messages/`);
+                const response = await fetch(`/messaging/api/conversations/${conversationId}/messages/`, {
+                  credentials: 'same-origin'
+                });
                 if (response.status === 403) {
                   // Access denied — show friendly message in messages pane
                   messagesContainer.innerHTML = `
@@ -596,8 +875,9 @@
                 formData.append('conversation_id', convId);
                 formData.append('body', msg.body);
 
-                const response = await fetch('/system-admin/api/send-message/', {
+                const response = await fetch('/messaging/api/send-message/', {
                   method: 'POST',
+                  credentials: 'same-origin',
                   headers: { 'X-CSRFToken': getCookie('csrftoken') },
                   body: formData
                 });
@@ -630,6 +910,10 @@
 
               if (!body && files.length === 0 || !currentConversationId) return;
 
+              // Stop typing indicator
+              sendTypingIndicator(false);
+              clearTimeout(typingTimeout);
+
               // Set loading state
               setLoading(sendButton, true);
 
@@ -648,8 +932,9 @@
                 // Create optimistic message immediately
                 const localId = appendOptimisticMessage(currentConversationId, body);
 
-                const response = await fetch('/system-admin/api/send-message/', {
+                const response = await fetch('/messaging/api/send-message/', {
                   method: 'POST',
+                  credentials: 'same-origin',
                   headers: {
                     'X-CSRFToken': getCookie('csrftoken')
                   },
@@ -712,8 +997,9 @@
 
             async function deleteConversation(convId) {
               try {
-                const resp = await fetch(`/system-admin/api/conversations/${convId}/`, {
+                const resp = await fetch(`/messaging/api/conversations/${convId}/`, {
                   method: 'DELETE',
+                  credentials: 'same-origin',
                   headers: { 'X-CSRFToken': getCookie('csrftoken') }
                 });
 
@@ -770,7 +1056,9 @@
               searchTimeout = setTimeout(async () => {
                 console.log('Searching for users:', query);
                 try {
-                  const response = await fetch(`/system-admin/api/search-users/?q=${encodeURIComponent(query)}`);
+                  const response = await fetch(`/messaging/api/search-users/?q=${encodeURIComponent(query)}`, {
+                    credentials: 'same-origin'
+                  });
                   const data = await response.json();
                   console.log('Search results:', data);
                   
@@ -839,8 +1127,9 @@
               setLoading(sendButton, true);
               
               try {
-                const response = await fetch('/system-admin/api/send-message/', {
+                const response = await fetch('/messaging/api/send-message/', {
                   method: 'POST',
+                  credentials: 'same-origin',
                   headers: {
                     'Content-Type': 'application/json',
                     'X-CSRFToken': getCookie('csrftoken')

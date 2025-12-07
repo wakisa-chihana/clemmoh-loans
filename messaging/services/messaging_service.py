@@ -74,7 +74,7 @@ class MessagingService:
         return conversation
 
     @staticmethod
-    def send_message(conversation, sender, body, tagged_users=None, attachments=None):
+    def send_message(conversation, sender, body, tagged_users=None, tagged_loans=None, attachments=None, parent_message=None, message_type='text'):
         """
         Send a message in a conversation.
         """
@@ -82,11 +82,16 @@ class MessagingService:
             message = Message.objects.create(
                 conversation=conversation,
                 sender=sender,
-                body=body
+                body=body,
+                parent_message=parent_message,
+                message_type=message_type
             )
 
             if tagged_users:
                 message.tagged_users.set(tagged_users)
+
+            if tagged_loans:
+                message.tagged_loans.set(tagged_loans)
 
             if attachments:
                 for attachment in attachments:
@@ -149,28 +154,45 @@ class MessagingService:
         ).exclude(sender=user).update(is_read=True)
 
     @staticmethod
-    def parse_tagged_users(body):
+    def parse_tagged_entities(body, user):
         """
-        Parse @username mentions from message body.
-        Returns tuple of (cleaned_body, tagged_users_list)
+        Parse @username and @loan_id mentions from message body.
+        Returns tuple of (cleaned_body, tagged_users_list, tagged_loans_list)
         Enhanced to handle multiple @ mentions and preserve formatting.
+        Validates permissions: customers can only tag their own loans, admins can tag any loan.
         """
-        # Find all @username patterns (word characters, dots, underscores)
-        tagged_usernames = re.findall(r'@(\w+(?:\.\w+)*)', body)
+        from loans.models import Loan
 
-        # Remove @ mentions from body but keep the username
-        cleaned_body = re.sub(r'@(\w+(?:\.\w+)*)', r'\1', body)
+        # Find all @ patterns (word characters, dots, underscores, numbers)
+        tagged_entities = re.findall(r'@(\w+(?:\.\w+|\d+)*)', body)
 
-        # Get users by username
+        # Remove @ mentions from body but keep the entity
+        cleaned_body = re.sub(r'@(\w+(?:\.\w+|\d+)*)', r'\1', body)
+
+        # Separate users and loans
         tagged_users = []
-        for username in tagged_usernames:
-            try:
-                user = User.objects.get(username=username)
-                tagged_users.append(user)
-            except User.DoesNotExist:
-                pass  # Ignore invalid usernames
+        tagged_loans = []
+        is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
 
-        return cleaned_body.strip(), tagged_users
+        for entity in tagged_entities:
+            # Try to match as loan first (check if it looks like a loan ID)
+            try:
+                # If entity contains digits and might be a loan ID
+                if any(char.isdigit() for char in entity):
+                    loan = Loan.objects.get(application_id=entity)
+                    # Check permissions
+                    if is_admin or loan.user == user:
+                        tagged_loans.append(loan)
+                    # If not authorized, silently ignore (don't add to tagged_loans)
+                else:
+                    # Try as username
+                    tagged_user = User.objects.get(username=entity)
+                    tagged_users.append(tagged_user)
+            except (Loan.DoesNotExist, User.DoesNotExist, ValueError):
+                # Silently ignore invalid tags
+                pass
+
+        return cleaned_body.strip(), tagged_users, tagged_loans
 
     @staticmethod
     def get_conversations_for_admin(admin_user):
@@ -293,26 +315,49 @@ class MessagingService:
         return context
         
     @staticmethod
-    def get_conversation_participants(conversation, requesting_user):
+    def get_messages_paginated(conversation, page=1, page_size=50):
         """
-        Get participants for a conversation with access control.
+        Get messages for a conversation with pagination.
+        Returns messages in reverse chronological order (newest first).
         """
-        is_admin = getattr(requesting_user, 'is_staff', False) or getattr(requesting_user, 'is_superuser', False)
+        from django.core.paginator import Paginator
 
-        participants = []
-        for participant in conversation.participants.all():
-            # Hide sensitive info for non-admins
-            participant_data = {
-                'id': participant.id,
-                'name': f"{participant.first_name} {participant.last_name}",
-                'is_current_user': participant.id == requesting_user.id,
-                'is_admin': getattr(participant, 'is_staff', False) or getattr(participant, 'is_superuser', False)
+        messages = conversation.messages.select_related('sender').prefetch_related(
+            'tagged_users', 'attachments', 'replies'
+        ).order_by('-sent_at')
+
+        paginator = Paginator(messages, page_size)
+        page_obj = paginator.get_page(page)
+
+        return {
+            'messages': list(page_obj.object_list),
+            'pagination': {
+                'current_page': page_obj.number,
+                'total_pages': paginator.num_pages,
+                'has_next': page_obj.has_next(),
+                'has_previous': page_obj.has_previous(),
+                'total_count': paginator.count
             }
+        }
 
-            # Only show email/contact for admins or the user themselves
-            if is_admin or participant.id == requesting_user.id:
-                participant_data['email'] = participant.email
+    @staticmethod
+    def search_messages(conversation, query, user=None):
+        """
+        Search messages in a conversation.
+        """
+        from django.db.models import Q
 
-            participants.append(participant_data)
+        messages = conversation.messages.select_related('sender').prefetch_related(
+            'tagged_users', 'attachments'
+        ).filter(
+            Q(body__icontains=query) |
+            Q(sender__first_name__icontains=query) |
+            Q(sender__last_name__icontains=query)
+        ).order_by('-sent_at')
 
-        return participants
+        # If user provided, filter by access permissions
+        if user:
+            # Additional filtering can be added here based on user permissions
+            pass
+
+        return messages[:50]  # Limit results

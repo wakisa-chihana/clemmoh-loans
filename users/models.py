@@ -80,6 +80,8 @@ class User(AbstractBaseUser, PermissionsMixin):
 	created_at = models.DateTimeField(default=timezone.now)
 	updated_at = models.DateTimeField(auto_now=True)
 	deleted_at = models.DateTimeField(null=True, blank=True)
+	is_online = models.BooleanField(default=False, help_text="User's online status")
+	last_seen = models.DateTimeField(null=True, blank=True, help_text="Last time user was online")
 
 	# Override groups and user_permissions to avoid reverse accessor clashes
 	groups = models.ManyToManyField(

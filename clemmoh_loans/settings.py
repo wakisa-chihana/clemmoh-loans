@@ -63,6 +63,7 @@ INSTALLED_APPS += [
     'transactions',
     'notifications',
     'logs',
+    'channels',
 ]
 
 # Phone number and country support
@@ -73,6 +74,14 @@ INSTALLED_APPS += [
 
 # Custom user model
 AUTH_USER_MODEL = 'users.User'
+
+# Authentication settings
+LOGIN_URL = '/login/'
+
+# Session settings for 10-minute inactivity timeout
+SESSION_COOKIE_AGE = 3600  # 1 hour in seconds (longer than inactivity timeout)
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_SAVE_EVERY_REQUEST = True  # Update session on every request to track activity
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -105,6 +114,26 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'clemmoh_loans.wsgi.application'
+
+# ASGI application for Channels
+ASGI_APPLICATION = 'clemmoh_loans.asgi.application'
+
+# Channels configuration - use in-memory for development, Redis for production
+if DEBUG:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        },
+    }
+else:
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels_redis.core.RedisChannelLayer',
+            'CONFIG': {
+                'hosts': [('127.0.0.1', 6379)],
+            },
+        },
+    }
 
 
 # Database

@@ -40,7 +40,7 @@ def admin_required(view_func):
 	def _wrapped_view(request, *args, **kwargs):
 		if not request.user.is_authenticated:
 			return redirect('users:login')
-		if not (request.user.is_staff or request.user.is_superuser):
+		if not (getattr(request.user, 'is_staff', False) or request.user.is_superuser):
 			# Redirect regular users to their dashboard
 			return redirect('users:dashboard')
 		return view_func(request, *args, **kwargs)
@@ -52,7 +52,7 @@ def user_required(view_func):
 	def _wrapped_view(request, *args, **kwargs):
 		if not request.user.is_authenticated:
 			return redirect('users:login')
-		if request.user.is_staff or request.user.is_superuser:
+		if getattr(request.user, 'is_staff', False) or request.user.is_superuser:
 			# Redirect admin users to their dashboard
 			return redirect('/system-admin/dashboard/')
 		return view_func(request, *args, **kwargs)
@@ -68,6 +68,50 @@ def login_page(request):
 	return render(request, 'auth/login.html')
 
 
+def lock_session_view(request):
+	"""AJAX endpoint to lock the current session."""
+	if request.method == 'POST' and request.user.is_authenticated:
+		request.session['locked'] = True
+		return JsonResponse({'success': True})
+	return JsonResponse({'success': False}, status=400)
+
+def lock_screen_view(request):
+	"""Handle the lock screen for inactive users."""
+	# Only allow access if user is authenticated and session is locked
+	if not request.user.is_authenticated:
+		return redirect('users:login')
+	
+	if not request.session.get('locked', False):
+		# Not locked, redirect to dashboard
+		return redirect('users:dashboard')
+	
+	# Mark session as locked when accessing lock screen (in case it wasn't)
+	request.session['locked'] = True
+	
+	if request.method == 'POST':
+		# Check if user is still authenticated
+		if not request.user.is_authenticated:
+			return JsonResponse({'success': False, 'message': 'Session expired. Please log in again.'}, status=401)
+		
+		try:
+			password = request.POST.get('password')
+			if password and request.user.check_password(password):
+				# Password is correct, unlock the session
+				request.session['locked'] = False
+				request.session.set_expiry(600)  # Reset to 10 minutes
+				request.session.modified = True  # Ensure session is saved
+				return JsonResponse({'success': True, 'redirect_url': request.GET.get('next', '/dashboard/')})
+			else:
+				return JsonResponse({'success': False, 'message': 'Incorrect password'}, status=400)
+		except Exception as e:
+			return JsonResponse({'success': False, 'message': f'Server error: {str(e)}'}, status=500)
+	
+	# GET request - show lock screen
+	context = {
+		'user': request.user,
+		'next': request.GET.get('next', '/dashboard/')
+	}
+	return render(request, 'auth/lock_screen.html', context)
 def csrf_failure(request, reason=""):
 	"""Handle CSRF failures with appropriate response format for AJAX vs regular requests."""
 	# Always return JSON for POST requests or JSON content type

@@ -147,3 +147,11 @@ webencodings==0.5.1
 websocket-client==1.9.0
 websockets==15.0.1
 WTForms==3.1.2
+channels==4.1.0
+channels-redis==4.2.0
+celery==5.4.0
+django-celery-beat==2.6.0
+django-celery-results==2.6.0
+django-elasticsearch-dsl==8.0
+elasticsearch==8.15.0
+django-redis==5.4.0

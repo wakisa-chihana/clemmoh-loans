@@ -27,7 +27,7 @@ def api_loan_rejection_reasons(request):
 @login_required
 def user_messaging(request):
     """Messaging page for regular users."""
-    if request.user.is_staff or request.user.is_superuser:
+    if getattr(request.user, 'is_staff', False) or request.user.is_superuser:
         return redirect('/system-admin/messaging/')
     return render(request, 'systems_users/messaging.html')
 
@@ -133,43 +133,101 @@ def api_conversation_messages(request, conversation_id):
             )
             return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
 
+        # Handle search query
+        search_query = request.GET.get('search', '').strip()
+
+        # Get pagination parameters
+        page = int(request.GET.get('page', 1))
+        page_size = min(int(request.GET.get('page_size', 50)), 100)  # Max 100 messages per page
+
+        if search_query:
+            # Search messages
+            messages_qs = MessagingService.search_messages(conversation, search_query, user)
+            messages_data = []
+            for message in messages_qs:
+                messages_data.append({
+                    'id': message.id,
+                    'body': message.body,
+                    'sender': {
+                        'id': message.sender.id if message.sender else None,
+                        'name': f"{message.sender.first_name} {message.sender.last_name}" if message.sender else 'System',
+                        'is_current_user': message.sender.id == user.id if message.sender else False
+                    },
+                    'sent_at': message.sent_at.isoformat(),
+                    'is_read': message.is_read,
+                    'tagged_users': [{'id': u.id, 'name': f"{u.first_name} {u.last_name}"} for u in message.tagged_users.all()],
+                    'tagged_loans': [{
+                        'id': loan.id,
+                        'application_id': loan.application_id,
+                        'amount': str(loan.amount) if loan.amount else None
+                    } for loan in message.tagged_loans.all()],
+                    'attachments': [{
+                        'id': att.id,
+                        'file_name': att.file.name.split('/')[-1],
+                        'file_url': att.file.url,
+                        'file_size': att.file.size
+                    } for att in message.attachments.all()],
+                    'reactions': message.reactions or {},
+                    'parent_message_id': message.parent_message.id if message.parent_message else None,
+                    'message_type': message.message_type,
+                    'replies_count': message.replies.count()
+                })
+
+            response_data = {
+                'messages': messages_data,
+                'search_query': search_query,
+                'total_count': len(messages_data)
+            }
+        else:
+            # Get paginated messages
+            result = MessagingService.get_messages_paginated(conversation, page, page_size)
+            messages_data = []
+            for message in result['messages']:
+                messages_data.append({
+                    'id': message.id,
+                    'body': message.body,
+                    'sender': {
+                        'id': message.sender.id if message.sender else None,
+                        'name': f"{message.sender.first_name} {message.sender.last_name}" if message.sender else 'System',
+                        'is_current_user': message.sender.id == user.id if message.sender else False
+                    },
+                    'sent_at': message.sent_at.isoformat(),
+                    'is_read': message.is_read,
+                    'tagged_users': [{'id': u.id, 'name': f"{u.first_name} {u.last_name}"} for u in message.tagged_users.all()],
+                    'tagged_loans': [{
+                        'id': loan.id,
+                        'application_id': loan.application_id,
+                        'amount': str(loan.amount) if loan.amount else None
+                    } for loan in message.tagged_loans.all()],
+                    'attachments': [{
+                        'id': att.id,
+                        'file_name': att.file.name.split('/')[-1],
+                        'file_url': att.file.url,
+                        'file_size': att.file.size
+                    } for att in message.attachments.all()],
+                    'reactions': message.reactions or {},
+                    'parent_message_id': message.parent_message.id if message.parent_message else None,
+                    'message_type': message.message_type,
+                    'replies_count': message.replies.count()
+                })
+
+            response_data = {
+                'messages': messages_data,
+                'pagination': result['pagination']
+            }
+
         # Mark messages as read using service
         try:
             MessagingService.mark_messages_as_read(conversation, user)
         except Exception:
             logging.exception('mark_messages_as_read failed')
 
-        # Get messages with related data
-        messages = conversation.messages.select_related('sender').prefetch_related('tagged_users', 'attachments').order_by('sent_at')
-
-        messages_data = []
-        for message in messages:
-            messages_data.append({
-                'id': message.id,
-                'body': message.body,
-                'sender': {
-                    'id': message.sender.id if message.sender else None,
-                    'name': f"{message.sender.first_name} {message.sender.last_name}" if message.sender else 'System',
-                    'is_current_user': message.sender.id == user.id if message.sender else False
-                },
-                'sent_at': message.sent_at.isoformat(),
-                'is_read': message.is_read,
-                'tagged_users': [{'id': u.id, 'name': f"{u.first_name} {u.last_name}"} for u in message.tagged_users.all()],
-                'attachments': [{
-                    'id': att.id,
-                    'file_name': att.file.name.split('/')[-1],
-                    'file_url': att.file.url,
-                    'file_size': att.file.size
-                } for att in message.attachments.all()]
-            })
-
         # Get conversation context
         conversation_context = MessagingService.get_conversation_context(conversation, user)
 
-        return JsonResponse({
-            'conversation': conversation_context,
-            'messages': messages_data
-        })
+        response_data['conversation'] = conversation_context
+
+        return JsonResponse(response_data)
 
     except Exception as e:
         logging.exception('api_conversation_messages failed')
@@ -289,8 +347,27 @@ def api_send_message(request):
         else:
             return JsonResponse({'error': 'Either conversation_id or recipient_id is required'}, status=400)
 
-        # Parse tagged users from message body
-        cleaned_body, tagged_users = MessagingService.parse_tagged_users(body)
+        # Parse additional parameters
+        parent_message_id = None
+        message_type = 'text'
+
+        if content_type.startswith('application/json'):
+            parent_message_id = data.get('parent_message_id')
+            message_type = data.get('message_type', 'text')
+        else:
+            parent_message_id = request.POST.get('parent_message_id')
+            message_type = request.POST.get('message_type', 'text')
+
+        # Validate parent message if provided
+        parent_message = None
+        if parent_message_id:
+            try:
+                parent_message = Message.objects.get(id=parent_message_id, conversation=conversation)
+            except Message.DoesNotExist:
+                return JsonResponse({'error': 'Parent message not found'}, status=400)
+
+        # Parse tagged users and loans from message body
+        cleaned_body, tagged_users, tagged_loans = MessagingService.parse_tagged_entities(body, user)
 
         # Handle file attachments
         attachments = []
@@ -309,7 +386,10 @@ def api_send_message(request):
             sender=user,
             body=cleaned_body,
             tagged_users=tagged_users,
-            attachments=attachments
+            tagged_loans=tagged_loans,
+            attachments=attachments,
+            parent_message=parent_message,
+            message_type=message_type
         )
 
         return JsonResponse({
@@ -325,11 +405,20 @@ def api_send_message(request):
                 'sent_at': message.sent_at.isoformat(),
                 'is_read': message.is_read,
                 'tagged_users': [{'id': u.id, 'name': f"{u.first_name} {u.last_name}"} for u in message.tagged_users.all()],
+                'tagged_loans': [{
+                    'id': loan.id,
+                    'application_id': loan.application_id,
+                    'amount': str(loan.amount) if loan.amount else None
+                } for loan in message.tagged_loans.all()],
                 'attachments': [{
                     'id': att.id,
                     'file_name': att.file.name.split('/')[-1],
                     'file_url': att.file.url
-                } for att in message.attachments.all()]
+                } for att in message.attachments.all()],
+                'reactions': message.reactions or {},
+                'parent_message_id': message.parent_message.id if message.parent_message else None,
+                'message_type': message.message_type,
+                'replies_count': message.replies.count()
             },
             'conversation_id': conversation.id
         })
@@ -394,6 +483,86 @@ def api_search_users(request):
         return JsonResponse({'users': users_data})
     
     except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
+@login_required
+@csrf_exempt
+def api_add_reaction(request, message_id):
+    """API endpoint to add or remove a reaction to a message."""
+    if request.method not in ('POST', 'DELETE'):
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    try:
+        message = get_object_or_404(Message, id=message_id)
+        user = request.user
+
+        # Check if user has access to the conversation
+        if not message.conversation.participants.filter(id=user.id).exists():
+            return JsonResponse({'error': 'Access denied'}, status=403)
+
+        # Get reaction from request
+        if request.method == 'POST':
+            data = json.loads(request.body) if request.body else {}
+            reaction = data.get('reaction')
+            if not reaction:
+                return JsonResponse({'error': 'Reaction is required'}, status=400)
+
+            message.add_reaction(reaction, user)
+            action = 'added'
+        else:  # DELETE
+            reaction = request.GET.get('reaction')
+            if not reaction:
+                return JsonResponse({'error': 'Reaction is required'}, status=400)
+
+            message.remove_reaction(reaction, user)
+            action = 'removed'
+
+        return JsonResponse({
+            'success': True,
+            'action': action,
+            'reaction': reaction,
+            'reactions': message.reactions
+        })
+
+    except Exception as e:
+        logging.exception('api_add_reaction failed')
+        return JsonResponse({'error': 'Failed to update reaction', 'detail': str(e)}, status=500)
+
+
+@login_required
+def api_search_conversations(request):
+    """API endpoint to search conversations."""
+    try:
+        query = request.GET.get('q', '').strip()
+        if len(query) < 2:
+            return JsonResponse({'conversations': []})
+
+        user = request.user
+        is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
+
+        # Search conversations where user is participant
+        conversations = Conversation.objects.filter(
+            participants=user
+        ).filter(
+            Q(subject__icontains=query) |
+            Q(messages__body__icontains=query) |
+            Q(messages__sender__first_name__icontains=query) |
+            Q(messages__sender__last_name__icontains=query)
+        ).distinct().select_related().prefetch_related(
+            'participants', 'messages', 'messages__sender'
+        )[:20]
+
+        conversations_data = []
+        for conversation in conversations:
+            # Use enhanced context
+            conv_context = MessagingService.get_conversation_context(conversation, user)
+            conversations_data.append(conv_context)
+
+        return JsonResponse({'conversations': conversations_data})
+
+    except Exception as e:
+        logging.exception('api_search_conversations failed')
         return JsonResponse({'error': str(e)}, status=500)
 
 

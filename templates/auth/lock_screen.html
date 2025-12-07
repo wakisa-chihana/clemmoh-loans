@@ -138,16 +138,27 @@
                 submitBtn.disabled = true;
 
                 const formData = new FormData(this);
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
                 fetch('', {
                     method: 'POST',
                     body: formData,
+                    credentials: 'same-origin',
                     headers: {
-                        'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+                        'X-CSRFToken': csrfToken,
                         'X-Requested-With': 'XMLHttpRequest'
                     }
                 })
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) {
+                        // If response is not ok, check if it's a redirect (authentication issue)
+                        if (response.status === 302 || response.status === 401) {
+                            throw new Error('Authentication failed. Please refresh the page.');
+                        }
+                        throw new Error(`Server error: ${response.status}`);
+                    }
+                    return response.json();
+                })
                 .then(data => {
                     if (data.success) {
                         showAlert('Access granted. Redirecting...', 'success');
