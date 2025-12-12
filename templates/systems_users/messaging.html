@@ -230,6 +230,7 @@
   let currentConversationId = null;
   let conversations = [];
   let messagesPolling = null;
+  let typingTimeout = null;
 
   // In-memory messages cache (conversationId -> messages[])
   let messagesCache = {};
@@ -524,7 +525,6 @@
 
     // Auto-resize textarea with typing indicators
     const messageInput = document.getElementById('message-input');
-    let typingTimeout;
     
     messageInput.addEventListener('input', function() {
       this.style.height = 'auto';
@@ -615,6 +615,23 @@
       renderConversations(conversations);
       
       document.getElementById('total-messages').textContent = data.pagination.total;
+
+      // Update unread count badge in sidebar (cap at 9+)
+      try {
+        const badge = document.getElementById('sidebar-messages-count');
+        if (badge) {
+          const unreadTotal = (conversations || []).reduce((acc, c) => acc + (c.unread_count || 0), 0);
+          if (unreadTotal > 0) {
+            badge.style.display = 'inline-block';
+            badge.textContent = unreadTotal > 9 ? '9+' : String(unreadTotal);
+          } else {
+            badge.style.display = 'none';
+            badge.textContent = '0';
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to update sidebar unread badge', e);
+      }
     } catch (error) {
       console.error('Error loading conversations:', error);
       hideConversationsSkeleton();

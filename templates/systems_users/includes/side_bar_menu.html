@@ -45,7 +45,9 @@
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/messaging/user/' in request.path %}active{% endif %}" href="{{ user_messaging_url }}">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-comments"></span></span><span class="nav-link-text ps-1">Messages</span></div>
+                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-comments"></span></span><span class="nav-link-text ps-1">Messages</span>
+                          <span id="sidebar-messages-count" class="badge bg-danger ms-2" style="font-size:0.65rem; display:none;">0</span>
+                        </div>
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/notifications/user/' in request.path %}active{% endif %}" href="{{ user_notifications_url }}">
