@@ -8,6 +8,7 @@ from django.core.mail import send_mail
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.conf import settings
+import logging
 from django.core.mail import get_connection
 from django.urls import reverse
 from datetime import timedelta
@@ -15,8 +16,9 @@ from functools import wraps
 import random
 import string
 import json
-import logging
 from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument, Device
+
+logger = logging.getLogger(__name__)
 from .email_utils import send_two_factor_email
 from loans.models import Loan, LoanSchedule, InterestRateConfig
 from notifications.models import Notification
@@ -113,9 +115,23 @@ def lock_screen_view(request):
 				request.session['locked'] = False
 				request.session.set_expiry(600)  # Reset to 10 minutes
 				request.session.modified = True  # Ensure session is saved
+				# Reset failed attempts on success
+				request.session.pop('lock_screen_failed_attempts', None)
 				return JsonResponse({'success': True, 'redirect_url': request.GET.get('next', '/dashboard/')})
 			else:
-				return JsonResponse({'success': False, 'message': 'Incorrect password'}, status=400)
+				# Increment failed attempts
+				failed_attempts = request.session.get('lock_screen_failed_attempts', 0) + 1
+				request.session['lock_screen_failed_attempts'] = failed_attempts
+				request.session.modified = True
+				
+				# Log failed attempt
+				logger.warning('Failed unlock attempt for user %s from IP %s (attempt %d)', 
+					request.user.username, request.META.get('REMOTE_ADDR'), failed_attempts)
+				
+				if failed_attempts >= 5:
+					return JsonResponse({'success': False, 'message': 'Too many failed attempts. Please wait a few minutes before trying again.'}, status=429)
+				else:
+					return JsonResponse({'success': False, 'message': 'Incorrect password'}, status=400)
 		except Exception as e:
 			return JsonResponse({'success': False, 'message': f'Server error: {str(e)}'}, status=500)
 	

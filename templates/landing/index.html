@@ -6,8 +6,8 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Clemmoh | Loans</title>
-  <meta name="description" content="">
-  <meta name="keywords" content="">
+  <meta name="description" content="Clemmoh Loans offers quick, flexible loans with competitive rates. Apply online for personal, business, and weekly loans tailored to your needs.">
+  <meta name="keywords" content="loans, personal loans, business loans, quick loans, flexible terms, Clemmoh Loans">
 
   <!-- Favicons -->
   <!-- Provide multiple sizes so browsers can pick a larger icon when available -->
@@ -62,6 +62,69 @@
     .header.header-scrolled .container-fluid{
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+  }
+
+  /* Responsive header adjustments */
+  @media (max-width: 991.98px) {
+    .header .container-fluid {
+      padding-left: 15px;
+      padding-right: 15px;
+    }
+    .header .logo img {
+      max-width: 30px;
+      height: auto;
+    }
+    .header .sitename {
+      font-size: 1.2rem;
+    }
+    .navmenu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+      z-index: 9999;
+    }
+    .navmenu.active {
+      display: block;
+    }
+    .navmenu ul {
+      flex-direction: column;
+      margin: 0;
+      padding: 10px 0;
+    }
+    .navmenu ul li {
+      margin: 0;
+      text-align: center;
+    }
+    .navmenu ul li a {
+      padding: 10px 20px;
+      display: block;
+      color: #333;
+    }
+    .mobile-nav-toggle {
+      display: block !important;
+      cursor: pointer;
+      font-size: 1.5rem;
+      color: #333;
+      margin-left: auto;
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    .header .sitename {
+      font-size: 1rem;
+    }
+    .header-buttons {
+      display: none !important;
+    }
+    .navmenu ul li a {
+      padding: 12px 15px;
+      font-size: 0.9rem;
     }
   }
   </style>
@@ -140,7 +203,6 @@
               </li>
             </ul>
           </li>
-          <li><a href="#contact">Contact</a></li>
         </ul>
         <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
       </nav>
@@ -188,9 +250,9 @@
           <div class="col-lg-6 d-flex flex-column justify-content-center" data-aos="fade-up" data-aos-delay="200">
             <div class="content">
               <h3>Who We Are</h3>
-              <h2>Expedita voluptas omnis cupiditate totam eveniet nobis sint iste. Dolores est repellat corrupti reprehenderit.</h2>
+              <h2>Empowering Your Financial Future with Reliable Loan Solutions</h2>
               <p>
-                Quisquam vel ut sint cum eos hic dolores aperiam. Sed deserunt et. Inventore et et dolor consequatur itaque ut voluptate sed et. Magnam nam ipsum tenetur suscipit voluptatum nam et est corrupti.
+                At Clemmoh Loans, we are committed to providing accessible and flexible loan options tailored to meet your personal and business needs. With a focus on transparency, quick approvals, and competitive rates, we help you achieve your goals without the hassle.
               </p>
               <div class="text-center text-lg-start">
                 <a href="#" class="btn-read-more d-inline-flex align-items-center justify-content-center align-self-center">
@@ -226,24 +288,24 @@
           <div class="col-lg-4" data-aos="fade-up" data-aos-delay="100">
             <div class="card">
               <img src="{% static 'landing/assets/img/values-1.png' %}" class="img-fluid" alt="">
-              <h3>Ad cupiditate sed est odio</h3>
-              <p>Eum ad dolor et. Autem aut fugiat debitis voluptatem consequuntur sit. Et veritatis id.</p>
+              <h3>Trust & Transparency</h3>
+              <p>We prioritize clear communication and honest practices to build lasting relationships with our clients.</p>
             </div>
           </div><!-- End Card Item -->
 
           <div class="col-lg-4" data-aos="fade-up" data-aos-delay="200">
             <div class="card">
               <img src="{% static 'landing/assets/img/values-2.png' %}" class="img-fluid" alt="">
-              <h3>Voluptatem voluptatum alias</h3>
-              <p>Repudiandae amet nihil natus in distinctio suscipit id. Doloremque ducimus ea sit non.</p>
+              <h3>Flexibility & Speed</h3>
+              <p>Our loan options are designed to adapt to your schedule, with fast processing to get you the funds when you need them.</p>
             </div>
           </div><!-- End Card Item -->
 
           <div class="col-lg-4" data-aos="fade-up" data-aos-delay="300">
             <div class="card">
               <img src="{% static 'landing/assets/img/values-3.png' %}" class="img-fluid" alt="">
-              <h3>Fugit cupiditate alias nobis.</h3>
-              <p>Quam rem vitae est autem molestias explicabo debitis sint. Vero aliquid quidem commodi.</p>
+              <h3>Customer-Centric Approach</h3>
+              <p>Your financial well-being is our top priority, offering personalized support every step of the way.</p>
             </div>
           </div><!-- End Card Item -->
 
@@ -264,7 +326,7 @@
             <div class="stats-item d-flex align-items-center w-100 h-100">
               <i class="bi bi-emoji-smile color-blue flex-shrink-0"></i>
               <div>
-                <span data-purecounter-start="0" data-purecounter-end="232" data-purecounter-duration="1" class="purecounter"></span>
+                <span data-purecounter-start="0" data-purecounter-end="1250" data-purecounter-duration="1" class="purecounter"></span>
                 <p>Happy Clients</p>
               </div>
             </div>
@@ -274,8 +336,8 @@
             <div class="stats-item d-flex align-items-center w-100 h-100">
               <i class="bi bi-journal-richtext color-orange flex-shrink-0" style="color: #ee6c20;"></i>
               <div>
-                <span data-purecounter-start="0" data-purecounter-end="521" data-purecounter-duration="1" class="purecounter"></span>
-                <p>Projects</p>
+                <span data-purecounter-start="0" data-purecounter-end="850" data-purecounter-duration="1" class="purecounter"></span>
+                <p>Loans Approved</p>
               </div>
             </div>
           </div><!-- End Stats Item -->
@@ -284,7 +346,7 @@
             <div class="stats-item d-flex align-items-center w-100 h-100">
               <i class="bi bi-headset color-green flex-shrink-0" style="color: #15be56;"></i>
               <div>
-                <span data-purecounter-start="0" data-purecounter-end="1463" data-purecounter-duration="1" class="purecounter"></span>
+                <span data-purecounter-start="0" data-purecounter-end="5000" data-purecounter-duration="1" class="purecounter"></span>
                 <p>Hours Of Support</p>
               </div>
             </div>
@@ -294,8 +356,8 @@
             <div class="stats-item d-flex align-items-center w-100 h-100">
               <i class="bi bi-people color-pink flex-shrink-0" style="color: #bb0852;"></i>
               <div>
-                <span data-purecounter-start="0" data-purecounter-end="15" data-purecounter-duration="1" class="purecounter"></span>
-                <p>Hard Workers</p>
+                <span data-purecounter-start="0" data-purecounter-end="25" data-purecounter-duration="1" class="purecounter"></span>
+                <p>Expert Staff</p>
               </div>
             </div>
           </div><!-- End Stats Item -->
@@ -312,7 +374,7 @@
       <!-- Section Title -->
       <div class="container section-title" data-aos="fade-up">
         <h2>Features</h2>
-        <p>Our Advacedd Features<br></p>
+        <p>Our Advanced Features<br></p>
       </div><!-- End Section Title -->
 
       <div class="container">
@@ -329,42 +391,42 @@
               <div class="col-md-6" data-aos="fade-up" data-aos-delay="200">
                 <div class="feature-box d-flex align-items-center">
                   <i class="bi bi-check"></i>
-                  <h3>Eos aspernatur rem</h3>
+                  <h3>Quick Approval</h3>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6" data-aos="fade-up" data-aos-delay="300">
                 <div class="feature-box d-flex align-items-center">
                   <i class="bi bi-check"></i>
-                  <h3>Facilis neque ipsa</h3>
+                  <h3>Flexible Repayment</h3>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6" data-aos="fade-up" data-aos-delay="400">
                 <div class="feature-box d-flex align-items-center">
                   <i class="bi bi-check"></i>
-                  <h3>Volup amet volupt</h3>
+                  <h3>Low Interest Rates</h3>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6" data-aos="fade-up" data-aos-delay="500">
                 <div class="feature-box d-flex align-items-center">
                   <i class="bi bi-check"></i>
-                  <h3>Rerum omnis sint</h3>
+                  <h3>Secure Online Application</h3>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6" data-aos="fade-up" data-aos-delay="600">
                 <div class="feature-box d-flex align-items-center">
                   <i class="bi bi-check"></i>
-                  <h3>Alias possimus</h3>
+                  <h3>24/7 Customer Support</h3>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6" data-aos="fade-up" data-aos-delay="700">
                 <div class="feature-box d-flex align-items-center">
                   <i class="bi bi-check"></i>
-                  <h3>Repellendus molli</h3>
+                  <h3>No Hidden Fees</h3>
                 </div>
               </div><!-- End Feature Item -->
 
@@ -391,48 +453,48 @@
               <div class="col-md-6 icon-box">
                 <i class="bi bi-award"></i>
                 <div>
-                  <h4>Corporis voluptates sit</h4>
-                  <p>Consequuntur sunt aut quasi enim aliquam quae harum pariatur laboris nisi ut aliquip</p>
+                  <h4>Trusted by Thousands</h4>
+                  <p>Our reputation is built on years of reliable service and satisfied customers across the region.</p>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6 icon-box">
                 <i class="bi bi-card-checklist"></i>
                 <div>
-                  <h4>Ullamco laboris nisi</h4>
-                  <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt</p>
+                  <h4>Easy Application Process</h4>
+                  <p>Apply online in minutes with our user-friendly platform and get a decision quickly.</p>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6 icon-box">
                 <i class="bi bi-dribbble"></i>
                 <div>
-                  <h4>Labore consequatur</h4>
-                  <p>Aut suscipit aut cum nemo deleniti aut omnis. Doloribus ut maiores omnis facere</p>
+                  <h4>Customized Loan Options</h4>
+                  <p>Choose from a variety of loan types tailored to personal, business, or emergency needs.</p>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6 icon-box">
                 <i class="bi bi-filter-circle"></i>
                 <div>
-                  <h4>Beatae veritatis</h4>
-                  <p>Expedita veritatis consequuntur nihil tempore laudantium vitae denat pacta</p>
+                  <h4>Competitive Rates</h4>
+                  <p>Enjoy some of the best interest rates in the market without compromising on quality.</p>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6 icon-box">
                 <i class="bi bi-lightning-charge"></i>
                 <div>
-                  <h4>Molestiae dolor</h4>
-                  <p>Et fuga et deserunt et enim. Dolorem architecto ratione tensa raptor marte</p>
+                  <h4>Fast Disbursement</h4>
+                  <p>Once approved, funds are transferred to your account within 24 hours.</p>
                 </div>
               </div><!-- End Feature Item -->
 
               <div class="col-md-6 icon-box">
                 <i class="bi bi-patch-check"></i>
                 <div>
-                  <h4>Explicabo consectetur</h4>
-                  <p>Est autem dicta beatae suscipit. Sint veritatis et sit quasi ab aut inventore</p>
+                  <h4>Secure & Confidential</h4>
+                  <p>Your personal and financial information is protected with top-tier security measures.</p>
                 </div>
               </div><!-- End Feature Item -->
 
@@ -466,8 +528,8 @@
           <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="100">
             <div class="service-item item-cyan position-relative">
               <i class="bi bi-activity icon"></i>
-              <h3>Nesciunt Mete</h3>
-              <p>Provident nihil minus qui consequatur non omnis maiores. Eos accusantium minus dolores iure perferendis tempore et consequatur.</p>
+              <h3>Personal Loans</h3>
+              <p>Flexible personal loans for emergencies, vacations, or major purchases with competitive rates.</p>
               <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -475,8 +537,8 @@
           <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="200">
             <div class="service-item item-orange position-relative">
               <i class="bi bi-broadcast icon"></i>
-              <h3>Eosle Commodi</h3>
-              <p>Ut autem aut autem non a. Sint sint sit facilis nam iusto sint. Libero corrupti neque eum hic non ut nesciunt dolorem.</p>
+              <h3>Business Loans</h3>
+              <p>Support your business growth with tailored loan solutions designed for entrepreneurs.</p>
               <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -484,8 +546,8 @@
           <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="300">
             <div class="service-item item-teal position-relative">
               <i class="bi bi-easel icon"></i>
-              <h3>Ledo Markt</h3>
-              <p>Ut excepturi voluptatem nisi sed. Quidem fuga consequatur. Minus ea aut. Vel qui id voluptas adipisci eos earum corrupti.</p>
+              <h3>Weekly Loans</h3>
+              <p>Reliable weekly repayment plans that fit your budget and lifestyle.</p>
               <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -493,8 +555,8 @@
           <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="400">
             <div class="service-item item-red position-relative">
               <i class="bi bi-bounding-box-circles icon"></i>
-              <h3>Asperiores Commodi</h3>
-              <p>Non et temporibus minus omnis sed dolor esse consequatur. Cupiditate sed error ea fuga sit provident adipisci neque.</p>
+              <h3>Loan Refinancing</h3>
+              <p>Refinance existing loans to lower rates and improve your financial situation.</p>
               <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -502,8 +564,8 @@
           <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="500">
             <div class="service-item item-indigo position-relative">
               <i class="bi bi-calendar4-week icon"></i>
-              <h3>Velit Doloremque.</h3>
-              <p>Cumque et suscipit saepe. Est maiores autem enim facilis ut aut ipsam corporis aut. Sed animi at autem alias eius labore.</p>
+              <h3>Debt Consolidation</h3>
+              <p>Combine multiple debts into one manageable loan with better terms.</p>
               <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -511,8 +573,8 @@
           <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="600">
             <div class="service-item item-pink position-relative">
               <i class="bi bi-chat-square-text icon"></i>
-              <h3>Dolori Architecto</h3>
-              <p>Hic molestias ea quibusdam eos. Fugiat enim doloremque aut neque non et debitis iure. Corrupti recusandae ducimus enim.</p>
+              <h3>Financial Counseling</h3>
+              <p>Get expert advice on managing your finances and choosing the right loan option.</p>
               <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -538,74 +600,74 @@
 
           <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="100">
             <div class="pricing-tem">
-              <h3 style="color: #20c997;">Free Plan</h3>
-              <div class="price"><sup>$</sup>0<span> / mo</span></div>
+              <h3 style="color: #20c997;">Basic Loan</h3>
+              <div class="price"><sup>$</sup>500<span> - $5,000</span></div>
               <div class="icon">
                 <i class="bi bi-box" style="color: #20c997;"></i>
               </div>
               <ul>
-                <li>Aida dere</li>
-                <li>Nec feugiat nisl</li>
-                <li>Nulla at volutpat dola</li>
-                <li class="na">Pharetra massa</li>
-                <li class="na">Massa ultricies mi</li>
+                <li>Up to 12 months</li>
+                <li>Low interest rate</li>
+                <li>Quick approval</li>
+                <li class="na">No collateral needed</li>
+                <li class="na">Flexible terms</li>
               </ul>
-              <a href="#" class="btn-buy">Buy Now</a>
+              <a href="#" class="btn-buy">Apply Now</a>
             </div>
           </div><!-- End Pricing Item -->
 
           <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="200">
             <div class="pricing-tem">
               <span class="featured">Featured</span>
-              <h3 style="color: #0dcaf0;">Starter Plan</h3>
-              <div class="price"><sup>$</sup>19<span> / mo</span></div>
+              <h3 style="color: #0dcaf0;">Standard Loan</h3>
+              <div class="price"><sup>$</sup>5,000<span> - $20,000</span></div>
               <div class="icon">
                 <i class="bi bi-send" style="color: #0dcaf0;"></i>
               </div>
               <ul>
-                <li>Aida dere</li>
-                <li>Nec feugiat nisl</li>
-                <li>Nulla at volutpat dola</li>
-                <li>Pharetra massa</li>
-                <li class="na">Massa ultricies mi</li>
+                <li>Up to 24 months</li>
+                <li>Low interest rate</li>
+                <li>Quick approval</li>
+                <li>Flexible terms</li>
+                <li class="na">Priority support</li>
               </ul>
-              <a href="#" class="btn-buy">Buy Now</a>
+              <a href="#" class="btn-buy">Apply Now</a>
             </div>
           </div><!-- End Pricing Item -->
 
           <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="300">
             <div class="pricing-tem">
-              <h3 style="color: #fd7e14;">Business Plan</h3>
-              <div class="price"><sup>$</sup>29<span> / mo</span></div>
+              <h3 style="color: #fd7e14;">Premium Loan</h3>
+              <div class="price"><sup>$</sup>20,000<span> - $50,000</span></div>
               <div class="icon">
                 <i class="bi bi-airplane" style="color: #fd7e14;"></i>
               </div>
               <ul>
-                <li>Aida dere</li>
-                <li>Nec feugiat nisl</li>
-                <li>Nulla at volutpat dola</li>
-                <li>Pharetra massa</li>
-                <li>Massa ultricies mi</li>
+                <li>Up to 36 months</li>
+                <li>Low interest rate</li>
+                <li>Quick approval</li>
+                <li>Flexible terms</li>
+                <li>Priority support</li>
               </ul>
-              <a href="#" class="btn-buy">Buy Now</a>
+              <a href="#" class="btn-buy">Apply Now</a>
             </div>
           </div><!-- End Pricing Item -->
 
           <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="400">
             <div class="pricing-tem">
-              <h3 style="color: #0d6efd;">Ultimate Plan</h3>
-              <div class="price"><sup>$</sup>49<span> / mo</span></div>
+              <h3 style="color: #0d6efd;">Business Loan</h3>
+              <div class="price"><sup>$</sup>50,000<span> - $100,000</span></div>
               <div class="icon">
                 <i class="bi bi-rocket" style="color: #0d6efd;"></i>
               </div>
               <ul>
-                <li>Aida dere</li>
-                <li>Nec feugiat nisl</li>
-                <li>Nulla at volutpat dola</li>
-                <li>Pharetra massa</li>
-                <li>Massa ultricies mi</li>
+                <li>Up to 60 months</li>
+                <li>Low interest rate</li>
+                <li>Quick approval</li>
+                <li>Flexible terms</li>
+                <li>Priority support</li>
               </ul>
-              <a href="#" class="btn-buy">Buy Now</a>
+              <a href="#" class="btn-buy">Apply Now</a>
             </div>
           </div><!-- End Pricing Item -->
 
@@ -633,25 +695,25 @@
             <div class="faq-container">
 
               <div class="faq-item faq-active">
-                <h3>Non consectetur a erat nam at lectus urna duis?</h3>
+                <h3>How do I apply for a loan?</h3>
                 <div class="faq-content">
-                  <p>Feugiat pretium nibh ipsum consequat. Tempus iaculis urna id volutpat lacus laoreet non curabitur gravida. Venenatis lectus magna fringilla urna porttitor rhoncus dolor purus non.</p>
+                  <p>You can apply online through our website by filling out the application form. We'll review your details and get back to you within 24 hours.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
 
               <div class="faq-item">
-                <h3>Feugiat scelerisque varius morbi enim nunc faucibus a pellentesque?</h3>
+                <h3>What documents do I need?</h3>
                 <div class="faq-content">
-                  <p>Dolor sit amet consectetur adipiscing elit pellentesque habitant morbi. Id interdum velit laoreet id donec ultrices. Fringilla phasellus faucibus scelerisque eleifend donec pretium. Est pellentesque elit ullamcorper dignissim. Mauris ultrices eros in cursus turpis massa tincidunt dui.</p>
+                  <p>Typically, you'll need proof of identity, income, and address. For business loans, additional documents like business registration may be required.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
 
               <div class="faq-item">
-                <h3>Dolor sit amet consectetur adipiscing elit pellentesque?</h3>
+                <h3>What are the interest rates?</h3>
                 <div class="faq-content">
-                  <p>Eleifend mi in nulla posuere sollicitudin aliquam ultrices sagittis orci. Faucibus pulvinar elementum integer enim. Sem nulla pharetra diam sit amet nisl suscipit. Rutrum tellus pellentesque eu tincidunt. Lectus urna duis convallis convallis tellus. Urna molestie at elementum eu facilisis sed odio morbi quis</p>
+                  <p>Our interest rates vary based on the loan type and amount. We offer competitive rates starting from 8% APR. Contact us for a personalized quote.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
@@ -665,25 +727,25 @@
             <div class="faq-container">
 
               <div class="faq-item">
-                <h3>Ac odio tempor orci dapibus. Aliquam eleifend mi in nulla?</h3>
+                <h3>How long does approval take?</h3>
                 <div class="faq-content">
-                  <p>Dolor sit amet consectetur adipiscing elit pellentesque habitant morbi. Id interdum velit laoreet id donec ultrices. Fringilla phasellus faucibus scelerisque eleifend donec pretium. Est pellentesque elit ullamcorper dignissim. Mauris ultrices eros in cursus turpis massa tincidunt dui.</p>
+                  <p>Most applications are approved within 24-48 hours. Once approved, funds can be disbursed the same day.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
 
               <div class="faq-item">
-                <h3>Tempus quam pellentesque nec nam aliquam sem et tortor consequat?</h3>
+                <h3>Can I repay early?</h3>
                 <div class="faq-content">
-                  <p>Molestie a iaculis at erat pellentesque adipiscing commodo. Dignissim suspendisse in est ante in. Nunc vel risus commodo viverra maecenas accumsan. Sit amet nisl suscipit adipiscing bibendum est. Purus gravida quis blandit turpis cursus in</p>
+                  <p>Yes, you can repay your loan early without penalties. This can save you on interest costs.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
 
               <div class="faq-item">
-                <h3>Perspiciatis quod quo quos nulla quo illum ullam?</h3>
+                <h3>What if I miss a payment?</h3>
                 <div class="faq-content">
-                  <p>Enim ea facilis quaerat voluptas quidem et dolorem. Quis et consequatur non sed in suscipit sequi. Distinctio ipsam dolore et.</p>
+                  <p>Contact us immediately if you're unable to make a payment. We offer flexible solutions to help you manage your repayments.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
@@ -1180,7 +1242,7 @@
 
               <div class="post-content d-flex flex-column">
 
-                <h3 class="post-title">Eum ad dolor et. Autem aut fugiat debitis</h3>
+                <h3 class="post-title">Tips for Managing Your Loan Repayments</h3>
 
                 <div class="meta d-flex align-items-center">
                   <div class="d-flex align-items-center">
@@ -1211,7 +1273,7 @@
 
               <div class="post-content d-flex flex-column">
 
-                <h3 class="post-title">Et repellendus molestiae qui est sed omnis</h3>
+                <h3 class="post-title">How to Choose the Right Loan for Your Needs</h3>
 
                 <div class="meta d-flex align-items-center">
                   <div class="d-flex align-items-center">
@@ -1242,7 +1304,7 @@
 
               <div class="post-content d-flex flex-column">
 
-                <h3 class="post-title">Quia assumenda est et veritati tirana ploder</h3>
+                <h3 class="post-title">Understanding Interest Rates and Loan Terms</h3>
 
                 <div class="meta d-flex align-items-center">
                   <div class="d-flex align-items-center">
@@ -1289,8 +1351,8 @@
                 <div class="info-item" data-aos="fade" data-aos-delay="200">
                   <i class="bi bi-geo-alt"></i>
                   <h3>Address</h3>
-                  <p>A108 Adam Street</p>
-                  <p>New York, NY 535022</p>
+                  <p>123 Finance Street</p>
+                  <p>Nairobi, Kenya</p>
                 </div>
               </div><!-- End Info Item -->
 
@@ -1298,8 +1360,8 @@
                 <div class="info-item" data-aos="fade" data-aos-delay="300">
                   <i class="bi bi-telephone"></i>
                   <h3>Call Us</h3>
-                  <p>+1 5589 55488 55</p>
-                  <p>+1 6678 254445 41</p>
+                  <p>+254 700 123 456</p>
+                  <p>+254 711 654 321</p>
                 </div>
               </div><!-- End Info Item -->
 
@@ -1307,8 +1369,8 @@
                 <div class="info-item" data-aos="fade" data-aos-delay="400">
                   <i class="bi bi-envelope"></i>
                   <h3>Email Us</h3>
-                  <p>info@example.com</p>
-                  <p>contact@example.com</p>
+                  <p>info@clemmohloans.com</p>
+                  <p>support@clemmohloans.com</p>
                 </div>
               </div><!-- End Info Item -->
 
@@ -1388,13 +1450,13 @@
       <div class="row gy-4">
         <div class="col-lg-4 col-md-6 footer-about">
           <a href="index.html" class="d-flex align-items-center">
-            <span class="sitename">FlexStart</span>
+            <span class="sitename">Clemmoh</span>
           </a>
           <div class="footer-contact pt-3">
-            <p>A108 Adam Street</p>
-            <p>New York, NY 535022</p>
-            <p class="mt-3"><strong>Phone:</strong> <span>+1 5589 55488 55</span></p>
-            <p><strong>Email:</strong> <span>info@example.com</span></p>
+            <p>123 Finance Street</p>
+            <p>Nairobi, Kenya</p>
+            <p class="mt-3"><strong>Phone:</strong> <span>+254 700 123 456</span></p>
+            <p><strong>Email:</strong> <span>info@clemmohloans.com</span></p>
           </div>
         </div>
 
@@ -1433,7 +1495,7 @@
     </div>
 
     <div class="container copyright text-center mt-4">
-      <p>© <span>Copyright</span> <strong class="px-1 sitename">FlexStart</strong> <span>All Rights Reserved</span></p>
+      <p>© <span>Copyright</span> <strong class="px-1 sitename">Clemmoh</strong> <span>All Rights Reserved</span></p>
       <div class="credits">
         <!-- All the links in the footer should remain intact. -->
         <!-- You can delete the links only if you've purchased the pro version. -->
@@ -1472,6 +1534,17 @@
     }
     window.addEventListener('load', onScroll);
     window.addEventListener('scroll', onScroll, {passive:true});
+  })();
+
+  // Mobile nav toggle
+  (function(){
+    var toggle = document.querySelector('.mobile-nav-toggle');
+    var navmenu = document.querySelector('.navmenu');
+    if (toggle && navmenu) {
+      toggle.addEventListener('click', function() {
+        navmenu.classList.toggle('active');
+      });
+    }
   })();
   </script>
 
