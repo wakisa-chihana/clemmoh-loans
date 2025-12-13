@@ -3008,6 +3008,12 @@ def api_export_user_data(request):
 	if request.method != 'POST':
 		return JsonResponse({'error': 'POST method required'}, status=405)
 	
+@login_required
+def user_history(request):
+	"""Render a simple history page for regular users (client/customer)."""
+	# The frontend will call `api_user_activity` to fetch recent activities
+	return render(request, 'systems_users/history.html')
+	
 	try:
 		import json
 		from django.http import HttpResponse

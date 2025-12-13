@@ -560,6 +560,35 @@ def payment_cancel(request):
     return redirect('/payments/')
 
 
+@login_required
+def payment_receipt(request, payment_id):
+    """Generate and display payment receipt for a specific payment."""
+    try:
+        # Get the payment and ensure it belongs to the current user
+        payment = Payment.objects.select_related('loan').get(
+            id=payment_id,
+            loan__user=request.user
+        )
+        
+        # Only show receipts for completed payments
+        if payment.status not in ['completed', 'successful']:
+            return redirect('/users/history/')
+            
+        return render(request, 'systems_users/payments/payment_success.html', {
+            'payment': payment,
+            'loan': payment.loan,
+            'user': request.user,
+            'tx_ref': payment.tx_ref,
+        })
+        
+    except Payment.DoesNotExist:
+        # Payment doesn't exist or doesn't belong to user
+        return redirect('/users/history/')
+    except Exception as e:
+        logger.error(f"Error generating receipt for payment {payment_id}: {str(e)}")
+        return redirect('/users/history/')
+
+
 
 
 

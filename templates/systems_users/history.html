@@ -1,0 +1,587 @@
+{% extends "systems_users/base.html" %}
+{% load static %}
+{% block content %}
+
+{% include "systems_users/includes/mobile_header.html" %}
+
+{% include "systems_users/includes/script.html" %}
+
+
+<hr/>
+
+<div class="history-container">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <ul class="nav nav-tabs" role="tablist" id="userHistoryTabs">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="activity-tab" data-bs-toggle="tab" data-bs-target="#tab-activity" type="button" role="tab">Activity</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="loans-tab" data-bs-toggle="tab" data-bs-target="#tab-loans" type="button" role="tab">Loan History</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="payments-tab" data-bs-toggle="tab" data-bs-target="#tab-payments" type="button" role="tab">Payment History</button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="tab-content mt-3">
+      <div class="tab-pane fade show active" id="tab-activity" role="tabpanel">
+        <div id="activity-list"><div class="text-center p-4 text-muted">Loading activity...</div></div>
+      </div>
+
+      <div class="tab-pane fade" id="tab-loans" role="tabpanel">
+        <!-- Loans Stats -->
+        <div class="row g-3 mb-4" id="loans-stats-content">
+          <div class="col-sm-6 col-lg-3">
+            <div class="card overflow-hidden hover-lift history-card">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+              <div class="card-body position-relative">
+                <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-loans-badge">...</span></h6>
+                <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-loans-history">0</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="card overflow-hidden hover-lift history-card">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
+              <div class="card-body position-relative">
+                <h6 class="mb-1" style="font-size: 0.7rem;">Total Amount<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="amount-badge">...</span></h6>
+                <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="total-amount-history">MWK 0</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="card overflow-hidden hover-lift history-card">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
+              <div class="card-body position-relative">
+                <h6 class="mb-1" style="font-size: 0.7rem;">Avg Loan Size<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="avg-badge">...</span></h6>
+                <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="avg-loan-size">MWK 0</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="card overflow-hidden hover-lift history-card">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
+              <div class="card-body position-relative">
+                <h6 class="mb-1" style="font-size: 0.7rem;">Active Loans<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;" id="active-loans-badge">0</span></h6>
+                <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;" id="active-loans-count">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loans Table -->
+        <div class="card history-card">
+          <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %}); opacity: 0.1; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;"></div>
+              <table class="table table-sm table-hover mb-0" style="font-size: 0.8rem; position: relative; z-index: 2;">
+                <thead class="bg-light text-dark">
+                  <tr>
+                    <th>ID</th>
+                    <th>Application</th>
+                    <th>Amount</th>
+                    <th>Remaining</th>
+                    <th>Status</th>
+                    <th>Applied Date</th>
+                    <th>Due Date</th>
+                  </tr>
+                </thead>
+                <tbody id="loans-history-tbody">
+                  <tr><td colspan="7" class="text-center text-muted p-4">Loading loans...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="tab-payments" role="tabpanel">
+        <!-- Payments Stats -->
+        <div class="row g-3 mb-4" id="payments-stats-content">
+          <div class="col-sm-6 col-lg-3">
+            <div class="card overflow-hidden hover-lift history-card">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+              <div class="card-body position-relative">
+                <h6 class="mb-1" style="font-size: 0.7rem;">Total Payments<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-payments-badge">...</span></h6>
+                <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-payments-count">0</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="card overflow-hidden hover-lift history-card">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
+              <div class="card-body position-relative">
+                <h6 class="mb-1" style="font-size: 0.7rem;">Total Collected<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="total-collected-badge">...</span></h6>
+                <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="total-collected">MWK 0</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="card overflow-hidden hover-lift history-card">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
+              <div class="card-body position-relative">
+                <h6 class="mb-1" style="font-size: 0.7rem;">Pending Payments<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="pending-payments-badge">0</span></h6>
+                <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="pending-payments-count">0</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3">
+            <div class="card overflow-hidden hover-lift history-card">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
+              <div class="card-body position-relative">
+                <h6 class="mb-1" style="font-size: 0.7rem;">Last Payment<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;" id="last-payment-badge">-</span></h6>
+                <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;" id="last-payment-date">-</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payments Table -->
+        <div class="card history-card">
+          <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %}); opacity: 0.1; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;"></div>
+              <table class="table table-sm table-hover mb-0" style="font-size: 0.8rem; position: relative; z-index: 2;">
+                <thead class="bg-light text-dark">
+                  <tr>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Loan</th>
+                    <th>Method</th>
+                    <th>Status</th>
+                    <th>Transaction</th>
+                    <th>Receipt</th>
+                  </tr>
+                </thead>
+                <tbody id="payments-history-tbody">
+                  <tr><td colspan="6" class="text-center text-muted p-4">Loading payments...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Activity loader
+  async function loadUserActivity() {
+    const container = document.getElementById('activity-list');
+    container.innerHTML = '<div class="text-center p-4 text-muted">Loading activity...</div>';
+
+    try {
+      const resp = await fetch('/users/api/user-activity/', { credentials: 'same-origin' });
+      if (!resp.ok) throw new Error('Failed to load activity');
+      const data = await resp.json();
+      if (!data.success) throw new Error(data.error || 'Unknown error');
+
+      const activities = data.activities || [];
+      if (activities.length === 0) {
+        container.innerHTML = '<div class="text-center p-4 text-muted">No recent activity.</div>';
+        return;
+      }
+
+      container.innerHTML = activities.map(a => `
+        <div class="d-flex align-items-start py-2 border-bottom">
+          <div style="width:40px;">
+            <div class="avatar avatar-sm bg-light text-center rounded-circle">
+              <i class="fas fa-history" style="line-height:36px; color:#6c757d;"></i>
+            </div>
+          </div>
+          <div class="flex-grow-1 ms-3">
+            <div style="font-size:0.85rem; font-weight:600;">${a.action}</div>
+            <div style="font-size:0.75rem; color:#6c757d;">${a.description}</div>
+            <div style="font-size:0.7rem; color:#9aa0a6; margin-top:4px; display:flex; gap:8px; align-items:center;">
+              <div>${a.timestamp}</div>
+              <div>|</div>
+              <div>${a.ip_address}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+    } catch (e) {
+      console.error('loadUserActivity failed', e);
+      container.innerHTML = '<div class="text-center p-4 text-danger">Failed to load activity.</div>';
+    }
+  }
+
+  // Loans loader: fills stats and table
+  async function loadUserLoans() {
+    const tbody = document.getElementById('loans-history-tbody');
+    const totalLoansEl = document.getElementById('total-loans-history');
+    const totalAmountEl = document.getElementById('total-amount-history');
+    const avgEl = document.getElementById('avg-loan-size');
+    const activeCountEl = document.getElementById('active-loans-count');
+
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">Loading loans...</td></tr>';
+    try {
+      const resp = await fetch('/payments/api/user-loans/', { credentials: 'same-origin' });
+      if (!resp.ok) throw new Error('Failed to load loans');
+      const data = await resp.json();
+      const loans = data.loans || [];
+
+      // Stats
+      const totalLoans = loans.length;
+      const totalAmount = loans.reduce((s, l) => s + Number(l.amount || 0), 0);
+      const avg = totalLoans > 0 ? (totalAmount / totalLoans) : 0;
+      const activeCount = loans.filter(l => String(l.status).toLowerCase() === 'active').length;
+
+      totalLoansEl.textContent = totalLoans;
+      totalAmountEl.textContent = `MWK ${totalAmount.toLocaleString()}`;
+      avgEl.textContent = `MWK ${Math.round(avg).toLocaleString()}`;
+      activeCountEl.textContent = activeCount;
+
+      if (loans.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">No loans found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = loans.map(l => `
+        <tr>
+          <td>${l.id}</td>
+          <td>${l.application_id || ('LOAN-' + l.id)}</td>
+          <td>MWK ${Number(l.amount).toLocaleString()}</td>
+          <td>MWK ${Number(l.remaining_balance || 0).toLocaleString()}</td>
+          <td><span class="badge bg-${l.status === 'approved' ? 'success' : (l.status === 'active' ? 'primary' : 'secondary')}">${l.status}</span></td>
+          <td>${l.applied_at ? new Date(l.applied_at).toLocaleDateString() : ''}</td>
+          <td>${l.due_date ? new Date(l.due_date).toLocaleDateString() : ''}</td>
+        </tr>
+      `).join('');
+
+    } catch (e) {
+      console.error('loadUserLoans failed', e);
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger p-4">Failed to load loans.</td></tr>';
+    }
+  }
+
+  // Payments loader: fills stats and table
+  async function loadUserPayments() {
+    const tbody = document.getElementById('payments-history-tbody');
+    const totalPaymentsEl = document.getElementById('total-payments-count');
+    const totalCollectedEl = document.getElementById('total-collected');
+    const pendingCountEl = document.getElementById('pending-payments-count');
+    const lastPaymentDateEl = document.getElementById('last-payment-date');
+
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">Loading payments...</td></tr>';
+    try {
+      const resp = await fetch('/payments/api/payment-history/', { credentials: 'same-origin' });
+      if (!resp.ok) throw new Error('Failed to load payments');
+      const data = await resp.json();
+      if (!data.success || !data.data) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted p-4">No payments found.</td></tr>';
+        return;
+      }
+
+      const payments = data.data.payments || [];
+      const pending = data.data.pending_payments || [];
+
+      const totalPayments = payments.length;
+      const totalCollected = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+
+      totalPaymentsEl.textContent = totalPayments;
+      totalCollectedEl.textContent = `MWK ${totalCollected.toLocaleString()}`;
+      pendingCountEl.textContent = (pending && pending.length) || data.data.total_pending || 0;
+      lastPaymentDateEl.textContent = payments.length > 0 ? new Date(payments[0].payment_date).toLocaleDateString() : '-';
+
+      if (payments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted p-4">No payments found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = payments.map(p => `
+        <tr>
+          <td>${new Date(p.payment_date).toLocaleString()}</td>
+          <td>MWK ${Number(p.amount).toLocaleString()}</td>
+          <td>${p.loan_application_id || p.loan_id}</td>
+          <td>${p.payment_method}</td>
+          <td>${p.status}</td>
+          <td>${p.transaction_id || p.tx_ref || ''}</td>
+          <td>
+            ${p.status === 'completed' || p.status === 'successful' ? 
+              `<a href="/payments/receipt/${p.id}/" target="_blank" class="btn btn-sm btn-outline-primary" title="Download Receipt">
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                </svg>
+                Receipt
+              </a>` : 
+              '<span class="text-muted">-</span>'
+            }
+          </td>
+        </tr>
+      `).join('');
+
+    } catch (e) {
+      console.error('loadUserPayments failed', e);
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger p-4">Failed to load payments.</td></tr>';
+    }
+  }
+
+  // Initialize and bind events
+  document.addEventListener('DOMContentLoaded', function() {
+    loadUserActivity();
+
+    document.getElementById('loans-tab').addEventListener('shown.bs.tab', loadUserLoans);
+    document.getElementById('payments-tab').addEventListener('shown.bs.tab', loadUserPayments);
+  });
+</script>
+
+<!-- Enhanced History Page Styles -->
+<style>
+/* Runtime transitions and animations */
+.card, .list-group-item, .modal-content, .alert, .progress, .table, .table tbody tr {
+    transition: transform .28s ease, box-shadow .28s ease, opacity .32s ease, background-color .18s ease;
+    will-change: transform, opacity;
+}
+
+.card {
+    opacity: 0;
+    transform: translateY(8px);
+    border-radius: 0.75rem;
+    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.95) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    font-size: 0.9rem;
+}
+.card-body {
+    padding: 0.5rem;
+}
+.card h4 {
+    font-size: 1rem;
+}
+.card h5 {
+    font-size: 0.9rem;
+}
+.card h6 {
+    font-size: 0.8rem;
+}
+.small {
+    font-size: 0.7rem;
+}
+.x-small {
+    font-size: 0.65rem;
+}
+.stagger-1 { animation-delay: 0s; }
+.stagger-2 { animation-delay: 0.1s; }
+.stagger-3 { animation-delay: 0.2s; }
+.stagger-4 { animation-delay: 0.3s; }
+.list-group-item { opacity: 0; transform: translateY(6px); }
+.modal-content { transition: transform .18s ease, opacity .18s ease; }
+
+.card:hover, .list-group-item:hover { transform: translateY(-6px); box-shadow: 0 10px 30px rgba(13,110,253,0.12); }
+
+.card:focus-within { box-shadow: 0 8px 24px rgba(13,110,253,0.10); }
+
+.progress-bar { transition: width .7s cubic-bezier(.2,.9,.3,1); box-shadow: inset 0 -6px 12px rgba(13,110,253,0.06); }
+
+.alert { opacity: 0; transform: translateY(-6px); }
+
+body.loaded .card, body.loaded .list-group-item, body.loaded .alert { opacity: 1; transform: translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+    .card, .list-group-item, .alert, .progress-bar { transition: none !important; }
+}
+
+/* Avatar styles */
+.avatar-sm {
+    width: 2rem;
+    height: 2rem;
+}
+.avatar-xs {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+.avatar-name {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 1rem;
+}
+
+/* Enhanced color classes */
+.text-600 { color: #6c757d !important; }
+.text-700 { color: #495057 !important; }
+.text-900 { color: #212529 !important; }
+.bg-100 { background-color: #f8f9fa !important; }
+.fs-10 { font-size: 0.75rem !important; }
+.fs-9 { font-size: 0.8rem !important; }
+.fs-8 { font-size: 0.7rem !important; }
+.fw-semi-bold { font-weight: 600 !important; }
+
+/* Enhanced card styles */
+.hover-lift {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
+}
+
+.history-card {
+    transition: all 0.3s ease;
+    border-radius: 1rem;
+    overflow: hidden;
+}
+
+.history-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 35px rgba(0,0,0,0.15) !important;
+}
+
+/* Button enhancements */
+.btn {
+    transition: all 0.2s ease;
+    border-radius: 0.5rem;
+}
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* Tab enhancements */
+.nav-tabs .nav-link {
+    border: none;
+    border-radius: 0.5rem 0.5rem 0 0;
+    transition: all 0.3s ease;
+    background: rgba(248,249,250,0.8);
+    margin-right: 0.25rem;
+}
+
+.nav-tabs .nav-link.active {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    color: white;
+    box-shadow: 0 4px 15px rgba(0,123,255,0.3);
+}
+
+.nav-tabs .nav-link:hover {
+    background: rgba(0,123,255,0.1);
+    transform: translateY(-1px);
+}
+
+/* Table enhancements */
+.table {
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+}
+
+.table thead th {
+    background: linear-gradient(135deg, rgba(0,123,255,0.1), rgba(23,162,184,0.1));
+    border: none;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+}
+
+.table tbody tr {
+    transition: all 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background: rgba(0,123,255,0.05);
+    transform: scale(1.01);
+}
+
+/* Loading animation */
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.loading {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Status badges */
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-approved { background: rgba(40,167,69,0.1); color: #155724; }
+.status-active { background: rgba(0,123,255,0.1); color: #004085; }
+.status-pending { background: rgba(255,193,7,0.1); color: #856404; }
+.status-rejected { background: rgba(220,53,69,0.1); color: #721c24; }
+.status-completed { background: rgba(40,167,69,0.1); color: #155724; }
+
+/* Gradient backgrounds for cards */
+.bg-gradient-primary { background: linear-gradient(135deg, #007bff, #0056b3); }
+.bg-gradient-success { background: linear-gradient(135deg, #28a745, #20c997); }
+.bg-gradient-warning { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+.bg-gradient-info { background: linear-gradient(135deg, #17a2b8, #117a8b); }
+
+/* Enhanced container */
+.history-container {
+    background: linear-gradient(135deg, rgba(248,249,250,0.8), rgba(255,255,255,0.9));
+    border-radius: 1rem;
+    padding: 2rem;
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+
+/* Animation classes */
+.fade-in-up {
+    animation: fadeInUp 0.6s ease forwards;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Responsive enhancements */
+@media (max-width: 768px) {
+    .history-container {
+        padding: 1rem;
+        margin: 0.5rem;
+    }
+
+    .card {
+        margin-bottom: 1rem;
+    }
+
+    .nav-tabs .nav-link {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.75rem;
+    }
+}
+</style>
+
+<script>
+// Add loaded class for animations
+document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(() => {
+        document.body.classList.add('loaded');
+    }, 100);
+
+    // Add fade-in animation to cards
+    const cards = document.querySelectorAll('.card');
+    cards.forEach((card, index) => {
+        card.classList.add('fade-in-up');
+        card.style.animationDelay = `${index * 0.1}s`;
+    });
+});
+</script>
+
+{% endblock %}

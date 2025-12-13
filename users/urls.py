@@ -55,6 +55,7 @@ urlpatterns = [
     path('api/get-durations/', loan_views.api_get_durations, name='api_get_durations'),
     path('personal-details/', views.personal_details, name='personal_detail'),
     path('settings/', views.account_settings, name='account_settings'),
+    path('history/', views.user_history, name='user_history'),
     path('messaging/', messaging_views.user_messaging, name='user_messaging'),
     path('2fa-verify/', views.two_factor_verify, name='two_factor_verify'),
     path('resend-2fa/', views.resend_2fa, name='resend_2fa'),

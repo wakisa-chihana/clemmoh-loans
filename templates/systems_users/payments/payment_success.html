@@ -886,42 +886,28 @@ document.addEventListener('DOMContentLoaded', function() {
 
       try { pdfWrapper.remove(); } catch {}
 
+      const pageWidth = 210; // A4 width in mm
+      const margin = 5;
+      const maxWidth = pageWidth - (margin * 2);
+
+      const imgAspectRatio = canvas.width / canvas.height;
+      let imgWidth = maxWidth;
+      let imgHeight = maxWidth / imgAspectRatio;
+
+      // Set page height to fit content exactly
+      const pageHeight = imgHeight + 5;
+
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
-        format: 'a4',
+        format: [pageWidth, pageHeight], // Custom height to fit content exactly
         compress: true
       });
 
-      const pageWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
-      const margin = 5; // Reduced margin for more space
-
-      // Calculate scaling to fit entire content on one page
-      const imgAspectRatio = canvas.width / canvas.height;
-      const availableWidth = pageWidth - (margin * 2);
-      const availableHeight = pageHeight - (margin * 2);
-
-      let imgWidth = availableWidth;
-      let imgHeight = availableWidth / imgAspectRatio;
-
-      // If height exceeds available space, scale down proportionally
-      if (imgHeight > availableHeight) {
-        imgHeight = availableHeight;
-        imgWidth = availableHeight * imgAspectRatio;
-
-        // If width now exceeds available space, scale down further
-        if (imgWidth > availableWidth) {
-          const scaleFactor = availableWidth / imgWidth;
-          imgWidth *= scaleFactor;
-          imgHeight *= scaleFactor;
-        }
-      }
-
-      // Center the image on the page
+      // Center horizontally, start from very top
       const xOffset = (pageWidth - imgWidth) / 2;
-      const yOffset = (pageHeight - imgHeight) / 2;
+      const yOffset = 0; // Start at the very top of the page
 
       pdf.addImage(
         canvas.toDataURL('image/png', 1.0),

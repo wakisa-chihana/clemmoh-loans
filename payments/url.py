@@ -19,4 +19,5 @@ urlpatterns = [
     path('return/', views.payment_return, name='payment_return'),
     path('success/', views.payment_success, name='payment_success'),
     path('cancel/', views.payment_cancel, name='payment_cancel'),
+    path('receipt/<int:payment_id>/', views.payment_receipt, name='payment_receipt'),
 ]

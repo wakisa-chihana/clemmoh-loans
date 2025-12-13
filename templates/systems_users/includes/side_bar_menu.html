@@ -3,6 +3,7 @@
   {% url 'users:personal_detail' as personal_detail_url %}
   {% url 'users:my_loans' as my_loans_url %}
   {% url 'users:account_settings' as account_settings_url %}
+  {% url 'users:user_history' as user_history_url %}
   {% url 'payments:payments_page' as payments_url %}
   {% url 'messaging:user_messaging' as user_messaging_url %}
   {% url 'notifications:user_notifications' as user_notifications_url %}
@@ -40,8 +41,8 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-credit-card"></span></span><span class="nav-link-text ps-1">Payments</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link" href="">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-history"></span></span><span class="nav-link-text ps-1">History</span></div>
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == user_history_url %}active{% endif %}" href="{{ user_history_url }}">
+                      <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-history"></span></span><span class="nav-link-text ps-1">History</span></div>
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link {% if '/messaging/user/' in request.path %}active{% endif %}" href="{{ user_messaging_url }}">
