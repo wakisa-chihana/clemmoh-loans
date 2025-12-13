@@ -180,7 +180,7 @@
         <div class="row gy-4">
           <div class="col-lg-6 order-2 order-lg-1 d-flex flex-column justify-content-center">
             <h1 data-aos="fade-up">Reliable Loans for Your Financial Needs</h1>
-            <p data-aos="fade-up" data-aos-delay="100">Clemmoh Loans offers flexible, secure, and fast loan solutions tailored to individuals and businesses in Kenya.</p>
+            <p data-aos="fade-up" data-aos-delay="100">Clemmoh Loans offers flexible, secure, and fast loan solutions tailored to individuals, with mandatory collateral requirements for responsible lending.</p>
             
           </div>
           <div class="col-lg-6 order-1 order-lg-2 hero-img" data-aos="zoom-out">
@@ -202,7 +202,7 @@
               <h3>Who We Are</h3>
               <h2>Empowering Kenyans with Accessible Financial Solutions</h2>
               <p>
-                At Clemmoh Loans, we are dedicated to providing transparent, reliable loan services that help you achieve your goals. Whether you need funds for personal emergencies, business expansion, or debt consolidation, our team is here to support you every step of the way.
+                At Clemmoh Loans, we are dedicated to providing transparent, reliable loan services that help you achieve your goals. Whether you need funds for personal emergencies, business expansion, or debt consolidation, our team is here to support you every step of the way. All our loans require collateral to ensure security and promote responsible borrowing.
               </p>
               <div class="text-center text-lg-start">
                 <a href="{% url 'users:signup' %}" class="btn btn-outline-primary btn-getstarted d-flex align-items-center" href="{% url 'users:signup' %}" aria-label="Apply Now"><span>Apply Now</span><i class="bi bi-arrow-right ms-1"></i></a>
@@ -256,7 +256,13 @@
             </div>
           </div><!-- End Card Item -->
 
-        </div>
+          <div class="col-lg-4" data-aos="fade-up" data-aos-delay="400">
+            <div class="card">
+              <img src="{% static 'landing/assets/img/values-4.png' %}" class="img-fluid" alt="Security & Responsibility Icon">
+              <h3>Security & Responsibility</h3>
+              <p>We require collateral for all loans to ensure mutual security and promote responsible lending practices.</p>
+            </div>
+          </div><!-- End Card Item -->
 
       </div>
 
@@ -373,7 +379,7 @@
               <div class="col-md-6" data-aos="fade-up" data-aos-delay="700">
                 <div class="feature-box d-flex align-items-center">
                   <i class="bi bi-check"></i>
-                  <h3>No Hidden Fees</h3>
+                  <h3>Collateral Security</h3>
                 </div>
               </div><!-- End Feature Item -->
 
@@ -441,7 +447,7 @@
                 <i class="bi bi-patch-check"></i>
                 <div>
                   <h4>Secure & Confidential</h4>
-                  <p>Your personal and financial information is protected with top-tier security measures.</p>
+                  <p>Your personal and financial information is protected with top-tier security measures, and all loans are secured by mandatory collateral.</p>
                 </div>
               </div><!-- End Feature Item -->
 
@@ -476,7 +482,7 @@
             <div class="service-item item-cyan position-relative">
               <i class="bi bi-activity icon"></i>
                   <h3>Personal Loans</h3>
-              <p>Flexible personal loans for emergencies, vacations, home improvements, or unexpected expenses with competitive rates.</p>
+              <p>Flexible personal loans for emergencies, vacations, home improvements, or unexpected expenses with competitive rates. Collateral required.</p>
               <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -485,7 +491,7 @@
             <div class="service-item item-orange position-relative">
               <i class="bi bi-broadcast icon"></i>
               <h3>Business Loans</h3>
-              <p>Empower your business growth with tailored loan solutions for startups, expansions, inventory, or working capital.</p>
+              <p>Empower your business growth with tailored loan solutions for startups, expansions, inventory, or working capital. Collateral required.</p>
               <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -494,7 +500,7 @@
             <div class="service-item item-teal position-relative">
               <i class="bi bi-easel icon"></i>
               <h3>Weekly Loans</h3>
-              <p>Convenient weekly repayment plans that fit your budget, ideal for short-term financial needs.</p>
+              <p>Convenient weekly repayment plans that fit your budget, ideal for short-term financial needs. Collateral required.</p>
               <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -503,7 +509,7 @@
             <div class="service-item item-red position-relative">
               <i class="bi bi-bounding-box-circles icon"></i>
               <h3>Loan Refinancing</h3>
-              <p>Lower your interest rates and monthly payments by refinancing existing loans with better terms.</p>
+              <p>Lower your interest rates and monthly payments by refinancing existing loans with better terms. Collateral required.</p>
               <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -512,7 +518,7 @@
             <div class="service-item item-indigo position-relative">
               <i class="bi bi-calendar4-week icon"></i>
               <h3>Debt Consolidation</h3>
-              <p>Simplify your finances by combining multiple debts into one manageable loan with lower interest.</p>
+              <p>Simplify your finances by combining multiple debts into one manageable loan with lower interest. Collateral required.</p>
               <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
@@ -536,88 +542,122 @@
     <section id="rates" class="pricing section">
 
       <!-- Section Title -->
-      <div class="container section-title" data-aos="fade-up">
+      <div class="container section-title text-center" data-aos="fade-up">
         <h2>Loan Interest Rates</h2>
-        <p>Transparent and competitive rates based on loan amount and duration<br></p>
+        <p>Transparent and competitive rates based on loan amount and duration</p>
       </div><!-- End Section Title -->
 
       <div class="container">
 
-        <div class="row gy-4">
-          {% for rate_category in rates_data %}
-          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="{% if forloop.counter == 1 %}100{% elif forloop.counter == 2 %}200{% elif forloop.counter == 3 %}300{% else %}400{% endif %}">
-            <div class="pricing-tem">
-              {% if forloop.first %}
-              <span class="featured">Most Popular</span>
-              {% endif %}
-              <h3 style="color: #20c997;">
-                {% if rate_category.category.max_amount %}
-                  {% if rate_category.category.min_amount == 0 %}
-                    Up to MK {{ rate_category.category.max_amount|floatformat:0 }}
-                  {% elif rate_category.category.min_amount > 100000 %}
-                    Above MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}
-                  {% else %}
-                    MK {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
-                  {% endif %}
-                {% elif rate_category.category.min_amount %}
-                  MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
-                {% else %}
-                  {{ rate_category.category.label }}
+        <div class="swiper init-swiper">
+          <script type="application/json" class="swiper-config">
+            {
+              "loop": true,
+              "speed": 600,
+              "autoplay": {
+                "delay": 5000
+              },
+              "slidesPerView": "auto",
+              "pagination": {
+                "el": ".swiper-pagination",
+                "type": "bullets",
+                "clickable": true
+              },
+              "breakpoints": {
+                "320": {
+                  "slidesPerView": 1,
+                  "spaceBetween": 40
+                },
+                "768": {
+                  "slidesPerView": 2,
+                  "spaceBetween": 20
+                },
+                "1200": {
+                  "slidesPerView": 3,
+                  "spaceBetween": 1
+                }
+              }
+            }
+          </script>
+          <div class="swiper-wrapper">
+            {% for rate_category in rates_data %}
+            <div class="swiper-slide">
+              <div class="pricing-tem">
+                {% if forloop.first %}
+                <span class="featured">Most Popular</span>
                 {% endif %}
-              </h3>
-              <div class="price">
-                {% if rate_category.category.max_amount %}
-                  {% if 'MK' in rate_category.category.label %}
-                    {% if rate_category.category.min_amount %}
+                <h3 style="color: #20c997;">
+                  {% if rate_category.category.max_amount %}
+                    {% if rate_category.category.min_amount == 0 %}
+                      Up to MK {{ rate_category.category.max_amount|floatformat:0 }}
+                    {% elif rate_category.category.min_amount > 100000 %}
+                      Above MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}
+                    {% else %}
                       MK {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
-                    {% else %}
-                      Up to MK {{ rate_category.category.max_amount|floatformat:0|intcomma }}
                     {% endif %}
-                  {% else %}
-                    {% if rate_category.category.min_amount %}
-                      KSh {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
-                    {% else %}
-                      Up to KSh {{ rate_category.category.max_amount|floatformat:0|intcomma }}
-                    {% endif %}
-                  {% endif %}
-                {% elif rate_category.category.min_amount %}
-                  {% if 'MK' in rate_category.category.label %}
+                  {% elif rate_category.category.min_amount %}
                     MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
                   {% else %}
-                    KSh {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
+                    {{ rate_category.category.label }}
                   {% endif %}
-                {% else %}
-                  Contact Us
-                {% endif %}
+                </h3>
+                <div class="price">
+                  {% if rate_category.category.max_amount %}
+                    {% if 'MK' in rate_category.category.label %}
+                      {% if rate_category.category.min_amount %}
+                        MK {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
+                      {% else %}
+                        Up to MK {{ rate_category.category.max_amount|floatformat:0|intcomma }}
+                      {% endif %}
+                    {% else %}
+                      {% if rate_category.category.min_amount %}
+                        KSh {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
+                      {% else %}
+                        Up to KSh {{ rate_category.category.max_amount|floatformat:0|intcomma }}
+                      {% endif %}
+                    {% endif %}
+                  {% elif rate_category.category.min_amount %}
+                    {% if 'MK' in rate_category.category.label %}
+                      MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
+                    {% else %}
+                      KSh {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
+                    {% endif %}
+                  {% else %}
+                    Contact Us
+                  {% endif %}
+                </div>
+                <div class="icon">
+                  <i class="bi bi-calculator" style="color: #20c997;"></i>
+                </div>
+                <ul>
+                  <li class="rate-header"><i class="bi bi-graph-up"></i> Available Rates:</li>
+                  {% for rate in rate_category.rates %}
+                  <li class="rate-item">
+                    <span class="duration"><i class="bi bi-clock"></i> {{ rate.duration_weeks }} week{{ rate.duration_weeks|pluralize }}</span>
+                    <span class="interest-rate">{{ rate.interest_rate }}% p.a.</span>
+                  </li>
+                  {% empty %}
+                  <li class="text-muted">Rates available on request</li>
+                  {% endfor %}
+                  <li class="feature-item"><i class="bi bi-check-circle"></i> Quick approval process</li>
+                  <li class="feature-item"><i class="bi bi-check-circle"></i> Flexible repayment terms</li>
+                  {% if rate_category.category.description %}
+                  <li class="description-item">{{ rate_category.category.description|truncatechars:50 }}</li>
+                  {% endif %}
+                </ul>
+                <a href="{% url 'users:signup' %}" class="btn-buy">Apply Now</a>
               </div>
-              <div class="icon">
-                <i class="bi bi-calculator" style="color: #20c997;"></i>
+            </div><!-- End swiper-slide -->
+            {% empty %}
+            <div class="swiper-slide">
+              <div class="col-12 text-center">
+                <p>No loan rates configured yet. Please check back later or contact us for current rates.</p>
               </div>
-              <ul>
-                <li class="rate-header"><i class="bi bi-graph-up"></i> Available Rates:</li>
-                {% for rate in rate_category.rates %}
-                <li class="rate-item">
-                  <span class="duration"><i class="bi bi-clock"></i> {{ rate.duration_weeks }} week{{ rate.duration_weeks|pluralize }}</span>
-                  <span class="interest-rate">{{ rate.interest_rate }}% p.a.</span>
-                </li>
-                {% empty %}
-                <li class="text-muted">Rates available on request</li>
-                {% endfor %}
-                <li class="feature-item"><i class="bi bi-check-circle"></i> Quick approval process</li>
-                <li class="feature-item"><i class="bi bi-check-circle"></i> Flexible repayment terms</li>
-                {% if rate_category.category.description %}
-                <li class="description-item">{{ rate_category.category.description|truncatechars:50 }}</li>
-                {% endif %}
-              </ul>
-              <a href="{% url 'users:signup' %}" class="btn-buy">Apply Now</a>
             </div>
-          </div><!-- End Rates Item -->
-          {% empty %}
-          <div class="col-12 text-center">
-            <p>No loan rates configured yet. Please check back later or contact us for current rates.</p>
+            {% endfor %}
           </div>
-          {% endfor %}
-        </div><!-- End rates row -->
+          <div class="swiper-pagination"></div>
+        </div><!-- End swiper -->
 
       </div>
 
@@ -651,7 +691,15 @@
               <div class="faq-item">
                 <h3>What documents do I need?</h3>
                 <div class="faq-content">
-                  <p>Typically, you'll need a valid ID, proof of income, and bank statements. For business loans, additional documents like business registration may be required.</p>
+                  <p>Typically, you'll need a valid ID, proof of income, bank statements, and acceptable collateral. For business loans, additional documents like business registration may be required.</p>
+                </div>
+                <i class="faq-toggle bi bi-chevron-right"></i>
+              </div><!-- End Faq item-->
+
+              <div class="faq-item">
+                <h3>Is collateral required?</h3>
+                <div class="faq-content">
+                  <p>Yes, collateral is a mandatory requirement for all our loan products to secure the loan, ensure responsible lending, and provide competitive rates. This mutual security benefits both borrowers and lenders.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
