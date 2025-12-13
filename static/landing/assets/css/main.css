@@ -1396,17 +1396,57 @@ section,
   color: var(--contrast-color);
 }
 
-.pricing .featured {
-  width: 200px;
-  position: absolute;
-  top: 18px;
-  right: -68px;
-  transform: rotate(45deg);
-  z-index: 1;
+.pricing ul .rate-header {
+  font-weight: 600;
+  color: var(--heading-color);
+  margin-bottom: 8px;
   font-size: 14px;
-  padding: 1px 0 3px 0;
-  background: var(--accent-color);
-  color: var(--contrast-color);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.pricing ul .rate-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.pricing ul .rate-item:last-child {
+  border-bottom: none;
+}
+
+.pricing ul .rate-item .duration {
+  font-weight: 500;
+  color: var(--default-color);
+}
+
+.pricing ul .rate-item .interest-rate {
+  font-weight: 700;
+  color: var(--accent-color);
+  font-size: 16px;
+}
+
+.pricing ul .feature-item {
+  color: var(--default-color);
+  position: relative;
+  padding-left: 20px;
+}
+
+.pricing ul .feature-item:before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--accent-color);
+  font-weight: bold;
+}
+
+.pricing ul .description-item {
+  color: color-mix(in srgb, var(--default-color), transparent 30%);
+  font-style: italic;
+  font-size: 14px;
+  margin-top: 10px;
 }
 
 /*--------------------------------------------------------------

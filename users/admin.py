@@ -5,7 +5,8 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 from .models import (
     User, AdminProfile, Branch, Role, PendingRegistration, Device,
-    VerificationAttempt, EmailVerification, AuditLog, UserDocument
+    VerificationAttempt, EmailVerification, AuditLog, UserDocument,
+    ContactForm, NewsletterSubscription
 )
 
 
@@ -373,3 +374,65 @@ class UserDocumentAdmin(admin.ModelAdmin):
     def mark_pending(self, request, queryset):
         updated = queryset.update(status='pending')
         self.message_user(request, f"{updated} documents were marked as pending.")
+
+
+@admin.register(ContactForm)
+class ContactFormAdmin(admin.ModelAdmin):
+    list_display = ('name', 'email', 'subject', 'submitted_at', 'is_read')
+    list_filter = ('is_read', 'submitted_at')
+    search_fields = ('name', 'email', 'subject', 'message')
+    readonly_fields = ('submitted_at',)
+    ordering = ('-submitted_at',)
+    date_hierarchy = 'submitted_at'
+    
+    fieldsets = (
+        ('Contact Information', {
+            'fields': ('name', 'email', 'subject')
+        }),
+        ('Message', {
+            'fields': ('message',)
+        }),
+        ('Status', {
+            'fields': ('is_read', 'submitted_at')
+        }),
+    )
+    
+    @admin.action(description='Mark selected submissions as read')
+    def mark_read(self, request, queryset):
+        updated = queryset.update(is_read=True)
+        self.message_user(request, f"{updated} submissions were marked as read.")
+    
+    @admin.action(description='Mark selected submissions as unread')
+    def mark_unread(self, request, queryset):
+        updated = queryset.update(is_read=False)
+        self.message_user(request, f"{updated} submissions were marked as unread.")
+    
+    actions = [mark_read, mark_unread]
+
+
+@admin.register(NewsletterSubscription)
+class NewsletterSubscriptionAdmin(admin.ModelAdmin):
+    list_display = ('email', 'subscribed_at', 'is_active')
+    list_filter = ('is_active', 'subscribed_at')
+    search_fields = ('email',)
+    readonly_fields = ('subscribed_at',)
+    ordering = ('-subscribed_at',)
+    date_hierarchy = 'subscribed_at'
+    
+    fieldsets = (
+        ('Subscription Information', {
+            'fields': ('email', 'is_active', 'subscribed_at')
+        }),
+    )
+    
+    @admin.action(description='Activate selected subscriptions')
+    def activate_subscriptions(self, request, queryset):
+        updated = queryset.update(is_active=True)
+        self.message_user(request, f"{updated} subscriptions were activated.")
+    
+    @admin.action(description='Deactivate selected subscriptions')
+    def deactivate_subscriptions(self, request, queryset):
+        updated = queryset.update(is_active=False)
+        self.message_user(request, f"{updated} subscriptions were deactivated.")
+    
+    actions = [activate_subscriptions, deactivate_subscriptions]

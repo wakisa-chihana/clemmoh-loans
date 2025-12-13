@@ -511,3 +511,36 @@ class UserDocument(models.Model):
 			# Don't fail the operation if logging fails
 			print(f"Failed to log document rejection: {e}")
 
+
+class ContactForm(models.Model):
+	"""Model to store contact form submissions from the landing page."""
+	name = models.CharField(max_length=100)
+	email = models.EmailField()
+	subject = models.CharField(max_length=200)
+	message = models.TextField()
+	submitted_at = models.DateTimeField(auto_now_add=True)
+	is_read = models.BooleanField(default=False)
+	
+	class Meta:
+		ordering = ['-submitted_at']
+		verbose_name = 'Contact Form Submission'
+		verbose_name_plural = 'Contact Form Submissions'
+	
+	def __str__(self):
+		return f"{self.name} - {self.subject}"
+
+
+class NewsletterSubscription(models.Model):
+	"""Model to store newsletter subscriptions from the landing page."""
+	email = models.EmailField(unique=True)
+	subscribed_at = models.DateTimeField(auto_now_add=True)
+	is_active = models.BooleanField(default=True)
+	
+	class Meta:
+		ordering = ['-subscribed_at']
+		verbose_name = 'Newsletter Subscription'
+		verbose_name_plural = 'Newsletter Subscriptions'
+	
+	def __str__(self):
+		return self.email
+
