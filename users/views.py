@@ -454,31 +454,70 @@ def user_dashboard(request):
 			next_payment_amount = 0
 			next_payment_due = None
 
-	# Payment history: group last paid schedules by month (simple aggregate)
-	payment_history_qs = LoanSchedule.objects.filter(loan__user=user, paid=True).order_by('paid_at')
+	# Payment history: include both paid schedules and actual payments
 	payment_history_map = {}
+	
+	# From paid loan schedules
+	payment_history_qs = LoanSchedule.objects.filter(loan__user=user, paid=True).order_by('paid_at')
 	for s in payment_history_qs:
-		month = s.paid_at.strftime('%b') if s.paid_at else s.due_date.strftime('%b') if s.due_date else 'Unknown'
+		month = s.paid_at.strftime('%b %Y') if s.paid_at else 'Unknown'
 		payment_history_map.setdefault(month, 0)
 		payment_history_map[month] += float(s.payment_amount or s.total_due or 0)
+	
+	# From actual Payment records
+	payment_qs = Payment.objects.filter(loan__user=user).order_by('payment_date')
+	for p in payment_qs:
+		month = p.payment_date.strftime('%b %Y') if p.payment_date else 'Unknown'
+		payment_history_map.setdefault(month, 0)
+		payment_history_map[month] += float(p.amount or 0)
 
 	# Keep last 6 months sorted by calendar order if available
 	payment_history = []
 	if payment_history_map:
-		months = list(payment_history_map.keys())
-		for m in months:
+		# Sort months chronologically
+		sorted_months = sorted(payment_history_map.keys(), key=lambda x: datetime.strptime(x, '%b %Y') if x != 'Unknown' else datetime.min)
+		for m in sorted_months[-6:]:  # Last 6 months
 			payment_history.append({'month': m, 'amount': payment_history_map[m]})
 
-	# Credit score trend: use loan credit_score snapshots
+	# Credit score trend: create a trend based on loan history and performance
+	base_score = 300  # Starting credit score
 	credit_scores = []
-	for loan in loans_qs.order_by('applied_at')[:6]:
-		credit_scores.append({'month': loan.applied_at.strftime('%b') if loan.applied_at else '', 'score': int(getattr(loan, 'credit_score', 0))})
+	
+	loans_for_trend = loans_qs.order_by('applied_at')[:6]
+	
+	# Get the last loan for current credit score calculation
+	last_loan = loans_qs.order_by('applied_at').last()
+	
+	for i, loan in enumerate(loans_for_trend):
+		# Calculate score based on loan performance and history
+		score = base_score + (i * 50)  # Base improvement per loan
+		
+		# Adjust based on repayment performance
+		if loan.amount_paid and loan.amount:
+			repayment_ratio = loan.amount_paid / loan.amount
+			score += int(repayment_ratio * 200)  # Bonus for good repayment
+		
+		# Cap at reasonable range
+		score = min(max(score, 300), 850)
+		
+		month = loan.applied_at.strftime('%b %Y') if loan.applied_at else f'Month {i+1}'
+		credit_scores.append({'month': month, 'score': score})
+
+	# Calculate current credit score based on loan history
+	current_credit_score = base_score
+	if last_loan:
+		if last_loan.amount_paid and last_loan.amount:
+			repayment_ratio = last_loan.amount_paid / last_loan.amount
+			current_credit_score += int(repayment_ratio * 200)
+		current_credit_score += (len(loans_for_trend) - 1) * 50
+		current_credit_score = min(max(current_credit_score, 300), 850)
 
 	# Loans list serialization
 	loans_list = []
 	for loan in loans_qs:
 		loans_list.append({
 			'id': loan.pk,
+			'status': loan.status,
 			'amountBorrowed': float(loan.amount or 0),
 			'amountPaid': float(loan.amount_paid or 0),
 			'remainingBalance': float(loan.remaining_balance or 0),
@@ -487,15 +526,39 @@ def user_dashboard(request):
 			'nextPaymentDue': loan.due_date,
 		})
 
-	# Transactions: we don't have a transactions model; provide schedules as transactions fallback
+	# Transactions: include both loan schedules and actual payments
 	transactions = []
-	for s in LoanSchedule.objects.filter(loan__user=user).order_by('-created_at')[:10]:
+	
+	# From loan schedules
+	for s in LoanSchedule.objects.filter(loan__user=user).order_by('-created_at')[:5]:
 		transactions.append({
 			'id': getattr(s, 'pk', None),
 			'type': 'Payment' if s.paid else 'Scheduled',
 			'amount': float(s.payment_amount or s.total_due or 0),
 			'date': s.paid_at.date() if s.paid_at else s.due_date,
 		})
+	
+	# From actual Payment records
+	for p in Payment.objects.filter(loan__user=user).order_by('-payment_date')[:5]:
+		transactions.append({
+			'id': p.pk,
+			'type': 'Payment',
+			'amount': float(p.amount or 0),
+			'date': p.payment_date.date() if p.payment_date else timezone.now().date(),
+		})
+	
+	# Sort combined transactions by date and take top 10
+	transactions.sort(key=lambda x: x['date'] or timezone.now().date(), reverse=True)
+	transactions = transactions[:10]
+
+	# Calculate current credit score based on loan history
+	current_credit_score = base_score
+	if last_loan:
+		if last_loan.amount_paid and last_loan.amount:
+			repayment_ratio = last_loan.amount_paid / last_loan.amount
+			current_credit_score += int(repayment_ratio * 200)
+		current_credit_score += (len(loans_for_trend) - 1) * 50
+		current_credit_score = min(max(current_credit_score, 300), 850)
 
 	# Notifications
 	notifications = Notification.objects.filter(user=user).order_by('-created_at')[:5]
@@ -504,7 +567,7 @@ def user_dashboard(request):
 	context = {
 		'now': timezone.now(),
 		'user_data': {
-			'user': {**user_info, 'creditScore': max((loan.credit_score for loan in loans_qs), default=0), 'nextPayment': next_payment_amount},
+			'user': {**user_info, 'creditScore': current_credit_score, 'nextPayment': next_payment_amount},
 			'stats': {
 				'totalBorrowed': float(total_borrowed),
 				'totalRepaid': float(total_repaid),

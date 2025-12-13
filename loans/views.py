@@ -40,20 +40,18 @@ def loan_details(request, loan_id):
 
 	# Prepare schedules: use saved schedules if present, otherwise generate a preview
 	saved_schedules = list(loan.schedules.all())
-	# Convert saved schedules (model instances) to JSON-serializable dicts
-	def schedule_to_dict(sch):
-		return {
-			'due_date': sch.due_date.isoformat() if getattr(sch, 'due_date', None) else None,
-			'principal_due': float(sch.principal_due) if getattr(sch, 'principal_due', None) is not None else 0.0,
-			'interest_due': float(sch.interest_due) if getattr(sch, 'interest_due', None) is not None else 0.0,
-			'penalties_due': float(sch.penalties_due) if getattr(sch, 'penalties_due', None) is not None else 0.0,
-			'paid': bool(getattr(sch, 'paid', False)),
-			'paid_at': sch.paid_at.isoformat() if getattr(sch, 'paid_at', None) else None,
-			'payment_amount': float(sch.payment_amount) if getattr(sch, 'payment_amount', None) is not None else 0.0,
-			'total_due': float(getattr(sch, 'principal_due', 0) or 0) + float(getattr(sch, 'interest_due', 0) or 0) + float(getattr(sch, 'penalties_due', 0) or 0),
-		}
-
-	schedules = [schedule_to_dict(s) for s in saved_schedules]
+	schedules = []
+	for sch in saved_schedules:
+		schedules.append({
+			'due_date': sch.due_date.isoformat() if sch.due_date else None,
+			'principal_due': float(sch.principal_due),
+			'interest_due': float(sch.interest_due),
+			'penalties_due': float(sch.penalties_due),
+			'paid': sch.paid,
+			'paid_at': sch.paid_at.isoformat() if sch.paid_at else None,
+			'payment_amount': float(sch.payment_amount),
+			'total_due': float(sch.total_due),
+		})
 	schedules_generated = False
 	if not saved_schedules:
 		# Try to build an in-memory schedule preview using the loan calculator
@@ -1172,7 +1170,16 @@ def api_admin_loan_action(request, loan_id):
 				loan.status = 'approved'
 				loan.approved_at = timezone.now()
 				loan.admin = user
+				# Set due date for first payment (1 week from approval)
+				loan.due_date = loan.approved_at.date() + timezone.timedelta(weeks=1)
 				loan.save()
+
+				# Generate loan repayment schedule
+				from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+				schedule_generated = PenaltyReschedulingService.generate_loan_schedule(loan)
+				if not schedule_generated:
+					# Fail the approval if schedule generation fails
+					raise Exception(f"Failed to generate repayment schedule for loan {loan.id}")
 
 				# Log the action
 				log_activity(

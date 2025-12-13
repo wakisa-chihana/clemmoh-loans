@@ -12,10 +12,6 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
-<!-- Chart.js for enhanced charts -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
-
 <!-- Compact page-specific styles -->
 <style>
 .card { border: none; box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075); transition: all 0.3s ease; }
@@ -498,7 +494,7 @@
                     <div class="tab-content" id="loanTabsContent" style="font-size: 0.9rem;">
                         <!-- Enhanced Overview Tab -->
                         <div class="tab-pane fade show active" id="overview" role="tabpanel">
-                            <div class="row g-4">
+                            <div class="row g-4 mt-2">
                                 <!-- Payment Trends -->
                                 <div class="col-12 col-lg-6">
                                     <div class="card h-100">
@@ -1061,50 +1057,85 @@
 
 {{ payments|json_script:"payment-data" }}
 {{ schedules|json_script:"schedule-data" }}
+
+<!-- Chart.js for enhanced charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 // Enhanced Chart.js scripts with better configurations and interactivity
 let charts = {};
 let chartConfigs = {};
 
 document.addEventListener('DOMContentLoaded', function() {
+    // Parse data immediately
+    let paymentData = [];
+    let scheduleData = [];
+    
     try {
-        // Parse data with fallbacks for empty data
-        let paymentData = [];
-        let scheduleData = [];
-        
-        try {
-            const paymentScript = document.getElementById('payment-data');
-            if (paymentScript && paymentScript.textContent) {
-                paymentData = JSON.parse(paymentScript.textContent);
-            }
-        } catch (e) {
-            console.warn('Could not parse payment data:', e);
+        const paymentScript = document.getElementById('payment-data');
+        if (paymentScript && paymentScript.textContent) {
+            paymentData = JSON.parse(paymentScript.textContent);
         }
-        
-        try {
-            const scheduleScript = document.getElementById('schedule-data');
-            if (scheduleScript && scheduleScript.textContent) {
-                scheduleData = JSON.parse(scheduleScript.textContent);
-            }
-        } catch (e) {
-            console.warn('Could not parse schedule data:', e);
+    } catch (e) {
+        console.warn('Could not parse payment data:', e);
+    }
+    
+    try {
+        const scheduleScript = document.getElementById('schedule-data');
+        if (scheduleScript && scheduleScript.textContent) {
+            scheduleData = JSON.parse(scheduleScript.textContent);
         }
-        
-        // Hide initial loaders
-        setTimeout(() => {
-            document.getElementById('paymentHistoryLoader')?.classList.add('d-none');
-            document.getElementById('paymentStatusLoader')?.classList.add('d-none');
-            document.getElementById('repaymentProgressLoader')?.classList.add('d-none');
-        }, 500);
-        
-        // Initialize charts with fallback data
-        initPaymentHistoryChart(paymentData);
+    } catch (e) {
+        console.warn('Could not parse schedule data:', e);
+    }
+    
+    // Initialize payment status chart immediately (no Chart.js dependency)
+    try {
         initPaymentStatusChart(scheduleData);
-        initRepaymentProgressChart(scheduleData);
-        
     } catch (error) {
-        console.error('Error initializing charts:', error);
-        showChartError();
+        console.error('Error initializing payment status chart:', error);
+        showChartError('paymentStatusChart');
+    }
+    
+    // Hide initial loaders
+    setTimeout(() => {
+        document.getElementById('paymentHistoryLoader')?.classList.add('d-none');
+        document.getElementById('paymentStatusLoader')?.classList.add('d-none');
+        document.getElementById('repaymentProgressLoader')?.classList.add('d-none');
+    }, 500);
+    
+    // Wait for Chart.js to load for other charts
+    let chartCheckInterval = setInterval(function() {
+        if (typeof Chart !== 'undefined') {
+            clearInterval(chartCheckInterval);
+            initializeRemainingCharts(paymentData, scheduleData);
+        }
+    }, 100);
+
+    // Timeout after 5 seconds
+    setTimeout(function() {
+        clearInterval(chartCheckInterval);
+        if (typeof Chart === 'undefined') {
+            console.warn('Chart.js failed to load within timeout');
+            showChartError('paymentHistoryChart');
+            showChartError('repaymentProgressChart');
+        }
+    }, 5000);
+
+    function initializeRemainingCharts(paymentData, scheduleData) {
+        // Initialize other charts that depend on Chart.js
+        try {
+            initPaymentHistoryChart(paymentData);
+        } catch (error) {
+            console.error('Error initializing payment history chart:', error);
+            showChartError('paymentHistoryChart');
+        }
+        
+        try {
+            initRepaymentProgressChart(scheduleData);
+        } catch (error) {
+            console.error('Error initializing repayment progress chart:', error);
+            showChartError('repaymentProgressChart');
+        }
     }
 });
 
@@ -1120,11 +1151,17 @@ function initPaymentHistoryChart(paymentData) {
     }
     
     // Ensure payment data has correct structure
-    const chartData = paymentData.map((p, index) => {
-        const date = p.payment_date || p.date || new Date().toISOString();
-        const amount = parseFloat(p.amount || p.payment_amount || 0);
-        return { date, amount, label: `Payment ${index + 1}` };
-    });
+    let chartData = [];
+    try {
+        chartData = paymentData.map((p, index) => {
+            const date = p.payment_date || p.date || new Date().toISOString();
+            const amount = parseFloat(p.amount || p.payment_amount || 0);
+            return { date, amount, label: `Payment ${index + 1}` };
+        });
+    } catch (e) {
+        console.warn('Error processing payment data:', e);
+        chartData = [{ date: new Date().toISOString(), amount: 0, label: 'Sample Payment' }];
+    }
     
     const config = {
         type: 'line',
@@ -1197,77 +1234,137 @@ function initPaymentHistoryChart(paymentData) {
         }
     };
     
-    charts.paymentHistory = new Chart(ctx, config);
-    chartConfigs.paymentHistory = config;
+    if (typeof Chart !== 'undefined') {
+        charts.paymentHistory = new Chart(ctx, config);
+        chartConfigs.paymentHistory = config;
+    } else {
+        console.warn('Chart.js not loaded');
+        ctx.canvas.parentElement.innerHTML = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>Chart library not available</div>';
+    }
 }
 
 function initPaymentStatusChart(scheduleData) {
-    const ctx = document.getElementById('paymentStatusChart')?.getContext('2d');
-    if (!ctx) return;
-    
+    const container = document.getElementById('paymentStatusChart')?.parentElement;
+    if (!container) return;
+
     // Create fallback data if no schedule exists
     if (!scheduleData || scheduleData.length === 0) {
         scheduleData = [
             { paid: false, due_date: new Date().toISOString() }
         ];
     }
-    
-    const paid = scheduleData.filter(s => s.paid === true || s.paid === 'true' || s.status === 'paid').length;
-    const unpaid = scheduleData.filter(s => s.paid === false || s.paid === 'false' || s.status !== 'paid').length;
-    const overdue = scheduleData.filter(s => {
-        const isPaid = s.paid === true || s.paid === 'true' || s.status === 'paid';
-        const dueDate = s.due_date || s.date;
-        return !isPaid && dueDate && new Date(dueDate) < new Date();
-    }).length;
-    const upcoming = unpaid - overdue;
-    
-    const config = {
-        type: 'doughnut',
-        data: {
-            labels: ['Paid', 'Upcoming', 'Overdue'],
-            datasets: [{
-                data: [paid, upcoming, overdue],
-                backgroundColor: [
-                    '#10B981',
-                    '#3B82F6', 
-                    '#EF4444'
-                ],
-                borderWidth: 2,
-                borderColor: '#fff',
-                hoverBorderWidth: 3
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        padding: 20,
-                        usePointStyle: true
-                    }
-                },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                            const percentage = ((context.parsed / total) * 100).toFixed(1);
-                            return `${context.label}: ${context.parsed} (${percentage}%)`;
-                        }
-                    }
-                }
-            },
-            cutout: '60%',
-            animation: {
-                animateScale: true,
-                duration: 2000
+
+    let paid = 0, unpaid = 0, overdue = 0, upcoming = 0;
+    try {
+        paid = scheduleData.filter(s => s.paid === true || s.paid === 'true' || s.status === 'paid').length;
+        unpaid = scheduleData.filter(s => s.paid === false || s.paid === 'false' || s.status !== 'paid').length;
+        overdue = scheduleData.filter(s => {
+            const isPaid = s.paid === true || s.paid === 'true' || s.status === 'paid';
+            const dueDate = s.due_date || s.date;
+            return !isPaid && dueDate && new Date(dueDate) < new Date();
+        }).length;
+        upcoming = unpaid - overdue;
+    } catch (e) {
+        console.warn('Error processing schedule data for status chart:', e);
+        paid = 0; upcoming = 1; overdue = 0;
+    }
+
+    const data = [paid, upcoming, overdue];
+    const labels = ['Paid', 'Upcoming', 'Overdue'];
+    const colors = ['#10B981', '#3B82F6', '#EF4444'];
+    const total = data.reduce((a, b) => a + b, 0);
+
+    if (total === 0) {
+        container.innerHTML = '<div class="text-center text-muted py-4"><i class="bi bi-pie-chart fs-1 mb-2"></i><br>No payment data available</div>';
+        return;
+    }
+
+    // Create SVG pie chart
+    const size = 200;
+    const radius = size / 2 - 20;
+    const center = size / 2;
+
+    let svg = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="mx-auto d-block">`;
+
+    let currentAngle = -90; // Start from top
+
+    data.forEach((value, index) => {
+        if (value === 0) return;
+
+        const percentage = value / total;
+        const angle = percentage * 360;
+
+        const startAngle = currentAngle;
+        const endAngle = currentAngle + angle;
+
+        const x1 = center + radius * Math.cos(startAngle * Math.PI / 180);
+        const y1 = center + radius * Math.sin(startAngle * Math.PI / 180);
+        const x2 = center + radius * Math.cos(endAngle * Math.PI / 180);
+        const y2 = center + radius * Math.sin(endAngle * Math.PI / 180);
+
+        const largeArcFlag = angle > 180 ? 1 : 0;
+
+        const pathData = [
+            `M ${center} ${center}`,
+            `L ${x1} ${y1}`,
+            `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+            'Z'
+        ].join(' ');
+
+        svg += `<path d="${pathData}" fill="${colors[index]}" stroke="#fff" stroke-width="2" class="pie-slice" data-value="${value}" data-label="${labels[index]}" data-percentage="${(percentage * 100).toFixed(1)}"></path>`;
+
+        currentAngle = endAngle;
+    });
+
+    // Add center circle for donut effect
+    const innerRadius = radius * 0.6;
+    svg += `<circle cx="${center}" cy="${center}" r="${innerRadius}" fill="#fff"></circle>`;
+
+    svg += '</svg>';
+
+    // Create legend
+    let legend = '<div class="d-flex justify-content-center flex-wrap gap-3 mt-3">';
+    data.forEach((value, index) => {
+        if (value === 0) return;
+        const percentage = (value / total * 100).toFixed(1);
+        legend += `
+            <div class="d-flex align-items-center">
+                <div class="me-2" style="width: 12px; height: 12px; background-color: ${colors[index]}; border-radius: 2px;"></div>
+                <span class="small">${labels[index]}: ${value} (${percentage}%)</span>
+            </div>
+        `;
+    });
+    legend += '</div>';
+
+    container.innerHTML = svg + legend;
+
+    // Add hover effects
+    container.querySelectorAll('.pie-slice').forEach(slice => {
+        slice.addEventListener('mouseenter', function(e) {
+            this.style.opacity = '0.8';
+            const tooltip = document.createElement('div');
+            tooltip.className = 'position-absolute bg-dark text-white px-2 py-1 rounded small';
+            tooltip.style.left = e.pageX + 10 + 'px';
+            tooltip.style.top = e.pageY - 10 + 'px';
+            tooltip.textContent = `${this.dataset.label}: ${this.dataset.value} (${this.dataset.percentage}%)`;
+            tooltip.id = 'custom-tooltip';
+            document.body.appendChild(tooltip);
+        });
+
+        slice.addEventListener('mouseleave', function() {
+            this.style.opacity = '1';
+            const tooltip = document.getElementById('custom-tooltip');
+            if (tooltip) tooltip.remove();
+        });
+
+        slice.addEventListener('mousemove', function(e) {
+            const tooltip = document.getElementById('custom-tooltip');
+            if (tooltip) {
+                tooltip.style.left = e.pageX + 10 + 'px';
+                tooltip.style.top = e.pageY - 10 + 'px';
             }
-        }
-    };
-    
-    charts.paymentStatus = new Chart(ctx, config);
-    chartConfigs.paymentStatus = config;
+        });
+    });
 }
 
 function initRepaymentProgressChart(scheduleData) {
@@ -1282,15 +1379,21 @@ function initRepaymentProgressChart(scheduleData) {
     }
     
     // Ensure schedule data has correct structure
-    const chartData = scheduleData.map((s, index) => {
-        const totalDue = parseFloat(s.total_due || s.amount_due || s.amount || 0);
-        const isPaid = s.paid === true || s.paid === 'true' || s.status === 'paid';
-        return {
-            week: `Week ${index + 1}`,
-            totalDue,
-            paidAmount: isPaid ? totalDue : 0
-        };
-    });
+    let chartData = [];
+    try {
+        chartData = scheduleData.map((s, index) => {
+            const totalDue = parseFloat(s.total_due || s.amount_due || s.amount || 0);
+            const isPaid = s.paid === true || s.paid === 'true' || s.status === 'paid';
+            return {
+                week: `Week ${index + 1}`,
+                totalDue,
+                paidAmount: isPaid ? totalDue : 0
+            };
+        });
+    } catch (e) {
+        console.warn('Error processing schedule data:', e);
+        chartData = [{ week: 'Week 1', totalDue: 0, paidAmount: 0 }];
+    }
     
     const config = {
         type: 'bar',
@@ -1350,8 +1453,13 @@ function initRepaymentProgressChart(scheduleData) {
         }
     };
     
-    charts.repaymentProgress = new Chart(ctx, config);
-    chartConfigs.repaymentProgress = config;
+    if (typeof Chart !== 'undefined') {
+        charts.repaymentProgress = new Chart(ctx, config);
+        chartConfigs.repaymentProgress = config;
+    } else {
+        console.warn('Chart.js not loaded');
+        ctx.canvas.parentElement.innerHTML = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>Chart library not available</div>';
+    }
 }
 
 // Chart interaction functions
@@ -1390,11 +1498,18 @@ function toggleTimelineView() {
     showToast('Timeline view toggled', 'info');
 }
 
-function showChartError() {
+function showChartError(chartId) {
     const errorMsg = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>Unable to load chart data</div>';
-    document.querySelectorAll('.chart-container').forEach(container => {
-        container.innerHTML = errorMsg;
-    });
+    if (chartId) {
+        const container = document.querySelector(`#${chartId}`).closest('.chart-container');
+        if (container) {
+            container.innerHTML = errorMsg;
+        }
+    } else {
+        document.querySelectorAll('.chart-container').forEach(container => {
+            container.innerHTML = errorMsg;
+        });
+    }
 }
 
 // Utility functions

@@ -23,6 +23,7 @@ from .models import Payment, PaymentWebhook
 from loans.models import Loan
 from logs.utils import log_payment_activity, log_activity, log_security_event
 from logs.models import PaymentAudit
+from notifications.models import Notification
 
 logger = logging.getLogger(__name__)
 
@@ -612,6 +613,13 @@ class PayChanguService:
                 loan.payment_status = 'completed'
                 logger.info(f"✅ Loan {loan.id} marked as PAID (Fully cleared)")
                 logger.info(f"   Total paid: MWK {total_paid:,.2f} / MWK {total_to_repay:,.2f} (100%)")
+                
+                # Create notification for loan completion
+                Notification.objects.create(
+                    user=loan.user,
+                    message=f'Congratulations! Your loan #{loan.id} has been fully paid. All penalties have been cleared.',
+                    type='loan_completed'
+                )
             elif total_paid > Decimal('0') and total_paid < total_to_repay:
                 # PARTIALLY PAID - Some amount paid, still has balance
                 loan.status = 'active'

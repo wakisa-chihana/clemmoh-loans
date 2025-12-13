@@ -3,6 +3,7 @@ from django.conf import settings
 from django.utils import timezone
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.core.exceptions import ValidationError
+from decimal import Decimal, ROUND_HALF_UP
 
 
 class InterestRateCategory(models.Model):
@@ -282,8 +283,13 @@ class Loan(models.Model):
 
 	# Date tracking
 	due_date = models.DateField(null=True, blank=True)
-	days_overdue = models.IntegerField(default=0)
+	days_overdue = models.IntegerField(default=0)  # Legacy field, now calculated via property
 	last_penalty_update = models.DateTimeField(null=True, blank=True)
+	grace_period_days = models.PositiveIntegerField(
+		null=True, 
+		blank=True, 
+		help_text="Custom grace period for this loan (overrides global setting if set)"
+	)
 
 	# Document storage (store files directly in database)
 	collateral_documents_data = models.BinaryField(null=True, blank=True)
@@ -337,6 +343,50 @@ class Loan(models.Model):
 	def next_payment_date(self):
 		return self.due_date
 
+	@property
+	def effective_grace_period_days(self):
+		"""
+		Get the effective grace period for this loan.
+		Uses loan-specific grace period if set, otherwise falls back to global configuration.
+		"""
+		if self.grace_period_days is not None:
+			return self.grace_period_days
+		
+		# Fall back to global configuration
+		from .models import GracePeriodConfiguration
+		today = timezone.now().date()
+		grace_config = GracePeriodConfiguration.get_active_config(today)
+		return grace_config.grace_period_days if grace_config else 0
+
+	@property
+	def effective_days_overdue(self):
+		"""
+		Calculate effective days overdue considering grace period.
+		Penalties are only applied after the loan's full duration has passed.
+		This is the number of days penalties should be calculated for.
+		"""
+		today = timezone.now().date()
+		
+		# Only calculate overdue days if approved
+		if not self.approved_at:
+			return 0
+			
+		# Calculate the final payment date (approval date + duration weeks)
+		final_payment_date = self.approved_at.date() + timezone.timedelta(weeks=self.current_duration_weeks)
+		
+		# If we're not past the final payment date, no penalties
+		if today <= final_payment_date:
+			return 0
+		
+		# Calculate days past the final payment date
+		days_past_final_date = (today - final_payment_date).days
+		
+		# Apply grace period
+		grace_period_days = self.effective_grace_period_days
+		effective_days = max(0, days_past_final_date - grace_period_days)
+		
+		return effective_days
+
 
 class LoanPenalty(models.Model):
 	loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name='penalties')
@@ -352,6 +402,322 @@ class LoanPenalty(models.Model):
 
 	def __str__(self):
 		return f"Penalty {self.penalty_amount} on {self.penalty_date} ({self.loan_id})"
+
+
+class PenaltyConfiguration(models.Model):
+	"""
+	Configures penalty fees for overdue loan payments on a day-by-day basis.
+	"""
+	PENALTY_TYPE_CHOICES = [
+		('fixed', 'Fixed Amount'),
+		('percentage', 'Percentage of Outstanding Balance'),
+	]
+
+	day_overdue = models.PositiveIntegerField(
+		help_text="Day number of being overdue (1 for first day, 2 for second day, etc.)"
+	)
+	penalty_type = models.CharField(
+		max_length=20,
+		choices=PENALTY_TYPE_CHOICES,
+		default='fixed',
+		help_text="Type of penalty calculation"
+	)
+	penalty_value = models.DecimalField(
+		max_digits=12,
+		decimal_places=2,
+		validators=[MinValueValidator(0)],
+		help_text="Penalty amount (fixed) or percentage (0-100)"
+	)
+	is_active = models.BooleanField(
+		default=True,
+		help_text="Whether this penalty configuration is active"
+	)
+	effective_from = models.DateField(
+		default=timezone.now,
+		help_text="Date from which this penalty becomes effective"
+	)
+	effective_to = models.DateField(
+		null=True,
+		blank=True,
+		help_text="Date until which this penalty is effective (null = indefinite)"
+	)
+	notes = models.TextField(
+		blank=True,
+		help_text="Internal notes about this penalty configuration"
+	)
+	created_at = models.DateTimeField(auto_now_add=True)
+	updated_at = models.DateTimeField(auto_now=True)
+	created_by = models.ForeignKey(
+		settings.AUTH_USER_MODEL,
+		on_delete=models.SET_NULL,
+		null=True,
+		blank=True,
+		related_name='created_penalty_configs',
+		help_text="User who created this configuration"
+	)
+
+	class Meta:
+		verbose_name = "Penalty Configuration"
+		verbose_name_plural = "Penalty Configurations"
+		ordering = ['day_overdue', '-effective_from']
+		indexes = [
+			models.Index(fields=['day_overdue', 'effective_from']),
+			models.Index(fields=['effective_from', 'effective_to']),
+		]
+		constraints = [
+			models.UniqueConstraint(
+				fields=['day_overdue', 'effective_from'],
+				name='unique_penalty_per_day_date'
+			)
+		]
+
+	def __str__(self):
+		return f"Day {self.day_overdue}: {self.penalty_value} ({self.penalty_type})"
+
+	def clean(self):
+		"""Validate penalty configuration."""
+		super().clean()
+		
+		# Validate effective_to is after effective_from
+		if self.effective_to and self.effective_from >= self.effective_to:
+			raise ValidationError({
+				'effective_to': 'Effective end date must be after effective start date.'
+			})
+		
+		# Validate percentage is not over 100%
+		if self.penalty_type == 'percentage' and self.penalty_value > 100:
+			raise ValidationError({
+				'penalty_value': 'Percentage penalty cannot exceed 100%.'
+			})
+
+	@classmethod
+	def get_max_penalty_days(cls, as_of_date=None):
+		"""
+		Get the maximum configured penalty day (when rescheduling should trigger).
+		
+		Args:
+			as_of_date: Date to check configs for (defaults to today)
+		
+		Returns:
+			int: Maximum penalty days, or None if no configs
+		"""
+		if as_of_date is None:
+			as_of_date = timezone.now().date()
+		
+		max_day = cls.objects.filter(
+			effective_from__lte=as_of_date,
+			is_active=True
+		).filter(
+			models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=as_of_date)
+		).aggregate(max_day=models.Max('day_overdue'))['max_day']
+		
+		return max_day
+
+	def calculate_penalty(self, outstanding_balance):
+		"""
+		Calculate the penalty amount based on the configuration.
+		
+		Args:
+			outstanding_balance: The current outstanding balance
+			
+		Returns:
+			Decimal: The calculated penalty amount
+		"""
+		if self.penalty_type == 'fixed':
+			return self.penalty_value
+		else:  # percentage
+			return (outstanding_balance * self.penalty_value / Decimal('100')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+
+class GracePeriodConfiguration(models.Model):
+	"""
+	Configures grace periods before penalties start being applied to overdue loans.
+	"""
+	grace_period_days = models.PositiveIntegerField(
+		help_text="Number of days after due date before penalties start being applied"
+	)
+	is_active = models.BooleanField(
+		default=True,
+		help_text="Whether this grace period configuration is active"
+	)
+	effective_from = models.DateField(
+		default=timezone.now,
+		help_text="Date from which this grace period becomes effective"
+	)
+	effective_to = models.DateField(
+		null=True,
+		blank=True,
+		help_text="Date until which this grace period is effective (null = indefinite)"
+	)
+	notes = models.TextField(
+		blank=True,
+		help_text="Internal notes about this grace period configuration"
+	)
+	created_at = models.DateTimeField(auto_now_add=True)
+	updated_at = models.DateTimeField(auto_now=True)
+	created_by = models.ForeignKey(
+		settings.AUTH_USER_MODEL,
+		on_delete=models.SET_NULL,
+		null=True,
+		blank=True,
+		related_name='created_grace_period_configs',
+		help_text="User who created this configuration"
+	)
+
+	class Meta:
+		verbose_name = "Grace Period Configuration"
+		verbose_name_plural = "Grace Period Configurations"
+		ordering = ['-effective_from']
+		indexes = [
+			models.Index(fields=['effective_from', 'effective_to']),
+		]
+
+	def __str__(self):
+		return f"{self.grace_period_days} days grace period"
+
+	def clean(self):
+		"""Validate grace period configuration."""
+		super().clean()
+		
+		# Validate effective_to is after effective_from
+		if self.effective_to and self.effective_from >= self.effective_to:
+			raise ValidationError({
+				'effective_to': 'Effective end date must be after effective start date.'
+			})
+
+	@classmethod
+	def get_active_config(cls, as_of_date=None):
+		"""
+		Get the currently active grace period configuration.
+		
+		Args:
+			as_of_date: Date to check configs for (defaults to today)
+		
+		Returns:
+			GracePeriodConfiguration: The active config, or None
+		"""
+		if as_of_date is None:
+			as_of_date = timezone.now().date()
+		
+		try:
+			config = cls.objects.filter(
+				effective_from__lte=as_of_date,
+				is_active=True
+			).filter(
+				models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=as_of_date)
+			).order_by('-effective_from').first()
+			
+			return config
+		except cls.DoesNotExist:
+			return None
+
+
+class ReschedulingConfiguration(models.Model):
+	"""
+	Configures automatic rescheduling of loans after maximum penalty period.
+	Maximum penalty days is determined dynamically from PenaltyConfiguration.
+	"""
+	extension_weeks = models.PositiveIntegerField(
+		help_text="Number of weeks to extend the loan duration upon rescheduling"
+	)
+	is_active = models.BooleanField(
+		default=True,
+		help_text="Whether this rescheduling configuration is active"
+	)
+	effective_from = models.DateField(
+		default=timezone.now,
+		help_text="Date from which this configuration becomes effective"
+	)
+	effective_to = models.DateField(
+		null=True,
+		blank=True,
+		help_text="Date until which this configuration is effective (null = indefinite)"
+	)
+	notes = models.TextField(
+		blank=True,
+		help_text="Internal notes about this rescheduling configuration"
+	)
+	created_at = models.DateTimeField(auto_now_add=True)
+	updated_at = models.DateTimeField(auto_now=True)
+	created_by = models.ForeignKey(
+		settings.AUTH_USER_MODEL,
+		on_delete=models.SET_NULL,
+		null=True,
+		blank=True,
+		related_name='created_rescheduling_configs',
+		help_text="User who created this configuration"
+	)
+
+	class Meta:
+		verbose_name = "Rescheduling Configuration"
+		verbose_name_plural = "Rescheduling Configurations"
+		ordering = ['-effective_from']
+		indexes = [
+			models.Index(fields=['effective_from', 'effective_to']),
+		]
+
+	def __str__(self):
+		max_days = PenaltyConfiguration.get_max_penalty_days(self.effective_from)
+		max_days_str = f"after {max_days} days" if max_days else "after max penalty days"
+		return f"Reschedule {max_days_str}: +{self.extension_weeks} weeks"
+
+	def get_max_penalty_days(self):
+		"""
+		Get the maximum penalty days for this rescheduling configuration.
+		This is determined by the highest configured penalty day.
+		
+		Returns:
+			int: Maximum penalty days, or None if no penalty configs
+		"""
+		return PenaltyConfiguration.get_max_penalty_days(self.effective_from)
+
+	@classmethod
+	def get_active_config(cls, as_of_date=None):
+		"""
+		Get the currently active rescheduling configuration.
+		
+		Args:
+			as_of_date: Date to check configs for (defaults to today)
+		
+		Returns:
+			ReschedulingConfiguration: The active config, or None
+		"""
+		if as_of_date is None:
+			as_of_date = timezone.now().date()
+		
+		try:
+			config = cls.objects.filter(
+				effective_from__lte=as_of_date,
+				is_active=True
+			).filter(
+				models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=as_of_date)
+			).order_by('-effective_from').first()
+			
+			return config
+		except cls.DoesNotExist:
+			return None
+
+
+class LoanRescheduling(models.Model):
+	"""
+	Tracks rescheduling events for loans.
+	"""
+	loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name='reschedulings')
+	rescheduled_at = models.DateTimeField(default=timezone.now)
+	previous_due_date = models.DateField()
+	new_due_date = models.DateField()
+	outstanding_balance = models.DecimalField(max_digits=14, decimal_places=2)
+	new_interest_amount = models.DecimalField(max_digits=14, decimal_places=2)
+	extension_weeks = models.PositiveIntegerField()
+	reason = models.TextField(default='Automatic rescheduling after max penalty period')
+	applied_by = models.CharField(max_length=100, default='system')
+	created_at = models.DateTimeField(auto_now_add=True)
+
+	class Meta:
+		ordering = ('-rescheduled_at',)
+
+	def __str__(self):
+		return f"Rescheduling for Loan {self.loan_id} on {self.rescheduled_at.date()}"
 
 
 class LoanSchedule(models.Model):

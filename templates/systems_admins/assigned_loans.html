@@ -184,57 +184,60 @@
 
 <!-- Loan Action Modal -->
 <div class="modal fade" id="actionModal" tabindex="-1">
-  <div class="modal-dialog modal-sm">
-    <div class="modal-content border-0 shadow-lg" style="background: white; backdrop-filter: blur(10px);">
-      <div class="modal-header border-0 text-dark" id="modal-header">
-        <div class="d-flex align-items-center">
-          <div class="modal-icon me-3" id="modal-icon">
-            <i class="fas fa-check-circle fa-2x"></i>
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg" style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%); border-radius: 16px; backdrop-filter: blur(20px);">
+      <div class="modal-header border-0" style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 50%); border-radius: 16px 16px 0 0; padding: 2rem 2rem 1.5rem;">
+        <div class="d-flex align-items-center w-100">
+          <div class="modal-icon me-4" id="modal-icon" style="min-width: 60px; min-height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.8); box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            <i class="fas fa-check-circle fa-2x text-success"></i>
           </div>
-          <div>
-            <h5 class="modal-title mb-0" id="actionModalTitle">Loan Action</h5>
-            <small class="opacity-75" id="modal-subtitle">Review and confirm your action</small>
+          <div class="flex-grow-1">
+            <h4 class="modal-title mb-1 fw-bold text-dark" id="actionModalTitle" style="font-size: 1.5rem;">Loan Action</h4>
+            <p class="text-muted mb-0 fw-medium" id="modal-subtitle" style="font-size: 0.95rem;">Review and confirm your action</p>
           </div>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" style="filter: invert(1); opacity: 0.8;"></button>
       </div>
-      <div class="modal-body p-4">
-        <div class="alert alert-info border-0 bg-light-info mb-4" id="action-confirmation">
+      <div class="modal-body px-4 pb-4" style="background: white;">
+        <div class="alert border-0 mb-4" id="action-confirmation" style="border-radius: 12px; background: linear-gradient(135deg, rgba(40,167,69,0.1) 0%, rgba(40,167,69,0.05) 100%); border-left: 4px solid #28a745;">
           <div class="d-flex align-items-center">
-            <i class="fas fa-info-circle text-info me-2"></i>
-            <span>Are you sure you want to <strong id="action-name">...</strong> this loan application?</span>
+            <i class="fas fa-info-circle text-success me-3 fa-lg"></i>
+            <div>
+              <strong class="text-dark">Confirmation Required</strong>
+              <p class="mb-0 text-muted" style="font-size: 0.9rem;">Are you sure you want to <strong id="action-name" class="text-success">...</strong> this loan application?</p>
+            </div>
           </div>
         </div>
-        
-        <div id="loan-details" class="card border-0 bg-light mb-4">
-          <div class="card-header bg-transparent border-0 pb-0">
-            <h6 class="text-muted mb-0"><i class="fas fa-file-invoice me-2"></i>Loan Details</h6>
+
+        <div class="card border-0 shadow-sm mb-4" id="loan-details" style="border-radius: 12px; background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 50%);">
+          <div class="card-header bg-transparent border-0 pb-2" style="background: transparent;">
+            <h6 class="text-dark mb-0 fw-bold" style="font-size: 1rem;"><i class="fas fa-file-invoice-dollar text-primary me-2"></i>Loan Application Details</h6>
           </div>
-          <div class="card-body pt-2">
+          <div class="card-body pt-0">
             <!-- Loan details will be populated here -->
           </div>
         </div>
-        
+
         <!-- Reason for rejection -->
         <div id="reason-container" class="mb-3" style="display: none;">
-          <div class="card border-0 bg-light-warning">
-            <div class="card-header bg-transparent border-0">
-              <h6 class="text-warning mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Rejection Reason Required</h6>
+          <div class="card border-0 shadow-sm" style="border-radius: 12px; background: linear-gradient(135deg, rgba(220,53,69,0.05) 0%, rgba(220,53,69,0.02) 100%); border-left: 4px solid #dc3545;">
+            <div class="card-header bg-transparent border-0 pb-2" style="background: transparent;">
+              <h6 class="text-danger mb-0 fw-bold" style="font-size: 1rem;"><i class="fas fa-exclamation-triangle text-danger me-2"></i>Rejection Reason Required</h6>
             </div>
             <div class="card-body">
               <div class="mb-3">
-                <label for="rejection-reason-select" class="form-label fw-semibold">Select Reason</label>
-                <select id="rejection-reason-select" class="form-select border-0 shadow-sm">
+                <label for="rejection-reason-select" class="form-label fw-semibold text-dark" style="font-size: 0.9rem;">Select Reason</label>
+                <select id="rejection-reason-select" class="form-select border-0 shadow-sm" style="border-radius: 8px; background: white;">
                   <option value="">-- Select a reason --</option>
                   <!-- Predefined reasons will be populated here -->
                   <option value="other">Other (please specify)</option>
                 </select>
               </div>
               <div class="mb-0">
-                <label for="action-reason" class="form-label fw-semibold">Additional Details</label>
-                <textarea id="action-reason" class="form-control border-0 shadow-sm" rows="3" 
-                         placeholder="Please provide detailed reason for rejection..."></textarea>
-                <div id="reason-validation-error" class="text-danger mt-2" style="display: none;">
+                <label for="action-reason" class="form-label fw-semibold text-dark" style="font-size: 0.9rem;">Additional Details</label>
+                <textarea id="action-reason" class="form-control border-0 shadow-sm" rows="3"
+                         placeholder="Please provide detailed reason for rejection..." style="border-radius: 8px; background: white; resize: vertical;"></textarea>
+                <div id="reason-validation-error" class="text-danger mt-2 fw-medium" style="display: none; font-size: 0.85rem;">
                   <i class="fas fa-exclamation-circle me-1"></i>A reason is required for rejection.
                 </div>
               </div>
@@ -242,11 +245,11 @@
           </div>
         </div>
       </div>
-      <div class="modal-footer border-0 bg-light">
-        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">
+      <div class="modal-footer border-0" style="background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%); border-radius: 0 0 16px 16px; padding: 1.5rem 2rem;">
+        <button type="button" class="btn btn-light border-0 shadow-sm px-4 py-2" data-bs-dismiss="modal" style="border-radius: 8px; background: white; color: #6c757d;">
           <i class="fas fa-times me-2"></i>Cancel
         </button>
-        <button type="button" class="btn shadow-sm" id="confirm-action-btn">
+        <button type="button" class="btn shadow-sm px-4 py-2 fw-semibold" id="confirm-action-btn" style="border-radius: 8px; min-width: 120px;">
           <i class="fas fa-check me-2"></i>Confirm
         </button>
       </div>
@@ -786,30 +789,36 @@ document.addEventListener('DOMContentLoaded', function() {
             confirmBtn.textContent = btnText;
         }
 
-        // Update modal header styling based on action
-        const modalHeader = document.getElementById('modal-header');
+        // Update modal styling based on action
         const modalIcon = document.getElementById('modal-icon');
         const modalSubtitle = document.getElementById('modal-subtitle');
         const actionAlert = document.getElementById('action-confirmation');
+        const actionNameElement = document.getElementById('action-name');
 
-        if (modalHeader && modalIcon && modalSubtitle && actionAlert) {
+        if (modalIcon && modalSubtitle && actionAlert && actionNameElement) {
             if (action === 'approve') {
-                modalHeader.className = 'modal-header border-0 text-dark';
-                modalIcon.innerHTML = '<i class="fas fa-check-circle fa-2x"></i>';
+                modalIcon.innerHTML = '<i class="fas fa-check-circle fa-2x text-success"></i>';
+                modalIcon.style.background = 'linear-gradient(135deg, rgba(40,167,69,0.1), rgba(40,167,69,0.2))';
                 modalSubtitle.textContent = 'Approve this loan application';
-                actionAlert.className = 'alert alert-success border-0 bg-light-success mb-4';
+                actionAlert.style.background = 'linear-gradient(135deg, rgba(40,167,69,0.1) 0%, rgba(40,167,69,0.05) 100%)';
+                actionAlert.style.borderLeftColor = '#28a745';
+                actionNameElement.textContent = 'approve';
+                actionNameElement.className = 'text-success fw-semibold';
                 const iconElement = actionAlert.querySelector('i');
                 if (iconElement) {
-                    iconElement.className = 'fas fa-check-circle text-success me-2';
+                    iconElement.className = 'fas fa-info-circle text-success me-3 fa-lg';
                 }
             } else {
-                modalHeader.className = 'modal-header border-0 text-dark';
-                modalIcon.innerHTML = '<i class="fas fa-times-circle fa-2x"></i>';
+                modalIcon.innerHTML = '<i class="fas fa-times-circle fa-2x text-danger"></i>';
+                modalIcon.style.background = 'linear-gradient(135deg, rgba(220,53,69,0.1), rgba(220,53,69,0.2))';
                 modalSubtitle.textContent = 'Reject this loan application';
-                actionAlert.className = 'alert alert-danger border-0 bg-light-danger mb-4';
+                actionAlert.style.background = 'linear-gradient(135deg, rgba(220,53,69,0.1) 0%, rgba(220,53,69,0.05) 100%)';
+                actionAlert.style.borderLeftColor = '#dc3545';
+                actionNameElement.textContent = 'reject';
+                actionNameElement.className = 'text-danger fw-semibold';
                 const iconElement = actionAlert.querySelector('i');
                 if (iconElement) {
-                    iconElement.className = 'fas fa-exclamation-triangle text-danger me-2';
+                    iconElement.className = 'fas fa-exclamation-triangle text-danger me-3 fa-lg';
                 }
             }
         }
@@ -817,20 +826,26 @@ document.addEventListener('DOMContentLoaded', function() {
         const loanDetails = document.getElementById('loan-details');
         if (loanDetails) {
             loanDetails.innerHTML = `
-                <ul class="list-unstyled mb-0">
-                    <li class="d-flex justify-content-between py-2 border-bottom">
-                        <span class="fw-semibold">Applicant:</span>
-                        <span>${loan.first_name} ${loan.last_name}</span>
-                    </li>
-                    <li class="d-flex justify-content-between py-2 border-bottom">
-                        <span class="fw-semibold">Amount:</span>
-                        <span class="text-success fw-bold">MWK ${loan.amount.toLocaleString()}</span>
-                    </li>
-                    <li class="d-flex justify-content-between py-2">
-                        <span class="fw-semibold">Status:</span>
-                        <span class="badge bg-${getStatusColor(loan.status)}">${capitalizeFirst(loan.status)}</span>
-                    </li>
-                </ul>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-light">
+                            <span class="fw-semibold text-dark" style="font-size: 0.9rem;"><i class="fas fa-user text-primary me-2"></i>Applicant:</span>
+                            <span class="text-dark fw-medium">${loan.first_name} ${loan.last_name}</span>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-light">
+                            <span class="fw-semibold text-dark" style="font-size: 0.9rem;"><i class="fas fa-money-bill-wave text-success me-2"></i>Amount:</span>
+                            <span class="text-success fw-bold" style="font-size: 1rem;">MWK ${loan.amount.toLocaleString()}</span>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center py-2">
+                            <span class="fw-semibold text-dark" style="font-size: 0.9rem;"><i class="fas fa-info-circle text-info me-2"></i>Status:</span>
+                            <span class="badge px-3 py-1 fw-semibold" style="background: linear-gradient(135deg, ${getStatusColor(loan.status)} 0%, ${getStatusColor(loan.status)}dd 100%); color: white; border-radius: 20px; font-size: 0.8rem;">${capitalizeFirst(loan.status)}</span>
+                        </div>
+                    </div>
+                </div>
             `;
         }
 

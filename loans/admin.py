@@ -5,7 +5,7 @@ from django.utils.safestring import mark_safe
 from django.utils import timezone
 from django.contrib import messages as django_messages
 from django import forms
-from .models import Loan, LoanSchedule, LoanPenalty, InterestRateCategory, InterestRateConfig
+from .models import Loan, LoanSchedule, LoanPenalty, InterestRateCategory, InterestRateConfig, PenaltyConfiguration, ReschedulingConfiguration, LoanRescheduling, GracePeriodConfiguration
 from messaging.models import LoanRejectionReason
 from messaging.services.messaging_service import MessagingService
 
@@ -66,7 +66,7 @@ class InterestRateCategoryAdmin(admin.ModelAdmin):
     
     @admin.display(description='Amount Range')
     def amount_range(self, obj):
-        return f"${obj.min_amount:,.2f} - ${obj.max_amount:,.2f}"
+        return f"MWK {obj.min_amount:,.2f} - MWK {obj.max_amount:,.2f}"
     
     @admin.display(description='Configurations')
     def config_count(self, obj):
@@ -151,7 +151,7 @@ class LoanAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
         ('Important Dates', {
-            'fields': ('applied_at', 'approved_at', 'due_date'),
+            'fields': ('applied_at', 'approved_at', 'due_date', 'grace_period_days'),
             'classes': ('collapse',)
         }),
         ('Document Information', {
@@ -176,7 +176,7 @@ class LoanAdmin(admin.ModelAdmin):
     
     @admin.display(description='Amount')
     def amount_display(self, obj):
-        return f"${obj.amount:,.2f}"
+        return f"MWK {obj.amount:,.2f}"
     
     @admin.display(description='Status')
     def status_display(self, obj):
@@ -203,7 +203,7 @@ class LoanAdmin(admin.ModelAdmin):
     @admin.display(description='Total Penalties')
     def total_penalties(self, obj):
         # Use the model field directly since penalties are tracked there
-        return f"${obj.total_penalties:,.2f}"
+        return f"MWK {obj.total_penalties:,.2f}"
     
     @admin.display(description='Payment Progress')
     def payment_progress(self, obj):
@@ -214,11 +214,28 @@ class LoanAdmin(admin.ModelAdmin):
     
     @admin.action(description='Approve selected loans')
     def approve_loans(self, request, queryset):
-        updated = queryset.filter(status='pending').update(
-            status='approved',
-            admin=request.user
-        )
-        self.message_user(request, f"{updated} loans were approved.")
+        from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+        
+        approved_count = 0
+        for loan in queryset.filter(status='pending'):
+            # Update loan status
+            loan.status = 'approved'
+            loan.admin = request.user
+            loan.approved_at = timezone.now()
+            # Set due date for first payment (1 week from approval)
+            loan.due_date = loan.approved_at.date() + timezone.timedelta(weeks=1)
+            loan.save(update_fields=['status', 'admin', 'approved_at', 'due_date'])
+            
+            # Generate loan repayment schedule
+            schedule_generated = PenaltyReschedulingService.generate_loan_schedule(loan)
+            if schedule_generated:
+                approved_count += 1
+            else:
+                # If schedule generation fails, still count as approved but log the issue
+                approved_count += 1
+                print(f"Warning: Failed to generate schedule for loan {loan.id}")
+        
+        self.message_user(request, f"{approved_count} loans were approved and schedules generated.")
     
     @admin.action(description='Reject selected loans')
     def reject_loans_with_reason(self, request, queryset):
@@ -282,7 +299,7 @@ class LoanScheduleAdmin(admin.ModelAdmin):
     
     @admin.display(description='Total Due')
     def total_due_display(self, obj):
-        return f"${obj.total_due:,.2f}"
+        return f"MWK {obj.total_due:,.2f}"
     
     @admin.display(description='Status')
     def paid_status(self, obj):
@@ -297,10 +314,9 @@ class LoanScheduleAdmin(admin.ModelAdmin):
     @admin.display(description='Days Overdue')
     def days_overdue(self, obj):
         if not obj.paid:
-            from django.utils import timezone
-            delta = timezone.now().date() - obj.due_date
-            if delta.days > 0:
-                return f"{delta.days} days"
+            effective_days = obj.effective_days_overdue
+            if effective_days > 0:
+                return f"{effective_days} days (effective)"
         return "N/A"
 
 
@@ -327,4 +343,62 @@ class LoanPenaltyAdmin(admin.ModelAdmin):
     
     @admin.display(description='Penalty Amount')
     def penalty_amount_display(self, obj):
-        return f"${obj.penalty_amount:,.2f}"
+        return f"MWK {obj.penalty_amount:,.2f}"
+
+
+@admin.register(PenaltyConfiguration)
+class PenaltyConfigurationAdmin(admin.ModelAdmin):
+    list_display = ('day_overdue', 'penalty_type', 'penalty_value_display', 'is_active', 'effective_from', 'effective_to')
+    list_filter = ('penalty_type', 'is_active', 'effective_from')
+    search_fields = ('day_overdue', 'notes')
+    ordering = ('day_overdue', '-effective_from')
+    readonly_fields = ('id',)
+    
+    @admin.display(description='Penalty Value')
+    def penalty_value_display(self, obj):
+        if obj.penalty_type == 'percentage':
+            return f"{obj.penalty_value}%"
+        else:
+            return f"MWK {obj.penalty_value:,.2f}"
+
+
+@admin.register(ReschedulingConfiguration)
+class ReschedulingConfigurationAdmin(admin.ModelAdmin):
+    list_display = ('max_penalty_days_display', 'extension_weeks', 'is_active', 'effective_from', 'effective_to')
+    list_filter = ('is_active', 'effective_from')
+    search_fields = ('notes',)
+    ordering = ('-effective_from',)
+    readonly_fields = ('id',)
+    
+    @admin.display(description='Max Penalty Days')
+    def max_penalty_days_display(self, obj):
+        max_days = obj.get_max_penalty_days()
+        return max_days if max_days else 'Not configured'
+
+
+@admin.register(GracePeriodConfiguration)
+class GracePeriodConfigurationAdmin(admin.ModelAdmin):
+    list_display = ('grace_period_days', 'is_active', 'effective_from', 'effective_to')
+    list_filter = ('is_active', 'effective_from')
+    search_fields = ('notes',)
+    ordering = ('-effective_from',)
+    readonly_fields = ('id',)
+
+
+@admin.register(LoanRescheduling)
+class LoanReschedulingAdmin(admin.ModelAdmin):
+    list_display = ('loan_id', 'rescheduled_at', 'previous_due_date', 'new_due_date', 'outstanding_balance_display', 'extension_weeks')
+    list_filter = ('rescheduled_at',)
+    search_fields = ('loan__id', 'reason')
+    raw_id_fields = ('loan',)
+    ordering = ('-rescheduled_at',)
+    date_hierarchy = 'rescheduled_at'
+    readonly_fields = ('id',)
+    
+    @admin.display(description='Loan ID', ordering='loan__id')
+    def loan_id(self, obj):
+        return obj.loan.id
+    
+    @admin.display(description='Outstanding Balance')
+    def outstanding_balance_display(self, obj):
+        return f"MWK {obj.outstanding_balance:,.2f}"

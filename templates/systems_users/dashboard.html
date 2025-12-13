@@ -16,11 +16,11 @@
           <div class="row g-3 mt-3">
               <!-- Profile -->
               <div class="col-sm-6 col-md-3">
-                  <div class="card overflow-hidden stagger-1" style="min-width: 12rem">
+                  <div class="card h-100 overflow-hidden stagger-1" style="min-width: 12rem">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
-                      <div class="card-body position-relative">
-                          <h6 class="mb-1" style="font-size: 0.7rem;">Profile<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;">Active</span></h6>
-                          <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;">{% if user_data %}{{ user_data.user.name }}{% else %}{{ user.first_name }} {{ user.last_name }}{% endif %}</div>
+                      <div class="card-body position-relative d-flex flex-column justify-content-between align-items-center" style="height: 100%;">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Apply Loan Now</h6>
+                          <a class="btn btn-primary btn-sm fw-semi-bold text-center" style="border-radius: 0.25rem; width: 2rem; height: 2rem; padding: 0.25rem;" href="http://localhost:8000/my-loans/apply-loan/"><i class="fas fa-plus"></i></a>
                           <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#">Points: {% if user_data %}{{ user_data.user.gamificationPoints }}{% else %}0{% endif %}<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                       </div>
                   </div>
@@ -28,7 +28,7 @@
 
               <!-- Credit Score -->
               <div class="col-sm-6 col-md-3">
-                  <div class="card overflow-hidden stagger-2" style="min-width: 12rem">
+                  <div class="card h-100 overflow-hidden stagger-2" style="min-width: 12rem">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
                       <div class="card-body position-relative">
                           <h6 class="mb-1" style="font-size: 0.7rem;">Credit Score<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Current</span></h6>
@@ -40,7 +40,7 @@
 
               <!-- Next Payment -->
               <div class="col-sm-6 col-md-3">
-                  <div class="card overflow-hidden stagger-3" style="min-width: 12rem">
+                  <div class="card h-100 overflow-hidden stagger-3" style="min-width: 12rem">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
                       <div class="card-body position-relative">
                           <h6 class="mb-1" style="font-size: 0.7rem;">Next Payment<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;">Due</span></h6>
@@ -52,7 +52,7 @@
 
               <!-- Loan Summary -->
               <div class="col-sm-6 col-md-3">
-                  <div class="card overflow-hidden stagger-4" style="min-width: 12rem">
+                  <div class="card h-100 overflow-hidden stagger-4" style="min-width: 12rem">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
                       <div class="card-body position-relative">
                           <h6 class="mb-1" style="font-size: 0.7rem;">Loan Summary<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">Active</span></h6>
@@ -89,7 +89,7 @@
                         <div class="col-md-6">
                             <div class="card h-md-100">
                                 <div class="card-header pb-0">
-                                    <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Credit Score Trend<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Score</span></h6>
+                                    <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Credit Score<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Trend</span></h6>
                                 </div>
                                 <div class="card-body d-flex flex-column justify-content-end">
                                     <div style="height:180px" class="position-relative">
@@ -153,8 +153,8 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class="d-flex gap-1">
-                                                                    <a href="#" class="btn btn-sm btn-outline-primary" style="font-size: 0.65rem; padding: 0.25rem 0.5rem;">View</a>
-                                                                    <a href="#" class="btn btn-sm btn-primary" style="font-size: 0.65rem; padding: 0.25rem 0.5rem;">Pay</a>
+                                                                    <a href="{% url 'loans:loan_details' l.id %}" class="btn btn-sm btn-outline-primary" style="font-size: 0.65rem; padding: 0.25rem 0.5rem;">View</a>
+                                                                    <a href="{% url 'payments:payments_page' %}" class="btn btn-sm btn-primary" style="font-size: 0.65rem; padding: 0.25rem 0.5rem;">Pay</a>
                                                                 </div>
                                                             </div>
                                                         {% endif %}
@@ -265,6 +265,29 @@
                                         border-radius: 3px;
                                 }
                                 #active-loans::-webkit-scrollbar-thumb:hover {
+                                        background: #495057;
+                                }
+
+                                /* Transaction list scrollbar */
+                                .transaction-list {
+                                        max-height: 200px;
+                                        overflow-y: hidden;
+                                }
+                                .transaction-list:hover {
+                                        overflow-y: auto;
+                                }
+                                .transaction-list::-webkit-scrollbar {
+                                        width: 6px;
+                                }
+                                .transaction-list::-webkit-scrollbar-track {
+                                        background: #f8f9fa;
+                                        border-radius: 3px;
+                                }
+                                .transaction-list::-webkit-scrollbar-thumb {
+                                        background: #6c757d;
+                                        border-radius: 3px;
+                                }
+                                .transaction-list::-webkit-scrollbar-thumb:hover {
                                         background: #495057;
                                 }
 
