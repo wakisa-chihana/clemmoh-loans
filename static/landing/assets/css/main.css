@@ -1307,47 +1307,74 @@ section,
 # Pricing Section
 --------------------------------------------------------------*/
 .pricing .pricing-tem {
-  background-color: var(--surface-color);
-  box-shadow: 0px 0 30px rgba(0, 0, 0, 0.1);
-  padding: 40px 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
+  padding: 30px 20px;
   text-align: center;
-  border-radius: 4px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   position: relative;
   overflow: hidden;
-  transition: 0.3s;
-  height: 100%;
+  height: 500px;
+  display: flex;
+  flex-direction: column;
+}
+
+.pricing .pricing-tem::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent-color), #5a6fd8, #17a2b8);
+  border-radius: 16px 16px 0 0;
+}
+
+.pricing .pricing-tem .featured {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #20c997, #17a2b8);
+  color: white;
+  padding: 8px 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-radius: 0 0 12px 12px;
+  z-index: 1;
+  box-shadow: 0 2px 8px rgba(32, 201, 151, 0.3);
 }
 
 @media (min-width: 1200px) {
   .pricing .pricing-tem:hover {
-    transform: scale(1.1);
-    box-shadow: 0px 0 30px rgba(0, 0, 0, 0.1);
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  }
+
+  .pricing .pricing-tem:hover::before {
+    height: 6px;
+    box-shadow: 0 0 20px rgba(32, 201, 151, 0.4);
   }
 }
 
 .pricing h3 {
   font-weight: 700;
-  font-size: 18px;
+  font-size: 20px;
   margin-bottom: 15px;
+  color: var(--heading-color);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .pricing .price {
-  font-size: 36px;
-  color: var(--heading-color);
-  font-weight: 600;
-  font-family: var(--heading-font);
-}
-
-.pricing .price sup {
-  font-size: 20px;
-  top: -15px;
-  left: -3px;
-}
-
-.pricing .price span {
-  color: color-mix(in srgb, var(--default-color), transparent 50%);
-  font-size: 16px;
-  font-weight: 300;
+  font-size: 14px;
+  color: var(--default-color);
+  margin-bottom: 20px;
+  font-weight: 500;
 }
 
 .pricing .icon {
@@ -1356,44 +1383,46 @@ section,
 
 .pricing .icon i {
   font-size: 48px;
+  color: var(--accent-color);
+  opacity: 0.8;
 }
 
 .pricing ul {
   padding: 0;
   list-style: none;
   color: var(--default-color);
-  text-align: center;
+  text-align: left;
   line-height: 26px;
-  font-size: 16px;
+  font-size: 14px;
   margin-bottom: 25px;
-}
-
-.pricing ul li {
-  padding-bottom: 10px;
-}
-
-.pricing ul .na {
-  color: color-mix(in srgb, var(--default-color), transparent 70%);
-  text-decoration: line-through;
+  flex-grow: 1;
 }
 
 .pricing .btn-buy {
   display: inline-block;
-  padding: 8px 40px 10px 40px;
-  border-radius: 50px;
-  color: var(--accent-color);
-  transition: none;
-  font-size: 16px;
-  font-weight: 400;
-  font-family: var(--heading-font);
+  padding: 14px 30px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, var(--accent-color), #5a6fd8);
+  color: white;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  font-size: 14px;
   font-weight: 600;
-  transition: 0.3s;
-  border: 1px solid var(--accent-color);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border: none;
+  text-decoration: none;
+  width: 100%;
+  margin-top: auto;
+  position: relative;
+  bottom: 0;
+  box-shadow: 0 4px 15px rgba(32, 201, 151, 0.3);
 }
 
 .pricing .btn-buy:hover {
-  background: var(--accent-color);
-  color: var(--contrast-color);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(32, 201, 151, 0.4);
+  color: white;
+  text-decoration: none;
 }
 
 .pricing ul .rate-header {
@@ -1403,14 +1432,29 @@ section,
   font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  padding-bottom: 5px;
+}
+
+.pricing ul .rate-header i {
+  margin-right: 5px;
+  color: var(--accent-color);
 }
 
 .pricing ul .rate-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 0;
+  padding: 10px 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  transition: background-color 0.3s ease;
+}
+
+.pricing ul .rate-item:hover {
+  background-color: rgba(32, 201, 151, 0.05);
+  border-radius: 4px;
+  margin: 0 -5px;
+  padding: 10px 5px;
 }
 
 .pricing ul .rate-item:last-child {
@@ -1418,35 +1462,48 @@ section,
 }
 
 .pricing ul .rate-item .duration {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--default-color);
+  font-size: 15px;
+}
+
+.pricing ul .rate-item .duration i {
+  margin-right: 5px;
+  color: var(--accent-color);
+  font-size: 14px;
 }
 
 .pricing ul .rate-item .interest-rate {
   font-weight: 700;
-  color: var(--accent-color);
-  font-size: 16px;
+  color: #fff;
+  font-size: 14px;
+  background: linear-gradient(135deg, var(--accent-color), #5a6fd8);
+  padding: 6px 12px;
+  border-radius: 20px;
+  box-shadow: 0 2px 4px rgba(65, 84, 241, 0.2);
 }
 
 .pricing ul .feature-item {
   color: var(--default-color);
   position: relative;
   padding-left: 20px;
+  margin-top: 8px;
+  font-size: 14px;
 }
 
-.pricing ul .feature-item:before {
-  content: "✓";
+.pricing ul .feature-item i {
   position: absolute;
   left: 0;
   color: var(--accent-color);
-  font-weight: bold;
+  font-size: 16px;
 }
 
 .pricing ul .description-item {
   color: color-mix(in srgb, var(--default-color), transparent 30%);
   font-style: italic;
-  font-size: 14px;
+  font-size: 13px;
   margin-top: 10px;
+  line-height: 1.4;
 }
 
 /*--------------------------------------------------------------

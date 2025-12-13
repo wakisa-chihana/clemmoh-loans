@@ -1,4 +1,5 @@
 {% load static %}
+{% load humanize %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -549,19 +550,41 @@
               {% if forloop.first %}
               <span class="featured">Most Popular</span>
               {% endif %}
-              <h3 style="color: #20c997;">{{ rate_category.category.label }}</h3>
-              <div class="price">
-                {% if rate_category.category.min_amount and rate_category.category.max_amount %}
-                  {% if 'MK' in rate_category.category.label %}
-                    MK {{ rate_category.category.min_amount|floatformat:0 }} - {{ rate_category.category.max_amount|floatformat:0 }}
+              <h3 style="color: #20c997;">
+                {% if rate_category.category.max_amount %}
+                  {% if rate_category.category.min_amount == 0 %}
+                    Up to MK {{ rate_category.category.max_amount|floatformat:0 }}
+                  {% elif rate_category.category.min_amount > 100000 %}
+                    Above MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}
                   {% else %}
-                    KSh {{ rate_category.category.min_amount|floatformat:0 }} - {{ rate_category.category.max_amount|floatformat:0 }}
+                    MK {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
+                  {% endif %}
+                {% elif rate_category.category.min_amount %}
+                  MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
+                {% else %}
+                  {{ rate_category.category.label }}
+                {% endif %}
+              </h3>
+              <div class="price">
+                {% if rate_category.category.max_amount %}
+                  {% if 'MK' in rate_category.category.label %}
+                    {% if rate_category.category.min_amount %}
+                      MK {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
+                    {% else %}
+                      Up to MK {{ rate_category.category.max_amount|floatformat:0|intcomma }}
+                    {% endif %}
+                  {% else %}
+                    {% if rate_category.category.min_amount %}
+                      KSh {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
+                    {% else %}
+                      Up to KSh {{ rate_category.category.max_amount|floatformat:0|intcomma }}
+                    {% endif %}
                   {% endif %}
                 {% elif rate_category.category.min_amount %}
                   {% if 'MK' in rate_category.category.label %}
-                    MK {{ rate_category.category.min_amount|floatformat:0 }}+
+                    MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
                   {% else %}
-                    KSh {{ rate_category.category.min_amount|floatformat:0 }}+
+                    KSh {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
                   {% endif %}
                 {% else %}
                   Contact Us
@@ -571,19 +594,19 @@
                 <i class="bi bi-calculator" style="color: #20c997;"></i>
               </div>
               <ul>
-                <li class="rate-header"><strong>Available Rates:</strong></li>
+                <li class="rate-header"><i class="bi bi-graph-up"></i> Available Rates:</li>
                 {% for rate in rate_category.rates %}
                 <li class="rate-item">
-                  <span class="duration">{{ rate.duration_weeks }} weeks</span>
+                  <span class="duration"><i class="bi bi-clock"></i> {{ rate.duration_weeks }} week{{ rate.duration_weeks|pluralize }}</span>
                   <span class="interest-rate">{{ rate.interest_rate }}% p.a.</span>
                 </li>
                 {% empty %}
-                <li>Rates available on request</li>
+                <li class="text-muted">Rates available on request</li>
                 {% endfor %}
-                <li class="feature-item">✓ Quick approval process</li>
-                <li class="feature-item">✓ Flexible repayment terms</li>
+                <li class="feature-item"><i class="bi bi-check-circle"></i> Quick approval process</li>
+                <li class="feature-item"><i class="bi bi-check-circle"></i> Flexible repayment terms</li>
                 {% if rate_category.category.description %}
-                <li class="description-item">{{ rate_category.category.description|truncatechars:40 }}</li>
+                <li class="description-item">{{ rate_category.category.description|truncatechars:50 }}</li>
                 {% endif %}
               </ul>
               <a href="{% url 'users:signup' %}" class="btn-buy">Apply Now</a>
