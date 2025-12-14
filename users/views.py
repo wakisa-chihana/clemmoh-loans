@@ -437,6 +437,113 @@ def admin_dashboard(request):
 	template = 'systems_admins/dashboard.html'
 	return render(request, template)
 
+
+@admin_required
+def admin_penalty_processing(request):
+	"""Manual penalty processing view for system administrators."""
+	from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+
+	if request.method == 'POST':
+		action = request.POST.get('action')
+
+		if action == 'apply_penalties':
+			dry_run = request.POST.get('dry_run') == 'on'
+
+			try:
+				# Log the manual execution
+				log_activity(
+					action='manual_penalty_execution',
+					description=f'Manual penalty processing initiated by {request.user.email} (dry_run={dry_run})',
+					user=request.user,
+					metadata={
+						'executed_by': request.user.email,
+						'user_id': str(request.user.id),
+						'dry_run': dry_run,
+						'source': 'system_admin_interface'
+					}
+				)
+
+				# Execute penalty processing
+				result = PenaltyReschedulingService.apply_daily_penalties()
+
+				penalties_count = len(result['penalties_applied'])
+				reschedulings_count = len(result['reschedulings_triggered'])
+				analysis = result['analysis']
+				success_rate = result.get('success_rate', 100)
+				processing_errors = result.get('processing_errors', [])
+
+				# Prepare success message
+				if success_rate == 100:
+					messages.success(request, f"✅ Successfully processed penalties for {analysis['total_loans_checked']} loans. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
+				else:
+					messages.warning(request, f"⚠️ Processing completed with {success_rate:.1f}% success rate. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
+
+				# Store results in session for display
+				request.session['penalty_results'] = {
+					'success': success_rate >= 90,
+					'details': {
+						'total_loans_checked': analysis['total_loans_checked'],
+						'penalties_applied': penalties_count,
+						'reschedulings_triggered': reschedulings_count,
+						'loans_with_penalties': len(analysis['loans_with_penalties']),
+						'loans_rescheduled': len(analysis['loans_rescheduled']),
+						'loans_skipped': len(analysis['loans_skipped']),
+						'processing_errors': len(processing_errors),
+						'success_rate': success_rate,
+						'dry_run': dry_run
+					},
+					'penalties_list': result['penalties_applied'][:10],  # First 10 penalties
+					'reschedulings_list': result['reschedulings_triggered'][:10],  # First 10 reschedulings
+					'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]  # First 5 errors
+				}
+
+			except Exception as e:
+				messages.error(request, f"❌ Error during penalty processing: {str(e)}")
+				log_activity(
+					action='manual_penalty_error',
+					description=f'Manual penalty processing failed: {str(e)}',
+					user=request.user,
+					metadata={
+						'executed_by': request.user.email,
+						'error': str(e),
+						'error_type': type(e).__name__,
+						'source': 'system_admin_interface'
+					}
+				)
+
+		return redirect('users:system_admin_penalty_processing')
+
+	# Get current configuration data for display
+	from loans.models import PenaltyConfiguration, ReschedulingConfiguration, GracePeriodConfiguration
+	from django.utils import timezone
+
+	today = timezone.now().date()
+	
+	# Get active configurations
+	penalty_configs = PenaltyConfiguration.objects.filter(
+		effective_from__lte=today,
+		is_active=True
+	).filter(
+		models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=today)
+	).order_by('day_overdue')[:10]  # Get first 10 penalty configurations
+	
+	rescheduling_config = ReschedulingConfiguration.get_active_config(today)
+	grace_period_config = GracePeriodConfiguration.get_active_config(today)
+
+	# Get maximum penalty days
+	max_penalty_days = PenaltyConfiguration.get_max_penalty_days(today)
+
+	context = {
+		'penalty_configs': penalty_configs,
+		'rescheduling_config': rescheduling_config,
+		'grace_period_config': grace_period_config,
+		'max_penalty_days': max_penalty_days,
+	}
+
+	template = 'systems_admins/penalty_processing.html'
+	return render(request, template, context)
+
+
 @user_required
 def user_dashboard(request):
 	"""User dashboard view - only accessible by regular users."""
@@ -3013,6 +3120,270 @@ def system_admin_loan_action_api(request, loan_id):
 	"""Proxy loan action API calls to the loans app."""
 	from loans.views import api_admin_loan_action
 	return api_admin_loan_action(request, loan_id)
+
+@admin_required
+def system_admin_penalty_processing_api(request):
+	"""API endpoint for manual penalty processing."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if request.method != 'POST':
+		return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+	try:
+		action = request.POST.get('action')
+		dry_run = request.POST.get('dry_run') == 'on'
+
+		if action != 'apply_penalties':
+			return JsonResponse({'error': 'Invalid action'}, status=400)
+
+		# Log the manual execution
+		log_activity(
+			action='manual_penalty_execution',
+			description=f'Manual penalty processing initiated by {request.user.email} (dry_run={dry_run})',
+			user=request.user,
+			metadata={
+				'executed_by': request.user.email,
+				'user_id': str(request.user.id),
+				'dry_run': dry_run,
+				'source': 'system_admin_api'
+			}
+		)
+
+		# Execute penalty processing
+		from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+		result = PenaltyReschedulingService.apply_daily_penalties()
+
+		penalties_count = len(result['penalties_applied'])
+		reschedulings_count = len(result['reschedulings_triggered'])
+		analysis = result['analysis']
+		success_rate = result.get('success_rate', 100)
+		processing_errors = result.get('processing_errors', [])
+
+		# Prepare response data
+		response_data = {
+			'success': success_rate >= 90,
+			'message': f"Successfully processed penalties for {analysis['total_loans_checked']} loans. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings." if success_rate == 100 else f"Processing completed with {success_rate:.1f}% success rate. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.",
+			'details': {
+				'total_loans_checked': analysis['total_loans_checked'],
+				'penalties_applied': penalties_count,
+				'reschedulings_triggered': reschedulings_count,
+				'loans_with_penalties': len(analysis['loans_with_penalties']),
+				'loans_rescheduled': len(analysis['loans_rescheduled']),
+				'loans_skipped': len(analysis['loans_skipped']),
+				'processing_errors': len(processing_errors),
+				'success_rate': success_rate,
+				'dry_run': dry_run
+			},
+			'penalties_list': result['penalties_applied'][:10],  # First 10 penalties
+			'reschedulings_list': result['reschedulings_triggered'][:10],  # First 10 reschedulings
+			'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]  # First 5 errors
+		}
+
+		return JsonResponse(response_data)
+
+	except Exception as e:
+		import traceback
+		logger.error(f'Penalty processing API error: {str(e)}')
+		logger.error(f'Traceback: {traceback.format_exc()}')
+
+		log_activity(
+			action='manual_penalty_error',
+			description=f'Manual penalty processing failed: {str(e)}',
+			user=request.user,
+			metadata={
+				'executed_by': request.user.email,
+				'error': str(e),
+				'error_type': type(e).__name__,
+				'source': 'system_admin_api'
+			}
+		)
+
+		return JsonResponse({
+			'success': False,
+			'error': f'Error during penalty processing: {str(e)}'
+		}, status=500)
+
+def system_admin_penalty_stats_api(request):
+	"""API endpoint to get current day's penalty processing statistics."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if request.method != 'GET':
+		return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+	try:
+		from django.utils import timezone
+		from loans.models import LoanPenalty, LoanRescheduling
+		from logs.models import ActivityLog
+
+		today = timezone.now().date()
+		today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+		today_end = timezone.now().replace(hour=23, minute=59, second=59, microsecond=999999)
+
+		# Get penalties applied today
+		penalties_today = LoanPenalty.objects.filter(
+			created_at__date=today
+		).select_related('loan')
+
+		# Get reschedulings triggered today
+		reschedulings_today = LoanRescheduling.objects.filter(
+			created_at__date=today
+		).select_related('loan')
+
+		# Get total loans checked today (from activity logs)
+		penalty_activities = ActivityLog.objects.filter(
+			action='penalty_process_completed',
+			created_at__range=(today_start, today_end)
+		)
+
+		total_loans_checked = 0
+		for activity in penalty_activities:
+			metadata = activity.metadata or {}
+			total_loans_checked += metadata.get('total_loans_checked', 0)
+
+		# Calculate success rate (simplified - penalties applied / loans checked * 100)
+		success_rate = 0
+		if total_loans_checked > 0:
+			success_rate = min(100, (len(penalties_today) / total_loans_checked) * 100)
+
+		response_data = {
+			'total_loans_checked': total_loans_checked,
+			'penalties_applied': len(penalties_today),
+			'reschedulings_triggered': len(reschedulings_today),
+			'success_rate': round(success_rate, 1),
+			'last_updated': timezone.now().isoformat()
+		}
+
+		return JsonResponse(response_data)
+
+	except Exception as e:
+		import traceback
+		logger.error(f'Penalty stats API error: {str(e)}')
+		logger.error(f'Traceback: {traceback.format_exc()}')
+
+		return JsonResponse({
+			'success': False,
+			'error': f'Error retrieving penalty stats: {str(e)}'
+		}, status=500)
+
+def system_admin_penalty_logs_api(request):
+	"""API endpoint to get recent penalty processing logs."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if request.method != 'GET':
+		return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+	try:
+		from logs.models import ActivityLog
+		from django.utils import timezone
+		from django.core.paginator import Paginator
+
+		# Get pagination parameters
+		page = int(request.GET.get('page', 1))
+		per_page = int(request.GET.get('per_page', 5))
+		
+		# Validate parameters
+		if page < 1:
+			page = 1
+		if per_page < 1 or per_page > 50:
+			per_page = 5
+
+		# Get last 24 hours of penalty logs
+		since = timezone.now() - timezone.timedelta(hours=24)
+		
+		logs_queryset = ActivityLog.objects.filter(
+			action__in=['penalty_process_started', 'penalty_process_completed', 'penalty_loan_processing_error'],
+			created_at__gte=since
+		).order_by('-created_at')
+
+		# Paginate the results
+		paginator = Paginator(logs_queryset, per_page)
+		page_obj = paginator.get_page(page)
+		
+		logs_data = []
+		for log in page_obj:
+			logs_data.append({
+				'action': log.action,
+				'description': log.description,
+				'created_at': log.created_at.isoformat(),
+				'metadata': log.metadata or {}
+			})
+
+		return JsonResponse({
+			'logs': logs_data,
+			'total_count': paginator.count,
+			'total_pages': paginator.num_pages,
+			'page': page_obj.number,
+			'per_page': per_page,
+			'has_next': page_obj.has_next(),
+			'has_previous': page_obj.has_previous()
+		})
+
+	except Exception as e:
+		import traceback
+		logger.error(f'Penalty logs API error: {str(e)}')
+		logger.error(f'Traceback: {traceback.format_exc()}')
+
+		return JsonResponse({
+			'success': False,
+			'error': f'Error retrieving penalty logs: {str(e)}'
+		}, status=500)
+
+def system_admin_penalty_scheduler_api(request):
+	"""API endpoint to get next penalty scheduler run time."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if request.method != 'GET':
+		return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+	try:
+		from django.utils import timezone
+		import datetime
+
+		now = timezone.now()
+
+		# Calculate next run time using the same logic as the penalty scheduler
+		next_time = now.replace(minute=0, second=0, microsecond=0)
+
+		# Check for next 5-hour interval
+		current_hour = now.hour
+		next_5hour = ((current_hour // 5) + 1) * 5
+		if next_5hour >= 24:
+			# Next day at 00:00
+			next_time = next_time.replace(hour=0) + datetime.timedelta(days=1)
+		else:
+			next_time = next_time.replace(hour=next_5hour)
+
+		# Check for 1:00 PM today
+		today_1pm = now.replace(hour=13, minute=0, second=0, microsecond=0)
+		if now < today_1pm < next_time:
+			next_time = today_1pm
+
+		# Calculate time difference
+		time_diff = next_time - now
+		total_seconds = int(time_diff.total_seconds())
+
+		response_data = {
+			'next_run_time': next_time.isoformat(),
+			'time_until_next_run_seconds': total_seconds,
+			'schedule_type': '5-hour intervals + daily at 13:00',
+			'current_time': now.isoformat()
+		}
+
+		return JsonResponse(response_data)
+
+	except Exception as e:
+		import traceback
+		logger.error(f'Penalty scheduler API error: {str(e)}')
+		logger.error(f'Traceback: {traceback.format_exc()}')
+
+		return JsonResponse({
+			'success': False,
+			'error': f'Error retrieving scheduler info: {str(e)}'
+		}, status=500)
 
 def system_admin_branches_api(request):
 	"""Proxy branches API calls to the loans app."""

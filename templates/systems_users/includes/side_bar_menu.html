@@ -33,7 +33,7 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/my-loans/" in request.path %}active{% endif %}" href="{% url 'users:my_loans' %}">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/my-loans/" in request.path %}active{% endif %}" href="{% url 'loans:my_loans' %}">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-invoice-dollar"></span></span><span class="nav-link-text ps-1">My Loans</span></div>
                     </a>
                     </li>
@@ -80,7 +80,7 @@
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/my-loans/" in request.path %}active{% endif %}" href="{% url 'users:my_loans' %}">
+                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/my-loans/" in request.path %}active{% endif %}" href="{% url 'loans:my_loans' %}">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-file-invoice-dollar"></span></span><span class="nav-link-text ps-1">My Loans</span></div>
                     </a>
                     </li>

@@ -387,6 +387,26 @@ class Loan(models.Model):
 		
 		return effective_days
 
+	@property
+	def days_remaining_to_final_payment(self):
+		"""
+		Calculate days remaining until the final payment date.
+		Returns negative value if already past due date.
+		"""
+		today = timezone.now().date()
+		
+		# Only calculate if approved
+		if not self.approved_at:
+			return None
+			
+		# Calculate the final payment date (approval date + duration weeks)
+		final_payment_date = self.approved_at.date() + timezone.timedelta(weeks=self.current_duration_weeks)
+		
+		# Calculate days remaining (can be negative if overdue)
+		days_remaining = (final_payment_date - today).days
+		
+		return days_remaining
+
 
 class LoanPenalty(models.Model):
 	loan = models.ForeignKey(Loan, on_delete=models.CASCADE, related_name='penalties')
@@ -512,6 +532,34 @@ class PenaltyConfiguration(models.Model):
 		).aggregate(max_day=models.Max('day_overdue'))['max_day']
 		
 		return max_day
+
+	@classmethod
+	def get_penalty_config(cls, days_overdue, as_of_date=None):
+		"""
+		Get the penalty configuration for a specific day overdue.
+		
+		Args:
+			days_overdue: Number of days overdue
+			as_of_date: Date to check configs for (defaults to today)
+		
+		Returns:
+			PenaltyConfiguration: The config for the day, or None if not found
+		"""
+		if as_of_date is None:
+			as_of_date = timezone.now().date()
+		
+		try:
+			config = cls.objects.filter(
+				day_overdue=days_overdue,
+				effective_from__lte=as_of_date,
+				is_active=True
+			).filter(
+				models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=as_of_date)
+			).order_by('-effective_from').first()
+			
+			return config
+		except cls.DoesNotExist:
+			return None
 
 	def calculate_penalty(self, outstanding_balance):
 		"""

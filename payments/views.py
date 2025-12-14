@@ -71,10 +71,10 @@ def api_user_loans(request):
     """API endpoint to get user's loans that can be paid."""
     user = request.user
     
-    # Get loans that are approved or active and have remaining balance
+    # Get loans that are approved, active, or overdue and have remaining balance
     loans = Loan.objects.filter(
         user=user,
-        status__in=['approved', 'active'],
+        status__in=['approved', 'active', 'overdue'],
         remaining_balance__gt=0
     ).select_related('branch').order_by('-applied_at')
     
@@ -110,7 +110,7 @@ def api_initiate_payment(request):
         # Validate loan
         loan = get_object_or_404(Loan, id=loan_id, user=request.user)
         
-        if loan.status not in ['approved', 'active']:
+        if loan.status not in ['approved', 'active', 'overdue']:
             return JsonResponse({
                 'success': False,
                 'error': 'Loan is not in a payable state'

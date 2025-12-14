@@ -3,7 +3,6 @@ from django.views.generic import RedirectView
 from django.shortcuts import redirect
 from django.http import HttpResponse
 from . import views
-from loans import views as loan_views
 from messaging import views as messaging_views
 from notifications import views as notification_views
 from payments import views as payments_views
@@ -45,14 +44,6 @@ urlpatterns = [
     path('api/admin/loans-history/', views.admin_loans_history_api, name='admin_loans_history_api'),
     path('api/admin/payments-history/', views.admin_payments_history_api, name='admin_payments_history_api'),
     path('api/admin/history-analytics/', views.admin_history_analytics_api, name='admin_history_analytics_api'),
-    path('my-loans/', loan_views.my_loans, name='my_loans'),
-    path('my-loans/apply-loan/', loan_views.apply_loan, name='apply_loan'),
-    path('my-loans/loan-details/<int:loan_id>/', loan_views.loan_details, name='loan_details'),
-    path('my-loans/unsubmit/<int:loan_id>/', loan_views.delete_pending_loan, name='delete_pending_loan'),
-    path('loans/<int:loan_id>/download/<str:document_type>/', loan_views.download_document, name='loan_download_document'),
-    path('loan-calculator/', loan_views.loan_calculator, name='loan_calculator'),
-    path('api/calculate-loan/', loan_views.api_calculate_loan, name='api_calculate_loan'),
-    path('api/get-durations/', loan_views.api_get_durations, name='api_get_durations'),
     path('personal-details/', views.personal_details, name='personal_detail'),
     path('settings/', views.account_settings, name='account_settings'),
     path('history/', views.user_history, name='user_history'),
@@ -76,6 +67,7 @@ urlpatterns = [
     path('system-admin/payments/', payments_views.admin_payments, name='system_admin_payments'),
     path('system-admin/payments-history/<int:payment_id>/', payments_views.admin_payment_detail, name='system_admin_payment_detail'),
     path('system-admin/payments-history/<int:payment_id>/download/', payments_views.download_payment_receipt, name='system_admin_payment_receipt_download'),
+    path('system-admin/penalty-processing/', views.admin_penalty_processing, name='system_admin_penalty_processing'),
     
     # System Admin API URLs
     path('system-admin/api/dashboard-stats/', views.admin_dashboard_api, name='system_admin_dashboard_api'),
@@ -95,6 +87,10 @@ urlpatterns = [
     path('system-admin/api/delete/', views.system_admin_delete_api, name='system_admin_delete_api'),
     path('system-admin/api/create/', views.system_admin_create_api, name='system_admin_create_api'),
     path('system-admin/api/search-users/', views.system_admin_search_users_api, name='system_admin_search_users_api'),
+    path('system-admin/api/penalty-processing/', views.system_admin_penalty_processing_api, name='system_admin_penalty_processing_api'),
+    path('system-admin/api/penalty-stats/', views.system_admin_penalty_stats_api, name='system_admin_penalty_stats_api'),
+    path('system-admin/api/penalty-logs/', views.system_admin_penalty_logs_api, name='system_admin_penalty_logs_api'),
+    path('system-admin/api/penalty-scheduler/', views.system_admin_penalty_scheduler_api, name='system_admin_penalty_scheduler_api'),
     
     # System Admin loan API endpoints
     path('system-admin/api/loans/', views.system_admin_loans_api, name='system_admin_loans_api'),

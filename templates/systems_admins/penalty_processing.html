@@ -1,0 +1,2279 @@
+{% extends "systems_admins/base.html" %}
+{% load static %}
+{% block content %}
+
+{% include "systems_admins/includes/mobile_header.html" %}
+
+{% include "systems_admins/includes/script.html" %}
+
+
+<hr/>
+
+{% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
+                <small class="mb-0 flex-1" style="font-size: 0.7rem;">{{ message }}</small>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <!-- Total Loans Checked -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans Checked<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="total-checked-badge">...</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="total-checked-count" data-countup='{"endValue":0}'>0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#processing-results">View results<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Penalties Applied -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Penalties Applied<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="penalties-badge">...</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="penalties-count" data-countup='{"endValue":0}'>0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#penalty-details">View details<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reschedulings Triggered -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Reschedulings<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="reschedulings-badge">...</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="reschedulings-count" data-countup='{"endValue":0}'>0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#rescheduling-details">View details<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Rate -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Success Rate<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;" id="success-rate-badge">...</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;" id="success-rate-count" data-countup='{"endValue":0}'>0%</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#processing-results">View status<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Manual Processing Form -->
+<div class="card mb-4 shadow-sm">
+  <div class="card-header bg-primary text-white">
+    <h5 class="mb-0">
+      <i class="fas fa-cogs me-2"></i>Manual Penalty Processing
+    </h5>
+  </div>
+  <div class="card-body">
+    <div class="alert alert-light border">
+      <i class="fas fa-info-circle text-primary me-2"></i>
+      <strong>What this does:</strong>
+      <ul class="mb-0 mt-2">
+        <li>Apply penalties to all eligible overdue loans based on current configuration</li>
+        <li>Trigger automatic loan rescheduling for loans exceeding penalty limits</li>
+        <li>Send notifications to affected borrowers</li>
+        <li>Log all activities for audit purposes</li>
+      </ul>
+    </div>
+
+    <form id="penalty-processing-form">
+      {% csrf_token %}
+
+      <div class="row">
+        <div class="col-md-8">
+          <div class="mb-3">
+            <label for="id_action" class="form-label fw-bold">
+              <i class="fas fa-play-circle me-1"></i>Action
+            </label>
+            <select name="action" id="id_action" class="form-select" required>
+              <option value="apply_penalties">Apply Penalties to Overdue Loans</option>
+            </select>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="mb-3">
+            <label class="form-label fw-bold">
+              <i class="fas fa-flask me-1"></i>Options
+            </label>
+            <div class="form-check">
+              <input type="checkbox" name="dry_run" id="id_dry_run" class="form-check-input">
+              <label for="id_dry_run" class="form-check-label">
+                <strong>Dry Run (test without making changes)</strong>
+              </label>
+            </div>
+            <small class="form-text text-muted">
+              Check this to test the penalty process without actually applying penalties or making database changes.
+            </small>
+            <div class="dry-run-info alert alert-info mt-2" style="display: none;">
+              <small>
+                <i class="fas fa-info-circle me-1"></i>
+                <strong>Dry Run Mode:</strong> No penalties will be applied, no reschedulings will occur, and no notifications will be sent.
+                This is perfect for testing the penalty logic and reviewing what would happen.
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" id="execute-btn" class="btn btn-primary btn-lg">
+          <i class="fas fa-play me-2"></i>Execute Penalty Processing
+        </button>
+        <a href="{% url 'users:system_admin_dashboard' %}" class="btn btn-outline-secondary">
+          <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+        </a>
+      </div>
+    </form>
+
+    <!-- Processing Status Section (Hidden by default) -->
+    <div id="processing-status" class="card mt-4 border-primary" style="display: none;">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">
+          <i class="fas fa-cog fa-spin me-2"></i>
+          Processing Penalties - Live Status
+        </h5>
+      </div>
+      <div class="card-body">
+        <!-- Countdown Timer -->
+        <div class="row mb-4">
+          <div class="col-md-6">
+            <div class="text-center">
+              <h3 class="text-primary mb-2" id="countdown-timer">00:00</h3>
+              <p class="text-muted mb-0">Processing Time</p>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-center">
+              <h3 class="text-success mb-2" id="processed-count">0</h3>
+              <p class="text-muted mb-0">Loans Processed</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold">Overall Progress</span>
+            <span class="text-muted" id="progress-percentage">0%</span>
+          </div>
+          <div class="progress" style="height: 12px;">
+            <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                 role="progressbar" style="width: 0%" id="progress-bar"></div>
+          </div>
+        </div>
+
+        <!-- Real-time Status Updates -->
+        <div class="mb-4">
+          <h6 class="fw-bold mb-3">
+            <i class="fas fa-list-check me-2"></i>Processing Summary
+          </h6>
+          <div class="row g-3">
+            <div class="col-md-3">
+              <div class="card bg-light border-0">
+                <div class="card-body text-center p-3">
+                  <div class="text-info mb-1">
+                    <i class="fas fa-search fa-2x"></i>
+                  </div>
+                  <h5 class="mb-1" id="status-loans-checked">0</h5>
+                  <small class="text-muted">Loans Checked</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="card bg-light border-0">
+                <div class="card-body text-center p-3">
+                  <div class="text-warning mb-1">
+                    <i class="fas fa-exclamation-triangle fa-2x"></i>
+                  </div>
+                  <h5 class="mb-1" id="status-penalties-applied">0</h5>
+                  <small class="text-muted">Penalties Applied</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="card bg-light border-0">
+                <div class="card-body text-center p-3">
+                  <div class="text-success mb-1">
+                    <i class="fas fa-calendar-alt fa-2x"></i>
+                  </div>
+                  <h5 class="mb-1" id="status-reschedulings">0</h5>
+                  <small class="text-muted">Reschedulings</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="card bg-light border-0">
+                <div class="card-body text-center p-3">
+                  <div class="text-danger mb-1">
+                    <i class="fas fa-times-circle fa-2x"></i>
+                  </div>
+                  <h5 class="mb-1" id="status-errors">0</h5>
+                  <small class="text-muted">Errors</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Current Activity Log -->
+        <div>
+          <h6 class="fw-bold mb-3">
+            <i class="fas fa-terminal me-2"></i>Current Activity
+          </h6>
+          <div class="bg-dark text-light p-3 rounded" style="font-family: 'Courier New', monospace; font-size: 0.875rem; max-height: 200px; overflow-y: auto;" id="activity-log">
+            <div class="text-muted">Initializing penalty processing...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Processing Results -->
+{% if request.session.penalty_results %}
+<div id="processing-results" class="card mb-4">
+  <div class="card-header">
+    <h5 class="mb-0">Processing Results</h5>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <tbody>
+          <tr>
+            <th>Total Loans Checked:</th>
+            <td>{{ request.session.penalty_results.details.total_loans_checked }}</td>
+          </tr>
+          <tr>
+            <th>Penalties Applied:</th>
+            <td>{{ request.session.penalty_results.details.penalties_applied }}</td>
+          </tr>
+          <tr>
+            <th>Reschedulings Triggered:</th>
+            <td>{{ request.session.penalty_results.details.reschedulings_triggered }}</td>
+          </tr>
+          <tr>
+            <th>Loans with Penalties:</th>
+            <td>{{ request.session.penalty_results.details.loans_with_penalties }}</td>
+          </tr>
+          <tr>
+            <th>Loans Rescheduled:</th>
+            <td>{{ request.session.penalty_results.details.loans_rescheduled }}</td>
+          </tr>
+          <tr>
+            <th>Loans Skipped:</th>
+            <td>{{ request.session.penalty_results.details.loans_skipped }}</td>
+          </tr>
+          <tr>
+            <th>Processing Errors:</th>
+            <td>{{ request.session.penalty_results.details.processing_errors }}</td>
+          </tr>
+          <tr>
+            <th>Success Rate:</th>
+            <td>{{ request.session.penalty_results.details.success_rate }}%</td>
+          </tr>
+          <tr>
+            <th>Dry Run:</th>
+            <td>{% if request.session.penalty_results.details.dry_run %}Yes{% else %}No{% endif %}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    {% if request.session.penalty_results.penalties_list %}
+    <div id="penalty-details" class="mt-4">
+      <h6>Recent Penalties Applied</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped">
+          <thead>
+            <tr>
+              <th>Loan ID</th>
+              <th>Amount (MWK)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for penalty in request.session.penalty_results.penalties_list %}
+              <tr>
+                <td>{{ penalty.0 }}</td>
+                <td>{{ penalty.1 }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if request.session.penalty_results.reschedulings_list %}
+    <div id="rescheduling-details" class="mt-4">
+      <h6>Recent Reschedulings Triggered</h6>
+      <ul class="list-group">
+        {% for loan_id in request.session.penalty_results.reschedulings_list %}
+          <li class="list-group-item">Loan {{ loan_id }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% if request.session.penalty_results.errors_list %}
+    <div class="mt-4">
+      <h6 class="text-danger">Processing Errors</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-striped">
+          <thead>
+            <tr>
+              <th>Loan ID</th>
+              <th>Error</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for error in request.session.penalty_results.errors_list %}
+              <tr>
+                <td>{{ error.loan_id }}</td>
+                <td class="text-danger">{{ error.error }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Information Cards -->
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header bg-gradient-primary text-white">
+        <h6 class="mb-0">
+          <i class="fas fa-calendar-alt me-2"></i>Penalty Schedule
+        </h6>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">Current penalty configuration from database:</p>
+        <div class="penalty-schedule">
+          {% for config in penalty_configs %}
+            <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+              <span class="fw-bold text-primary">
+                <i class="fas fa-calendar-day me-1"></i>Day {{ config.day_overdue }}
+              </span>
+              <span class="badge bg-primary">
+                {% if config.penalty_type == 'percentage' %}
+                  {{ config.penalty_value }}%
+                {% else %}
+                  MWK {{ config.penalty_value|floatformat:0 }}
+                {% endif %}
+              </span>
+            </div>
+          {% empty %}
+            <div class="text-center text-muted py-3">
+              <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+              <p>No penalty configurations found</p>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="mt-3 p-3 bg-light rounded">
+          <small class="text-muted">
+            <i class="fas fa-clock me-1"></i>
+            Penalties are applied daily after the loan's due date{% if grace_period_config %} + <strong>{{ grace_period_config.grace_period_days }}-day grace period</strong>{% endif %}.
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-header bg-gradient-success text-white">
+        <h6 class="mb-0">
+          <i class="fas fa-sync-alt me-2"></i>Rescheduling Rules
+        </h6>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">Automatic rescheduling triggers when:</p>
+        <ul class="list-unstyled">
+          <li class="mb-2">
+            <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+            {% if penalty_configs %}
+              Loan exceeds maximum penalty days (<strong>{{ penalty_configs|length }} days</strong>)
+            {% else %}
+              Loan exceeds maximum penalty days
+            {% endif %}
+          </li>
+          <li class="mb-2">
+            <i class="fas fa-money-bill-wave text-danger me-2"></i>
+            Outstanding balance remains unpaid
+          </li>
+          <li class="mb-2">
+            <i class="fas fa-calendar-plus text-success me-2"></i>
+            {% if rescheduling_config %}
+              Extension: +<strong>{{ rescheduling_config.extension_weeks }} week{{ rescheduling_config.extension_weeks|pluralize }}</strong> to due date
+            {% else %}
+              Extension: +1 week to due date
+            {% endif %}
+          </li>
+          <li class="mb-2">
+            <i class="fas fa-calculator text-info me-2"></i>
+            Interest recalculated on outstanding balance
+          </li>
+        </ul>
+        <div class="mt-3 p-3 bg-success bg-opacity-10 rounded">
+          <small class="text-muted">
+            <i class="fas fa-bell me-1"></i>
+            <strong>Borrowers are notified</strong> of all rescheduling actions via email and SMS.
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Penalty Processing Page JavaScript
+// Features:
+// - Manual penalty processing with form validation and progress tracking
+// - Automatic penalty processing countdown with real-time updates
+// - Real-time summary dashboard with auto-refresh
+// - Auto-trigger functionality when countdown reaches zero
+// - Comprehensive error handling and user feedback
+
+// Global state
+let isProcessing = false;
+let countdownInterval = null;
+let autoCountdownInterval = null; // Separate interval for automatic countdown
+let autoTriggerEnabled = true; // Enable auto-triggering
+let autoTriggerInProgress = false; // Prevent multiple auto-triggers
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        initializePage();
+    } catch (error) {
+        console.error('Error initializing penalty processing page:', error);
+        // Show user-friendly error message
+        showAlert('Page initialization failed. Please refresh the page.', 'danger');
+    }
+});
+
+function initializePage() {
+    // Update dashboard cards with session data if available
+    {% if request.session.penalty_results %}
+        const results = {{ request.session.penalty_results.details|safe }};
+        updateDashboardCards(results);
+        updateRealtimeSummary(results);
+    {% endif %}
+
+    // Setup event listeners
+    setupEventListeners();
+
+// Initialize countdown
+initializeCountdown();
+
+// Initialize real-time update indicator
+initializeRealtimeIndicator();
+
+function initializeRealtimeIndicator() {
+    // Update the "last updated" time every minute
+    setInterval(() => {
+        const lastUpdateElement = document.getElementById('last-update-time');
+        if (lastUpdateElement) {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            lastUpdateElement.textContent = `Updated at ${timeString}`;
+        }
+    }, 60000); // Update every minute
+}    // Initialize real-time summary
+    initializeRealtimeSummary();
+    initializeLogs();
+}
+
+// Global variables for pagination
+let currentPage = 1;
+let totalPages = 1;
+let logsPerPage = 5;
+
+function initializeLogs() {
+    loadPenaltyLogs();
+    
+    // Setup refresh button
+    const refreshLogsBtn = document.getElementById('refresh-logs-btn');
+    if (refreshLogsBtn) {
+        refreshLogsBtn.addEventListener('click', () => {
+            currentPage = 1;
+            loadPenaltyLogs();
+        });
+    }
+    
+    // Setup pagination buttons
+    const prevBtn = document.getElementById('prev-page-btn');
+    const nextBtn = document.getElementById('next-page-btn');
+    
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                loadPenaltyLogs();
+            }
+        });
+    }
+    
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+            if (currentPage < totalPages) {
+                currentPage++;
+                console.log('Next clicked, loading page:', currentPage);
+                loadPenaltyLogs();
+            } else {
+                console.log('Next disabled - currentPage:', currentPage, 'totalPages:', totalPages);
+            }
+        });
+    }
+}
+
+async function loadPenaltyLogs() {
+    try {
+        const response = await fetch(`/system-admin/api/penalty-logs/?page=${currentPage}&per_page=${logsPerPage}`, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        console.log('API response data:', data);
+        updateLogsTable(data.logs || []);
+        updatePagination(data.total_count || 0, data.page || 1, data.total_pages || 1);
+
+    } catch (error) {
+        console.error('Error loading penalty logs:', error);
+        updateLogsTable([]);
+        updatePagination(0, 1, 1);
+    }
+}
+
+function updateLogsTable(logs) {
+    const tbody = document.getElementById('logs-tbody');
+    
+    if (!logs || logs.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center text-muted">
+                    <i class="fas fa-info-circle me-2"></i>No penalty processing logs found in the last 24 hours.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = logs.map(log => {
+        const createdAt = new Date(log.created_at);
+        const timeString = createdAt.toLocaleString();
+        
+        let actionBadge = 'secondary';
+        if (log.action.includes('started')) actionBadge = 'info';
+        else if (log.action.includes('completed')) actionBadge = 'success';
+        else if (log.action.includes('error')) actionBadge = 'danger';
+        
+        let details = '';
+        if (log.metadata) {
+            const meta = log.metadata;
+            if (meta.total_loans_checked) details += `Loans checked: ${meta.total_loans_checked}<br>`;
+            if (meta.penalties_applied !== undefined) details += `Penalties: ${meta.penalties_applied}<br>`;
+            if (meta.reschedulings_triggered !== undefined) details += `Reschedulings: ${meta.reschedulings_triggered}<br>`;
+            if (meta.process_id) details += `Process ID: ${meta.process_id}<br>`;
+        }
+        
+        return `
+            <tr>
+                <td class="small">${timeString}</td>
+                <td><span class="badge bg-${actionBadge}">${log.action.replace('penalty_', '').replace('_', ' ')}</span></td>
+                <td class="small">${log.description}</td>
+                <td class="small">${details || '-'}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function updatePagination(totalCount, page, pagesTotal) {
+    console.log('updatePagination called with:', {totalCount, page, pagesTotal});
+    currentPage = page;
+    totalPages = pagesTotal;
+    console.log('Updated pagination state - currentPage:', currentPage, 'totalPages:', totalPages);
+    
+    const paginationInfo = document.getElementById('pagination-info');
+    const currentPageElement = document.getElementById('current-page');
+    const prevBtn = document.getElementById('prev-page-btn');
+    const nextBtn = document.getElementById('next-page-btn');
+    
+    if (paginationInfo) {
+        const start = (page - 1) * logsPerPage + 1;
+        const end = Math.min(page * logsPerPage, totalCount);
+        paginationInfo.textContent = `Showing ${start} - ${end} of ${totalCount} logs`;
+    }
+    
+    if (currentPageElement) {
+        currentPageElement.textContent = page;
+    }
+    
+    if (prevBtn) {
+        prevBtn.disabled = page <= 1;
+    }
+    
+    if (nextBtn) {
+        nextBtn.disabled = page >= totalPages;
+    }
+}
+
+function setupEventListeners() {
+    const executeBtn = document.getElementById('execute-btn');
+    const form = document.getElementById('penalty-processing-form');
+    const dryRunCheckbox = document.getElementById('id_dry_run');
+
+    // Form submission
+    executeBtn.addEventListener('click', handleFormSubmission);
+
+    // Dry run info toggle
+    if (dryRunCheckbox) {
+        dryRunCheckbox.addEventListener('change', function() {
+            updateDryRunInfo(this.checked);
+        });
+    }
+
+    // Enter key handling
+    form.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            handleFormSubmission();
+        }
+    });
+}
+
+function updateDryRunInfo(isDryRun) {
+    const infoElement = document.querySelector('.dry-run-info');
+    if (infoElement) {
+        infoElement.style.display = isDryRun ? 'block' : 'none';
+    }
+}
+
+// Countdown and Auto-trigger Functions
+let nextRunTimeData = null; // Store fetched scheduler data
+
+function initializeCountdown() {
+    fetchNextRunTime(); // Fetch from backend first
+    startCountdownTimer();
+}
+
+async function fetchNextRunTime() {
+    try {
+        const response = await fetch('/system-admin/api/penalty-scheduler/', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        });
+
+        if (response.ok) {
+            nextRunTimeData = await response.json();
+            updateCountdownDisplay();
+        } else {
+            console.error('Failed to fetch scheduler data, falling back to local calculation');
+            // Fallback to local calculation if API fails
+            nextRunTimeData = null;
+            updateCountdownDisplay();
+        }
+    } catch (error) {
+        console.error('Error fetching scheduler data:', error);
+        // Fallback to local calculation if API fails
+        nextRunTimeData = null;
+        updateCountdownDisplay();
+    }
+}
+
+function getNextRunTime() {
+    // If we have data from backend, use it
+    if (nextRunTimeData && nextRunTimeData.next_run_time) {
+        return new Date(nextRunTimeData.next_run_time);
+    }
+
+    // Fallback to local calculation if backend data not available
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+
+    // Find next 5-hour interval (00:00, 05:00, 10:00, 15:00, 20:00)
+    let next5Hour = Math.ceil(currentHour / 5) * 5;
+    let nextDate = new Date(now);
+
+    if (next5Hour >= 24) {
+        next5Hour = 0;
+        nextDate.setDate(nextDate.getDate() + 1);
+    }
+
+    const next5Time = new Date(nextDate);
+    next5Time.setHours(next5Hour, 0, 0, 0);
+
+    // Check for 1:00 PM (13:00) today
+    const today1PM = new Date(now);
+    today1PM.setHours(13, 0, 0, 0);
+
+    // If now is before 1 PM and 1 PM is before the next 5-hour time, use 1 PM
+    if (now < today1PM && today1PM < next5Time) {
+        return today1PM;
+    }
+
+    return next5Time;
+}
+
+function startCountdownTimer() {
+    if (autoCountdownInterval) {
+        clearInterval(autoCountdownInterval);
+    }
+
+    autoCountdownInterval = setInterval(() => {
+        updateCountdownDisplay();
+    }, 1000);
+
+    // Refresh scheduler data from backend every 5 minutes
+    setInterval(() => {
+        fetchNextRunTime();
+    }, 300000); // 5 minutes
+}
+
+function updateCountdownDisplay() {
+    try {
+        console.log('Updating countdown display...'); // Debug log
+        const nextRun = getNextRunTime();
+        const now = new Date();
+        const timeDiff = nextRun - now;
+
+        const countdownElement = document.getElementById('countdown-timer-auto');
+        const nextRunElement = document.getElementById('next-run-time');
+        const statusBadge = document.getElementById('auto-status-badge');
+        const statusText = document.getElementById('auto-status-text');
+        const lastUpdateElement = document.getElementById('last-update-time');
+        const countdownCircle = document.getElementById('countdown-circle');
+
+        if (!countdownElement || !nextRunElement || !statusBadge || !statusText) {
+            console.error('Countdown display elements not found');
+            return;
+        }
+
+        // Update last update time
+        if (lastUpdateElement) {
+            lastUpdateElement.textContent = 'Updated just now';
+        }
+
+        if (timeDiff <= 0) {
+            // Time to trigger
+            countdownElement.textContent = '00:00:00';
+            nextRunElement.textContent = 'Next run: Now executing...';
+            statusBadge.textContent = 'Executing';
+            statusBadge.className = 'badge bg-danger';
+            statusText.textContent = 'Automatic penalty processing is running...';
+
+            // Animate circle to complete
+            if (countdownCircle) {
+                countdownCircle.style.strokeDashoffset = '0';
+            }
+
+            // Auto-trigger the process (only once)
+            if (autoTriggerEnabled && !autoTriggerInProgress) {
+                autoTriggerInProgress = true;
+                autoTriggerPenaltyProcessing();
+            }
+            return;
+        }
+
+        // Calculate hours, minutes, seconds
+        const hours = Math.floor(timeDiff / (1000 * 60 * 60));
+        const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((timeDiff % (1000 * 60)) / 1000);
+
+        // Format as HH:MM:SS
+        const formattedTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+        countdownElement.textContent = formattedTime;
+        nextRunElement.textContent = `Next run: ${nextRun.toLocaleString()}`;
+        statusBadge.textContent = 'Waiting';
+        statusBadge.className = 'badge bg-warning';
+        statusText.textContent = 'System will automatically execute when countdown reaches zero';
+
+        // Animate countdown circle
+        if (countdownCircle) {
+            // Calculate total seconds until next run (assuming max 5 hours = 18000 seconds)
+            const totalSecondsInPeriod = 5 * 60 * 60; // 5 hours in seconds
+            const remainingSeconds = Math.floor(timeDiff / 1000);
+            const progress = Math.max(0, Math.min(1, remainingSeconds / totalSecondsInPeriod));
+
+            // Calculate stroke dash offset (314 is the circumference of the circle)
+            const circumference = 314;
+            const offset = circumference * (1 - progress);
+            countdownCircle.style.strokeDashoffset = offset;
+        }
+
+    } catch (error) {
+        console.error('Error updating countdown display:', error);
+    }
+}
+
+async function autoTriggerPenaltyProcessing() {
+    if (isProcessing || !autoTriggerEnabled) return; // Prevent multiple simultaneous executions
+
+    autoTriggerEnabled = false; // Disable further auto-triggers until this completes
+
+    try {
+        // Show processing indicator
+        document.getElementById('auto-status-text').textContent = 'Processing automatic penalty application...';
+
+        // Create form data for automatic execution
+        const formData = new FormData();
+        formData.append('action', 'apply_penalties');
+        formData.append('dry_run', 'off'); // Not a dry run for automatic execution
+
+        const response = await fetch('/system-admin/api/penalty-processing/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: formData
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+
+        if (data.success) {
+            handleAutoSuccess(data);
+        } else {
+            handleAutoError(data.error || 'Processing failed');
+        }
+
+    } catch (error) {
+        console.error('Auto-trigger error:', error);
+        handleAutoError('Network error occurred during automatic processing.');
+    } finally {
+        // Re-enable auto-trigger after a longer delay to prevent spam
+        setTimeout(() => {
+            autoTriggerEnabled = true;
+            autoTriggerInProgress = false; // Reset the in-progress flag
+        }, 300000); // Re-enable after 5 minutes (5 * 60 * 1000)
+    }
+}
+
+function handleAutoSuccess(data) {
+    // Update dashboard cards
+    updateDashboardCards(data.details);
+    updateRealtimeSummary(data.details);
+
+    // Show success notification
+    showAlert(`Automatic penalty processing completed! Applied ${data.details.penalties_applied} penalties and triggered ${data.details.reschedulings_triggered} reschedulings.`, 'success');
+
+    // Update status and reset countdown
+    document.getElementById('auto-status-badge').textContent = 'Completed';
+    document.getElementById('auto-status-badge').className = 'badge bg-success';
+    document.getElementById('auto-status-text').textContent = 'Automatic processing completed successfully';
+
+    // Reset countdown display and restart timer after 30 seconds
+    setTimeout(() => {
+        updateCountdownDisplay(); // This will recalculate the next run time
+        startCountdownTimer(); // Restart the countdown timer
+    }, 30000);
+}
+
+function handleAutoError(errorMessage) {
+    showAlert(`Automatic penalty processing failed: ${errorMessage}`, 'danger');
+
+    // Update status and reset countdown
+    document.getElementById('auto-status-badge').textContent = 'Failed';
+    document.getElementById('auto-status-badge').className = 'badge bg-danger';
+    document.getElementById('auto-status-text').textContent = 'Automatic processing failed - check logs';
+
+    // Reset countdown display and restart timer after 30 seconds
+    setTimeout(() => {
+        updateCountdownDisplay(); // This will recalculate the next run time
+        startCountdownTimer(); // Restart the countdown timer
+    }, 30000);
+}
+
+// Real-time Summary Functions
+function initializeRealtimeSummary() {
+    // Refresh summary every 30 seconds, but skip if processing
+    const refreshInterval = setInterval(() => {
+        if (!isProcessing && autoTriggerEnabled) {
+            refreshRealtimeSummary();
+        }
+    }, 30000);
+
+    // Initial refresh
+    refreshRealtimeSummary();
+
+    // Store interval ID for cleanup if needed
+    window.realtimeSummaryInterval = refreshInterval;
+}
+
+function updateRealtimeSummary(data) {
+    if (!data) return;
+
+    try {
+        const elements = {
+            totalChecked: document.getElementById('rt-total-checked'),
+            penaltiesApplied: document.getElementById('rt-penalties-applied'),
+            reschedulings: document.getElementById('rt-reschedulings'),
+            successRate: document.getElementById('rt-success-rate')
+        };
+
+        // Check if all elements exist
+        for (const [key, element] of Object.entries(elements)) {
+            if (!element) {
+                console.error(`Real-time summary element not found: ${key}`);
+                return;
+            }
+        }
+
+        elements.totalChecked.textContent = data.total_loans_checked || 0;
+        elements.penaltiesApplied.textContent = data.penalties_applied || 0;
+        elements.reschedulings.textContent = data.reschedulings_triggered || 0;
+        elements.successRate.textContent = (data.success_rate || 0) + '%';
+    } catch (error) {
+        console.error('Error updating real-time summary:', error);
+    }
+}
+
+async function refreshRealtimeSummary() {
+    // Don't refresh if processing is ongoing
+    if (isProcessing || !autoTriggerEnabled) {
+        console.log('Skipping real-time summary refresh - processing ongoing');
+        return;
+    }
+
+    try {
+        // Fetch real data from API
+        const response = await fetch('/system-admin/api/penalty-stats/', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+
+        // Update the summary with real data
+        updateRealtimeSummary(data);
+
+    } catch (error) {
+        console.error('Error refreshing summary:', error);
+    }
+}
+
+function updateDashboardCards(results) {
+    if (!results) return;
+
+    // Update counters with animation
+    animateCounter('total-checked-count', results.total_loans_checked);
+    animateCounter('penalties-count', results.penalties_applied);
+    animateCounter('reschedulings-count', results.reschedulings_triggered);
+    animateCounter('success-rate-count', results.success_rate + '%');
+
+    // Update badges
+    updateBadge('total-checked-badge', results.total_loans_checked);
+    updateBadge('penalties-badge', results.penalties_applied);
+    updateBadge('reschedulings-badge', results.reschedulings_triggered);
+    updateBadge('success-rate-badge', results.success_rate + '%');
+}
+
+function animateCounter(elementId, targetValue) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+
+    const startValue = parseInt(element.textContent) || 0;
+    const endValue = typeof targetValue === 'string' ? parseInt(targetValue) : targetValue;
+    const duration = 1000;
+    const startTime = performance.now();
+
+    function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+
+        // Easing function for smooth animation
+        const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+        const currentValue = Math.round(startValue + (endValue - startValue) * easeOutQuart);
+
+        element.textContent = typeof targetValue === 'string' ? currentValue + '%' : currentValue;
+
+        if (progress < 1) {
+            requestAnimationFrame(update);
+        }
+    }
+
+    requestAnimationFrame(update);
+}
+
+function updateBadge(elementId, value) {
+    const badge = document.getElementById(elementId);
+    if (badge) {
+        badge.textContent = value;
+        // Add pulse animation for new data
+        badge.style.animation = 'pulse 0.5s ease-in-out';
+        setTimeout(() => badge.style.animation = '', 500);
+    }
+}
+
+// Processing status variables
+let processingStartTime = null;
+let activityLog = [];
+
+function startProcessingStatus() {
+    const statusSection = document.getElementById('processing-status');
+    statusSection.style.display = 'block';
+
+    // Initialize processing
+    processingStartTime = Date.now();
+    activityLog = [];
+
+    // Start countdown timer
+    startProcessingCountdownTimer();
+
+    // Reset all counters
+    updateProcessingCounters(0, 0, 0, 0, 0);
+
+    // Add initial activity
+    addActivityLog('Starting penalty processing...', 'info');
+
+    // Scroll to status section
+    setTimeout(() => {
+        statusSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 300);
+}
+
+function stopProcessingStatus() {
+    const statusSection = document.getElementById('processing-status');
+    statusSection.style.display = 'none';
+
+    // Stop countdown timer
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+    }
+
+    processingStartTime = null;
+}
+
+function startProcessingCountdownTimer() {
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+    }
+
+    countdownInterval = setInterval(() => {
+        if (!processingStartTime) return;
+
+        const elapsed = Math.floor((Date.now() - processingStartTime) / 1000);
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+
+        document.getElementById('countdown-timer').textContent =
+            `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }, 1000);
+}
+
+function updateProcessingCounters(checked, penalties, reschedulings, errors, totalProcessed) {
+    document.getElementById('status-loans-checked').textContent = checked;
+    document.getElementById('status-penalties-applied').textContent = penalties;
+    document.getElementById('status-reschedulings').textContent = reschedulings;
+    document.getElementById('status-errors').textContent = errors;
+    document.getElementById('processed-count').textContent = totalProcessed;
+
+    // Update progress bar (assuming we know total loans to process)
+    const progressBar = document.getElementById('progress-bar');
+    const progressText = document.getElementById('progress-percentage');
+
+    // For demo purposes, we'll simulate progress. In real implementation,
+    // this would come from backend streaming or periodic updates
+    if (checked > 0) {
+        const progress = Math.min(100, Math.round((totalProcessed / checked) * 100));
+        progressBar.style.width = `${progress}%`;
+        progressText.textContent = `${progress}%`;
+    }
+}
+
+function addActivityLog(message, type = 'info') {
+    const timestamp = new Date().toLocaleTimeString();
+    const logEntry = `[${timestamp}] ${message}`;
+
+    activityLog.unshift(logEntry);
+    if (activityLog.length > 50) {
+        activityLog.pop(); // Keep only last 50 entries
+    }
+
+    updateActivityLogDisplay();
+
+    // Auto-scroll to bottom
+    setTimeout(() => {
+        const logElement = document.getElementById('activity-log');
+        logElement.scrollTop = logElement.scrollHeight;
+    }, 100);
+}
+
+function updateActivityLogDisplay() {
+    const logElement = document.getElementById('activity-log');
+    logElement.innerHTML = activityLog.map(entry => {
+        const isError = entry.includes('ERROR') || entry.includes('FAILED');
+        const isSuccess = entry.includes('SUCCESS') || entry.includes('COMPLETED');
+        const isWarning = entry.includes('WARNING') || entry.includes('SKIPPED');
+
+        let className = 'text-muted';
+        if (isError) className = 'text-danger';
+        else if (isSuccess) className = 'text-success';
+        else if (isWarning) className = 'text-warning';
+        else if (entry.includes('Processing loan')) className = 'text-info';
+
+        return `<div class="${className}">${entry}</div>`;
+    }).join('');
+}
+
+async function handleFormSubmission() {
+    if (isProcessing) return;
+
+    const form = document.getElementById('penalty-processing-form');
+    const executeBtn = document.getElementById('execute-btn');
+
+    // Validate form
+    if (!validateForm(form)) {
+        return;
+    }
+
+    // Get form data
+    const formData = new FormData(form);
+    const action = formData.get('action');
+    const dryRun = formData.get('dry_run') === 'on';
+
+    // Show confirmation dialog for non-dry-run
+    if (!dryRun) {
+        const confirmed = await showConfirmationDialog();
+        if (!confirmed) return;
+    }
+
+    // Start processing
+    setProcessingState(true);
+    startProcessingStatus();
+
+    // Simulate progress updates during processing
+    const progressInterval = setInterval(() => {
+        if (!isProcessing) {
+            clearInterval(progressInterval);
+            return;
+        }
+
+        // Simulate some activity logs during processing
+        const activities = [
+            'Checking loan eligibility...',
+            'Calculating penalty amounts...',
+            'Processing overdue payments...',
+            'Applying penalty configurations...',
+            'Checking rescheduling triggers...',
+            'Updating loan records...',
+            'Sending notifications...'
+        ];
+
+        const randomActivity = activities[Math.floor(Math.random() * activities.length)];
+        addActivityLog(randomActivity, 'info');
+
+        // Simulate counter updates
+        const currentChecked = parseInt(document.getElementById('status-loans-checked').textContent) || 0;
+        const currentPenalties = parseInt(document.getElementById('status-penalties-applied').textContent) || 0;
+        const currentReschedulings = parseInt(document.getElementById('status-reschedulings').textContent) || 0;
+
+        // Randomly update counters to simulate progress
+        if (Math.random() < 0.3) {
+            updateProcessingCounters(
+                currentChecked + Math.floor(Math.random() * 3),
+                currentPenalties + (Math.random() < 0.4 ? 1 : 0),
+                currentReschedulings + (Math.random() < 0.2 ? 1 : 0),
+                0, // errors
+                currentChecked + currentPenalties + currentReschedulings
+            );
+        }
+    }, 2000); // Update every 2 seconds
+
+    try {
+        addActivityLog('Sending request to penalty processing service...', 'info');
+
+        const response = await executePenaltyProcessing(formData);
+
+        // Clear progress interval
+        clearInterval(progressInterval);
+
+        if (response.success) {
+            addActivityLog('Penalty processing completed successfully!', 'success');
+            handleSuccess(response);
+        } else {
+            addActivityLog(`Processing failed: ${response.error || 'Unknown error'}`, 'error');
+            handleError(response.error || 'Processing failed');
+        }
+
+    } catch (error) {
+        clearInterval(progressInterval);
+        console.error('Processing error:', error);
+        addActivityLog(`Network error: ${error.message}`, 'error');
+        handleError('Network error occurred. Please try again.');
+    } finally {
+        setProcessingState(false);
+        stopProcessingStatus();
+    }
+}
+
+function validateForm(form) {
+    const actionSelect = form.querySelector('#id_action');
+    if (!actionSelect || !actionSelect.value) {
+        showAlert('Please select an action to perform.', 'warning');
+        actionSelect?.focus();
+        return false;
+    }
+    return true;
+}
+
+async function showConfirmationDialog() {
+    return new Promise((resolve) => {
+        const modalHtml = `
+            <div class="modal fade" id="confirmationModal" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-warning">
+                            <h5 class="modal-title">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Confirm Action
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="mb-3">This will apply penalties to all eligible overdue loans and may trigger automatic rescheduling.</p>
+                            <div class="alert alert-info">
+                                <strong>Note:</strong> This action cannot be undone. Make sure you want to proceed.
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="button" class="btn btn-warning" id="confirm-btn">
+                                <i class="fas fa-play me-2"></i>Proceed with Processing
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        const modal = new bootstrap.Modal(document.getElementById('confirmationModal'));
+
+        document.getElementById('confirm-btn').addEventListener('click', () => {
+            modal.hide();
+            resolve(true);
+        });
+
+        modal._element.addEventListener('hidden.bs.modal', () => {
+            if (modal._element && modal._element.parentNode) {
+                modal._element.remove();
+            }
+            resolve(false);
+        });
+
+        modal.show();
+    });
+}
+
+function setProcessingState(processing) {
+    isProcessing = processing;
+    const executeBtn = document.getElementById('execute-btn');
+    const form = document.getElementById('penalty-processing-form');
+
+    if (processing) {
+        executeBtn.disabled = true;
+        executeBtn.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            Processing...
+        `;
+
+        // Disable form inputs
+        const inputs = form.querySelectorAll('input, select, button');
+        inputs.forEach(input => input.disabled = true);
+    } else {
+        executeBtn.disabled = false;
+        executeBtn.innerHTML = `
+            <i class="fas fa-play me-2"></i>Execute Penalty Processing
+        `;
+
+        // Re-enable form inputs
+        const inputs = form.querySelectorAll('input, select, button');
+        inputs.forEach(input => {
+            if (input !== executeBtn) input.disabled = false;
+        });
+    }
+}
+
+async function executePenaltyProcessing(formData) {
+    const response = await fetch('/system-admin/api/penalty-processing/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: formData
+    });
+
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    return await response.json();
+}
+
+function handleSuccess(data) {
+    // Update processing counters with actual results
+    const details = data.details || {};
+    updateProcessingCounters(
+        details.total_loans_checked || 0,
+        details.penalties_applied || 0,
+        details.reschedulings_triggered || 0,
+        details.processing_errors || 0,
+        (details.total_loans_checked || 0) - (details.loans_skipped || 0)
+    );
+
+    // Update dashboard cards
+    updateDashboardCards(data.details);
+
+    // Show results
+    showProcessingResults(data);
+
+    // Show success message
+    showAlert(data.message || 'Penalty processing completed successfully!', 'success');
+
+    // Scroll to results
+    setTimeout(() => {
+        const resultsElement = document.getElementById('processing-results');
+        if (resultsElement) {
+            resultsElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, 500);
+}
+
+function handleError(errorMessage) {
+    showAlert(errorMessage, 'danger');
+}
+
+function showProcessingResults(data) {
+    // Remove existing results
+    const existingResults = document.getElementById('processing-results');
+    if (existingResults) {
+        existingResults.remove();
+    }
+
+    // Create new results section with enhanced styling
+    const resultsHtml = createResultsHtml(data);
+
+    // Insert after the form
+    const formCard = document.querySelector('#penalty-processing-form').closest('.card');
+    formCard.insertAdjacentHTML('afterend', resultsHtml);
+
+    // Add fade-in animation
+    setTimeout(() => {
+        const newResults = document.getElementById('processing-results');
+        if (newResults) {
+            newResults.style.opacity = '0';
+            newResults.style.transform = 'translateY(20px)';
+            newResults.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+
+            requestAnimationFrame(() => {
+                newResults.style.opacity = '1';
+                newResults.style.transform = 'translateY(0)';
+            });
+        }
+    }, 100);
+}
+
+function createResultsHtml(data) {
+    let html = `
+    <div id="processing-results" class="card mb-4 border-success">
+      <div class="card-header bg-success text-white">
+        <h5 class="mb-0">
+          <i class="fas fa-check-circle me-2"></i>Processing Results
+        </h5>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <div class="text-center">
+              <div class="h3 text-info">${data.details.total_loans_checked}</div>
+              <small class="text-muted">Loans Checked</small>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="text-center">
+              <div class="h3 text-warning">${data.details.penalties_applied}</div>
+              <small class="text-muted">Penalties Applied</small>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="text-center">
+              <div class="h3 text-success">${data.details.reschedulings_triggered}</div>
+              <small class="text-muted">Reschedulings</small>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="text-center">
+              <div class="h3 text-primary">${data.details.success_rate}%</div>
+              <small class="text-muted">Success Rate</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-striped">
+            <tbody>`;
+
+    const details = data.details;
+    const fields = [
+        { label: 'Loans with Penalties', value: details.loans_with_penalties },
+        { label: 'Loans Rescheduled', value: details.loans_rescheduled },
+        { label: 'Loans Skipped', value: details.loans_skipped },
+        { label: 'Processing Errors', value: details.processing_errors },
+        { label: 'Dry Run', value: details.dry_run ? 'Yes' : 'No' }
+    ];
+
+    fields.forEach(field => {
+        html += `
+              <tr>
+                <th>${field.label}:</th>
+                <td>${field.value}</td>
+              </tr>`;
+    });
+
+    html += `
+            </tbody>
+          </table>
+        </div>`;
+
+    // Add penalties list
+    if (data.penalties_list && data.penalties_list.length > 0) {
+        html += `
+        <div id="penalty-details" class="mt-4">
+          <h6 class="text-warning">
+            <i class="fas fa-exclamation-triangle me-2"></i>Recent Penalties Applied
+          </h6>
+          <div class="table-responsive">
+            <table class="table table-sm table-striped">
+              <thead class="table-light">
+                <tr>
+                  <th>Loan ID</th>
+                  <th>Amount (MWK)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.penalties_list.map(penalty => `
+                  <tr>
+                    <td><code>${penalty[0]}</code></td>
+                    <td class="text-warning fw-bold">${penalty[1]}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    // Add reschedulings list
+    if (data.reschedulings_list && data.reschedulings_list.length > 0) {
+        html += `
+        <div id="rescheduling-details" class="mt-4">
+          <h6 class="text-success">
+            <i class="fas fa-calendar-plus me-2"></i>Recent Reschedulings Triggered
+          </h6>
+          <div class="row">
+            ${data.reschedulings_list.map(loan_id => `
+              <div class="col-md-4 mb-2">
+                <div class="alert alert-success py-2 mb-0">
+                  <i class="fas fa-check me-2"></i>Loan ${loan_id}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    // Add errors list
+    if (data.errors_list && data.errors_list.length > 0) {
+        html += `
+        <div class="mt-4">
+          <h6 class="text-danger">
+            <i class="fas fa-exclamation-circle me-2"></i>Processing Errors
+          </h6>
+          <div class="table-responsive">
+            <table class="table table-sm table-striped">
+              <thead class="table-danger">
+                <tr>
+                  <th>Loan ID</th>
+                  <th>Error</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.errors_list.map(error => `
+                  <tr>
+                    <td><code>${error.loan_id}</code></td>
+                    <td class="text-danger">${error.error}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    html += `
+      </div>
+    </div>`;
+
+    return html;
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function showAlert(message, type = 'info') {
+    // Remove existing alerts
+    const existingAlerts = document.querySelectorAll('.custom-alert');
+    existingAlerts.forEach(alert => alert.remove());
+
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed custom-alert`;
+    alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; max-width: 400px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);';
+
+    const iconMap = {
+        'success': 'check-circle',
+        'danger': 'exclamation-triangle',
+        'warning': 'exclamation-circle',
+        'info': 'info-circle'
+    };
+
+    alertDiv.innerHTML = `
+        <i class="fas fa-${iconMap[type] || 'info-circle'} me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+
+    document.body.appendChild(alertDiv);
+
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+</script>
+
+<!-- Automatic Penalty Processing Countdown -->
+<div class="card mb-4 overflow-hidden mt-4 countdown-card" style="min-width: 12rem">
+  <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+  <div class="card-body position-relative">
+    <div class="row align-items-center">
+      <!-- Countdown Chart -->
+      <div class="col-md-4 text-center mb-3 mb-md-0">
+        <div class="countdown-chart-container">
+          <svg class="countdown-chart" width="120" height="120" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#e9ecef" stroke-width="8"/>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#0d6efd" stroke-width="8"
+                    stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"
+                    id="countdown-circle" transform="rotate(-90 60 60)"/>
+          </svg>
+          <div class="countdown-center">
+            <div class="countdown-timer fw-bold text-primary" id="countdown-timer-auto">00:00:00</div>
+            <small class="text-muted countdown-label">Remaining</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Countdown Details -->
+      <div class="col-md-8">
+        <div class="d-flex align-items-center mb-2">
+          <i class="fas fa-clock text-primary me-2"></i>
+          <h6 class="mb-0" style="font-size: 0.8rem; font-weight: 600;">
+            Automatic Penalty Processing
+          </h6>
+          <span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;" id="auto-status-badge">Waiting</span>
+        </div>
+
+        <div class="countdown-info mb-3">
+          <div class="d-flex align-items-center mb-1">
+            <i class="fas fa-calendar-alt text-info me-2" style="font-size: 0.7rem;"></i>
+            <small class="text-muted fw-medium" id="next-run-time">Next run: Calculating...</small>
+          </div>
+          <div class="d-flex align-items-center">
+            <i class="fas fa-sync-alt text-success me-2" style="font-size: 0.7rem;"></i>
+            <small class="text-muted fw-medium">Schedule: Every 5 hours + Daily at 1:00 PM</small>
+          </div>
+        </div>
+
+        <div class="countdown-status">
+          <div class="alert alert-light border-0 p-2 mb-0" style="background: linear-gradient(135deg, rgba(13, 110, 253, 0.05) 0%, rgba(13, 110, 253, 0.02) 100%); border-left: 3px solid #0d6efd;">
+            <div class="d-flex align-items-center">
+              <i class="fas fa-info-circle text-primary me-2" style="font-size: 0.8rem;"></i>
+              <small class="text-muted mb-0" id="auto-status-text">System will automatically execute when countdown reaches zero</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-time indicators -->
+        <div class="real-time-indicators mt-2">
+          <div class="d-flex justify-content-between">
+            <small class="text-muted">
+              <i class="fas fa-circle text-success me-1 pulse-dot"></i>
+              Real-time
+            </small>
+            <small class="text-muted" id="last-update-time">Updated just now</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Real-time Penalty Summary -->
+<div class="row g-3 mb-4">
+  <!-- Total Loans Checked -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans Checked<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">Today</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="rt-total-checked" data-countup='{"endValue":0}'>0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#processing-results">View details<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Penalties Applied Today -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Penalties Applied<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;">Today</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="rt-penalties-applied" data-countup='{"endValue":0}'>0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#penalty-details">View penalties<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reschedulings Today -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Reschedulings<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Today</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="rt-reschedulings" data-countup='{"endValue":0}'>0</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#rescheduling-details">View details<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Rate -->
+  <div class="col-sm-6 col-md-3">
+    <div class="card overflow-hidden" style="min-width: 12rem">
+      <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
+      <div class="card-body position-relative">
+        <h6 class="mb-1" style="font-size: 0.7rem;">Success Rate<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;">Today</span></h6>
+        <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;" id="rt-success-rate" data-countup='{"endValue":0}'>0%</div>
+        <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#processing-results">View status<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- Recent Penalty Processing Logs -->
+<div class="card mb-4 shadow-sm">
+  <div class="card-header bg-transparent border-bottom">
+    <div class="d-flex justify-content-between align-items-center">
+      <h6 class="mb-0" style="font-size: 0.8rem; font-weight: 600;">
+        <i class="fas fa-history me-2"></i>Recent Processing Logs (Last 24 Hours)
+      </h6>
+      <button class="btn btn-sm btn-outline-secondary" id="refresh-logs-btn">
+        <i class="fas fa-refresh"></i> Refresh
+      </button>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive logs-container">
+      <table class="table table-sm table-striped mb-0" id="logs-table">
+        <thead class="table-light">
+          <tr>
+            <th style="font-size: 0.7rem; font-weight: 600;">Time</th>
+            <th style="font-size: 0.7rem; font-weight: 600;">Action</th>
+            <th style="font-size: 0.7rem; font-weight: 600;">Description</th>
+            <th style="font-size: 0.7rem; font-weight: 600;">Details</th>
+          </tr>
+        </thead>
+        <tbody id="logs-tbody">
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">
+              <i class="fas fa-spinner fa-spin me-2"></i>
+              <small>Loading logs...</small>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="d-flex justify-content-between align-items-center p-3 border-top">
+      <div class="pagination-info">
+        <small class="text-muted" id="pagination-info">Showing 0 - 0 of 0 logs</small>
+      </div>
+      <div class="pagination-controls">
+        <button class="btn btn-sm btn-outline-secondary me-2" id="prev-page-btn" disabled>
+          <i class="fas fa-chevron-left"></i> Previous
+        </button>
+        <span class="mx-2 fw-semi-bold" id="current-page">1</span>
+        <button class="btn btn-sm btn-outline-secondary ms-2" id="next-page-btn" disabled>
+          Next <i class="fas fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+<style>
+/* Enhanced card styles */
+.card {
+    border: none;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    border-radius: 12px;
+}
+
+.card:hover {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+}
+
+.card-header {
+    border-radius: 12px 12px 0 0 !important;
+    border: none;
+    padding: 1.25rem 1.5rem;
+}
+
+/* Gradient backgrounds */
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #0d6efd 0%, #0056b3 100%);
+}
+
+.bg-gradient-success {
+    background: linear-gradient(135deg, #198754 0%, #146c43 100%);
+}
+
+/* Penalty schedule styling */
+.penalty-schedule .badge {
+    font-size: 0.75rem;
+    padding: 0.375rem 0.75rem;
+}
+
+/* Enhanced button styles */
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.3s ease, height 0.3s ease;
+}
+
+.btn:hover::before {
+    width: 300px;
+    height: 300px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #0d6efd 0%, #0056b3 100%);
+    border: none;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn-outline-secondary {
+    border: 2px solid #6c757d;
+    color: #6c757d;
+}
+
+.btn-outline-secondary:hover {
+    background: #6c757d;
+    border-color: #6c757d;
+    color: white;
+}
+
+/* Form enhancements */
+.form-select, .form-control {
+    border-radius: 8px;
+    border: 2px solid #e9ecef;
+    transition: all 0.2s ease;
+    padding: 0.75rem;
+}
+
+.form-select:focus, .form-control:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Alert enhancements */
+.custom-alert {
+    border-radius: 8px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(10px);
+}
+
+/* Table enhancements */
+.table {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.table thead th {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: none;
+    font-weight: 600;
+    color: #495057;
+    padding: 1rem;
+}
+
+/* Badge animations */
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+/* Progress indicator styles */
+.progress {
+    height: 6px;
+    border-radius: 3px;
+}
+
+/* Enhanced dashboard cards */
+.bg-holder {
+    border-radius: 12px 0 0 12px;
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+    .custom-alert {
+        left: 10px;
+        right: 10px;
+        max-width: none;
+    }
+
+    .card-body .row .col-md-3 {
+        margin-bottom: 1rem;
+    }
+
+    .d-flex.gap-2 {
+        flex-direction: column;
+    }
+
+    .d-flex.gap-2 .btn {
+        width: 100%;
+    }
+}
+
+/* Success state styling */
+.border-success {
+    border-color: #198754 !important;
+}
+
+/* Code styling */
+code {
+    background-color: #f8f9fa;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.875em;
+}
+
+/* Animation for results appearance */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+#processing-results {
+    animation: fadeInUp 0.5s ease-out;
+}
+
+/* Enhanced modal styling */
+.modal-content {
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.modal-header {
+    border-radius: 12px 12px 0 0;
+}
+
+/* List group enhancements */
+.list-group-item {
+    border: none;
+    border-radius: 8px !important;
+    margin-bottom: 0.5rem;
+}
+
+/* Processing Status Styles */
+#processing-status {
+    animation: slideInUp 0.5s ease-out;
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+#countdown-timer {
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+#activity-log {
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+#activity-log div {
+    padding: 2px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+#activity-log div:last-child {
+    border-bottom: none;
+}
+
+/* Processing counter cards */
+#processing-status .card.bg-light {
+    transition: all 0.3s ease;
+}
+
+#processing-status .card.bg-light:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* Progress bar styling */
+#progress-bar {
+    transition: width 0.5s ease;
+}
+
+/* Responsive adjustments for processing status */
+@media (max-width: 768px) {
+    #processing-status .row.g-3 .col-md-3 {
+        margin-bottom: 1rem;
+    }
+
+    #activity-log {
+        max-height: 150px;
+        font-size: 0.75rem;
+    }
+
+    #countdown-timer {
+        font-size: 2rem;
+    }
+}
+
+/* Enhanced info cards */
+.h-100 {
+    height: 100% !important;
+}
+
+.shadow-sm {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+}
+
+.bg-opacity-10 {
+    --bs-bg-opacity: 0.1;
+}
+
+/* Countdown and Auto-trigger Styles */
+#countdown-timer-auto {
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    font-size: 1.8rem;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    color: #0d6efd;
+}
+
+#next-run-time {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+
+#auto-status-badge {
+    font-size: 0.65rem;
+    padding: 0.25rem 0.5rem;
+}
+
+/* Enhanced Countdown Card Styles */
+.countdown-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 50%);
+    border: none;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+}
+
+.countdown-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+
+/* Countdown Chart Styles */
+.countdown-chart-container {
+    position: relative;
+    display: inline-block;
+}
+
+.countdown-chart circle {
+    transition: stroke-dashoffset 1s ease-in-out;
+}
+
+.countdown-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+.countdown-timer {
+    font-size: 1.1rem;
+    line-height: 1.2;
+    margin-bottom: 2px;
+}
+
+.countdown-label {
+    font-size: 0.65rem;
+    opacity: 0.8;
+}
+
+/* Countdown Info Styles */
+.countdown-info {
+    background: rgba(248, 249, 250, 0.8);
+    border-radius: 8px;
+    padding: 0.75rem;
+    border: 1px solid rgba(13, 110, 253, 0.1);
+}
+
+.countdown-info .d-flex {
+    margin-bottom: 0.5rem;
+}
+
+.countdown-info .d-flex:last-child {
+    margin-bottom: 0;
+}
+
+/* Countdown Status Styles */
+.countdown-status .alert {
+    border-radius: 6px;
+    margin-bottom: 0;
+}
+
+/* Real-time Indicators */
+.real-time-indicators {
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
+    padding-top: 0.5rem;
+}
+
+.pulse-dot {
+    animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.5;
+        transform: scale(0.8);
+    }
+}
+
+#last-update-time {
+    font-size: 0.7rem;
+    color: #6c757d;
+}
+
+/* Enhanced responsive design */
+@media (max-width: 768px) {
+    .countdown-chart {
+        width: 100px;
+        height: 100px;
+    }
+
+    .countdown-chart circle {
+        r: 40;
+        stroke-width: 6;
+        stroke-dasharray: 251.2;
+        stroke-dashoffset: 251.2;
+    }
+
+    .countdown-center {
+        transform: translate(-50%, -50%) scale(0.9);
+    }
+
+    .countdown-timer {
+        font-size: 1rem;
+    }
+}
+
+/* Logs table scrollable container */
+.logs-container {
+    height: 280px;
+    overflow-y: hidden;
+    position: relative;
+}
+
+.logs-container:hover {
+    overflow-y: auto;
+}
+
+.logs-container::-webkit-scrollbar {
+    width: 8px;
+}
+
+.logs-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+.logs-container::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+.logs-container::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* Sticky header for logs table */
+.sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Pagination styles */
+.pagination-info {
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+#current-page {
+    font-weight: bold;
+    color: #0d6efd;
+    min-width: 20px;
+    text-align: center;
+}
+
+#prev-page-btn:disabled,
+#next-page-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Pulse animation for countdown */
+@keyframes countdown-pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.01); }
+    100% { transform: scale(1); }
+}
+
+#countdown-timer-auto {
+    animation: countdown-pulse 2s infinite;
+}
+
+/* When executing */
+.card.border-primary {
+    animation: border-glow 1s infinite alternate;
+}
+
+@keyframes border-glow {
+    from { box-shadow: 0 0 5px rgba(13, 110, 253, 0.5); }
+    to { box-shadow: 0 0 20px rgba(13, 110, 253, 0.8); }
+}
+</style>

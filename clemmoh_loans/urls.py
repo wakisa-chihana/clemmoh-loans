@@ -22,6 +22,7 @@ from payments import views as payments_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('admin/penalty-processing/', include('loans.admin_urls')),
     path('', include('users.urls')),
     path('', include('loans.url')),
     path('messaging/', include('messaging.urls')),

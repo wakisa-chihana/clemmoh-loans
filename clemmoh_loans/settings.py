@@ -178,11 +178,12 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
+# Time Zone Configuration
+# CRITICAL: Ensure server time is synchronized with NTP for accurate loan calculations
 TIME_ZONE = 'Africa/Blantyre'  # Malawi timezone (UTC+2)
+USE_TZ = True  # Always use timezone-aware datetimes
 
 USE_I18N = True
-
-USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)

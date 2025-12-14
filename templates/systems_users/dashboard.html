@@ -142,10 +142,10 @@
                                             <div class="loan-list" id="active-loans">
                                                 {% if user_data.loans %}
                                                     {% for l in user_data.loans %}
-                                                        {% if l.status|default:''|lower == 'active' or l.status|default:''|lower == 'approved' and l.startDate and l.remainingBalance %}
+                                                        {% if l.status|default:''|lower == 'active' or l.status|default:''|lower == 'approved' or l.status|default:''|lower == 'overdue' and l.startDate and l.remainingBalance %}
                                                             <div class="d-flex justify-content-between align-items-center py-2 border-bottom" style="font-size: 0.75rem;">
                                                                 <div class="d-flex align-items-center">
-                                                                    <span class="badge badge-subtle-success me-2" style="font-size: 0.65rem;">Active</span>
+                                                                    <span class="badge {% if l.status|default:''|lower == 'overdue' %}badge-subtle-danger{% else %}badge-subtle-success{% endif %} me-2" style="font-size: 0.65rem;">{{ l.status|title }}</span>
                                                                     <div>
                                                                         <div class="fw-semi-bold">Loan #{{ l.id }}</div>
                                                                         <div class="text-muted">MK {{ l.amountBorrowed|floatformat:0 }} • Remaining: MK {{ l.remainingBalance|floatformat:0 }}</div>

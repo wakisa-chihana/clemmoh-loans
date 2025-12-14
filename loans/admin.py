@@ -168,7 +168,7 @@ class LoanAdmin(admin.ModelAdmin):
         }),
     )
     
-    actions = ['approve_loans', 'reject_loans_with_reason', 'mark_under_review']
+    actions = ['approve_loans', 'reject_loans_with_reason', 'mark_under_review', 'apply_penalties_to_all_loans']
     
     @admin.display(description='User Email', ordering='user__email')
     def user_email(self, obj):
@@ -222,8 +222,8 @@ class LoanAdmin(admin.ModelAdmin):
             loan.status = 'approved'
             loan.admin = request.user
             loan.approved_at = timezone.now()
-            # Set due date for first payment (1 week from approval)
-            loan.due_date = loan.approved_at.date() + timezone.timedelta(weeks=1)
+            # Set due date to the end of the loan term
+            loan.due_date = loan.approved_at.date() + timezone.timedelta(weeks=loan.current_duration_weeks)
             loan.save(update_fields=['status', 'admin', 'approved_at', 'due_date'])
             
             # Generate loan repayment schedule
@@ -274,6 +274,25 @@ class LoanAdmin(admin.ModelAdmin):
             admin=request.user
         )
         self.message_user(request, f"{updated} loans were marked as under review.")
+    
+    @admin.action(description='Apply penalties to all eligible loans')
+    def apply_penalties_to_all_loans(self, request, queryset):
+        from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+        
+        # Apply penalties to all eligible loans (not just selected ones)
+        result = PenaltyReschedulingService.apply_daily_penalties()
+        
+        penalties_count = len(result['penalties_applied'])
+        reschedulings_count = len(result['reschedulings_triggered'])
+        analysis = result['analysis']
+        
+        message = f"Penalty application completed. Processed {analysis['total_loans_checked']} loans. "
+        message += f"Applied penalties to {penalties_count} loans, triggered rescheduling for {reschedulings_count} loans."
+        
+        if penalties_count > 0:
+            message += f" Total penalty amount: MWK {sum(amount for _, amount in result['penalties_applied']):,.2f}"
+        
+        self.message_user(request, message, level='success')
 
 
 @admin.register(LoanSchedule)
@@ -394,11 +413,151 @@ class LoanReschedulingAdmin(admin.ModelAdmin):
     ordering = ('-rescheduled_at',)
     date_hierarchy = 'rescheduled_at'
     readonly_fields = ('id',)
-    
+
     @admin.display(description='Loan ID', ordering='loan__id')
     def loan_id(self, obj):
         return obj.loan.id
-    
+
     @admin.display(description='Outstanding Balance')
     def outstanding_balance_display(self, obj):
         return f"MWK {obj.outstanding_balance:,.2f}"
+
+
+# Custom admin view for manual penalty processing
+from django.urls import path
+from django.shortcuts import render, redirect
+from django.contrib.admin.views.decorators import staff_member_required
+from django.utils.decorators import method_decorator
+from django.views import View
+from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+from logs.utils import log_activity
+
+
+@method_decorator(staff_member_required, name='dispatch')
+class PenaltyProcessingView(View):
+    """
+    Custom admin view for manual penalty processing.
+    Allows administrators to manually trigger penalty application from Django admin.
+    """
+
+    def get(self, request):
+        """Display the penalty processing form."""
+        # Clear any previous results when loading the page
+        if 'penalty_results' in request.session:
+            del request.session['penalty_results']
+
+        context = {
+            'title': 'Manual Penalty Processing',
+            'opts': {
+                'app_label': 'loans',
+                'model_name': 'penaltyprocessing',
+                'verbose_name': 'Penalty Processing',
+                'verbose_name_plural': 'Penalty Processing',
+            },
+            'has_permission': request.user.is_staff,
+            'site_header': 'Clemmoh Loans Administration',
+            'site_title': 'Clemmoh Loans',
+        }
+        return render(request, 'admin/loans/penalty_processing.html', context)
+
+    def post(self, request):
+        """Process the penalty application request."""
+        action = request.POST.get('action')
+
+        if action == 'apply_penalties':
+            dry_run = request.POST.get('dry_run') == 'on'
+
+            try:
+                # Log the manual execution
+                log_activity(
+                    action='manual_penalty_execution',
+                    description=f'Manual penalty processing initiated by {request.user.username} (dry_run={dry_run})',
+                    user=request.user,
+                    metadata={
+                        'executed_by': request.user.username,
+                        'user_id': request.user.id,
+                        'dry_run': dry_run,
+                        'source': 'django_admin'
+                    }
+                )
+
+                # Execute penalty processing
+                result = PenaltyReschedulingService.apply_daily_penalties()
+
+                penalties_count = len(result['penalties_applied'])
+                reschedulings_count = len(result['reschedulings_triggered'])
+                analysis = result['analysis']
+                success_rate = result.get('success_rate', 100)
+                processing_errors = result.get('processing_errors', [])
+
+                # Prepare success message
+                if success_rate == 100:
+                    message = f"✅ Successfully processed penalties for {analysis['total_loans_checked']} loans. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings."
+                else:
+                    message = f"⚠️ Processing completed with {success_rate:.1f}% success rate. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings."
+
+                # Add detailed results to session for display
+                request.session['penalty_results'] = {
+                    'success': success_rate >= 90,
+                    'message': message,
+                    'details': {
+                        'total_loans_checked': analysis['total_loans_checked'],
+                        'penalties_applied': penalties_count,
+                        'reschedulings_triggered': reschedulings_count,
+                        'loans_with_penalties': len(analysis['loans_with_penalties']),
+                        'loans_rescheduled': len(analysis['loans_rescheduled']),
+                        'loans_skipped': len(analysis['loans_skipped']),
+                        'processing_errors': len(processing_errors),
+                        'success_rate': success_rate,
+                        'dry_run': dry_run
+                    },
+                    'penalties_list': result['penalties_applied'][:10],  # First 10 penalties
+                    'reschedulings_list': result['reschedulings_triggered'][:10],  # First 10 reschedulings
+                    'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]  # First 5 errors
+                }
+
+                django_messages.success(request, message)
+
+            except Exception as e:
+                error_msg = f"❌ Error during penalty processing: {str(e)}"
+                django_messages.error(request, error_msg)
+
+                log_activity(
+                    action='manual_penalty_error',
+                    description=f'Manual penalty processing failed: {str(e)}',
+                    user=request.user,
+                    metadata={
+                        'executed_by': request.user.username,
+                        'error': str(e),
+                        'error_type': type(e).__name__,
+                        'source': 'django_admin'
+                    }
+                )
+
+        return redirect('admin:penalty_processing')
+
+
+# Create a custom admin site for penalty processing
+class PenaltyProcessingAdminSite(admin.AdminSite):
+    site_header = "Clemmoh Loans - Penalty Processing"
+    site_title = "Penalty Processing"
+    index_title = "Manual Penalty Processing"
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path('penalty-processing/', PenaltyProcessingView.as_view(), name='penalty_processing'),
+        ]
+        return custom_urls + urls
+
+
+# Create the penalty processing admin site
+penalty_admin_site = PenaltyProcessingAdminSite(name='penalty_admin')
+
+
+# Register the penalty processing view in the main admin
+# We'll add it to the existing admin URLs
+from django.urls import include
+
+# Note: This would need to be added to your main urls.py
+# path('admin/penalty/', include(penalty_admin_site.urls)),

@@ -574,6 +574,12 @@ def my_loans(request):
 			"credit_score": loan.credit_score,
 			"total_repayment_due": float(loan.total_repayment_due),
 			"progress": min(100, int((loan.amount_paid / (loan.amount_paid + loan.remaining_balance)) * 100)) if (loan.amount_paid + loan.remaining_balance) > 0 else 0,
+			# Penalty-related information
+			"days_remaining_to_final_payment": loan.days_remaining_to_final_payment,
+			"effective_grace_period_days": loan.effective_grace_period_days,
+			"effective_days_overdue": loan.effective_days_overdue,
+			"has_penalties": penalties.exists(),
+			"total_penalties": float(loan.total_penalties),
 			"schedules": [
 				{
 					"schedule_id": schedule.id,
@@ -609,6 +615,7 @@ def my_loans(request):
 	total_borrowed = loans.aggregate(total=Sum('amount'))['total'] or 0
 	total_paid = loans.aggregate(total=Sum('amount_paid'))['total'] or 0
 	total_outstanding = loans.aggregate(total=Sum('remaining_balance'))['total'] or 0
+	total_penalties = loans.aggregate(total=Sum('total_penalties'))['total'] or 0
 	
 	avg_interest_rate = loans.aggregate(avg=Avg('current_interest_rate'))['avg'] or 0
 	avg_credit_score = loans.aggregate(avg=Avg('credit_score'))['avg'] or 0
@@ -737,6 +744,7 @@ def my_loans(request):
 				"total_borrowed": float(total_borrowed),
 				"total_paid": float(total_paid),
 				"total_outstanding": float(total_outstanding),
+				"total_penalties": float(total_penalties),
 				"avg_interest_rate": float(avg_interest_rate),
 				"avg_credit_score": float(avg_credit_score)
 			},
@@ -1170,8 +1178,8 @@ def api_admin_loan_action(request, loan_id):
 				loan.status = 'approved'
 				loan.approved_at = timezone.now()
 				loan.admin = user
-				# Set due date for first payment (1 week from approval)
-				loan.due_date = loan.approved_at.date() + timezone.timedelta(weeks=1)
+				# Set due date to the end of the loan term
+				loan.due_date = loan.approved_at.date() + timezone.timedelta(weeks=loan.current_duration_weeks)
 				loan.save()
 
 				# Generate loan repayment schedule
