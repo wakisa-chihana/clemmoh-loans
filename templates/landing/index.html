@@ -1,5 +1,4 @@
 {% load static %}
-{% load humanize %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -7,8 +6,8 @@
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Clemmoh | Loans</title>
-  <meta name="description" content="Clemmoh Loans offers quick, flexible, and reliable loan solutions tailored to your needs. Apply for personal, business, and weekly loans with competitive rates.">
-  <meta name="keywords" content="loans, personal loans, business loans, weekly loans, financing, Clemmoh Loans">
+  <meta name="description" content="">
+  <meta name="keywords" content="">
 
   <!-- Favicons -->
   <!-- Provide multiple sizes so browsers can pick a larger icon when available -->
@@ -33,77 +32,29 @@
   <!-- Main CSS File -->
   <link href="{% static 'landing/assets/css/main.css' %}" rel="stylesheet">
 
-  <!-- Translucent blurred header when scrolling -->
   <style>
-  /* Smooth transitions for header state */
-  .header{
-    transition: background-color .25s ease, backdrop-filter .25s ease, box-shadow .25s ease;
-    background-color: transparent;
-    z-index: 99999;
-  }
-
-  /* When scrolled, add a semi-opaque backdrop with blur on the header.
-     Do NOT force the inner container to a solid white so the blur shows through. */
-  .header.header-scrolled{
-    /* use brand tint so glass effect has your chosen hue */
-    background-color: rgba(216,226,239,0.72);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    box-shadow: 0 6px 18px rgba(0,0,0,0.06);
-  }
-
-  /* Keep the inner container transparent so the header's glass effect covers its content
-     instead of showing a separate white block. */
-  .header.header-scrolled .container-fluid{
-    background-color: transparent;
-  }
-
-  /* Respect users who prefer reduced transparency */
-  @media (prefers-reduced-transparency: reduce){
-    .header.header-scrolled,
-    .header.header-scrolled .container-fluid{
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
+    .btn-primary {
+      background-color: white !important;
+      color: #0d6efd !important;
+      border: 1px solid #0d6efd !important;
     }
-  }
-
-  /* Mobile polishing */
-  @media (max-width: 767.98px) {
-    .logo img {
-      height: 30px;
-      width: auto;
-    }
-    .sitename {
-      font-size: 1.2rem;
-      margin-left: 8px;
-    }
-    .navmenu ul li.d-md-none a.btn {
-      display: block;
-      width: 100%;
-      text-align: center;
-      margin: 8px 0;
-      padding: 12px 20px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 1rem;
-      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-      transition: all 0.3s ease;
-      background: linear-gradient(135deg, #007bff, #0056b3);
-      color: white;
-      border: none;
-    }
-    .navmenu ul li.d-md-none a.btn:hover {
-      box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+    .btn-primary:hover {
       transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+      background-color: #0d6efd !important;
+      color: white !important;
     }
-    .navmenu ul li.d-md-none {
-      text-align: center;
+    .btn-getstarted, .btn-get-started {
+      background-color: #0d6efd !important;
+      color: white !important;
     }
-    .mobile-nav-toggle {
-      font-size: 1.5rem;
-      padding: 8px;
+    .btn-getstarted:hover, .btn-get-started:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+      background-color: #0056b3 !important;
     }
-  }
   </style>
 
   <!-- =======================================================
@@ -131,38 +82,68 @@
           <li><a href="#hero" class="active">Home<br></a></li>
           <li><a href="#about">About</a></li>
           <li><a href="#services">Services</a></li>
-          <li><a href="#rates">Rates</a></li>
-          <li><a href="#faq">FAQ</a></li>
-          <li><a href="#contact">Contact</a></li>
-          <li class="dropdown"><a href="#"><span>More</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+          <li><a href="#portfolio">Portfolio</a></li>
+          <li><a href="#team">Team</a></li>
+          <li><a href="blog.html">Blog</a></li>
+          <li class="dropdown"><a href="#"><span>Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
             <ul>
-              <li><a href="#values">Our Values</a></li>
-              <li><a href="#features">Features</a></li>
-              <li><a href="#testimonials">Testimonials</a></li>
+              <li><a href="#">Dropdown 1</a></li>
+              <li class="dropdown"><a href="#"><span>Deep Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+                <ul>
+                  <li><a href="#">Deep Dropdown 1</a></li>
+                  <li><a href="#">Deep Dropdown 2</a></li>
+                  <li><a href="#">Deep Dropdown 3</a></li>
+                  <li><a href="#">Deep Dropdown 4</a></li>
+                  <li><a href="#">Deep Dropdown 5</a></li>
+                </ul>
+              </li>
+              <li><a href="#">Dropdown 2</a></li>
+              <li><a href="#">Dropdown 3</a></li>
+              <li><a href="#">Dropdown 4</a></li>
             </ul>
           </li>
-          <li class="listing-dropdown"><a href="#"><span>Resources</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+          <li class="listing-dropdown"><a href="#"><span>Listing Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
             <ul>
               <li>
-                <a href="#faq">Loan FAQs</a>
-                <a href="#recent-posts">Blog Posts</a>
-                <a href="#contact">Support</a>
+                <a href="#">Column 1 link 1</a>
+                <a href="#">Column 1 link 2</a>
+                <a href="#">Column 1 link 3</a>
+              </li>
+              <li>
+                <a href="#">Column 2 link 1</a>
+                <a href="#">Column 2 link 2</a>
+                <a href="#">Column 3 link 3</a>
+              </li>
+              <li>
+                <a href="#">Column 3 link 1</a>
+                <a href="#">Column 3 link 2</a>
+                <a href="#">Column 3 link 3</a>
+              </li>
+              <li>
+                <a href="#">Column 4 link 1</a>
+                <a href="#">Column 4 link 2</a>
+                <a href="#">Column 4 link 3</a>
+              </li>
+              <li>
+                <a href="#">Column 5 link 1</a>
+                <a href="#">Column 5 link 2</a>
+                <a href="#">Column 5 link 3</a>
               </li>
             </ul>
           </li>
           
-          <li class="d-md-none"><a class="btn btn-outline-primary d-flex align-items-center" href="{% url 'users:login' %}" aria-label="Login"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i><span>Login</span></a></li>
-          <li class="d-md-none"><a class="btn btn-outline-primary btn-getstarted d-flex align-items-center" href="{% url 'users:signup' %}" aria-label="Get Started"><span>Get Started</span><i class="bi bi-arrow-right ms-1"></i></a></li>
+          <li class="d-md-none"><a class="btn btn-primary btn-sm fw-semi-bold d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:login' %}" aria-label="Login"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i><span>Login</span></a></li>
+          <li class="d-md-none"><a class="btn btn-primary btn-sm fw-semi-bold btn-getstarted d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:signup' %}" aria-label="Get Started"><span>Get Started</span><i class="bi bi-arrow-right ms-1"></i></a></li>
         </ul>
         <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
       </nav>
 
       <div class="header-buttons d-none d-md-flex align-items-center ms-auto">
-        <a class="btn btn-outline-primary me-0 d-flex align-items-center" href="{% url 'users:login' %}" aria-label="Login">
+        <a class="btn btn-primary btn-sm fw-semi-bold me-0 d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:login' %}" aria-label="Login">
           <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>
           <span>Login</span>
         </a>
-        <a class="btn btn-outline-primary btn-getstarted flex-md-shrink-0 d-flex align-items-center" href="{% url 'users:signup' %}"  aria-label="Get Started">
+        <a class="btn btn-primary btn-sm fw-semi-bold btn-getstarted flex-md-shrink-0 d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:signup' %}"  aria-label="Get Started">
           <span>Get Started</span>
           <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
         </a>
@@ -179,12 +160,14 @@
       <div class="container">
         <div class="row gy-4">
           <div class="col-lg-6 order-2 order-lg-1 d-flex flex-column justify-content-center">
-            <h1 data-aos="fade-up">Reliable Loans for Your Financial Needs</h1>
-            <p data-aos="fade-up" data-aos-delay="100">Clemmoh Loans offers flexible, secure, and fast loan solutions tailored to individuals, with mandatory collateral requirements for responsible lending.</p>
-            
+            <h1 data-aos="fade-up">Quick loans, flexible terms, your convenience first</h1>
+            <p data-aos="fade-up" data-aos-delay="100">Clemmoh | Loans Reliable weekly loans with rates that suit your schedule</p>
+            <div class="d-flex flex-column flex-md-row" data-aos="fade-up" data-aos-delay="200">
+              <a href="{% url 'users:signup' %}" class="btn-get-started">Get Started <i class="bi bi-arrow-right"></i></a>
+            </div>
           </div>
           <div class="col-lg-6 order-1 order-lg-2 hero-img" data-aos="zoom-out">
-            <img src="{% static 'landing/assets/img/hero-img.png' %}" class="img-fluid animated" alt="Clemmoh Loans - Quick and Flexible Financing Solutions">
+            <img src="{% static 'landing/assets/img/hero-img.png' %}" class="img-fluid animated" alt="">
           </div>
         </div>
       </div>
@@ -200,18 +183,21 @@
           <div class="col-lg-6 d-flex flex-column justify-content-center" data-aos="fade-up" data-aos-delay="200">
             <div class="content">
               <h3>Who We Are</h3>
-              <h2>Empowering Kenyans with Accessible Financial Solutions</h2>
+              <h2>Empowering Your Financial Future with Reliable Loan Solutions</h2>
               <p>
-                At Clemmoh Loans, we are dedicated to providing transparent, reliable loan services that help you achieve your goals. Whether you need funds for personal emergencies, business expansion, or debt consolidation, our team is here to support you every step of the way. All our loans require collateral to ensure security and promote responsible borrowing.
+                At Clemmoh Loans, we are committed to providing accessible and flexible loan options tailored to meet your personal and business needs. With a focus on transparency, quick approvals, and competitive rates, we help you achieve your goals without the hassle.
               </p>
               <div class="text-center text-lg-start">
-                <a href="{% url 'users:signup' %}" class="btn btn-outline-primary btn-getstarted d-flex align-items-center" href="{% url 'users:signup' %}" aria-label="Apply Now"><span>Apply Now</span><i class="bi bi-arrow-right ms-1"></i></a>
+                <a href="#" class="btn-read-more d-inline-flex align-items-center justify-content-center align-self-center">
+                  <span>Read More</span>
+                  <i class="bi bi-arrow-right"></i>
+                </a>
               </div>
             </div>
           </div>
 
           <div class="col-lg-6 d-flex align-items-center" data-aos="zoom-out" data-aos-delay="200">
-            <img src="{% static 'landing/assets/img/about.jpg' %}" class="img-fluid" alt="About Clemmoh Loans - Empowering Financial Futures">
+            <img src="{% static 'landing/assets/img/about.jpg' %}" class="img-fluid" alt="">
           </div>
 
         </div>
@@ -234,7 +220,7 @@
 
           <div class="col-lg-4" data-aos="fade-up" data-aos-delay="100">
             <div class="card">
-              <img src="{% static 'landing/assets/img/values-1.png' %}" class="img-fluid" alt="Trust & Transparency Icon">
+              <img src="{% static 'landing/assets/img/values-1.png' %}" class="img-fluid" alt="">
               <h3>Trust & Transparency</h3>
               <p>We prioritize clear communication and honest practices to build lasting relationships with our clients.</p>
             </div>
@@ -242,7 +228,7 @@
 
           <div class="col-lg-4" data-aos="fade-up" data-aos-delay="200">
             <div class="card">
-              <img src="{% static 'landing/assets/img/values-2.png' %}" class="img-fluid" alt="Flexibility & Speed Icon">
+              <img src="{% static 'landing/assets/img/values-2.png' %}" class="img-fluid" alt="">
               <h3>Flexibility & Speed</h3>
               <p>Our loan options are designed to adapt to your schedule, with fast processing to get you the funds when you need them.</p>
             </div>
@@ -250,19 +236,13 @@
 
           <div class="col-lg-4" data-aos="fade-up" data-aos-delay="300">
             <div class="card">
-              <img src="{% static 'landing/assets/img/values-3.png' %}" class="img-fluid" alt="Customer-Centric Approach Icon">
+              <img src="{% static 'landing/assets/img/values-3.png' %}" class="img-fluid" alt="">
               <h3>Customer-Centric Approach</h3>
               <p>Your financial well-being is our top priority, offering personalized support every step of the way.</p>
             </div>
           </div><!-- End Card Item -->
 
-          <div class="col-lg-4" data-aos="fade-up" data-aos-delay="400">
-            <div class="card">
-              <img src="{% static 'landing/assets/img/values-4.png' %}" class="img-fluid" alt="Security & Responsibility Icon">
-              <h3>Security & Responsibility</h3>
-              <p>We require collateral for all loans to ensure mutual security and promote responsible lending practices.</p>
-            </div>
-          </div><!-- End Card Item -->
+        </div>
 
       </div>
 
@@ -279,7 +259,7 @@
             <div class="stats-item d-flex align-items-center w-100 h-100">
               <i class="bi bi-emoji-smile color-blue flex-shrink-0"></i>
               <div>
-                <span data-purecounter-start="0" data-purecounter-end="2500" data-purecounter-duration="1" class="purecounter"></span>
+                <span data-purecounter-start="0" data-purecounter-end="1250" data-purecounter-duration="1" class="purecounter"></span>
                 <p>Happy Clients</p>
               </div>
             </div>
@@ -289,7 +269,7 @@
             <div class="stats-item d-flex align-items-center w-100 h-100">
               <i class="bi bi-journal-richtext color-orange flex-shrink-0" style="color: #ee6c20;"></i>
               <div>
-                <span data-purecounter-start="0" data-purecounter-end="1500" data-purecounter-duration="1" class="purecounter"></span>
+                <span data-purecounter-start="0" data-purecounter-end="850" data-purecounter-duration="1" class="purecounter"></span>
                 <p>Loans Approved</p>
               </div>
             </div>
@@ -299,7 +279,7 @@
             <div class="stats-item d-flex align-items-center w-100 h-100">
               <i class="bi bi-headset color-green flex-shrink-0" style="color: #15be56;"></i>
               <div>
-                <span data-purecounter-start="0" data-purecounter-end="8000" data-purecounter-duration="1" class="purecounter"></span>
+                <span data-purecounter-start="0" data-purecounter-end="5000" data-purecounter-duration="1" class="purecounter"></span>
                 <p>Hours Of Support</p>
               </div>
             </div>
@@ -309,7 +289,7 @@
             <div class="stats-item d-flex align-items-center w-100 h-100">
               <i class="bi bi-people color-pink flex-shrink-0" style="color: #bb0852;"></i>
               <div>
-                <span data-purecounter-start="0" data-purecounter-end="35" data-purecounter-duration="1" class="purecounter"></span>
+                <span data-purecounter-start="0" data-purecounter-end="25" data-purecounter-duration="1" class="purecounter"></span>
                 <p>Expert Staff</p>
               </div>
             </div>
@@ -335,7 +315,7 @@
         <div class="row gy-5">
 
           <div class="col-xl-6" data-aos="zoom-out" data-aos-delay="100">
-            <img src="{% static 'landing/assets/img/features.png' %}" class="img-fluid" alt="Clemmoh Loans Features Overview">
+            <img src="{% static 'landing/assets/img/features.png' %}" class="img-fluid" alt="">
           </div>
 
           <div class="col-xl-6 d-flex">
@@ -379,7 +359,7 @@
               <div class="col-md-6" data-aos="fade-up" data-aos-delay="700">
                 <div class="feature-box d-flex align-items-center">
                   <i class="bi bi-check"></i>
-                  <h3>Collateral Security</h3>
+                  <h3>No Hidden Fees</h3>
                 </div>
               </div><!-- End Feature Item -->
 
@@ -447,7 +427,7 @@
                 <i class="bi bi-patch-check"></i>
                 <div>
                   <h4>Secure & Confidential</h4>
-                  <p>Your personal and financial information is protected with top-tier security measures, and all loans are secured by mandatory collateral.</p>
+                  <p>Your personal and financial information is protected with top-tier security measures.</p>
                 </div>
               </div><!-- End Feature Item -->
 
@@ -456,7 +436,7 @@
           </div>
 
           <div class="col-xl-5 d-flex align-items-center order-1 order-xl-2" data-aos="fade-up" data-aos-delay="100">
-            <img src="{% static 'landing/assets/img/alt-features.png' %}" class="img-fluid" alt="Additional Features of Clemmoh Loans">
+            <img src="{% static 'landing/assets/img/alt-features.png' %}" class="img-fluid" alt="">
           </div>
 
         </div>
@@ -481,9 +461,9 @@
           <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="100">
             <div class="service-item item-cyan position-relative">
               <i class="bi bi-activity icon"></i>
-                  <h3>Personal Loans</h3>
-              <p>Flexible personal loans for emergencies, vacations, home improvements, or unexpected expenses with competitive rates. Collateral required.</p>
-              <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
+              <h3>Personal Loans</h3>
+              <p>Flexible personal loans for emergencies, vacations, or major purchases with competitive rates.</p>
+              <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
 
@@ -491,8 +471,8 @@
             <div class="service-item item-orange position-relative">
               <i class="bi bi-broadcast icon"></i>
               <h3>Business Loans</h3>
-              <p>Empower your business growth with tailored loan solutions for startups, expansions, inventory, or working capital. Collateral required.</p>
-              <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
+              <p>Support your business growth with tailored loan solutions designed for entrepreneurs.</p>
+              <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
 
@@ -500,8 +480,8 @@
             <div class="service-item item-teal position-relative">
               <i class="bi bi-easel icon"></i>
               <h3>Weekly Loans</h3>
-              <p>Convenient weekly repayment plans that fit your budget, ideal for short-term financial needs. Collateral required.</p>
-              <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
+              <p>Reliable weekly repayment plans that fit your budget and lifestyle.</p>
+              <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
 
@@ -509,8 +489,8 @@
             <div class="service-item item-red position-relative">
               <i class="bi bi-bounding-box-circles icon"></i>
               <h3>Loan Refinancing</h3>
-              <p>Lower your interest rates and monthly payments by refinancing existing loans with better terms. Collateral required.</p>
-              <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
+              <p>Refinance existing loans to lower rates and improve your financial situation.</p>
+              <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
 
@@ -518,8 +498,8 @@
             <div class="service-item item-indigo position-relative">
               <i class="bi bi-calendar4-week icon"></i>
               <h3>Debt Consolidation</h3>
-              <p>Simplify your finances by combining multiple debts into one manageable loan with lower interest. Collateral required.</p>
-              <a href="{% url 'users:signup' %}" class="read-more stretched-link"><span>Apply Now</span> <i class="bi bi-arrow-right"></i></a>
+              <p>Combine multiple debts into one manageable loan with better terms.</p>
+              <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
 
@@ -527,8 +507,8 @@
             <div class="service-item item-pink position-relative">
               <i class="bi bi-chat-square-text icon"></i>
               <h3>Financial Counseling</h3>
-              <p>Receive expert advice on managing your finances, budgeting, and choosing the best loan options.</p>
-              <a href="#contact" class="read-more stretched-link"><span>Contact Us</span> <i class="bi bi-arrow-right"></i></a>
+              <p>Get expert advice on managing your finances and choosing the right loan option.</p>
+              <a href="#" class="read-more stretched-link"><span>Read More</span> <i class="bi bi-arrow-right"></i></a>
             </div>
           </div><!-- End Service Item -->
 
@@ -538,130 +518,97 @@
 
     </section><!-- /Services Section -->
 
-    <!-- Rates Section -->
-    <section id="rates" class="pricing section">
+    <!-- Pricing Section -->
+    <section id="pricing" class="pricing section">
 
       <!-- Section Title -->
-      <div class="container section-title text-center" data-aos="fade-up">
-        <h2>Loan Interest Rates</h2>
-        <p>Transparent and competitive rates based on loan amount and duration</p>
+      <div class="container section-title" data-aos="fade-up">
+        <h2>Pricing</h2>
+        <p>Check Our Affordable Pricing<br></p>
       </div><!-- End Section Title -->
 
       <div class="container">
 
-        <div class="swiper init-swiper">
-          <script type="application/json" class="swiper-config">
-            {
-              "loop": true,
-              "speed": 600,
-              "autoplay": {
-                "delay": 5000
-              },
-              "slidesPerView": "auto",
-              "pagination": {
-                "el": ".swiper-pagination",
-                "type": "bullets",
-                "clickable": true
-              },
-              "breakpoints": {
-                "320": {
-                  "slidesPerView": 1,
-                  "spaceBetween": 40
-                },
-                "768": {
-                  "slidesPerView": 2,
-                  "spaceBetween": 20
-                },
-                "1200": {
-                  "slidesPerView": 3,
-                  "spaceBetween": 1
-                }
-              }
-            }
-          </script>
-          <div class="swiper-wrapper">
-            {% for rate_category in rates_data %}
-            <div class="swiper-slide">
-              <div class="pricing-tem">
-                {% if forloop.first %}
-                <span class="featured">Most Popular</span>
-                {% endif %}
-                <h3 style="color: #20c997;">
-                  {% if rate_category.category.max_amount %}
-                    {% if rate_category.category.min_amount == 0 %}
-                      Up to MK {{ rate_category.category.max_amount|floatformat:0 }}
-                    {% elif rate_category.category.min_amount > 100000 %}
-                      Above MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}
-                    {% else %}
-                      MK {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
-                    {% endif %}
-                  {% elif rate_category.category.min_amount %}
-                    MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
-                  {% else %}
-                    {{ rate_category.category.label }}
-                  {% endif %}
-                </h3>
-                <div class="price">
-                  {% if rate_category.category.max_amount %}
-                    {% if 'MK' in rate_category.category.label %}
-                      {% if rate_category.category.min_amount %}
-                        MK {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
-                      {% else %}
-                        Up to MK {{ rate_category.category.max_amount|floatformat:0|intcomma }}
-                      {% endif %}
-                    {% else %}
-                      {% if rate_category.category.min_amount %}
-                        KSh {{ rate_category.category.min_amount|floatformat:0|intcomma }} - {{ rate_category.category.max_amount|floatformat:0|intcomma }}
-                      {% else %}
-                        Up to KSh {{ rate_category.category.max_amount|floatformat:0|intcomma }}
-                      {% endif %}
-                    {% endif %}
-                  {% elif rate_category.category.min_amount %}
-                    {% if 'MK' in rate_category.category.label %}
-                      MK {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
-                    {% else %}
-                      KSh {{ rate_category.category.min_amount|floatformat:0|intcomma }}+
-                    {% endif %}
-                  {% else %}
-                    Contact Us
-                  {% endif %}
-                </div>
-                <div class="icon">
-                  <i class="bi bi-calculator" style="color: #20c997;"></i>
-                </div>
-                <ul>
-                  <li class="rate-header"><i class="bi bi-graph-up"></i> Available Rates:</li>
-                  {% for rate in rate_category.rates %}
-                  <li class="rate-item">
-                    <span class="duration"><i class="bi bi-clock"></i> {{ rate.duration_weeks }} week{{ rate.duration_weeks|pluralize }}</span>
-                    <span class="interest-rate">{{ rate.interest_rate }}% p.a.</span>
-                  </li>
-                  {% empty %}
-                  <li class="text-muted">Rates available on request</li>
-                  {% endfor %}
-                  <li class="feature-item"><i class="bi bi-check-circle"></i> Quick approval process</li>
-                  <li class="feature-item"><i class="bi bi-check-circle"></i> Flexible repayment terms</li>
-                  {% if rate_category.category.description %}
-                  <li class="description-item">{{ rate_category.category.description|truncatechars:50 }}</li>
-                  {% endif %}
-                </ul>
-                <a href="{% url 'users:signup' %}" class="btn-buy">Apply Now</a>
+        <div class="row gy-4">
+
+          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="100">
+            <div class="pricing-tem">
+              <h3 style="color: #20c997;">Basic Loan</h3>
+              <div class="price"><sup>$</sup>500<span> - $5,000</span></div>
+              <div class="icon">
+                <i class="bi bi-box" style="color: #20c997;"></i>
               </div>
-            </div><!-- End swiper-slide -->
-            {% empty %}
-            <div class="swiper-slide">
-              <div class="col-12 text-center">
-                <p>No loan rates configured yet. Please check back later or contact us for current rates.</p>
-              </div>
+              <ul>
+                <li>Up to 12 months</li>
+                <li>Low interest rate</li>
+                <li>Quick approval</li>
+                <li class="na">No collateral needed</li>
+                <li class="na">Flexible terms</li>
+              </ul>
+              <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
             </div>
-            {% endfor %}
-          </div>
-          <div class="swiper-pagination"></div>
-        </div><!-- End swiper -->
+          </div><!-- End Pricing Item -->
+
+          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="200">
+            <div class="pricing-tem">
+              <span class="featured">Featured</span>
+              <h3 style="color: #0dcaf0;">Standard Loan</h3>
+              <div class="price"><sup>$</sup>5,000<span> - $20,000</span></div>
+              <div class="icon">
+                <i class="bi bi-send" style="color: #0dcaf0;"></i>
+              </div>
+              <ul>
+                <li>Up to 24 months</li>
+                <li>Low interest rate</li>
+                <li>Quick approval</li>
+                <li>Flexible terms</li>
+                <li class="na">Priority support</li>
+              </ul>
+              <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
+            </div>
+          </div><!-- End Pricing Item -->
+
+          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="300">
+            <div class="pricing-tem">
+              <h3 style="color: #fd7e14;">Premium Loan</h3>
+              <div class="price"><sup>$</sup>20,000<span> - $50,000</span></div>
+              <div class="icon">
+                <i class="bi bi-airplane" style="color: #fd7e14;"></i>
+              </div>
+              <ul>
+                <li>Up to 36 months</li>
+                <li>Low interest rate</li>
+                <li>Quick approval</li>
+                <li>Flexible terms</li>
+                <li>Priority support</li>
+              </ul>
+              <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
+            </div>
+          </div><!-- End Pricing Item -->
+
+          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="400">
+            <div class="pricing-tem">
+              <h3 style="color: #0d6efd;">Business Loan</h3>
+              <div class="price"><sup>$</sup>50,000<span> - $100,000</span></div>
+              <div class="icon">
+                <i class="bi bi-rocket" style="color: #0d6efd;"></i>
+              </div>
+              <ul>
+                <li>Up to 60 months</li>
+                <li>Low interest rate</li>
+                <li>Quick approval</li>
+                <li>Flexible terms</li>
+                <li>Priority support</li>
+              </ul>
+              <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
+            </div>
+          </div><!-- End Pricing Item -->
+
+        </div><!-- End pricing row -->
 
       </div>
 
-    </section><!-- /Rates Section -->
+    </section><!-- /Pricing Section -->
 
     <!-- Faq Section -->
     <section id="faq" class="faq section">
@@ -683,7 +630,7 @@
               <div class="faq-item faq-active">
                 <h3>How do I apply for a loan?</h3>
                 <div class="faq-content">
-                <p>You can apply online through our secure website by filling out a simple application form. We'll review your details and provide a decision within 24-48 hours.</p>
+                  <p>You can apply online through our website by filling out the application form. We'll review your details and get back to you within 24 hours.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
@@ -691,15 +638,7 @@
               <div class="faq-item">
                 <h3>What documents do I need?</h3>
                 <div class="faq-content">
-                  <p>Typically, you'll need a valid ID, proof of income, bank statements, and acceptable collateral. For business loans, additional documents like business registration may be required.</p>
-                </div>
-                <i class="faq-toggle bi bi-chevron-right"></i>
-              </div><!-- End Faq item-->
-
-              <div class="faq-item">
-                <h3>Is collateral required?</h3>
-                <div class="faq-content">
-                  <p>Yes, collateral is a mandatory requirement for all our loan products to secure the loan, ensure responsible lending, and provide competitive rates. This mutual security benefits both borrowers and lenders.</p>
+                  <p>Typically, you'll need proof of identity, income, and address. For business loans, additional documents like business registration may be required.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
@@ -707,7 +646,7 @@
               <div class="faq-item">
                 <h3>What are the interest rates?</h3>
                 <div class="faq-content">
-                  <p>Our interest rates start from 10% APR, depending on the loan type, amount, and your credit profile. We offer competitive rates with no hidden fees.</p>
+                  <p>Our interest rates vary based on the loan type and amount. We offer competitive rates starting from 8% APR. Contact us for a personalized quote.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
@@ -723,7 +662,7 @@
               <div class="faq-item">
                 <h3>How long does approval take?</h3>
                 <div class="faq-content">
-                  <p>Most applications are processed within 24-48 hours. Once approved, funds are disbursed to your account within 1-2 business days.</p>
+                  <p>Most applications are approved within 24-48 hours. Once approved, funds can be disbursed the same day.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
@@ -739,7 +678,7 @@
               <div class="faq-item">
                 <h3>What if I miss a payment?</h3>
                 <div class="faq-content">
-                  <p>If you're unable to make a payment, contact our support team immediately. We offer flexible solutions like payment extensions or restructuring to help you.</p>
+                  <p>Contact us immediately if you're unable to make a payment. We offer flexible solutions to help you manage your repayments.</p>
                 </div>
                 <i class="faq-toggle bi bi-chevron-right"></i>
               </div><!-- End Faq item-->
@@ -753,6 +692,181 @@
       </div>
 
     </section><!-- /Faq Section -->
+
+    <!-- Portfolio Section -->
+    <section id="portfolio" class="portfolio section">
+
+      <!-- Section Title -->
+      <div class="container section-title" data-aos="fade-up">
+        <h2>Portfolio</h2>
+        <p>Check our latest work</p>
+      </div><!-- End Section Title -->
+
+      <div class="container">
+
+        <div class="isotope-layout" data-default-filter="*" data-layout="masonry" data-sort="original-order">
+
+          <ul class="portfolio-filters isotope-filters" data-aos="fade-up" data-aos-delay="100">
+            <li data-filter="*" class="filter-active">All</li>
+            <li data-filter=".filter-app">App</li>
+            <li data-filter=".filter-product">Product</li>
+            <li data-filter=".filter-branding">Branding</li>
+            <li data-filter=".filter-books">Books</li>
+          </ul><!-- End Portfolio Filters -->
+
+          <div class="row gy-4 isotope-container" data-aos="fade-up" data-aos-delay="200">
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-app">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/app-1.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>App 1</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/app-1.jpg' %}" title="App 1" data-gallery="portfolio-gallery-app" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-product">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/product-1.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>Product 1</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/product-1.jpg' %}" title="Product 1" data-gallery="portfolio-gallery-product" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-branding">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/branding-1.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>Branding 1</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/branding-1.jpg' %}" title="Branding 1" data-gallery="portfolio-gallery-branding" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-books">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/books-1.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>Books 1</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/books-1.jpg' %}" title="Branding 1" data-gallery="portfolio-gallery-book" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-app">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/app-2.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>App 2</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/app-2.jpg' %}" title="App 2" data-gallery="portfolio-gallery-app" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-product">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/product-2.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>Product 2</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/product-2.jpg' %}" title="Product 2" data-gallery="portfolio-gallery-product" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-branding">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/branding-2.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>Branding 2</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/branding-2.jpg' %}" title="Branding 2" data-gallery="portfolio-gallery-branding" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-books">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/books-2.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>Books 2</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/books-2.jpg' %}" title="Branding 2" data-gallery="portfolio-gallery-book" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-app">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/app-3.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>App 3</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/app-3.jpg' %}" title="App 3" data-gallery="portfolio-gallery-app" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-product">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/product-3.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>Product 3</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/product-3.jpg' %}" title="Product 3" data-gallery="portfolio-gallery-product" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-branding">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/branding-3.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>Branding 3</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/branding-3.jpg' %}" title="Branding 2" data-gallery="portfolio-gallery-branding" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+            <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-books">
+              <div class="portfolio-content h-100">
+                <img src="{% static 'landing/assets/img/portfolio/books-3.jpg' %}" class="img-fluid" alt="">
+                <div class="portfolio-info">
+                  <h4>Books 3</h4>
+                  <p>Lorem ipsum, dolor sit amet consectetur</p>
+                  <a href="{% static 'landing/assets/img/portfolio/books-3.jpg' %}" title="Branding 3" data-gallery="portfolio-gallery-book" class="glightbox preview-link"><i class="bi bi-zoom-in"></i></a>
+                  <a href="portfolio-details.html" title="More Details" class="details-link"><i class="bi bi-link-45deg"></i></a>
+                </div>
+              </div>
+            </div><!-- End Portfolio Item -->
+
+          </div><!-- End Portfolio Container -->
+
+        </div>
+
+      </div>
+
+    </section><!-- /Portfolio Section -->
 
     <!-- Testimonials Section -->
     <section id="testimonials" class="testimonials section">
@@ -799,12 +913,12 @@
                   <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
                 </div>
                 <p>
-                  Clemmoh Loans has transformed my financial situation. The application process was smooth, and I received my funds quickly. Highly recommend!
+                  Proin iaculis purus consequat sem cure digni ssim donec porttitora entum suscipit rhoncus. Accusantium quam, ultricies eget id, aliquam eget nibh et. Maecen aliquam, risus at semper.
                 </p>
                 <div class="profile mt-auto">
-                  <img src="{% static 'landing/assets/img/testimonials/testimonials-1.jpg' %}" class="testimonial-img" alt="Client Photo">
-                  <h3>Mary Wanjiku</h3>
-                  <h4>Small Business Owner</h4>
+                  <img src="{% static 'landing/assets/img/testimonials/testimonials-1.jpg' %}" class="testimonial-img" alt="">
+                  <h3>Saul Goodman</h3>
+                  <h4>Ceo &amp; Founder</h4>
                 </div>
               </div>
             </div><!-- End testimonial item -->
@@ -815,12 +929,12 @@
                   <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
                 </div>
                 <p>
-                  The weekly loan option helped me during a tough time. Flexible repayments and friendly staff made all the difference.
+                  Export tempor illum tamen malis malis eram quae irure esse labore quem cillum quid cillum eram malis quorum velit fore eram velit sunt aliqua noster fugiat irure amet legam anim culpa.
                 </p>
                 <div class="profile mt-auto">
-                  <img src="{% static 'landing/assets/img/testimonials/testimonials-2.jpg' %}" class="testimonial-img" alt="Client Photo">
-                  <h3>John Kiprop</h3>
-                  <h4>Teacher</h4>
+                  <img src="{% static 'landing/assets/img/testimonials/testimonials-2.jpg' %}" class="testimonial-img" alt="">
+                  <h3>Sara Wilsson</h3>
+                  <h4>Designer</h4>
                 </div>
               </div>
             </div><!-- End testimonial item -->
@@ -831,12 +945,12 @@
                   <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
                 </div>
                 <p>
-                  As a startup owner, the business loan from Clemmoh helped me scale my operations. Transparent process and great support.
+                  Enim nisi quem export duis labore cillum quae magna enim sint quorum nulla quem veniam duis minim tempor labore quem eram duis noster aute amet eram fore quis sint minim.
                 </p>
                 <div class="profile mt-auto">
-                  <img src="{% static 'landing/assets/img/testimonials/testimonials-3.jpg' %}" class="testimonial-img" alt="Client Photo">
-                  <h3>Grace Achieng</h3>
-                  <h4>Entrepreneur</h4>
+                  <img src="{% static 'landing/assets/img/testimonials/testimonials-3.jpg' %}" class="testimonial-img" alt="">
+                  <h3>Jena Karlis</h3>
+                  <h4>Store Owner</h4>
                 </div>
               </div>
             </div><!-- End testimonial item -->
@@ -847,11 +961,11 @@
                   <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
                 </div>
                 <p>
-                  Debt consolidation saved me from high-interest debts. Clemmoh's team guided me through the process professionally.
+                  Fugiat enim eram quae cillum dolore dolor amet nulla culpa multos export minim fugiat minim velit minim dolor enim duis veniam ipsum anim magna sunt elit fore quem dolore labore illum veniam.
                 </p>
                 <div class="profile mt-auto">
-                  <img src="{% static 'landing/assets/img/testimonials/testimonials-4.jpg' %}" class="testimonial-img" alt="Client Photo">
-                  <h3>David Oduya</h3>
+                  <img src="{% static 'landing/assets/img/testimonials/testimonials-4.jpg' %}" class="testimonial-img" alt="">
+                  <h3>Matt Brandon</h3>
                   <h4>Freelancer</h4>
                 </div>
               </div>
@@ -863,12 +977,12 @@
                   <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
                 </div>
                 <p>
-                  Quick approval and disbursement. Clemmoh Loans is reliable and customer-focused. Will use again for future needs.
+                  Quis quorum aliqua sint quem legam fore sunt eram irure aliqua veniam tempor noster veniam enim culpa labore duis sunt culpa nulla illum cillum fugiat legam esse veniam culpa fore nisi cillum quid.
                 </p>
                 <div class="profile mt-auto">
-                  <img src="{% static 'landing/assets/img/testimonials/testimonials-5.jpg' %}" class="testimonial-img" alt="Client Photo">
-                  <h3>Ann Nyambura</h3>
-                  <h4>Nurse</h4>
+                  <img src="{% static 'landing/assets/img/testimonials/testimonials-5.jpg' %}" class="testimonial-img" alt="">
+                  <h3>John Larson</h3>
+                  <h4>Entrepreneur</h4>
                 </div>
               </div>
             </div><!-- End testimonial item -->
@@ -897,15 +1011,18 @@
           <div class="col-lg-3 col-md-6 d-flex align-items-stretch" data-aos="fade-up" data-aos-delay="100">
             <div class="team-member">
               <div class="member-img">
-                <img src="{% static 'landing/assets/img/team/team-1.jpg' %}" class="img-fluid" alt="Clemmoh Loans CEO">
+                <img src="{% static 'landing/assets/img/team/team-1.jpg' %}" class="img-fluid" alt="">
                 <div class="social">
-                  <a href="https://linkedin.com/in/clemmoh-ceo" target="_blank"><i class="bi bi-linkedin"></i></a>
+                  <a href=""><i class="bi bi-twitter-x"></i></a>
+                  <a href=""><i class="bi bi-facebook"></i></a>
+                  <a href=""><i class="bi bi-instagram"></i></a>
+                  <a href=""><i class="bi bi-linkedin"></i></a>
                 </div>
               </div>
               <div class="member-info">
-                <h4>James Kariuki</h4>
+                <h4>Walter White</h4>
                 <span>Chief Executive Officer</span>
-                <p>Leading Clemmoh Loans with a vision to provide accessible financial solutions across Kenya, ensuring transparency and customer satisfaction.</p>
+                <p>Velit aut quia fugit et et. Dolorum ea voluptate vel tempore tenetur ipsa quae aut. Ipsum exercitationem iure minima enim corporis et voluptate.</p>
               </div>
             </div>
           </div><!-- End Team Member -->
@@ -913,15 +1030,18 @@
           <div class="col-lg-3 col-md-6 d-flex align-items-stretch" data-aos="fade-up" data-aos-delay="200">
             <div class="team-member">
               <div class="member-img">
-                <img src="{% static 'landing/assets/img/team/team-2.jpg' %}" class="img-fluid" alt="Clemmoh Loans Operations Manager">
+                <img src="{% static 'landing/assets/img/team/team-2.jpg' %}" class="img-fluid" alt="">
                 <div class="social">
-                  <a href="https://linkedin.com/in/clemmoh-ops" target="_blank"><i class="bi bi-linkedin"></i></a>
+                  <a href=""><i class="bi bi-twitter-x"></i></a>
+                  <a href=""><i class="bi bi-facebook"></i></a>
+                  <a href=""><i class="bi bi-instagram"></i></a>
+                  <a href=""><i class="bi bi-linkedin"></i></a>
                 </div>
               </div>
               <div class="member-info">
-                <h4>Mary Wanjiku</h4>
-                <span>Operations Manager</span>
-                <p>Overseeing daily operations to ensure smooth loan processing and exceptional service delivery to our clients nationwide.</p>
+                <h4>Sarah Jhonson</h4>
+                <span>Product Manager</span>
+                <p>Quo esse repellendus quia id. Est eum et accusantium pariatur fugit nihil minima suscipit corporis. Voluptate sed quas reiciendis animi neque sapiente.</p>
               </div>
             </div>
           </div><!-- End Team Member -->
@@ -929,15 +1049,18 @@
           <div class="col-lg-3 col-md-6 d-flex align-items-stretch" data-aos="fade-up" data-aos-delay="300">
             <div class="team-member">
               <div class="member-img">
-                <img src="{% static 'landing/assets/img/team/team-3.jpg' %}" class="img-fluid" alt="Clemmoh Loans Finance Director">
+                <img src="{% static 'landing/assets/img/team/team-3.jpg' %}" class="img-fluid" alt="">
                 <div class="social">
-                  <a href="https://linkedin.com/in/clemmoh-finance" target="_blank"><i class="bi bi-linkedin"></i></a>
+                  <a href=""><i class="bi bi-twitter-x"></i></a>
+                  <a href=""><i class="bi bi-facebook"></i></a>
+                  <a href=""><i class="bi bi-instagram"></i></a>
+                  <a href=""><i class="bi bi-linkedin"></i></a>
                 </div>
               </div>
               <div class="member-info">
-                <h4>David Kiprop</h4>
-                <span>Finance Director</span>
-                <p>Managing financial strategies and risk assessment to maintain the highest standards of lending practices and client trust.</p>
+                <h4>William Anderson</h4>
+                <span>CTO</span>
+                <p>Vero omnis enim consequatur. Voluptas consectetur unde qui molestiae deserunt. Voluptates enim aut architecto porro aspernatur molestiae modi.</p>
               </div>
             </div>
           </div><!-- End Team Member -->
@@ -945,15 +1068,18 @@
           <div class="col-lg-3 col-md-6 d-flex align-items-stretch" data-aos="fade-up" data-aos-delay="400">
             <div class="team-member">
               <div class="member-img">
-                <img src="{% static 'landing/assets/img/team/team-4.jpg' %}" class="img-fluid" alt="Clemmoh Loans Customer Service Lead">
+                <img src="{% static 'landing/assets/img/team/team-4.jpg' %}" class="img-fluid" alt="">
                 <div class="social">
-                  <a href="https://linkedin.com/in/clemmoh-support" target="_blank"><i class="bi bi-linkedin"></i></a>
+                  <a href=""><i class="bi bi-twitter-x"></i></a>
+                  <a href=""><i class="bi bi-facebook"></i></a>
+                  <a href=""><i class="bi bi-instagram"></i></a>
+                  <a href=""><i class="bi bi-linkedin"></i></a>
                 </div>
               </div>
               <div class="member-info">
-                <h4>Grace Achieng</h4>
-                <span>Customer Service Lead</span>
-                <p>Dedicated to providing outstanding support and ensuring every client feels valued and heard throughout their loan journey.</p>
+                <h4>Amanda Jepson</h4>
+                <span>Accountant</span>
+                <p>Rerum voluptate non adipisci animi distinctio et deserunt amet voluptas. Quia aut aliquid doloremque ut possimus ipsum officia.</p>
               </div>
             </div>
           </div><!-- End Team Member -->
@@ -1010,14 +1136,14 @@
             }
           </script>
           <div class="swiper-wrapper align-items-center">
-            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-1.png' %}" class="img-fluid" alt="Client Logo 1"></div>
-            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-2.png' %}" class="img-fluid" alt="Client Logo 2"></div>
-            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-3.png' %}" class="img-fluid" alt="Client Logo 3"></div>
-            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-4.png' %}" class="img-fluid" alt="Client Logo 4"></div>
-            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-5.png' %}" class="img-fluid" alt="Client Logo 5"></div>
-            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-6.png' %}" class="img-fluid" alt="Client Logo 6"></div>
-            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-7.png' %}" class="img-fluid" alt="Client Logo 7"></div>
-            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-8.png' %}" class="img-fluid" alt="Client Logo 8"></div>
+            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-1.png' %}" class="img-fluid" alt=""></div>
+            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-2.png' %}" class="img-fluid" alt=""></div>
+            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-3.png' %}" class="img-fluid" alt=""></div>
+            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-4.png' %}" class="img-fluid" alt=""></div>
+            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-5.png' %}" class="img-fluid" alt=""></div>
+            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-6.png' %}" class="img-fluid" alt=""></div>
+            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-7.png' %}" class="img-fluid" alt=""></div>
+            <div class="swiper-slide"><img src="{% static 'landing/assets/img/clients/client-8.png' %}" class="img-fluid" alt=""></div>
           </div>
           <div class="swiper-pagination"></div>
         </div>
@@ -1043,21 +1169,21 @@
             <div class="post-item position-relative h-100" data-aos="fade-up" data-aos-delay="100">
 
               <div class="post-img position-relative overflow-hidden">
-                <img src="{% static 'landing/assets/img/blog/blog-1.jpg' %}" class="img-fluid" alt="Blog post image about loan interest rates">
+                <img src="{% static 'landing/assets/img/blog/blog-1.jpg' %}" class="img-fluid" alt="">
                 <span class="post-date">December 12</span>
               </div>
 
               <div class="post-content d-flex flex-column">
 
-                <h3 class="post-title">Understanding Loan Interest Rates in Kenya</h3>
+                <h3 class="post-title">Tips for Managing Your Loan Repayments</h3>
 
                 <div class="meta d-flex align-items-center">
                   <div class="d-flex align-items-center">
-                    <i class="bi bi-person"></i> <span class="ps-2">Clemmoh Team</span>
+                    <i class="bi bi-person"></i> <span class="ps-2">Julia Parker</span>
                   </div>
                   <span class="px-3 text-black-50">/</span>
                   <div class="d-flex align-items-center">
-                    <i class="bi bi-folder2"></i> <span class="ps-2">Finance Tips</span>
+                    <i class="bi bi-folder2"></i> <span class="ps-2">Politics</span>
                   </div>
                 </div>
 
@@ -1074,21 +1200,21 @@
             <div class="post-item position-relative h-100" data-aos="fade-up" data-aos-delay="200">
 
               <div class="post-img position-relative overflow-hidden">
-                <img src="{% static 'landing/assets/img/blog/blog-2.jpg' %}" class="img-fluid" alt="Blog post image about choosing business loans">
+                <img src="{% static 'landing/assets/img/blog/blog-2.jpg' %}" class="img-fluid" alt="">
                 <span class="post-date">July 17</span>
               </div>
 
               <div class="post-content d-flex flex-column">
 
-                <h3 class="post-title">How to Choose the Right Loan for Your Business</h3>
+                <h3 class="post-title">How to Choose the Right Loan for Your Needs</h3>
 
                 <div class="meta d-flex align-items-center">
                   <div class="d-flex align-items-center">
-                    <i class="bi bi-person"></i> <span class="ps-2">Clemmoh Team</span>
+                    <i class="bi bi-person"></i> <span class="ps-2">Mario Douglas</span>
                   </div>
                   <span class="px-3 text-black-50">/</span>
                   <div class="d-flex align-items-center">
-                    <i class="bi bi-folder2"></i> <span class="ps-2">Finance Tips</span>
+                    <i class="bi bi-folder2"></i> <span class="ps-2">Sports</span>
                   </div>
                 </div>
 
@@ -1105,21 +1231,21 @@
             <div class="post-item position-relative h-100">
 
               <div class="post-img position-relative overflow-hidden">
-                <img src="{% static 'landing/assets/img/blog/blog-3.jpg' %}" class="img-fluid" alt="Blog post image about debt consolidation benefits">
+                <img src="{% static 'landing/assets/img/blog/blog-3.jpg' %}" class="img-fluid" alt="">
                 <span class="post-date">September 05</span>
               </div>
 
               <div class="post-content d-flex flex-column">
 
-                <h3 class="post-title">The Benefits of Debt Consolidation</h3>
+                <h3 class="post-title">Understanding Interest Rates and Loan Terms</h3>
 
                 <div class="meta d-flex align-items-center">
                   <div class="d-flex align-items-center">
-                    <i class="bi bi-person"></i> <span class="ps-2">Clemmoh Team</span>
+                    <i class="bi bi-person"></i> <span class="ps-2">Lisa Hunter</span>
                   </div>
                   <span class="px-3 text-black-50">/</span>
                   <div class="d-flex align-items-center">
-                    <i class="bi bi-folder2"></i> <span class="ps-2">Finance Tips</span>
+                    <i class="bi bi-folder2"></i> <span class="ps-2">Economics</span>
                   </div>
                 </div>
 
@@ -1158,8 +1284,8 @@
                 <div class="info-item" data-aos="fade" data-aos-delay="200">
                   <i class="bi bi-geo-alt"></i>
                   <h3>Address</h3>
-                  <p>Clemmoh Loans Headquarters</p>
-                  <p>Nairobi, Kenya</p>
+                  <p>A108 Adam Street</p>
+                  <p>New York, NY 535022</p>
                 </div>
               </div><!-- End Info Item -->
 
@@ -1167,8 +1293,8 @@
                 <div class="info-item" data-aos="fade" data-aos-delay="300">
                   <i class="bi bi-telephone"></i>
                   <h3>Call Us</h3>
-                  <p>+254 700 123 456</p>
-                  <p>+254 711 654 321</p>
+                  <p>+1 5589 55488 55</p>
+                  <p>+1 6678 254445 41</p>
                 </div>
               </div><!-- End Info Item -->
 
@@ -1176,8 +1302,8 @@
                 <div class="info-item" data-aos="fade" data-aos-delay="400">
                   <i class="bi bi-envelope"></i>
                   <h3>Email Us</h3>
-                  <p>info@clemmohloans.com</p>
-                  <p>support@clemmohloans.com</p>
+                  <p>info@example.com</p>
+                  <p>contact@example.com</p>
                 </div>
               </div><!-- End Info Item -->
 
@@ -1186,7 +1312,7 @@
                   <i class="bi bi-clock"></i>
                   <h3>Open Hours</h3>
                   <p>Monday - Friday</p>
-                  <p>8:00AM - 6:00PM</p>
+                  <p>9:00AM - 05:00PM</p>
                 </div>
               </div><!-- End Info Item -->
 
@@ -1195,8 +1321,7 @@
           </div>
 
           <div class="col-lg-6">
-            <form action="{% url 'users:contact' %}" method="post" class="php-email-form" data-aos="fade-up" data-aos-delay="200">
-              {% csrf_token %}
+            <form action="forms/contact.php" method="post" class="php-email-form" data-aos="fade-up" data-aos-delay="200">
               <div class="row gy-4">
 
                 <div class="col-md-6">
@@ -1243,8 +1368,7 @@
           <div class="col-lg-6">
             <h4>Join Our Newsletter</h4>
             <p>Subscribe to our newsletter and receive the latest news about our products and services!</p>
-            <form action="{% url 'users:newsletter' %}" method="post" class="php-email-form">
-              {% csrf_token %}
+            <form action="forms/newsletter.php" method="post" class="php-email-form">
               <div class="newsletter-form"><input type="email" name="email"><input type="submit" value="Subscribe"></div>
               <div class="loading">Loading</div>
               <div class="error-message"></div>
@@ -1258,45 +1382,45 @@
     <div class="container footer-top">
       <div class="row gy-4">
         <div class="col-lg-4 col-md-6 footer-about">
-          <a href="/" class="d-flex align-items-center">
-            <span class="sitename">Clemmoh</span>
+          <a href="index.html" class="d-flex align-items-center">
+            <span class="sitename">FlexStart</span>
           </a>
           <div class="footer-contact pt-3">
-            <p>123 Finance Street</p>
-            <p>Nairobi, Kenya</p>
-            <p class="mt-3"><strong>Phone:</strong> <span>+254 700 123 456</span></p>
-            <p><strong>Email:</strong> <span>info@clemmohloans.com</span></p>
+            <p>A108 Adam Street</p>
+            <p>New York, NY 535022</p>
+            <p class="mt-3"><strong>Phone:</strong> <span>+1 5589 55488 55</span></p>
+            <p><strong>Email:</strong> <span>info@example.com</span></p>
           </div>
         </div>
 
         <div class="col-lg-2 col-md-3 footer-links">
           <h4>Useful Links</h4>
           <ul>
-            <li><i class="bi bi-chevron-right"></i> <a href="#hero">Home</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#about">About us</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#services">Services</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#contact">Contact</a></li>
+            <li><i class="bi bi-chevron-right"></i> <a href="#">Home</a></li>
+            <li><i class="bi bi-chevron-right"></i> <a href="#">About us</a></li>
+            <li><i class="bi bi-chevron-right"></i> <a href="#">Services</a></li>
+            <li><i class="bi bi-chevron-right"></i> <a href="#">Terms of service</a></li>
           </ul>
         </div>
 
         <div class="col-lg-2 col-md-3 footer-links">
           <h4>Our Services</h4>
           <ul>
-            <li><i class="bi bi-chevron-right"></i> <a href="#services">Personal Loans</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#services">Business Loans</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#services">Weekly Loans</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#services">Loan Refinancing</a></li>
+            <li><i class="bi bi-chevron-right"></i> <a href="#">Web Design</a></li>
+            <li><i class="bi bi-chevron-right"></i> <a href="#">Web Development</a></li>
+            <li><i class="bi bi-chevron-right"></i> <a href="#">Product Management</a></li>
+            <li><i class="bi bi-chevron-right"></i> <a href="#">Marketing</a></li>
           </ul>
         </div>
 
         <div class="col-lg-4 col-md-12">
           <h4>Follow Us</h4>
-          <p>Stay connected with Clemmoh Loans for the latest updates on financial solutions and tips.</p>
+          <p>Cras fermentum odio eu feugiat lide par naso tierra videa magna derita valies</p>
           <div class="social-links d-flex">
-            <a href="https://twitter.com/clemmohloans" target="_blank"><i class="bi bi-twitter-x"></i></a>
-            <a href="https://facebook.com/clemmohloans" target="_blank"><i class="bi bi-facebook"></i></a>
-            <a href="https://instagram.com/clemmohloans" target="_blank"><i class="bi bi-instagram"></i></a>
-            <a href="https://linkedin.com/company/clemmohloans" target="_blank"><i class="bi bi-linkedin"></i></a>
+            <a href=""><i class="bi bi-twitter-x"></i></a>
+            <a href=""><i class="bi bi-facebook"></i></a>
+            <a href=""><i class="bi bi-instagram"></i></a>
+            <a href=""><i class="bi bi-linkedin"></i></a>
           </div>
         </div>
 
@@ -1304,9 +1428,13 @@
     </div>
 
     <div class="container copyright text-center mt-4">
-      <p>© <span>Copyright</span> <strong class="px-1 sitename">Clemmoh</strong> <span>All Rights Reserved</span></p>
+      <p>© <span>Copyright</span> <strong class="px-1 sitename">FlexStart</strong> <span>All Rights Reserved</span></p>
       <div class="credits">
-        Designed for Clemmoh Loans
+        <!-- All the links in the footer should remain intact. -->
+        <!-- You can delete the links only if you've purchased the pro version. -->
+        <!-- Licensing information: https://bootstrapmade.com/license/ -->
+        <!-- Purchase the pro version with working PHP/AJAX contact form: [buy-url] -->
+        Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a> Distributed by <a href=“https://themewagon.com>ThemeWagon
       </div>
     </div>
 

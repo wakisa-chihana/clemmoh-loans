@@ -16,7 +16,7 @@ from functools import wraps
 import random
 import string
 import json
-from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument, Device, ContactForm, NewsletterSubscription
+from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument, Device
 
 logger = logging.getLogger(__name__)
 from .email_utils import send_two_factor_email
@@ -2677,35 +2677,7 @@ def forgot_password_page(request):
 
 def landing_page(request):
 	"""Render the public landing page."""
-	from loans.models import InterestRateCategory, InterestRateConfig
-	
-	# Get active interest rate categories with their current rates
-	categories = InterestRateCategory.objects.filter(is_active=True).prefetch_related(
-		'rate_configs'
-	).order_by('min_amount')
-	
-	# For each category, get the most recent active rate configs
-	rates_data = []
-	for category in categories:
-		# Get current rates (effective and not expired)
-		current_rates = category.rate_configs.filter(
-			is_active=True,
-			effective_from__lte=timezone.now().date()
-		).filter(
-			models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=timezone.now().date())
-		).order_by('duration_weeks')
-		
-		if current_rates.exists():
-			rates_data.append({
-				'category': category,
-				'rates': list(current_rates)
-			})
-	
-	context = {
-		'rates_data': rates_data
-	}
-	
-	return render(request, 'landing/index.html', context)
+	return render(request, 'landing/index.html')
 
 
 def blog_page(request):
@@ -2716,66 +2688,6 @@ def blog_page(request):
 def blog_details_page(request):
 	"""Render a blog details page (landing/blog-details.html)."""
 	return render(request, 'landing/blog-details.html')
-
-
-def contact_form(request):
-	"""Handle contact form submission from landing page."""
-	if request.method == 'POST':
-		name = request.POST.get('name')
-		email = request.POST.get('email')
-		subject = request.POST.get('subject')
-		message = request.POST.get('message')
-		
-		if not all([name, email, subject, message]):
-			return JsonResponse({'success': False, 'message': 'All fields are required'}, status=400)
-		
-		try:
-			# Save to database
-			ContactForm.objects.create(
-				name=name,
-				email=email,
-				subject=subject,
-				message=message
-			)
-			
-			# Log the submission
-			logger.info(f"Contact form submission saved: {name} ({email}) - {subject}")
-			
-			return JsonResponse({'success': True, 'message': 'Thank you for your message. We will get back to you soon!'})
-		
-		except Exception as e:
-			logger.error(f"Error saving contact form: {e}")
-			return JsonResponse({'success': False, 'message': 'An error occurred. Please try again later.'}, status=500)
-	
-	return JsonResponse({'success': False, 'message': 'Invalid request method'}, status=405)
-
-
-def newsletter_form(request):
-	"""Handle newsletter subscription from landing page."""
-	if request.method == 'POST':
-		email = request.POST.get('email')
-		
-		if not email:
-			return JsonResponse({'success': False, 'message': 'Email is required'}, status=400)
-		
-		try:
-			# Check if already subscribed
-			if NewsletterSubscription.objects.filter(email=email, is_active=True).exists():
-				return JsonResponse({'success': False, 'message': 'You are already subscribed to our newsletter!'}, status=400)
-			
-			# Save to database
-			NewsletterSubscription.objects.create(email=email)
-			
-			# Log the subscription
-			logger.info(f"Newsletter subscription saved: {email}")
-			
-			return JsonResponse({'success': True, 'message': 'Thank you for subscribing to our newsletter!'})
-		
-		except Exception as e:
-			logger.error(f"Error saving newsletter subscription: {e}")
-			return JsonResponse({'success': False, 'message': 'An error occurred. Please try again later.'}, status=500)
-	
-	return JsonResponse({'success': False, 'message': 'Invalid request method'}, status=405)
 
 
 
