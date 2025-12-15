@@ -4049,12 +4049,35 @@ def ajax_signup(request):
 			email=email,
 			phone=formatted_phone,
 			id_number=national_id,
-			password_hash=make_password(password)
+			password_hash=make_password(password),
+			expires_at=timezone.now() + timedelta(hours=24)
+		)
+
+		# Generate 6-digit verification code
+		verification_code = ''.join(random.choices(string.digits, k=6))
+
+		# Create email verification token
+		token = ''.join(random.choices(string.ascii_letters + string.digits, k=64))
+		email_verification = EmailVerification.objects.create(
+			token=token,
+			verification_code=verification_code,
+			token_type='email_verification',
+			pending_registration=pending_reg,
+			expires_at=timezone.now() + timedelta(hours=24)
 		)
 
 		# Send verification email
 		try:
-			send_verification_email(pending_reg)
+			# persist the rendered HTML into metadata for debugging/inspection
+			# the helper will render the same template again when sending, but keeping
+			# one copy here makes it easy to inspect what was sent during tests.
+			meta = pending_reg.metadata or {}
+			meta['last_verification_code'] = verification_code
+			meta['last_token'] = token
+			pending_reg.metadata = meta
+			pending_reg.save()
+
+			send_verification_email(pending=pending_reg, token=token, verification_code=verification_code, request=request, async_send=(not settings.DEBUG))
 		except Exception as e:
 			logger.error(f"Failed to send verification email: {e}")
 			# Continue with registration even if email fails

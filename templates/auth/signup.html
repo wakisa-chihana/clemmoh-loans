@@ -140,6 +140,83 @@
             box-shadow: none !important;
         }
         
+        /* Professional password input with eye icon */
+        .password-input-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        
+        .password-input-container .form-control {
+            padding-right: 3rem; /* Make room for the icon */
+            background-color: #fff;
+            border: 1px solid #ced4da;
+            border-radius: 0.375rem;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        
+        .password-input-container .form-control:focus {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+        
+        .password-input-container .form-control.is-invalid {
+            border-color: #dc3545;
+            padding-right: 3rem;
+        }
+        
+        .password-input-container .form-control.is-invalid:focus {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25);
+        }
+        
+        .password-toggle-btn {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            padding: 0.25rem;
+            cursor: pointer;
+            color: #495057;
+            font-size: 0.875rem;
+            line-height: 1;
+            border-radius: 0.25rem;
+            transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+        
+        .password-toggle-btn:hover {
+            color: #343a40;
+            background-color: rgba(108, 117, 125, 0.1);
+        }
+        
+        .password-toggle-btn:focus {
+            outline: none;
+            color: #495057;
+            background-color: rgba(108, 117, 125, 0.1);
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+        
+        .password-toggle-btn:active {
+            color: #212529;
+            background-color: rgba(108, 117, 125, 0.2);
+        }
+        
+        .password-toggle-btn .fas {
+            font-size: 0.875rem;
+            transition: transform 0.15s ease-in-out;
+        }
+        
+        .password-toggle-btn:hover .fas {
+            transform: scale(1.1);
+        }
+        
         .form-persistence-notice {
             background: #e7f3ff;
             border: 1px solid #b3d7ff;
@@ -273,10 +350,10 @@
                                                 <div class="row gx-2">
                                                     <div class="mb-3 col-sm-6">
                                                         <label class="form-label" for="card-password">Password</label>
-                                                        <div class="input-group">
+                                                        <div class="password-input-container">
                                                             <input class="form-control" type="password" autocomplete="new-password" id="card-password" name="password" required>
-                                                            <button class="btn btn-light border" type="button" id="togglePassword" style="border-left: none;">
-                                                                <i class="fas fa-eye text-muted"></i>
+                                                            <button type="button" class="password-toggle-btn" id="togglePassword" aria-label="Toggle password visibility">
+                                                                <i class="fas fa-eye" aria-hidden="true"></i>
                                                             </button>
                                                         </div>
                                                         <div class="password-strength mt-2" id="passwordStrength">
@@ -291,7 +368,12 @@
                                                     </div>
                                                     <div class="mb-3 col-sm-6">
                                                         <label class="form-label" for="card-confirm-password">Confirm Password</label>
-                                                        <input class="form-control" type="password" autocomplete="new-password" id="card-confirm-password" name="confirm_password" required>
+                                                        <div class="password-input-container">
+                                                            <input class="form-control" type="password" autocomplete="new-password" id="card-confirm-password" name="confirm_password" required>
+                                                            <button type="button" class="password-toggle-btn" id="toggleConfirmPassword" aria-label="Toggle password visibility">
+                                                                <i class="fas fa-eye" aria-hidden="true"></i>
+                                                            </button>
+                                                        </div>
                                                         <div class="form-text" id="confirmPasswordHelp"></div>
                                                     </div>
                                                 </div>
@@ -517,13 +599,55 @@
             const currentStepSpan = document.getElementById('current-step');
             const progressBar = document.getElementById('progress-bar');
             const togglePasswordBtn = document.getElementById('togglePassword');
+            const toggleConfirmPasswordBtn = document.getElementById('toggleConfirmPassword');
             
             // Password toggle functionality
             togglePasswordBtn.addEventListener('click', function() {
                 const passwordInput = document.getElementById('card-password');
                 const isPassword = passwordInput.type === 'password';
                 passwordInput.type = isPassword ? 'text' : 'password';
-                this.innerHTML = isPassword ? '<i class="fas fa-eye-slash text-muted"></i>' : '<i class="fas fa-eye text-muted"></i>';
+                
+                // Update icon and aria-label
+                const icon = this.querySelector('.fas');
+                if (isPassword) {
+                    icon.className = 'fas fa-eye-slash';
+                    this.setAttribute('aria-label', 'Hide password');
+                } else {
+                    icon.className = 'fas fa-eye';
+                    this.setAttribute('aria-label', 'Show password');
+                }
+            });
+            
+            // Confirm password toggle functionality
+            toggleConfirmPasswordBtn.addEventListener('click', function() {
+                const confirmPasswordInput = document.getElementById('card-confirm-password');
+                const isPassword = confirmPasswordInput.type === 'password';
+                confirmPasswordInput.type = isPassword ? 'text' : 'password';
+                
+                // Update icon and aria-label
+                const icon = this.querySelector('.fas');
+                if (isPassword) {
+                    icon.className = 'fas fa-eye-slash';
+                    this.setAttribute('aria-label', 'Hide password');
+                } else {
+                    icon.className = 'fas fa-eye';
+                    this.setAttribute('aria-label', 'Show password');
+                }
+            });
+            
+            // Keyboard support for accessibility
+            togglePasswordBtn.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
+            });
+            
+            toggleConfirmPasswordBtn.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
             });
             
             // Password strength monitoring

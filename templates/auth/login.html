@@ -34,6 +34,38 @@
         userLinkRTL.setAttribute('disabled', true);
       }
     </script>
+    <style>
+        .password-input-container {
+            position: relative;
+        }
+        
+        .password-toggle-btn {
+            color: #495057;
+            transition: color 0.2s ease, opacity 0.2s ease;
+            font-size: 1rem;
+            line-height: 1;
+            z-index: 5;
+        }
+        
+        .password-toggle-btn:hover {
+            color: #343a40;
+            opacity: 0.8;
+        }
+        
+        .password-toggle-btn:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+            border-radius: 0.25rem;
+        }
+        
+        .password-toggle-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .password-input-container .form-control {
+            padding-right: 3rem;
+        }
+    </style>
 </head>
 <body>
     <main class="main" id="top">
@@ -86,17 +118,16 @@
                                             <div class="mb-3">
                                                 <label class="form-label" for="card-email">Email address</label>
                                                 <input class="form-control" id="card-email" name="email" type="email" placeholder="Enter your email address" required aria-describedby="emailHelp">
-                                                <div id="emailHelp" class="form-text">We'll never share your email with anyone else.</div>
+                                               
                                             </div>
                                             <div class="mb-3">
-                                                <div class="d-flex justify-content-between">
-                                                    <label class="form-label" for="card-password">Password</label>
-                                                    <button type="button" class="btn btn-link p-0 text-decoration-none" id="togglePassword" style="font-size: 0.875rem;">
-                                                        <i class="fas fa-eye"></i> Show
+                                                <label class="form-label" for="card-password">Password</label>
+                                                <div class="password-input-container position-relative">
+                                                    <input class="form-control" id="card-password" name="password" type="password" placeholder="Enter your password" required aria-describedby="passwordHelp">
+                                                    <button type="button" class="password-toggle-btn position-absolute top-50 end-0 translate-middle-y me-3 btn p-0 border-0 bg-transparent" id="togglePassword" aria-label="Show password">
+                                                        <i class="fas fa-eye"></i>
                                                     </button>
                                                 </div>
-                                                <input class="form-control" id="card-password" name="password" type="password" placeholder="Enter your password" required aria-describedby="passwordHelp">
-                                                <div id="passwordHelp" class="form-text">Password must be at least 8 characters long.</div>
                                             </div>
                                             <div class="row flex-between-center">
                                                 <div class="col-auto">
@@ -163,7 +194,24 @@
                 e.preventDefault();
                 const isPassword = passwordInput.type === 'password';
                 passwordInput.type = isPassword ? 'text' : 'password';
-                this.innerHTML = isPassword ? '<i class="fas fa-eye-slash"></i> Hide' : '<i class="fas fa-eye"></i> Show';
+                
+                // Update icon and aria-label
+                const icon = this.querySelector('.fas');
+                if (isPassword) {
+                    icon.className = 'fas fa-eye-slash';
+                    this.setAttribute('aria-label', 'Hide password');
+                } else {
+                    icon.className = 'fas fa-eye';
+                    this.setAttribute('aria-label', 'Show password');
+                }
+            });
+            
+            // Keyboard support for accessibility
+            togglePasswordBtn.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
             });
 
             // Real-time validation
