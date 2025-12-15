@@ -69,7 +69,7 @@
                                             <div class="col-auto">
                                                 <div class="d-md-flex align-items-center text-center text-md-start">
                                                     <div class="avatar avatar-4xl me-4">
-                                                        <img class="rounded-circle" src="{% if user.profile_picture %}{{ user.profile_picture.url }}{% else %}{% static 'assets/img/team/avatar.png' %}{% endif %}" alt="{{ user.get_full_name|default:user.email }}" />
+                                                        <img class="rounded-circle" src="{% if profile_picture_url %}{{ profile_picture_url }}{% else %}{% static 'assets/img/team/avatar.png' %}{% endif %}" alt="{{ user.get_full_name|default:user.email }}" onerror="this.src='{% static 'assets/img/team/avatar.png' %}'" />
                                                     </div>
                                                     <div class="flex-1">
                                                         <h4>Hi! {{ user.first_name|default:"User" }}</h4>
@@ -86,17 +86,29 @@
                                                 {% endif %}
                                                 <form class="mt-4 row gx-2" method="post" id="lockScreenForm">
                                                     {% csrf_token %}
-                                                    <div class="col">
+                                                    <div class="col-8">
                                                         <label for="password" class="form-label visually-hidden">Password</label>
-                                                        <input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" aria-label="User's password" aria-describedby="user-password" required>
+                                                        <div class="input-group">
+                                                            <input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" aria-label="Enter your password to unlock" aria-describedby="user-password togglePassword" required>
+                                                            <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Show password">
+                                                                <i class="fas fa-eye"></i>
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                     <div class="col-4">
-                                                        <button class="btn btn-primary d-block w-100" id="user-password" type="submit">
+                                                        <button class="btn btn-primary d-block w-100" id="user-password" type="submit" aria-describedby="login-help">
                                                             <span class="btn-text">Login</span>
-                                                            <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
+                                                            <span class="spinner-border spinner-border-sm invisible ms-2" role="status" aria-hidden="true"></span>
                                                         </button>
                                                     </div>
                                                 </form>
+                                                {% if lockout %}
+                                                    <div class="alert alert-warning mt-3" role="alert">
+                                                        <strong>Account Locked</strong>
+                                                        <p class="mb-1">Too many failed attempts. Try again in:</p>
+                                                        <div class="h4 mb-0" id="lockout-timer" data-remaining="{{ lockout_remaining|default:10 }}" aria-live="polite"></div>
+                                                    </div>
+                                                {% endif %}
                                                 <div class="mt-3 text-center text-md-start">
                                                     <a class="fs-10 text-600" href="{% url 'users:logout' %}">Not {{ user.first_name|default:"you" }}? Sign in with a different account</a>
                                                 </div>
@@ -122,109 +134,6 @@
     <script src="{% static 'vendors/list.js/list.min.js' %}"></script>
     <script src="{% static 'assets/js/theme.js' %}"></script>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const lockForm = document.getElementById('lockScreenForm');
-
-            lockForm.addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                const submitBtn = this.querySelector('button[type="submit"]');
-                const btnText = submitBtn.querySelector('.btn-text');
-                const spinner = submitBtn.querySelector('.spinner-border');
-                
-                // Lock button width to prevent shape change
-                submitBtn.style.width = submitBtn.offsetWidth + 'px';
-                
-                // Show loading state
-                btnText.textContent = 'Verifying...';
-                spinner.classList.remove('d-none');
-                submitBtn.disabled = true;
-
-                const formData = new FormData(this);
-                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-
-                // Create AbortController for timeout
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
-
-                fetch('', {
-                    method: 'POST',
-                    body: formData,
-                    credentials: 'same-origin',
-                    signal: controller.signal,
-                    headers: {
-                        'X-CSRFToken': csrfToken,
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                })
-                .then(response => {
-                    clearTimeout(timeoutId); // Clear timeout on response
-                    if (!response.ok) {
-                        // If response is not ok, check if it's a redirect (authentication issue)
-                        if (response.status === 302 || response.status === 401) {
-                            throw new Error('Authentication failed. Please refresh the page.');
-                        }
-                        throw new Error(`Server error: ${response.status}`);
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    if (data.success) {
-                        showAlert('Access granted. Redirecting...', 'success');
-                        setTimeout(() => {
-                            window.location.href = data.redirect_url || '{% url "users:dashboard" %}';
-                        }, 1000);
-                    } else {
-                        showAlert(data.message || 'Invalid password. Please try again.', 'danger');
-                    }
-                })
-                .catch(error => {
-                    clearTimeout(timeoutId); // Ensure timeout is cleared
-                    console.error('Error:', error);
-                    if (error.name === 'AbortError') {
-                        showAlert('Request timed out. Please check your connection and try again.', 'danger');
-                    } else {
-                        showAlert('An error occurred. Please try again.', 'danger');
-                    }
-                    // Refocus password field on error
-                    passwordField.focus();
-                })
-                .finally(() => {
-                    // Reset button state
-                    btnText.textContent = 'Login';
-                    spinner.classList.add('d-none');
-                    submitBtn.disabled = false;
-                    submitBtn.style.width = '';
-                });
-            });
-
-            // Utility function to show alerts
-            function showAlert(message, type) {
-                const alertDiv = document.createElement('div');
-                alertDiv.className = `alert alert-${type} alert-dismissible fade show mt-3`;
-                alertDiv.innerHTML = `
-                    ${message}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                `;
-                
-                const form = lockForm;
-                form.parentNode.insertBefore(alertDiv, form);
-                
-                // Auto dismiss after 5 seconds
-                setTimeout(() => {
-                    if (alertDiv.parentNode) {
-                        alertDiv.remove();
-                    }
-                }, 5000);
-            }
-
-            // Focus password field
-            const passwordField = lockForm.querySelector('input[type="password"]');
-            if (passwordField) {
-                passwordField.focus();
-            }
-        });
-    </script>
+    <script src="{% static 'assets/js/lock_screen.js' %}"></script>
 </body>
 </html>

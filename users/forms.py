@@ -2,11 +2,12 @@ from django import forms
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
-from phonenumber_field.formfields import PhoneNumberField
+from phonenumber_field.formfields import PhoneNumberField, SplitPhoneNumberField
 from phonenumber_field.widgets import PhoneNumberPrefixWidget
 from django_countries.fields import CountryField
 from django_countries.widgets import CountrySelectWidget
 from .models import User
+import re
 
 
 class SignupStep1Form(forms.Form):
@@ -39,15 +40,24 @@ class SignupStep1Form(forms.Form):
         return email
 
 
-class SignupStep2Form(forms.Form):
-    """Form for step 2: Contact & ID"""
-    phone = forms.CharField(
-        max_length=20,
-        widget=forms.TextInput(attrs={
+class CustomSplitPhoneNumberField(SplitPhoneNumberField):
+    def prefix_field(self):
+        field = super().prefix_field()
+        field.widget.attrs.update({'class': 'form-control'})
+        return field
+
+    def number_field(self):
+        field = super().number_field()
+        field.widget.attrs.update({
             'class': 'form-control',
             'placeholder': 'Enter your phone number'
         })
-    )
+        return field
+
+
+class SignupStep2Form(forms.Form):
+    """Form for step 2: Contact & ID"""
+    phone = CustomSplitPhoneNumberField()
     national_id = forms.CharField(
         max_length=50,
         widget=forms.TextInput(attrs={
@@ -59,17 +69,11 @@ class SignupStep2Form(forms.Form):
     def clean_phone(self):
         phone = self.cleaned_data.get('phone')
         if phone:
-            # Validate using phonenumbers library
-            import phonenumbers
-            try:
-                parsed_number = phonenumbers.parse(phone)
-                if not phonenumbers.is_valid_number(parsed_number):
-                    raise ValidationError("Please enter a valid phone number.")
-                if User.objects.filter(phone=phone).exists():
-                    raise ValidationError("This phone number is already registered.")
-                return phone
-            except phonenumbers.NumberParseException:
-                raise ValidationError("Please enter a valid phone number.")
+            # PhoneNumberField already validates format, just check for duplicates
+            phone_str = str(phone)
+            if User.objects.filter(phone=phone_str).exists():
+                raise ValidationError("This phone number is already registered.")
+            return phone
         return phone
 
     def clean_national_id(self):
@@ -104,6 +108,17 @@ class SignupStep3Form(forms.Form):
         password = self.cleaned_data.get('password')
         if len(password) < 8:
             raise ValidationError("Password must be at least 8 characters long.")
+        
+        # Check password strength
+        strength = 0
+        if re.search(r'[a-z]', password): strength += 1
+        if re.search(r'[A-Z]', password): strength += 1
+        if re.search(r'[0-9]', password): strength += 1
+        if re.search(r'[^A-Za-z0-9]', password): strength += 1
+        
+        if strength < 3:
+            raise ValidationError("Password must contain at least 3 of: lowercase letter, uppercase letter, number, special character.")
+        
         password_validation.validate_password(password)
         return password
 

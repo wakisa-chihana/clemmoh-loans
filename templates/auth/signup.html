@@ -1,4 +1,5 @@
 {% load static %}
+{% load countries %}
 <!DOCTYPE html>
 <html data-bs-theme="light" lang="en-US" dir="ltr">
 <head>
@@ -109,23 +110,60 @@
             border-left: 4px solid #ffc107;
         }
         
-        @media (max-width: 576px) {
-            .step-content {
-                min-height: 220px;
-            }
-            
-            .d-flex.justify-content-between {
-                flex-direction: column;
-                gap: 0.5rem;
-            }
-            
-            .btn {
-                width: 100%;
-            }
-            
-            .ms-auto {
-                margin-left: 0 !important;
-            }
+        .password-strength .progress-bar {
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+        
+        .password-strength-weak { background-color: #dc3545; }
+        .password-strength-fair { background-color: #ffc107; }
+        .password-strength-good { background-color: #fd7e14; }
+        .password-strength-strong { background-color: #198754; }
+        
+        /* Password toggle button styling */
+        #togglePassword {
+            background-color: #f8f9fa !important;
+            border-color: #ced4da !important;
+            color: #6c757d !important;
+        }
+        
+        #togglePassword:hover {
+            background-color: #f8f9fa !important;
+            border-color: #ced4da !important;
+            color: #6c757d !important;
+        }
+        
+        #togglePassword:active,
+        #togglePassword:focus {
+            background-color: #f8f9fa !important;
+            border-color: #ced4da !important;
+            color: #6c757d !important;
+            box-shadow: none !important;
+        }
+        
+        .form-persistence-notice {
+            background: #e7f3ff;
+            border: 1px solid #b3d7ff;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin-top: 8px;
+            font-size: 0.875rem;
+            color: #0056b3;
+        }
+        
+        .honeypot-field {
+            position: absolute;
+            left: -9999px;
+            top: -9999px;
+            visibility: hidden;
+        }
+        
+        .accessibility-hidden {
+            position: absolute;
+            left: -10000px;
+            top: auto;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
         }
     </style>
 </head>
@@ -173,8 +211,14 @@
                                             <div class="progress-bar bg-primary" role="progressbar" id="progress-bar" style="width: 33.33%" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100"></div>
                                         </div>
 
-                                        <form method="post" id="registerForm">
+                                        <form method="post" id="registerForm" novalidate>
                                             {% csrf_token %}
+                                            <!-- Honeypot field for spam prevention -->
+                                            <div class="honeypot-field">
+                                                <label for="website">Website (leave blank)</label>
+                                                <input type="text" name="website" id="website" autocomplete="off">
+                                            </div>
+                                            
                                             {% if messages %}
                                                 {% for message in messages %}
                                                     <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
@@ -207,290 +251,16 @@
                                             <div class="step-content d-none" id="step-2">
                                                 <h5 class="mb-3 text-primary">Contact & Identification</h5>
                                                     <div class="mb-3">
-                                                        <label class="form-label" for="card-phone">Phone Number</label>
+                                                        <label class="form-label" for="id_phone_0">Phone Number</label>
                                                         <div class="input-group">
-                                                            <select class="form-select" id="card-country-code" name="country_code" style="max-width: 120px;" required>
-                                                                <option value="" disabled selected>Select Country</option>
-                                                            <option value="KE">Kenya (+254)</option>
-                                                            <option value="TZ">Tanzania (+255)</option>
-                                                            <option value="UG">Uganda (+256)</option>
-                                                            <option value="RW">Rwanda (+250)</option>
-                                                            <option value="BI">Burundi (+257)</option>
-                                                            <option value="SS">South Sudan (+211)</option>
-                                                            <option value="CD">DR Congo (+243)</option>
-                                                            <option value="ZM">Zambia (+260)</option>
-                                                            <option value="ZW">Zimbabwe (+263)</option>
-                                                            <option value="MW">Malawi (+265)</option>
-                                                            <option value="MZ">Mozambique (+258)</option>
-                                                            <option value="BW">Botswana (+267)</option>
-                                                            <option value="NA">Namibia (+264)</option>
-                                                            <option value="ZA">South Africa (+27)</option>
-                                                            <option value="SZ">Eswatini (+268)</option>
-                                                            <option value="LS">Lesotho (+266)</option>
-                                                            <option value="AO">Angola (+244)</option>
-                                                            <option value="GQ">Equatorial Guinea (+240)</option>
-                                                            <option value="GA">Gabon (+241)</option>
-                                                            <option value="CM">Cameroon (+237)</option>
-                                                            <option value="TD">Chad (+235)</option>
-                                                            <option value="CF">Central African Republic (+236)</option>
-                                                            <option value="CG">Republic of the Congo (+242)</option>
-                                                            <option value="DJ">Djibouti (+253)</option>
-                                                            <option value="ER">Eritrea (+291)</option>
-                                                            <option value="ET">Ethiopia (+251)</option>
-                                                            <option value="SO">Somalia (+252)</option>
-                                                            <option value="US">United States (+1)</option>
-                                                            <option value="GB">United Kingdom (+44)</option>
-                                                            <option value="CA">Canada (+1)</option>
-                                                            <option value="AU">Australia (+61)</option>
-                                                            <option value="IN">India (+91)</option>
-                                                            <option value="CN">China (+86)</option>
-                                                            <option value="JP">Japan (+81)</option>
-                                                            <option value="DE">Germany (+49)</option>
-                                                            <option value="FR">France (+33)</option>
-                                                            <option value="IT">Italy (+39)</option>
-                                                            <option value="ES">Spain (+34)</option>
-                                                            <option value="BR">Brazil (+55)</option>
-                                                            <option value="MX">Mexico (+52)</option>
-                                                            <option value="AR">Argentina (+54)</option>
-                                                            <option value="CO">Colombia (+57)</option>
-                                                            <option value="PE">Peru (+51)</option>
-                                                            <option value="CL">Chile (+56)</option>
-                                                            <option value="VE">Venezuela (+58)</option>
-                                                            <option value="EC">Ecuador (+593)</option>
-                                                            <option value="BO">Bolivia (+591)</option>
-                                                            <option value="PY">Paraguay (+595)</option>
-                                                            <option value="UY">Uruguay (+598)</option>
-                                                            <option value="GY">Guyana (+592)</option>
-                                                            <option value="SR">Suriname (+597)</option>
-                                                            <option value="GF">French Guiana (+594)</option>
-                                                            <option value="FK">Falkland Islands (+500)</option>
-                                                            <option value="GS">South Georgia and the South Sandwich Islands (+500)</option>
-                                                            <option value="AQ">Antarctica (+672)</option>
-                                                            <option value="BV">Bouvet Island (+47)</option>
-                                                            <option value="HM">Heard Island and McDonald Islands (+672)</option>
-                                                            <option value="SJ">Svalbard and Jan Mayen (+47)</option>
-                                                            <option value="AX">Åland Islands (+358)</option>
-                                                            <option value="GG">Guernsey (+44)</option>
-                                                            <option value="IM">Isle of Man (+44)</option>
-                                                            <option value="JE">Jersey (+44)</option>
-                                                            <option value="BL">Saint Barthélemy (+590)</option>
-                                                            <option value="MF">Saint Martin (French part) (+590)</option>
-                                                            <option value="PM">Saint Pierre and Miquelon (+508)</option>
-                                                            <option value="TF">French Southern Territories (+262)</option>
-                                                            <option value="WF">Wallis and Futuna (+681)</option>
-                                                            <option value="PF">French Polynesia (+689)</option>
-                                                            <option value="NC">New Caledonia (+687)</option>
-                                                            <option value="TK">Tokelau (+690)</option>
-                                                            <option value="NU">Niue (+683)</option>
-                                                            <option value="CK">Cook Islands (+682)</option>
-                                                            <option value="AS">American Samoa (+1)</option>
-                                                            <option value="GU">Guam (+1)</option>
-                                                            <option value="MP">Northern Mariana Islands (+1)</option>
-                                                            <option value="PR">Puerto Rico (+1)</option>
-                                                            <option value="VI">U.S. Virgin Islands (+1)</option>
-                                                            <option value="UM">U.S. Minor Outlying Islands (+1)</option>
-                                                            <option value="MH">Marshall Islands (+692)</option>
-                                                            <option value="FM">Micronesia (+691)</option>
-                                                            <option value="PW">Palau (+680)</option>
-                                                            <option value="KI">Kiribati (+686)</option>
-                                                            <option value="TV">Tuvalu (+688)</option>
-                                                            <option value="NR">Nauru (+674)</option>
-                                                            <option value="WS">Samoa (+685)</option>
-                                                            <option value="SB">Solomon Islands (+677)</option>
-                                                            <option value="VU">Vanuatu (+678)</option>
-                                                            <option value="FJ">Fiji (+679)</option>
-                                                            <option value="TO">Tonga (+676)</option>
-                                                            <option value="KM">Comoros (+269)</option>
-                                                            <option value="SC">Seychelles (+248)</option>
-                                                            <option value="MU">Mauritius (+230)</option>
-                                                            <option value="RE">Réunion (+262)</option>
-                                                            <option value="YT">Mayotte (+262)</option>
-                                                            <option value="IO">British Indian Ocean Territory (+246)</option>
-                                                            <option value="CC">Cocos (Keeling) Islands (+61)</option>
-                                                            <option value="CX">Christmas Island (+61)</option>
-                                                            <option value="NF">Norfolk Island (+672)</option>
-                                                            <option value="HM">Heard Island and McDonald Islands (+672)</option>
-                                                            <option value="CV">Cape Verde (+238)</option>
-                                                            <option value="ST">São Tomé and Príncipe (+239)</option>
-                                                            <option value="GW">Guinea-Bissau (+245)</option>
-                                                            <option value="GM">Gambia (+220)</option>
-                                                            <option value="SN">Senegal (+221)</option>
-                                                            <option value="ML">Mali (+223)</option>
-                                                            <option value="GN">Guinea (+224)</option>
-                                                            <option value="CI">Ivory Coast (+225)</option>
-                                                            <option value="BF">Burkina Faso (+226)</option>
-                                                            <option value="NE">Niger (+227)</option>
-                                                            <option value="TG">Togo (+228)</option>
-                                                            <option value="BJ">Benin (+229)</option>
-                                                            <option value="GH">Ghana (+233)</option>
-                                                            <option value="SL">Sierra Leone (+232)</option>
-                                                            <option value="LR">Liberia (+231)</option>
-                                                            <option value="NG">Nigeria (+234)</option>
-                                                            <option value="TD">Chad (+235)</option>
-                                                            <option value="CF">Central African Republic (+236)</option>
-                                                            <option value="CM">Cameroon (+237)</option>
-                                                            <option value="CV">Cape Verde (+238)</option>
-                                                            <option value="GQ">Equatorial Guinea (+240)</option>
-                                                            <option value="GA">Gabon (+241)</option>
-                                                            <option value="CG">Republic of the Congo (+242)</option>
-                                                            <option value="CD">DR Congo (+243)</option>
-                                                            <option value="AO">Angola (+244)</option>
-                                                            <option value="GW">Guinea-Bissau (+245)</option>
-                                                            <option value="IO">British Indian Ocean Territory (+246)</option>
-                                                            <option value="AC">Ascension Island (+247)</option>
-                                                            <option value="TA">Tristan da Cunha (+290)</option>
-                                                            <option value="SH">Saint Helena (+290)</option>
-                                                            <option value="SC">Seychelles (+248)</option>
-                                                            <option value="SD">Sudan (+249)</option>
-                                                            <option value="RW">Rwanda (+250)</option>
-                                                            <option value="ET">Ethiopia (+251)</option>
-                                                            <option value="SO">Somalia (+252)</option>
-                                                            <option value="DJ">Djibouti (+253)</option>
-                                                            <option value="KE">Kenya (+254)</option>
-                                                            <option value="TZ">Tanzania (+255)</option>
-                                                            <option value="UG">Uganda (+256)</option>
-                                                            <option value="BI">Burundi (+257)</option>
-                                                            <option value="MZ">Mozambique (+258)</option>
-                                                            <option value="ZM">Zambia (+260)</option>
-                                                            <option value="MG">Madagascar (+261)</option>
-                                                            <option value="TF">French Southern Territories (+262)</option>
-                                                            <option value="RE">Réunion (+262)</option>
-                                                            <option value="YT">Mayotte (+262)</option>
-                                                            <option value="ZW">Zimbabwe (+263)</option>
-                                                            <option value="NA">Namibia (+264)</option>
-                                                            <option value="MW">Malawi (+265)</option>
-                                                            <option value="LS">Lesotho (+266)</option>
-                                                            <option value="BW">Botswana (+267)</option>
-                                                            <option value="SZ">Eswatini (+268)</option>
-                                                            <option value="KM">Comoros (+269)</option>
-                                                            <option value="ZA">South Africa (+27)</option>
-                                                            <option value="SS">South Sudan (+211)</option>
-                                                            <option value="SH">Saint Helena (+290)</option>
-                                                            <option value="ER">Eritrea (+291)</option>
-                                                            <option value="AW">Aruba (+297)</option>
-                                                            <option value="FO">Faroe Islands (+298)</option>
-                                                            <option value="GL">Greenland (+299)</option>
-                                                            <option value="GI">Gibraltar (+350)</option>
-                                                            <option value="PT">Portugal (+351)</option>
-                                                            <option value="LU">Luxembourg (+352)</option>
-                                                            <option value="IE">Ireland (+353)</option>
-                                                            <option value="IS">Iceland (+354)</option>
-                                                            <option value="AL">Albania (+355)</option>
-                                                            <option value="MT">Malta (+356)</option>
-                                                            <option value="CY">Cyprus (+357)</option>
-                                                            <option value="FI">Finland (+358)</option>
-                                                            <option value="AX">Åland Islands (+358)</option>
-                                                            <option value="BG">Bulgaria (+359)</option>
-                                                            <option value="HU">Hungary (+36)</option>
-                                                            <option value="LT">Lithuania (+370)</option>
-                                                            <option value="LV">Latvia (+371)</option>
-                                                            <option value="EE">Estonia (+372)</option>
-                                                            <option value="MD">Moldova (+373)</option>
-                                                            <option value="AM">Armenia (+374)</option>
-                                                            <option value="BY">Belarus (+375)</option>
-                                                            <option value="AD">Andorra (+376)</option>
-                                                            <option value="MC">Monaco (+377)</option>
-                                                            <option value="SM">San Marino (+378)</option>
-                                                            <option value="VA">Vatican City (+379)</option>
-                                                            <option value="UA">Ukraine (+380)</option>
-                                                            <option value="RS">Serbia (+381)</option>
-                                                            <option value="ME">Montenegro (+382)</option>
-                                                            <option value="HR">Croatia (+385)</option>
-                                                            <option value="SI">Slovenia (+386)</option>
-                                                            <option value="BA">Bosnia and Herzegovina (+387)</option>
-                                                            <option value="MK">North Macedonia (+389)</option>
-                                                            <option value="CZ">Czech Republic (+420)</option>
-                                                            <option value="SK">Slovakia (+421)</option>
-                                                            <option value="LI">Liechtenstein (+423)</option>
-                                                            <option value="FK">Falkland Islands (+500)</option>
-                                                            <option value="BZ">Belize (+501)</option>
-                                                            <option value="GT">Guatemala (+502)</option>
-                                                            <option value="SV">El Salvador (+503)</option>
-                                                            <option value="HN">Honduras (+504)</option>
-                                                            <option value="NI">Nicaragua (+505)</option>
-                                                            <option value="CR">Costa Rica (+506)</option>
-                                                            <option value="PA">Panama (+507)</option>
-                                                            <option value="PM">Saint Pierre and Miquelon (+508)</option>
-                                                            <option value="HT">Haiti (+509)</option>
-                                                            <option value="GP">Guadeloupe (+590)</option>
-                                                            <option value="BL">Saint Barthélemy (+590)</option>
-                                                            <option value="MF">Saint Martin (French part) (+590)</option>
-                                                            <option value="BO">Bolivia (+591)</option>
-                                                            <option value="GY">Guyana (+592)</option>
-                                                            <option value="EC">Ecuador (+593)</option>
-                                                            <option value="GF">French Guiana (+594)</option>
-                                                            <option value="PY">Paraguay (+595)</option>
-                                                            <option value="MQ">Martinique (+596)</option>
-                                                            <option value="SR">Suriname (+597)</option>
-                                                            <option value="UY">Uruguay (+598)</option>
-                                                            <option value="CW">Curaçao (+599)</option>
-                                                            <option value="TL">Timor-Leste (+670)</option>
-                                                            <option value="AQ">Antarctica (+672)</option>
-                                                            <option value="NF">Norfolk Island (+672)</option>
-                                                            <option value="BN">Brunei (+673)</option>
-                                                            <option value="NR">Nauru (+674)</option>
-                                                            <option value="PG">Papua New Guinea (+675)</option>
-                                                            <option value="TO">Tonga (+676)</option>
-                                                            <option value="SB">Solomon Islands (+677)</option>
-                                                            <option value="VU">Vanuatu (+678)</option>
-                                                            <option value="FJ">Fiji (+679)</option>
-                                                            <option value="PW">Palau (+680)</option>
-                                                            <option value="WF">Wallis and Futuna (+681)</option>
-                                                            <option value="CK">Cook Islands (+682)</option>
-                                                            <option value="NU">Niue (+683)</option>
-                                                            <option value="WS">Samoa (+685)</option>
-                                                            <option value="KI">Kiribati (+686)</option>
-                                                            <option value="NC">New Caledonia (+687)</option>
-                                                            <option value="TV">Tuvalu (+688)</option>
-                                                            <option value="PF">French Polynesia (+689)</option>
-                                                            <option value="TK">Tokelau (+690)</option>
-                                                            <option value="FM">Micronesia (+691)</option>
-                                                            <option value="MH">Marshall Islands (+692)</option>
-                                                            <option value="KP">North Korea (+850)</option>
-                                                            <option value="HK">Hong Kong (+852)</option>
-                                                            <option value="MO">Macao (+853)</option>
-                                                            <option value="KH">Cambodia (+855)</option>
-                                                            <option value="LA">Laos (+856)</option>
-                                                            <option value="VN">Vietnam (+84)</option>
-                                                            <option value="ID">Indonesia (+62)</option>
-                                                            <option value="TW">Taiwan (+886)</option>
-                                                            <option value="TH">Thailand (+66)</option>
-                                                            <option value="SG">Singapore (+65)</option>
-                                                            <option value="PH">Philippines (+63)</option>
-                                                            <option value="MY">Malaysia (+60)</option>
-                                                            <option value="AU">Australia (+61)</option>
-                                                            <option value="CX">Christmas Island (+61)</option>
-                                                            <option value="CC">Cocos (Keeling) Islands (+61)</option>
-                                                            <option value="BD">Bangladesh (+880)</option>
-                                                            <option value="LK">Sri Lanka (+94)</option>
-                                                            <option value="MM">Myanmar (+95)</option>
-                                                            <option value="MV">Maldives (+960)</option>
-                                                            <option value="LB">Lebanon (+961)</option>
-                                                            <option value="JO">Jordan (+962)</option>
-                                                            <option value="SY">Syria (+963)</option>
-                                                            <option value="IQ">Iraq (+964)</option>
-                                                            <option value="KW">Kuwait (+965)</option>
-                                                            <option value="SA">Saudi Arabia (+966)</option>
-                                                            <option value="YE">Yemen (+967)</option>
-                                                            <option value="OM">Oman (+968)</option>
-                                                            <option value="PS">Palestine (+970)</option>
-                                                            <option value="AE">United Arab Emirates (+971)</option>
-                                                            <option value="IL">Israel (+972)</option>
-                                                            <option value="BH">Bahrain (+973)</option>
-                                                            <option value="QA">Qatar (+974)</option>
-                                                            <option value="BT">Bhutan (+975)</option>
-                                                            <option value="MN">Mongolia (+976)</option>
-                                                            <option value="NP">Nepal (+977)</option>
-                                                            <option value="TJ">Tajikistan (+992)</option>
-                                                            <option value="TM">Turkmenistan (+993)</option>
-                                                            <option value="AZ">Azerbaijan (+994)</option>
-                                                            <option value="GE">Georgia (+995)</option>
-                                                            <option value="KG">Kyrgyzstan (+996)</option>
-                                                            <option value="UZ">Uzbekistan (+998)</option>
-                                                        </select>
-                                                        <input class="form-control" type="tel" autocomplete="tel-national" id="card-phone" name="phone" placeholder="Phone number" required>
+                                                            {{ step2_form.phone }}
+                                                        </div>
+                                                        {% if step2_form.phone.errors %}
+                                                            <div class="invalid-feedback d-block">
+                                                                {{ step2_form.phone.errors.0 }}
+                                                            </div>
+                                                        {% endif %}
                                                     </div>
-                                                </div>
                                                 <div class="mb-3">
                                                     <label class="form-label" for="card-national-id">National ID</label>
                                                     <input class="form-control" type="text" id="card-national-id" name="national_id" required>
@@ -503,11 +273,26 @@
                                                 <div class="row gx-2">
                                                     <div class="mb-3 col-sm-6">
                                                         <label class="form-label" for="card-password">Password</label>
-                                                        <input class="form-control" type="password" autocomplete="new-password" id="card-password" name="password" required>
+                                                        <div class="input-group">
+                                                            <input class="form-control" type="password" autocomplete="new-password" id="card-password" name="password" required>
+                                                            <button class="btn btn-light border" type="button" id="togglePassword" style="border-left: none;">
+                                                                <i class="fas fa-eye text-muted"></i>
+                                                            </button>
+                                                        </div>
+                                                        <div class="password-strength mt-2" id="passwordStrength">
+                                                            <div class="progress" style="height: 4px;">
+                                                                <div class="progress-bar" id="strengthBar" style="width: 0%"></div>
+                                                            </div>
+                                                            <small class="text-muted" id="strengthText">Password strength: Weak</small>
+                                                        </div>
+                                                        <div class="form-text">
+                                                            Password must be at least 8 characters with uppercase, lowercase, number, and special character.
+                                                        </div>
                                                     </div>
                                                     <div class="mb-3 col-sm-6">
                                                         <label class="form-label" for="card-confirm-password">Confirm Password</label>
                                                         <input class="form-control" type="password" autocomplete="new-password" id="card-confirm-password" name="confirm_password" required>
+                                                        <div class="form-text" id="confirmPasswordHelp"></div>
                                                     </div>
                                                 </div>
                                                 <div class="form-check mb-3">
@@ -574,15 +359,181 @@
             const registerForm = document.getElementById('registerForm');
             let registrationEmail = '';
             
-            // Step management
+            // Rate limiting variables
+            let signupAttempts = parseInt(localStorage.getItem('signupAttempts') || '0');
+            let lastAttemptTime = parseInt(localStorage.getItem('lastSignupAttempt') || '0');
+            const MAX_ATTEMPTS = 3;
+            const LOCKOUT_TIME = 30 * 60 * 1000; // 30 minutes
+            
+            // Form persistence
+            const FORM_STORAGE_KEY = 'signup_form_data';
+            
+            // Current step tracking
             let currentStep = 1;
             const totalSteps = 3;
             
+            // Password strength checking
+            function checkPasswordStrength(password) {
+                let strength = 0;
+                let feedback = [];
+                
+                if (password.length >= 8) strength++;
+                else feedback.push('At least 8 characters');
+                
+                if (/[a-z]/.test(password)) strength++;
+                else feedback.push('Lowercase letter');
+                
+                if (/[A-Z]/.test(password)) strength++;
+                else feedback.push('Uppercase letter');
+                
+                if (/[0-9]/.test(password)) strength++;
+                else feedback.push('Number');
+                
+                if (/[^A-Za-z0-9]/.test(password)) strength++;
+                else feedback.push('Special character');
+                
+                return { strength, feedback };
+            }
+            
+            function updatePasswordStrength() {
+                const password = document.getElementById('card-password').value;
+                const strengthBar = document.getElementById('strengthBar');
+                const strengthText = document.getElementById('strengthText');
+                
+                const { strength, feedback } = checkPasswordStrength(password);
+                
+                let percentage = (strength / 5) * 100;
+                let strengthClass = '';
+                let strengthLabel = '';
+                
+                if (strength <= 1) {
+                    strengthClass = 'password-strength-weak';
+                    strengthLabel = 'Weak';
+                } else if (strength <= 2) {
+                    strengthClass = 'password-strength-fair';
+                    strengthLabel = 'Fair';
+                } else if (strength <= 3) {
+                    strengthClass = 'password-strength-good';
+                    strengthLabel = 'Good';
+                } else {
+                    strengthClass = 'password-strength-strong';
+                    strengthLabel = 'Strong';
+                }
+                
+                strengthBar.style.width = `${percentage}%`;
+                strengthBar.className = `progress-bar ${strengthClass}`;
+                strengthText.textContent = `Password strength: ${strengthLabel}`;
+                
+                // Show feedback if password exists but not strong enough
+                if (password && strength < 4) {
+                    strengthText.innerHTML += `<br><small>Missing: ${feedback.join(', ')}</small>`;
+                }
+            }
+            
+            // Form persistence functions
+            function saveFormData() {
+                const formData = {
+                    step: currentStep,
+                    timestamp: Date.now(),
+                    data: {}
+                };
+                
+                // Collect all form data
+                const inputs = registerForm.querySelectorAll('input:not([type="password"]):not(.honeypot-field input), select');
+                inputs.forEach(input => {
+                    if (input.name && input.value) {
+                        formData.data[input.name] = input.value;
+                    }
+                });
+                
+                // Don't save password data for security
+                localStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(formData));
+                
+                // Form data saved successfully
+            }
+            
+            function loadFormData() {
+                const saved = localStorage.getItem(FORM_STORAGE_KEY);
+                if (!saved) return;
+                
+                try {
+                    const formData = JSON.parse(saved);
+                    
+                    // Check if data is recent (within 24 hours)
+                    if (Date.now() - formData.timestamp > 24 * 60 * 60 * 1000) {
+                        localStorage.removeItem(FORM_STORAGE_KEY);
+                        return;
+                    }
+                    
+                    // Restore form data
+                    Object.keys(formData.data).forEach(name => {
+                        const input = registerForm.querySelector(`[name="${name}"]`);
+                        if (input) {
+                            input.value = formData.data[name];
+                            // Trigger validation by dispatching input event
+                            input.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                    });
+                    
+                    // Form data restored successfully
+                    
+                } catch (e) {
+                    localStorage.removeItem(FORM_STORAGE_KEY);
+                }
+            }
+            
+            function clearFormData() {
+                localStorage.removeItem(FORM_STORAGE_KEY);
+            }
+            
+            // Rate limiting functions
+            function isRateLimited() {
+                const now = Date.now();
+                if (signupAttempts >= MAX_ATTEMPTS && (now - lastAttemptTime) < LOCKOUT_TIME) {
+                    return true;
+                }
+                // Reset attempts if lockout period has passed
+                if ((now - lastAttemptTime) > LOCKOUT_TIME) {
+                    signupAttempts = 0;
+                    localStorage.setItem('signupAttempts', '0');
+                }
+                return false;
+            }
+            
+            function updateRateLimitDisplay() {
+                if (isRateLimited()) {
+                    const remainingMinutes = Math.ceil((LOCKOUT_TIME - (Date.now() - lastAttemptTime)) / 1000 / 60);
+                    showToast(`Too many signup attempts. Please wait ${remainingMinutes} minutes before trying again.`, 'warning');
+                    document.getElementById('submit-btn').disabled = true;
+                    return true;
+                }
+                return false;
+            }
+
+            // DOM element references
             const nextBtn = document.getElementById('next-btn');
             const prevBtn = document.getElementById('prev-btn');
             const submitBtn = document.getElementById('submit-btn');
             const currentStepSpan = document.getElementById('current-step');
             const progressBar = document.getElementById('progress-bar');
+            const togglePasswordBtn = document.getElementById('togglePassword');
+            
+            // Password toggle functionality
+            togglePasswordBtn.addEventListener('click', function() {
+                const passwordInput = document.getElementById('card-password');
+                const isPassword = passwordInput.type === 'password';
+                passwordInput.type = isPassword ? 'text' : 'password';
+                this.innerHTML = isPassword ? '<i class="fas fa-eye-slash text-muted"></i>' : '<i class="fas fa-eye text-muted"></i>';
+            });
+            
+            // Password strength monitoring
+            document.getElementById('card-password').addEventListener('input', updatePasswordStrength);
+            
+            // Load saved form data
+            loadFormData();
+            
+            // Check rate limiting on load
+            updateRateLimitDisplay();
 
             // Step navigation functions
             function showStep(stepNumber) {
@@ -640,7 +591,9 @@
                     if (!input.value.trim()) {
                         input.classList.add('is-invalid');
                         isValid = false;
-                        errorMessage = 'Please fill in all required fields.';
+                        // Show specific field name in error message
+                        const fieldName = input.name.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+                        errorMessage = `${fieldName} is required.`;
                     } else {
                         // Additional email validation
                         if (input.type === 'email') {
@@ -716,6 +669,9 @@
                 console.log('validateCurrentStep returned', isValid);
                 if (isValid) {
                     if (currentStep < totalSteps) {
+                        // Save form data before moving to next step
+                        saveFormData();
+                        
                         // Show success message for step completion
                         const stepNames = ['Personal Information', 'Contact & ID', 'Account Security'];
                         showToast(`${stepNames[currentStep - 1]} completed successfully!`, 'success');
@@ -731,6 +687,15 @@
                     currentStep--;
                     showStep(currentStep);
                 }
+            });
+
+            // Auto-save form data on input changes
+            let saveTimeout;
+            document.querySelectorAll('input:not([type="password"]), select').forEach(input => {
+                input.addEventListener('input', function() {
+                    clearTimeout(saveTimeout);
+                    saveTimeout = setTimeout(saveFormData, 1000); // Save after 1 second of inactivity
+                });
             });
 
             // Remove validation classes on input and provide real-time feedback
@@ -802,6 +767,21 @@
             registerForm.addEventListener('submit', function(e) {
                 e.preventDefault();
                 
+                // Check rate limiting
+                if (isRateLimited()) {
+                    updateRateLimitDisplay();
+                    return;
+                }
+                
+                // Check honeypot
+                const honeypot = document.getElementById('website');
+                if (honeypot && honeypot.value.trim()) {
+                    // Silently reject spam submissions
+                    showToast('Registration submitted successfully!', 'success');
+                    setTimeout(() => window.location.reload(), 2000);
+                    return;
+                }
+                
                 // Validate all steps before submitting (ensure no hidden step is incomplete)
                 if (!validateAllSteps()) {
                     return;
@@ -819,17 +799,9 @@
                 prevBtn.disabled = true;
 
                 const formData = new FormData(this);
-                
-                // Combine country code and phone number
-                const countryCode = document.getElementById('card-country-code').value;
-                const phoneNumber = document.getElementById('card-phone').value;
-                if (countryCode && phoneNumber) {
-                    // Map ISO country code to numeric calling code
-                    const callingCode = getCallingCodeFromISO(countryCode);
-                    formData.set('phone', `+${callingCode}${phoneNumber.replace(/\s+/g, '')}`);
-                }
-                
-                registrationEmail = formData.get('email');
+
+                // Phone number is handled by PhoneNumberPrefixWidget (phone_0 and phone_1 fields)
+                // The widget automatically combines them into the phone field                registrationEmail = formData.get('email');
 
                 fetch('{% url "users:ajax_signup" %}', {
                     method: 'POST',
@@ -842,14 +814,26 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
+                        // Clear form data on success
+                        clearFormData();
+                        
+                        // Reset signup attempts on success
+                        localStorage.setItem('signupAttempts', '0');
+                        
                         // Show success toast
                         showToast('Account created successfully! Please check your email for the 6-digit verification code.', 'success');
                         
                         // Redirect to email verification page after a short delay
                         setTimeout(() => {
-                            window.location.href = '/email-verification/?email=' + encodeURIComponent(registrationEmail);
+                            window.location.href = data.redirect_url || data.redirect || '/email-verification/';
                         }, 2000);
                     } else {
+                        // Increment failed attempts
+                        signupAttempts++;
+                        lastAttemptTime = Date.now();
+                        localStorage.setItem('signupAttempts', signupAttempts.toString());
+                        localStorage.setItem('lastSignupAttempt', lastAttemptTime.toString());
+                        
                         // Handle different types of errors
                         let errorMsg = 'Registration failed. Please try again.';
                         if (typeof data.errors === 'object') {
@@ -867,6 +851,14 @@
                             errorMsg = data.errors;
                         }
                         showToast(errorMsg, 'error');
+                        
+                        // Check if we need to show rate limit warning
+                        if (signupAttempts >= 2) {
+                            const remainingAttempts = MAX_ATTEMPTS - signupAttempts;
+                            if (remainingAttempts > 0) {
+                                showToast(`Registration failed. ${remainingAttempts} attempts remaining.`, 'warning');
+                            }
+                        }
                     }
                 })
                 .catch(error => {
@@ -917,7 +909,7 @@
                                 }
                             }
 
-                            if (input.type === 'tel') {
+                            if (input.type === 'tel' || input.id === 'id_phone_1') {
                                 const phoneRegex = /^[0-9\s\-\(\)]{7,}$/;
                                 if (!phoneRegex.test(val)) {
                                     input.classList.add('is-invalid');

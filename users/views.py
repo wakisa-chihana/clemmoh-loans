@@ -28,6 +28,7 @@ from django.db import models
 from django.utils import timezone
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from datetime import datetime, timedelta
+from django.core.cache import cache
 import calendar
 from .email_utils import send_verification_email, send_email_change_verification_email, send_two_factor_email, send_password_reset_email
 from django.contrib import messages
@@ -95,50 +96,105 @@ def lock_screen_view(request):
 	# Only allow access if user is authenticated and session is locked
 	if not request.user.is_authenticated:
 		return redirect('users:login')
-	
+
 	if not request.session.get('locked', False):
 		# Not locked, redirect to dashboard
 		return redirect('users:dashboard')
-	
+
 	# Mark session as locked when accessing lock screen (in case it wasn't)
 	request.session['locked'] = True
-	
+
 	if request.method == 'POST':
 		# Check if user is still authenticated
 		if not request.user.is_authenticated:
 			return JsonResponse({'success': False, 'message': 'Session expired. Please log in again.'}, status=401)
-		
+
 		try:
 			password = request.POST.get('password')
-			if password and request.user.check_password(password):
+			if not password:
+				return JsonResponse({'success': False, 'message': 'Password is required.'}, status=400)
+
+			# Check for rate limiting
+			failed_attempts = request.session.get('lock_screen_failed_attempts', 0)
+			last_attempt_time = request.session.get('lock_screen_last_attempt')
+
+			if last_attempt_time:
+				from datetime import datetime
+				last_attempt = datetime.fromisoformat(last_attempt_time)
+				now = timezone.now()
+
+				# Exponential backoff: 30s after 3 attempts, 1min after 4, 5min after 5+
+				if failed_attempts >= 3:
+					delay_seconds = 30 * (2 ** (failed_attempts - 3))  # 30s, 1min, 2min, 4min, etc.
+					delay_seconds = min(delay_seconds, 300)  # Cap at 5 minutes
+
+					if (now - last_attempt).total_seconds() < delay_seconds:
+						remaining = int(delay_seconds - (now - last_attempt).total_seconds())
+						return JsonResponse({
+							'success': False,
+							'message': f'Too many failed attempts. Please wait {remaining} seconds before trying again.',
+							'retry_after': remaining
+						}, status=429)
+
+			if request.user.check_password(password):
 				# Password is correct, unlock the session
 				request.session['locked'] = False
 				request.session.set_expiry(600)  # Reset to 10 minutes
 				request.session.modified = True  # Ensure session is saved
 				# Reset failed attempts on success
 				request.session.pop('lock_screen_failed_attempts', None)
+				request.session.pop('lock_screen_last_attempt', None)
+
+				# Log successful unlock
+				logger.info('Successful unlock for user %s from IP %s',
+					request.user.email, request.META.get('REMOTE_ADDR'))
+
 				return JsonResponse({'success': True, 'redirect_url': request.GET.get('next', '/dashboard/')})
 			else:
 				# Increment failed attempts
-				failed_attempts = request.session.get('lock_screen_failed_attempts', 0) + 1
+				failed_attempts += 1
 				request.session['lock_screen_failed_attempts'] = failed_attempts
+				request.session['lock_screen_last_attempt'] = timezone.now().isoformat()
 				request.session.modified = True
-				
+
 				# Log failed attempt
-				logger.warning('Failed unlock attempt for user %s from IP %s (attempt %d)', 
-					request.user.username, request.META.get('REMOTE_ADDR'), failed_attempts)
-				
+				logger.warning('Failed unlock attempt for user %s from IP %s (attempt %d/%d)',
+					request.user.email, request.META.get('REMOTE_ADDR'), failed_attempts, 5)
+
 				if failed_attempts >= 5:
-					return JsonResponse({'success': False, 'message': 'Too many failed attempts. Please wait a few minutes before trying again.'}, status=429)
+					# Lock out for 10 minutes after 5 failed attempts
+					request.session['lock_screen_lockout_until'] = (timezone.now() + timedelta(minutes=10)).isoformat()
+					return JsonResponse({
+						'success': False,
+						'message': 'Too many failed attempts. Account locked for 10 minutes.',
+						'lockout': True
+					}, status=429)
 				else:
 					return JsonResponse({'success': False, 'message': 'Incorrect password'}, status=400)
 		except Exception as e:
-			return JsonResponse({'success': False, 'message': f'Server error: {str(e)}'}, status=500)
-	
+			logger.exception('Error in lock_screen_view POST: %s', str(e))
+			return JsonResponse({'success': False, 'message': 'Server error occurred. Please try again.'}, status=500)
+
 	# GET request - show lock screen
+	# Check if user is in lockout period
+	lockout_until = request.session.get('lock_screen_lockout_until')
+	if lockout_until:
+		lockout_time = datetime.fromisoformat(lockout_until)
+		if timezone.now() < lockout_time:
+			remaining = int((lockout_time - timezone.now()).total_seconds() / 60)
+			context = {
+				'user': request.user,
+				'next': request.GET.get('next', '/dashboard/'),
+				'lockout': True,
+				'lockout_remaining': remaining,
+				'profile_picture_url': reverse('users:profile_picture', args=[str(request.user.id)]) if request.user.profile_picture else None,
+			}
+			return render(request, 'auth/lock_screen.html', context)
+
 	context = {
 		'user': request.user,
-		'next': request.GET.get('next', '/dashboard/')
+		'next': request.GET.get('next', '/dashboard/'),
+		'profile_picture_url': reverse('users:profile_picture', args=[str(request.user.id)]) if request.user.profile_picture else None,
 	}
 	return render(request, 'auth/lock_screen.html', context)
 def csrf_failure(request, reason=""):
@@ -179,6 +235,38 @@ def ajax_login(request):
 	if request.method != 'POST':
 		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
 
+	# Rate limiting check
+	ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
+	if ip_address:
+		from django.core.cache import cache
+		cache_key = f'login_attempts_{ip_address}'
+		attempts = cache.get(cache_key, 0)
+		
+		# Check if IP is blocked
+		block_key = f'login_blocked_{ip_address}'
+		blocked_until = cache.get(block_key)
+		if blocked_until and timezone.now().timestamp() < blocked_until:
+			remaining_minutes = int((blocked_until - timezone.now().timestamp()) / 60)
+			return JsonResponse({
+				'success': False, 
+				'errors': f'Too many failed login attempts. Please try again in {remaining_minutes} minutes.',
+				'blocked': True
+			}, status=429)
+		
+		# Exponential backoff for warnings
+		if attempts >= 3:
+			delay_seconds = 30 * (2 ** (attempts - 3))  # 30s, 1min, 2min, etc.
+			delay_seconds = min(delay_seconds, 300)  # Cap at 5 minutes
+			last_attempt_key = f'login_last_attempt_{ip_address}'
+			last_attempt = cache.get(last_attempt_key)
+			if last_attempt and (timezone.now().timestamp() - last_attempt) < delay_seconds:
+				remaining = int(delay_seconds - (timezone.now().timestamp() - last_attempt))
+				return JsonResponse({
+					'success': False,
+					'errors': f'Too many recent attempts. Please wait {remaining} seconds.',
+					'retry_after': remaining
+				}, status=429)
+
 	email = request.POST.get('email') or request.POST.get('username')
 	password = request.POST.get('password') or request.POST.get('pass')
 
@@ -187,6 +275,26 @@ def ajax_login(request):
 
 	user = authenticate(request, username=email, password=password)
 	if user is None:
+		# Try to find user by email to increment failed logins
+		try:
+			failed_user = User.objects.get(email=email)
+			failed_user.failed_logins += 1
+			
+			# Lock account after 5 failed attempts
+			if failed_user.failed_logins >= 5:
+				failed_user.locked = True
+				failed_user.save()
+				log_activity(
+					user=failed_user,
+					action='account_locked',
+					description='Account locked due to too many failed login attempts',
+					ip=ip,
+				)
+			else:
+				failed_user.save()
+		except User.DoesNotExist:
+			pass
+		
 		# Log the failed login attempt (avoid storing passwords)
 		try:
 			from logs.utils import log_activity
@@ -205,10 +313,40 @@ def ajax_login(request):
 			)
 		except Exception:
 			pass
+		
+		# Increment failed attempts
+		if ip_address:
+			attempts = cache.get(cache_key, 0) + 1
+			cache.set(cache_key, attempts, 3600)  # Expire after 1 hour
+			cache.set(f'login_last_attempt_{ip_address}', timezone.now().timestamp(), 3600)
+			
+			# Block IP after 10 failed attempts
+			if attempts >= 10:
+				cache.set(block_key, timezone.now().timestamp() + 900, 900)  # Block for 15 minutes
+		
 		return JsonResponse({'success': False, 'errors': 'Invalid credentials'}, status=400)
 
 	if not user.is_active:
 		return JsonResponse({'success': False, 'errors': 'Account disabled'}, status=403)
+
+	if user.locked:
+		return JsonResponse({'success': False, 'errors': 'Account is locked due to too many failed login attempts. Please contact support.'}, status=403)
+
+	# Reset failed logins and rate limiting on successful authentication
+	user.failed_logins = 0
+	user.locked = False
+	user.save()
+	
+	if ip_address:
+		cache.delete(cache_key)
+		cache.delete(f'login_last_attempt_{ip_address}')
+		cache.delete(block_key)
+
+	# Reset rate limiting on successful authentication
+	if ip_address:
+		cache.delete(cache_key)
+		cache.delete(f'login_last_attempt_{ip_address}')
+		cache.delete(block_key)
 
 	# Check if 2FA is enabled
 	if user.two_factor_enabled:
@@ -249,6 +387,18 @@ def ajax_login(request):
 			return redirect('users:two_factor_verify')
 
 	auth_login(request, user)
+
+	# Log successful login
+	try:
+		log_activity(
+			user=user,
+			action='user_login_success',
+			description='User logged in successfully',
+			ip=ip,
+			metadata={'user_agent': request.META.get('HTTP_USER_AGENT')}
+		)
+	except Exception:
+		pass
 
 	# Decide redirect based on role/staff status
 	redirect_url = '/dashboard/'
@@ -1871,7 +2021,18 @@ def signup_page(request):
 	if request.user.is_authenticated:
 		return redirect('users:dashboard')
 	
-	return render(request, 'auth/signup.html')
+	# Create form instances for the template
+	step1_form = SignupStep1Form()
+	step2_form = SignupStep2Form()
+	step3_form = SignupStep3Form()
+	
+	context = {
+		'step1_form': step1_form,
+		'step2_form': step2_form,
+		'step3_form': step3_form,
+	}
+	
+	return render(request, 'auth/signup.html', context)
 
 
 def email_verification_page(request):
@@ -1880,8 +2041,14 @@ def email_verification_page(request):
 	if request.user.is_authenticated:
 		return redirect('users:dashboard')
 	
-	# Get email from query parameter
-	email = request.GET.get('email', '')
+	# Get email from session (set during signup)
+	email = request.session.get('verification_email', '')
+	
+	# If no email in session, redirect to signup
+	if not email:
+		messages.warning(request, 'Please complete the signup process first.')
+		return redirect('users:signup')
+	
 	context = {
 		'email': email
 	}
@@ -1893,6 +2060,16 @@ def ajax_validate_step1(request):
 	"""Validate step 1: Personal Information"""
 	if request.method != 'POST':
 		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	# Basic rate limiting for validation requests
+	ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
+	if ip_address:
+		from django.core.cache import cache
+		val_cache_key = f'validation_attempts_{ip_address}'
+		val_attempts = cache.get(val_cache_key, 0)
+		if val_attempts > 50:  # Allow 50 validation requests per hour
+			return JsonResponse({'success': False, 'errors': 'Too many validation requests. Please try again later.'}, status=429)
+		cache.set(val_cache_key, val_attempts + 1, 3600)
 
 	form = SignupStep1Form(request.POST)
 	if form.is_valid():
@@ -1912,6 +2089,16 @@ def ajax_validate_step2(request):
 	if request.method != 'POST':
 		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
 
+	# Basic rate limiting for validation requests
+	ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
+	if ip_address:
+		from django.core.cache import cache
+		val_cache_key = f'validation_attempts_{ip_address}'
+		val_attempts = cache.get(val_cache_key, 0)
+		if val_attempts > 50:  # Allow 50 validation requests per hour
+			return JsonResponse({'success': False, 'errors': 'Too many validation requests. Please try again later.'}, status=429)
+		cache.set(val_cache_key, val_attempts + 1, 3600)
+
 	form = SignupStep2Form(request.POST)
 	if form.is_valid():
 		# Store validated data in session for later use
@@ -1928,6 +2115,16 @@ def ajax_validate_step3(request):
 	"""Validate step 3: Security"""
 	if request.method != 'POST':
 		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	# Basic rate limiting for validation requests
+	ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
+	if ip_address:
+		from django.core.cache import cache
+		val_cache_key = f'validation_attempts_{ip_address}'
+		val_attempts = cache.get(val_cache_key, 0)
+		if val_attempts > 50:  # Allow 50 validation requests per hour
+			return JsonResponse({'success': False, 'errors': 'Too many validation requests. Please try again later.'}, status=429)
+		cache.set(val_cache_key, val_attempts + 1, 3600)
 
 	form = SignupStep3Form(request.POST)
 	if form.is_valid():
@@ -1951,18 +2148,56 @@ def ajax_signup(request):
 	if request.method != 'POST':
 		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
 
+	# Rate limiting check
+	ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
+	if ip_address:
+		from django.core.cache import cache
+		cache_key = f'signup_attempts_{ip_address}'
+		attempts = cache.get(cache_key, 0)
+		
+		# Check if IP is blocked
+		block_key = f'signup_blocked_{ip_address}'
+		blocked_until = cache.get(block_key)
+		if blocked_until and timezone.now().timestamp() < blocked_until:
+			remaining_minutes = int((blocked_until - timezone.now().timestamp()) / 60)
+			return JsonResponse({
+				'success': False, 
+				'errors': f'Too many signup attempts. Please try again in {remaining_minutes} minutes.',
+				'blocked': True
+			}, status=429)
+		
+		# Exponential backoff for warnings
+		if attempts >= 5:
+			delay_seconds = 60 * (2 ** (attempts - 5))  # 1min, 2min, 4min, etc.
+			delay_seconds = min(delay_seconds, 1800)  # Cap at 30 minutes
+			last_attempt_key = f'signup_last_attempt_{ip_address}'
+			last_attempt = cache.get(last_attempt_key)
+			if last_attempt and (timezone.now().timestamp() - last_attempt) < delay_seconds:
+				remaining = int(delay_seconds - (timezone.now().timestamp() - last_attempt))
+				return JsonResponse({
+					'success': False,
+					'errors': f'Too many recent attempts. Please wait {remaining} seconds.',
+					'retry_after': remaining
+				}, status=429)
+
+	# Check honeypot field
+	if request.POST.get('website', '').strip():
+		# Silently reject spam submissions
+		return JsonResponse({'success': True, 'message': 'Registration submitted successfully!'})
+
 	# Extract data directly from POST request
 	first_name = request.POST.get('first_name', '').strip()
 	last_name = request.POST.get('last_name', '').strip()
 	email = request.POST.get('email', '').strip()
-	phone = request.POST.get('phone', '').strip()
+	phone_0 = request.POST.get('phone_0', '').strip()  # Country code
+	phone_1 = request.POST.get('phone_1', '').strip()  # Phone number
 	national_id = request.POST.get('national_id', '').strip()
 	password = request.POST.get('password', '')
 	confirm_password = request.POST.get('confirm_password', '')
 	terms = request.POST.get('terms') == 'on'
 
 	# Validate all required fields
-	if not all([first_name, last_name, email, phone, national_id, password, confirm_password]):
+	if not all([first_name, last_name, email, phone_0, phone_1, national_id, password, confirm_password]):
 		return JsonResponse({'success': False, 'errors': 'All fields are required'}, status=400)
 
 	if not terms:
@@ -1984,6 +2219,10 @@ def ajax_signup(request):
 	if User.objects.filter(email=email).exists():
 		return JsonResponse({'success': False, 'errors': 'An account with this email already exists'}, status=400)
 
+	# Check if there's already a pending registration for this email
+	if PendingRegistration.objects.filter(email=email, processed=False, expires_at__gt=timezone.now()).exists():
+		return JsonResponse({'success': False, 'errors': 'A verification email has already been sent to this address. Please check your email or wait before trying again.'}, status=400)
+
 	# Check if national ID already exists
 	if User.objects.filter(id_number=national_id).exists():
 		return JsonResponse({'success': False, 'errors': 'An account with this national ID already exists'}, status=400)
@@ -1991,12 +2230,17 @@ def ajax_signup(request):
 	# Validate phone number
 	try:
 		import phonenumbers
-		parsed_phone = phonenumbers.parse(phone, None)
+		# Combine country code and phone number
+		parsed_phone = phonenumbers.parse(phone_1, phone_0)
 		if not phonenumbers.is_valid_number(parsed_phone):
 			return JsonResponse({'success': False, 'errors': 'Please enter a valid phone number'}, status=400)
 		formatted_phone = phonenumbers.format_number(parsed_phone, phonenumbers.PhoneNumberFormat.E164)
 	except phonenumbers.NumberParseException:
 		return JsonResponse({'success': False, 'errors': 'Please enter a valid phone number'}, status=400)
+
+	# Check if phone number already exists
+	if User.objects.filter(phone=formatted_phone).exists():
+		return JsonResponse({'success': False, 'errors': 'This phone number is already registered'}, status=400)
 
 	try:
 		# Create pending registration
@@ -2022,7 +2266,7 @@ def ajax_signup(request):
 				action='pending_registration_created',
 				obj=pending,
 				description=f'Pending registration created for {email}',
-				metadata={'email': email, 'phone': phone},
+				metadata={'email': email, 'phone': formatted_phone},
 				ip=request.META.get('REMOTE_ADDR')
 			)
 		except Exception:
@@ -2066,13 +2310,26 @@ def ajax_signup(request):
 				pass
 			return JsonResponse({'success': False, 'errors': 'Failed to send verification email. Please try again later.'}, status=500)
 
+		# Store email in session for verification page
+		request.session['verification_email'] = email
+
 		return JsonResponse({
 			'success': True, 
 			'message': f'Registration successful! Please check your email ({email}) for the verification code.',
-			'redirect_url': f"{reverse('users:email_verification')}?email={email}"
+			'redirect_url': reverse('users:email_verification')
 		})
 
 	except Exception as e:
+		# Increment failed attempts on error
+		if ip_address:
+			attempts = cache.get(cache_key, 0) + 1
+			cache.set(cache_key, attempts, 3600)  # Expire after 1 hour
+			cache.set(f'signup_last_attempt_{ip_address}', timezone.now().timestamp(), 3600)
+			
+			# Block IP after 10 failed attempts
+			if attempts >= 10:
+				cache.set(block_key, timezone.now().timestamp() + 3600, 3600)  # Block for 1 hour
+		
 		return JsonResponse({'success': False, 'errors': str(e)}, status=500)
 
 
@@ -2568,7 +2825,16 @@ def ajax_verify_code(request):
 	).order_by('-created_at').first()
 
 	if not email_verification:
-		return JsonResponse({'success': False, 'errors': 'Invalid or expired verification code'}, status=400)
+		# Check if there's a used verification for this email
+		used_verification = EmailVerification.objects.filter(
+			pending_registration__email=email,
+			token_type='email_verification',
+			used=True
+		).order_by('-created_at').first()
+		if used_verification:
+			return JsonResponse({'success': False, 'errors': 'This verification code has already been used. Please try logging in.'}, status=400)
+		else:
+			return JsonResponse({'success': False, 'errors': 'No valid verification code found. Please request a new code.'}, status=400)
 
 	# Trim any whitespace and compare explicitly
 	submitted_code = (verification_code or '').strip()
@@ -2646,6 +2912,10 @@ def ajax_verify_code(request):
 			print(f"Failed to login user: {e}")
 			return JsonResponse({'success': False, 'errors': 'Failed to log in user'}, status=500)
 
+		# Clear verification email from session
+		if 'verification_email' in request.session:
+			del request.session['verification_email']
+
 		print("Verification successful, returning success response")
 		return JsonResponse({'success': True, 'redirect': reverse('users:dashboard')})
 	
@@ -2669,7 +2939,12 @@ def ajax_resend_verification(request):
 	try:
 		pending = PendingRegistration.objects.filter(email=email, processed=False, expires_at__gt=timezone.now()).order_by('-created_at').first()
 		if not pending:
-			return JsonResponse({'success': False, 'errors': 'No pending registration found or it has expired.'}, status=400)
+			# Check if there's a processed registration for this email
+			processed_pending = PendingRegistration.objects.filter(email=email, processed=True).order_by('-processed_at').first()
+			if processed_pending:
+				return JsonResponse({'success': False, 'errors': 'This email has already been verified and registered. Please try logging in instead.'}, status=400)
+			else:
+				return JsonResponse({'success': False, 'errors': 'No pending registration found or it has expired. Please start the registration process again.'}, status=400)
 
 		# generate fresh code/token and persist
 		verification_code = ''.join(random.choices(string.digits, k=6))
@@ -3440,14 +3715,21 @@ def api_user_activity(request):
 	
 	try:
 		from logs.models import ActivityLog
+		from django.core.paginator import Paginator
 		
-		# Get recent activity for the current user
-		activities = ActivityLog.objects.filter(
+		page = int(request.GET.get('page', 1))
+		per_page = int(request.GET.get('per_page', 20))
+		
+		# Get activity for the current user
+		activities_qs = ActivityLog.objects.filter(
 			user=request.user
-		).order_by('-created_at')[:20]
+		).order_by('-created_at')
+		
+		paginator = Paginator(activities_qs, per_page)
+		page_obj = paginator.get_page(page)
 		
 		activity_data = []
-		for activity in activities:
+		for activity in page_obj:
 			activity_data.append({
 				'action': activity.action,
 				'description': activity.description,
@@ -3458,7 +3740,14 @@ def api_user_activity(request):
 		
 		return JsonResponse({
 			'success': True,
-			'activities': activity_data
+			'activities': activity_data,
+			'pagination': {
+				'current_page': page_obj.number,
+				'total_pages': paginator.num_pages,
+				'has_next': page_obj.has_next(),
+				'has_previous': page_obj.has_previous(),
+				'total_count': paginator.count,
+			}
 		})
 		
 	except Exception as e:
@@ -3614,3 +3903,194 @@ def get_relative_time(created_at):
 		return f"{weeks} week{'s' if weeks != 1 else ''} ago"
 	else:
 		return created_at.strftime('%Y-%m-%d')
+
+
+def ajax_signup(request):
+	"""Handle AJAX signup requests with rate limiting and validation."""
+	from .models import PendingRegistration
+	if request.method != 'POST':
+		return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
+
+	# Rate limiting check
+	ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
+	cache_key = f'signup_attempts_{ip_address}'
+	last_attempt_key = f'signup_last_attempt_{ip_address}'
+	
+	if ip_address:
+		from django.core.cache import cache
+		attempts = cache.get(cache_key, 0)
+
+		# Check if IP is blocked
+		block_key = f'signup_blocked_{ip_address}'
+		blocked_until = cache.get(block_key)
+		if blocked_until and timezone.now().timestamp() < blocked_until:
+			remaining_minutes = int((blocked_until - timezone.now().timestamp()) / 60)
+			return JsonResponse({
+				'success': False,
+				'errors': f'Too many signup attempts. Please try again in {remaining_minutes} minutes.',
+				'blocked': True
+			}, status=429)
+
+		# Exponential backoff for warnings
+		if attempts >= 3:
+			delay_seconds = 30 * (2 ** (attempts - 3))  # 30s, 1min, 2min, etc.
+			delay_seconds = min(delay_seconds, 300)  # Cap at 5 minutes
+			last_attempt = cache.get(last_attempt_key)
+			if last_attempt and (timezone.now().timestamp() - last_attempt) < delay_seconds:
+				remaining = int(delay_seconds - (timezone.now().timestamp() - last_attempt))
+				return JsonResponse({
+					'success': False,
+					'errors': f'Too many recent attempts. Please wait {remaining} seconds.',
+					'retry_after': remaining
+				}, status=429)
+
+	# Get form data
+	first_name = request.POST.get('first_name')
+	last_name = request.POST.get('last_name')
+	email = request.POST.get('email')
+	phone_0 = request.POST.get('phone_0')  # Country code
+	phone_1 = request.POST.get('phone_1')  # Phone number
+	national_id = request.POST.get('national_id')
+	password = request.POST.get('password')
+	confirm_password = request.POST.get('confirm_password')
+	terms = request.POST.get('terms')
+
+	# Basic validation
+	if not all([first_name, last_name, email, phone_0, phone_1, national_id, password, confirm_password]):
+		# Increment failed attempts
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)  # 1 hour
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'All fields are required'}, status=400)
+
+	if password != confirm_password:
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'Passwords do not match'}, status=400)
+
+	if terms != 'on':
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'You must accept the terms and conditions'}, status=400)
+
+	# Validate email format
+	import re
+	if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'Please enter a valid email address'}, status=400)
+
+	# Check for existing user
+	if User.objects.filter(email=email).exists():
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'This email address is already registered'}, status=400)
+
+	# Check if there's already a pending registration for this email
+	if PendingRegistration.objects.filter(email=email, processed=False, expires_at__gt=timezone.now()).exists():
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'A verification email has already been sent to this address. Please check your email or wait before trying again.'}, status=400)
+
+	if User.objects.filter(id_number=national_id).exists():
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'This national ID is already registered'}, status=400)
+
+	# Validate password strength
+	if len(password) < 8:
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'Password must be at least 8 characters long'}, status=400)
+
+	if not re.search(r'[a-z]', password) or not re.search(r'[A-Z]', password) or not re.search(r'\d', password) or not re.search(r'[^a-zA-Z0-9]', password):
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'Password must contain uppercase, lowercase, number and special character'}, status=400)
+
+	# Validate phone number
+	try:
+		import phonenumbers
+		# Parse phone number with country code as region
+		parsed_phone = phonenumbers.parse(phone_1, phone_0)
+		if not phonenumbers.is_valid_number(parsed_phone):
+			if ip_address:
+				cache.set(cache_key, attempts + 1, 3600)
+				cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+			return JsonResponse({'success': False, 'errors': 'Please enter a valid phone number'}, status=400)
+		formatted_phone = phonenumbers.format_number(parsed_phone, phonenumbers.PhoneNumberFormat.E164)
+	except phonenumbers.NumberParseException:
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'Please enter a valid phone number'}, status=400)
+
+	# Check if phone number already exists
+	if User.objects.filter(phone=formatted_phone).exists():
+		if ip_address:
+			cache.set(cache_key, attempts + 1, 3600)
+			cache.set(last_attempt_key, timezone.now().timestamp(), 3600)
+		return JsonResponse({'success': False, 'errors': 'This phone number is already registered'}, status=400)
+
+	try:
+		# Create pending registration
+		from .models import PendingRegistration
+		pending_reg = PendingRegistration.objects.create(
+			first_name=first_name,
+			last_name=last_name,
+			email=email,
+			phone=formatted_phone,
+			id_number=national_id,
+			password_hash=make_password(password)
+		)
+
+		# Send verification email
+		try:
+			send_verification_email(pending_reg)
+		except Exception as e:
+			logger.error(f"Failed to send verification email: {e}")
+			# Continue with registration even if email fails
+
+		# Log successful signup attempt
+		try:
+			log_activity(
+				action='user_registration_attempt',
+				description=f'New user registration attempt: {email}',
+				ip=ip_address,
+				metadata={
+					'email': email,
+					'phone': formatted_phone,
+					'ip_address': ip_address
+				}
+			)
+		except Exception as e:
+			logger.error(f"Failed to log signup activity: {e}")
+
+		# Clear rate limiting on success
+		if ip_address:
+			cache.delete(cache_key)
+			cache.delete(last_attempt_key)
+
+		# Store email in session for verification page
+		request.session['verification_email'] = email
+
+		return JsonResponse({
+			'success': True,
+			'message': 'Registration successful! Please check your email for verification instructions.',
+			'redirect': reverse('users:email_verification')
+		})
+
+	except Exception as e:
+		logger.error(f"Signup error: {e}")
+		return JsonResponse({
+			'success': False,
+			'errors': 'An error occurred during registration. Please try again.'
+		}, status=500)

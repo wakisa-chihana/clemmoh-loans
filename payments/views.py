@@ -71,15 +71,23 @@ def api_user_loans(request):
     """API endpoint to get user's loans that can be paid."""
     user = request.user
     
+    from django.core.paginator import Paginator
+    
+    page = int(request.GET.get('page', 1))
+    per_page = int(request.GET.get('per_page', 20))
+    
     # Get loans that are approved, active, or overdue and have remaining balance
-    loans = Loan.objects.filter(
+    loans_qs = Loan.objects.filter(
         user=user,
         status__in=['approved', 'active', 'overdue'],
         remaining_balance__gt=0
     ).select_related('branch').order_by('-applied_at')
     
+    paginator = Paginator(loans_qs, per_page)
+    page_obj = paginator.get_page(page)
+    
     loans_data = []
-    for loan in loans:
+    for loan in page_obj:
         loans_data.append({
             'id': loan.id,
             'application_id': loan.application_id or f'LOAN-{loan.id}',
@@ -88,13 +96,21 @@ def api_user_loans(request):
             'weekly_payment': float(loan.weekly_payment) if loan.weekly_payment else 0,
             'status': loan.status,
             'due_date': loan.due_date.isoformat() if loan.due_date else None,
+            'applied_at': loan.applied_at.isoformat() if loan.applied_at else None,
             'branch_name': loan.branch.branch_name if loan.branch else 'Not Assigned',
             'loan_purpose': loan.loan_purpose or 'General',
         })
     
     return JsonResponse({
         'success': True,
-        'loans': loans_data
+        'loans': loans_data,
+        'pagination': {
+            'current_page': page_obj.number,
+            'total_pages': paginator.num_pages,
+            'has_next': page_obj.has_next(),
+            'has_previous': page_obj.has_previous(),
+            'total_count': paginator.count,
+        }
     })
 
 
@@ -600,15 +616,23 @@ def payment_receipt(request, payment_id):
 def api_user_payment_history(request):
     """API endpoint to get user's payment history."""
     try:
+        from django.core.paginator import Paginator
+        
         user = request.user
         
+        page = int(request.GET.get('page', 1))
+        per_page = int(request.GET.get('per_page', 20))
+        
         # Get all payments for user's loans
-        payments = Payment.objects.filter(
+        payments_qs = Payment.objects.filter(
             loan__user=user
-        ).select_related('loan').order_by('-payment_date')[:50]  # Last 50 payments
+        ).select_related('loan').order_by('-payment_date')
+        
+        paginator = Paginator(payments_qs, per_page)
+        page_obj = paginator.get_page(page)
         
         payments_data = []
-        for payment in payments:
+        for payment in page_obj:
             payments_data.append({
                 'id': payment.id,
                 'amount': float(payment.amount),
@@ -648,8 +672,15 @@ def api_user_payment_history(request):
             'data': {
                 'payments': payments_data,
                 'pending_payments': pending_data,
-                'total_payments': len(payments_data),
+                'total_payments': paginator.count,
                 'total_pending': len(pending_data)
+            },
+            'pagination': {
+                'current_page': page_obj.number,
+                'total_pages': paginator.num_pages,
+                'has_next': page_obj.has_next(),
+                'has_previous': page_obj.has_previous(),
+                'total_count': paginator.count,
             }
         })
         

@@ -85,13 +85,18 @@
                                             {% endif %}
                                             <div class="mb-3">
                                                 <label class="form-label" for="card-email">Email address</label>
-                                                <input class="form-control" id="card-email" name="email" type="email" required>
+                                                <input class="form-control" id="card-email" name="email" type="email" placeholder="Enter your email address" required aria-describedby="emailHelp">
+                                                <div id="emailHelp" class="form-text">We'll never share your email with anyone else.</div>
                                             </div>
                                             <div class="mb-3">
                                                 <div class="d-flex justify-content-between">
                                                     <label class="form-label" for="card-password">Password</label>
+                                                    <button type="button" class="btn btn-link p-0 text-decoration-none" id="togglePassword" style="font-size: 0.875rem;">
+                                                        <i class="fas fa-eye"></i> Show
+                                                    </button>
                                                 </div>
-                                                <input class="form-control" id="card-password" name="password" type="password" required>
+                                                <input class="form-control" id="card-password" name="password" type="password" placeholder="Enter your password" required aria-describedby="passwordHelp">
+                                                <div id="passwordHelp" class="form-text">Password must be at least 8 characters long.</div>
                                             </div>
                                             <div class="row flex-between-center">
                                                 <div class="col-auto">
@@ -147,10 +152,104 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const loginForm = document.getElementById('loginForm');
+            const emailInput = document.getElementById('card-email');
+            const passwordInput = document.getElementById('card-password');
+            const togglePasswordBtn = document.getElementById('togglePassword');
+            const submitBtn = loginForm.querySelector('button[type="submit"]');
+            const rememberCheckbox = document.getElementById('card-checkbox');
+
+            // Password visibility toggle
+            togglePasswordBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const isPassword = passwordInput.type === 'password';
+                passwordInput.type = isPassword ? 'text' : 'password';
+                this.innerHTML = isPassword ? '<i class="fas fa-eye-slash"></i> Hide' : '<i class="fas fa-eye"></i> Show';
+            });
+
+            // Real-time validation
+            function validateEmail() {
+                const email = emailInput.value.trim();
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                const isValid = emailRegex.test(email);
+                
+                emailInput.classList.toggle('is-valid', isValid && email.length > 0);
+                emailInput.classList.toggle('is-invalid', !isValid && email.length > 0);
+                return isValid;
+            }
+
+            function validatePassword() {
+                const password = passwordInput.value;
+                const isValid = password.length >= 8;
+                
+                passwordInput.classList.toggle('is-valid', isValid && password.length > 0);
+                passwordInput.classList.toggle('is-invalid', !isValid && password.length > 0);
+                return isValid;
+            }
+
+            emailInput.addEventListener('blur', validateEmail);
+            emailInput.addEventListener('input', function() {
+                if (this.classList.contains('is-invalid')) {
+                    validateEmail();
+                }
+            });
+
+            passwordInput.addEventListener('blur', validatePassword);
+            passwordInput.addEventListener('input', function() {
+                if (this.classList.contains('is-invalid')) {
+                    validatePassword();
+                }
+            });
+
+            // Rate limiting variables
+            let loginAttempts = parseInt(localStorage.getItem('loginAttempts') || '0');
+            let lastAttemptTime = parseInt(localStorage.getItem('lastAttemptTime') || '0');
+            const MAX_ATTEMPTS = 5;
+            const LOCKOUT_TIME = 15 * 60 * 1000; // 15 minutes
+
+            function isRateLimited() {
+                const now = Date.now();
+                if (loginAttempts >= MAX_ATTEMPTS && (now - lastAttemptTime) < LOCKOUT_TIME) {
+                    return true;
+                }
+                // Reset attempts if lockout period has passed
+                if ((now - lastAttemptTime) > LOCKOUT_TIME) {
+                    loginAttempts = 0;
+                    localStorage.setItem('loginAttempts', '0');
+                }
+                return false;
+            }
+
+            function updateRateLimitDisplay() {
+                if (isRateLimited()) {
+                    const remainingTime = Math.ceil((LOCKOUT_TIME - (Date.now() - lastAttemptTime)) / 1000 / 60);
+                    showAlert('warning', `Too many failed attempts. Please wait ${remainingTime} minutes before trying again.`);
+                    submitBtn.disabled = true;
+                    return true;
+                }
+                return false;
+            }
+
+            // Check rate limit on page load
+            updateRateLimitDisplay();
 
             loginForm.addEventListener('submit', function(e) {
                 e.preventDefault();
-                const submitBtn = this.querySelector('button[type="submit"]');
+
+                // Check rate limiting
+                if (isRateLimited()) {
+                    updateRateLimitDisplay();
+                    return;
+                }
+
+                // Validate form
+                const emailValid = validateEmail();
+                const passwordValid = validatePassword();
+
+                if (!emailValid || !passwordValid) {
+                    showAlert('danger', 'Please correct the errors above and try again.');
+                    return;
+                }
+
                 const btnText = submitBtn.querySelector('.btn-text');
                 const spinner = submitBtn.querySelector('.spinner-border');
                 btnText.textContent = 'Signing in...';
@@ -169,9 +268,25 @@
                         // Redirect to 2FA verification page instead of showing modal
                         window.location.href = '{% url "users:two_factor_verify" %}';
                     } else if (data.success) {
+                        // Reset login attempts on success
+                        localStorage.setItem('loginAttempts', '0');
                         window.location.href = data.redirect || '{% url "users:landing" %}';
                     } else {
+                        // Increment failed attempts
+                        loginAttempts++;
+                        lastAttemptTime = Date.now();
+                        localStorage.setItem('loginAttempts', loginAttempts.toString());
+                        localStorage.setItem('lastAttemptTime', lastAttemptTime.toString());
+
                         showAlert('danger', data.errors || 'Invalid email or password');
+                        
+                        // Check if we need to show rate limit warning
+                        if (loginAttempts >= 3) {
+                            const remainingAttempts = MAX_ATTEMPTS - loginAttempts;
+                            if (remainingAttempts > 0) {
+                                showAlert('warning', `Invalid credentials. ${remainingAttempts} attempts remaining.`);
+                            }
+                        }
                     }
                     resetLoginButton();
                 })
@@ -197,6 +312,28 @@
                 alert.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>`;
                 loginForm.insertBefore(alert, loginForm.firstChild);
             }
+
+            // Remember me functionality
+            const rememberedEmail = localStorage.getItem('rememberedEmail');
+            if (rememberedEmail && rememberCheckbox) {
+                emailInput.value = rememberedEmail;
+                rememberCheckbox.checked = true;
+                validateEmail(); // Validate the pre-filled email
+            }
+
+            rememberCheckbox.addEventListener('change', function() {
+                if (this.checked) {
+                    localStorage.setItem('rememberedEmail', emailInput.value);
+                } else {
+                    localStorage.removeItem('rememberedEmail');
+                }
+            });
+
+            emailInput.addEventListener('input', function() {
+                if (rememberCheckbox.checked) {
+                    localStorage.setItem('rememberedEmail', this.value);
+                }
+            });
         });
     </script>
 </body>
