@@ -621,1041 +621,1126 @@
           </div>
 
           <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+          <script>
+            // Global variables for chart instances
+            let loansTrendChart = null;
+            let paymentsStatusChart = null;
+            
+            // Current page tracking
+            let currentLoansPage = 1;
+            let currentPaymentsPage = 1;
+            const pageSize = 20;
 
-<script>
-  // Production-ready utilities
-  const Utils = {
-    // Debounce function for search inputs
-    debounce: (func, wait) => {
-      let timeout;
-      return function executedFunction(...args) {
-        const later = () => {
-          clearTimeout(timeout);
-          func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-      };
-    },
+            // Initialize the history page
+            document.addEventListener('DOMContentLoaded', function() {
+              // Add enter key listeners for search inputs
+              document.getElementById('loanSearch').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                  filterLoansHistory();
+                }
+              });
+              document.getElementById('paymentSearch').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                  filterPaymentsHistory();
+                }
+              });
 
-    // Check online status
-    isOnline: () => navigator.onLine,
+              // Add input listeners for instant search with debounce
+              document.getElementById('loanSearch').addEventListener('input', function() {
+                clearTimeout(this.searchTimeout);
+                this.searchTimeout = setTimeout(() => filterLoansHistory(), 500);
+              });
+              document.getElementById('paymentSearch').addEventListener('input', function() {
+                clearTimeout(this.searchTimeout);
+                this.searchTimeout = setTimeout(() => filterPaymentsHistory(), 500);
+              });
 
-    // Show toast notifications
-    showToast: (message, type = 'info') => {
-      const toastContainer = document.getElementById('toast-container') || Utils.createToastContainer();
-      const toast = document.createElement('div');
-      toast.className = `toast align-items-center text-white bg-${type} border-0`;
-      toast.setAttribute('role', 'alert');
-      toast.innerHTML = `
-        <div class="d-flex">
-          <div class="toast-body">${message}</div>
-          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-        </div>
-      `;
-      toastContainer.appendChild(toast);
-      const bsToast = new bootstrap.Toast(toast);
-      bsToast.show();
-      toast.addEventListener('hidden.bs.toast', () => toast.remove());
-    },
+              // Check URL hash for initial tab
+              const hash = window.location.hash;
+              if (hash === '#payments-history') {
+                const paymentsTab = new bootstrap.Tab(document.getElementById('payments-history-tab'));
+                paymentsTab.show();
+                loadPaymentsHistory();
+              } else {
+                loadLoansHistory();
+              }
+              
+              // Load charts
+              loadTrendCharts();
+              
+              // Tab switch event listeners
+              const tabButtons = document.querySelectorAll('#historyTabs button');
+              tabButtons.forEach(button => {
+                button.addEventListener('shown.bs.tab', function (e) {
+                  if (e.target.id === 'payments-history-tab') {
+                    window.location.hash = '#payments-history';
+                    loadPaymentsHistory();
+                  } else if (e.target.id === 'loans-history-tab') {
+                    window.location.hash = '#loans-history';
+                    loadLoansHistory();
+                  }
+                });
+              });
 
-    // Create toast container if it doesn't exist
-    createToastContainer: () => {
-      const container = document.createElement('div');
-      container.id = 'toast-container';
-      container.className = 'toast-container position-fixed top-0 end-0 p-3';
-      container.style.zIndex = '9999';
-      document.body.appendChild(container);
-      return container;
-    },
+              // Clickable row handlers for loans & payments - delegated for performance
+              function initClickableRows() {
+                document.addEventListener('click', function(e) {
+                  const row = e.target.closest('tr.clickable-row');
+                  if (!row) return; // not a clickable row
 
-    // Format currency consistently
-    formatCurrency: (amount, currency = 'MWK') => {
-      return `${currency} ${Number(amount || 0).toLocaleString()}`;
-    },
+                  // If the click originated from an anchor, dropdown or button, allow those to handle it
+                  if (e.target.closest('a') || e.target.closest('button') || e.target.closest('.dropdown')) return;
 
-    // Format date consistently
-    formatDate: (dateString) => {
-      if (!dateString) return '-';
-      try {
-        return new Date(dateString).toLocaleDateString();
-      } catch {
-        return dateString;
-      }
-    },
+                  const href = row.dataset.href;
+                  if (href) {
+                    window.location.href = href;
+                  }
+                });
 
-    // Format datetime consistently
-    formatDateTime: (dateString) => {
-      if (!dateString) return '-';
-      try {
-        return new Date(dateString).toLocaleString();
-      } catch {
-        return dateString;
-      }
-    }
-  };
+                // Keyboard accessibility: Enter or Space on focus navigates
+                document.addEventListener('keydown', function(e) {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    const active = document.activeElement;
+                    if (active && active.tagName.toLowerCase() === 'tr' && active.classList.contains('clickable-row')) {
+                      const href = active.dataset.href;
+                      if (href) {
+                        window.location.href = href;
+                        e.preventDefault();
+                      }
+                    }
+                  }
+                });
+              }
+              initClickableRows();
+            });
 
-  // Global error handler
-  window.addEventListener('error', (e) => {
-    console.error('Global error:', e.error);
-    Utils.showToast('An unexpected error occurred. Please refresh the page.', 'danger');
-  });
-
-  // Online/offline detection
-  window.addEventListener('online', () => {
-    Utils.showToast('Connection restored', 'success');
-    // Retry failed requests if any
-  });
-
-  window.addEventListener('offline', () => {
-    Utils.showToast('You are currently offline', 'warning');
-  });
-  async function loadUserActivity(page = 1) {
-    const container = document.getElementById('activity-list');
-    const paginationContainer = document.getElementById('activity-pagination');
-    const searchInput = document.getElementById('activity-search');
-
-    if (page === 1) {
-      container.innerHTML = `
-        <div class="text-center p-4" role="status" aria-label="Loading activity">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading activity...</span>
-          </div>
-          <div class="mt-2 text-muted">Loading your activity history...</div>
-        </div>`;
-      if (paginationContainer) paginationContainer.innerHTML = '';
-    }
-
-    // Check online status
-    if (!Utils.isOnline()) {
-      Utils.showToast('You are offline. Please check your connection.', 'warning');
-      if (page === 1) {
-        container.innerHTML = `
-          <div class="text-center p-4 text-warning">
-            <i class="fas fa-wifi-slash fa-2x mb-3"></i>
-            <div>No internet connection</div>
-            <button class="btn btn-outline-warning mt-2" onclick="loadUserActivity()">Retry</button>
-          </div>`;
-      }
-      return;
-    }
-
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
-
-      const resp = await fetch(`/api/user-activity/?page=${page}&per_page=20`, {
-        credentials: 'same-origin',
-        signal: controller.signal
-      });
-
-      clearTimeout(timeoutId);
-
-      if (!resp.ok) {
-        if (resp.status === 401) {
-          Utils.showToast('Session expired. Please login again.', 'warning');
-          window.location.href = '/login/';
-          return;
-        }
-        throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
-      }
-
-      const data = await resp.json();
-      if (!data.success) throw new Error(data.error || 'Failed to load activity data');
-
-      const activities = data.activities || [];
-      const pagination = data.pagination || {};
-
-      if (page === 1) {
-        container.innerHTML = '';
-      }
-
-      if (activities.length === 0 && page === 1) {
-        container.innerHTML = `
-          <div class="text-center p-4 text-muted" role="status">
-            <i class="fas fa-history fa-2x mb-3 opacity-50"></i>
-            <div>No recent activity found.</div>
-            <small class="text-muted">Your activity history will appear here</small>
-          </div>`;
-        return;
-      }
-
-      const activityHtml = activities.map((a, index) => `
-        <div class="d-flex align-items-start py-2 border-bottom activity-item"
-             role="listitem"
-             tabindex="0"
-             aria-label="Activity: ${a.action} on ${Utils.formatDateTime(a.timestamp)}"
-             data-activity-id="${a.id || index}">
-          <div style="width:40px;" class="flex-shrink-0">
-            <div class="avatar avatar-sm bg-light text-center rounded-circle" aria-hidden="true">
-              <i class="fas fa-history" style="line-height:36px; color:#6c757d;" aria-hidden="true"></i>
-            </div>
-          </div>
-          <div class="flex-grow-1 ms-3">
-            <div style="font-size:0.85rem; font-weight:600;" class="activity-action">${a.action}</div>
-            <div style="font-size:0.75rem; color:#6c757d;" class="activity-description">${a.description}</div>
-            <div style="font-size:0.7rem; color:#9aa0a6; margin-top:4px; display:flex; gap:8px; align-items:center;" class="activity-meta">
-              <time datetime="${a.timestamp}" class="activity-timestamp">${Utils.formatDateTime(a.timestamp)}</time>
-              <span aria-hidden="true">|</span>
-              <span class="activity-ip">${a.ip_address}</span>
-            </div>
-          </div>
-        </div>
-      `).join('');
-
-      if (page === 1) {
-        container.innerHTML = activityHtml;
-      } else {
-        container.insertAdjacentHTML('beforeend', activityHtml);
-      }
-
-      // Add debounced search functionality
-      if (searchInput && page === 1) {
-        const debouncedSearch = Utils.debounce(() => {
-          const query = searchInput.value.toLowerCase().trim();
-          const items = container.querySelectorAll('.activity-item');
-          let visibleCount = 0;
-
-          items.forEach(item => {
-            const text = item.textContent.toLowerCase();
-            const isVisible = text.includes(query);
-            item.style.display = isVisible ? '' : 'none';
-            if (isVisible) visibleCount++;
-          });
-
-          // Update accessibility
-          items.forEach(item => {
-            item.setAttribute('aria-hidden', item.style.display === 'none');
-          });
-
-          // Show no results message if needed
-          const existingMessage = container.querySelector('.no-search-results');
-          if (existingMessage) existingMessage.remove();
-
-          if (visibleCount === 0 && query) {
-            const message = document.createElement('div');
-            message.className = 'text-center p-4 text-muted no-search-results';
-            message.innerHTML = `
-              <i class="fas fa-search fa-2x mb-3 opacity-50"></i>
-              <div>No activities match "${query}"</div>
-              <button class="btn btn-link p-0 mt-2" onclick="document.getElementById('activity-search').value=''; this.closest('.no-search-results').remove(); loadUserActivity();">Clear search</button>
-            `;
-            container.appendChild(message);
-          }
-        }, 300);
-
-        searchInput.addEventListener('input', debouncedSearch);
-        searchInput.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') {
-            searchInput.value = '';
-            searchInput.blur();
-            loadUserActivity();
-          }
-        });
-      }
-
-      // Add pagination with accessibility
-      if (pagination.total_pages > 1 && page === 1) {
-        renderPagination(paginationContainer, pagination, 'activity');
-      }
-
-      // Add load more button with accessibility
-      if (pagination.has_next && !document.getElementById('activity-load-more')) {
-        const loadMoreBtn = document.createElement('div');
-        loadMoreBtn.className = 'text-center mt-3';
-        loadMoreBtn.innerHTML = `
-          <button id="activity-load-more" class="btn btn-outline-primary" aria-label="Load more activity items">
-            <span class="spinner-border spinner-border-sm d-none" role="status"></span>
-            Load More Activity
-          </button>`;
-        container.parentNode.insertBefore(loadMoreBtn, paginationContainer);
-
-        document.getElementById('activity-load-more').addEventListener('click', async () => {
-          const btn = document.getElementById('activity-load-more');
-          const spinner = btn.querySelector('.spinner-border');
-          const text = btn.querySelector('span:not(.spinner-border)');
-
-          btn.disabled = true;
-          spinner.classList.remove('d-none');
-          text.textContent = 'Loading...';
-
-          try {
-            await loadUserActivity(page + 1);
-          } finally {
-            btn.disabled = false;
-            spinner.classList.add('d-none');
-            text.textContent = 'Load More Activity';
-          }
-        });
-      }
-
-      // Announce to screen readers
-      if (page === 1) {
-        const announcement = document.createElement('div');
-        announcement.setAttribute('aria-live', 'polite');
-        announcement.setAttribute('aria-atomic', 'true');
-        announcement.className = 'visually-hidden';
-        announcement.textContent = `Loaded ${activities.length} activity items`;
-        document.body.appendChild(announcement);
-        setTimeout(() => announcement.remove(), 1000);
-      }
-
-    } catch (e) {
-      console.error('loadUserActivity failed', e);
-
-      let errorMessage = 'Failed to load activity history.';
-      let canRetry = true;
-
-      if (e.name === 'AbortError') {
-        errorMessage = 'Request timed out. Please try again.';
-      } else if (e.message.includes('Failed to fetch')) {
-        errorMessage = 'Network error. Please check your connection.';
-      } else if (e.message.includes('401')) {
-        errorMessage = 'Authentication required.';
-        canRetry = false;
-      }
-
-      if (page === 1) {
-        container.innerHTML = `
-          <div class="text-center p-4 text-danger" role="alert">
-            <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
-            <div>${errorMessage}</div>
-            ${canRetry ? '<button class="btn btn-outline-danger mt-2" onclick="loadUserActivity()">Retry</button>' : ''}
-          </div>`;
-      }
-
-      Utils.showToast(errorMessage, 'danger');
-    }
-  }
-
-  // Loans loader: fills stats and table
-  async function loadUserLoans(page = 1) {
-    const tbody = document.getElementById('loans-history-tbody');
-    const paginationContainer = document.getElementById('loans-pagination');
-    const totalLoansEl = document.getElementById('total-loans-history');
-    const totalAmountEl = document.getElementById('total-amount-history');
-    const avgEl = document.getElementById('avg-loan-size');
-    const activeCountEl = document.getElementById('active-loans-count');
-
-    if (page === 1) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center p-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading loans...</span></div></td></tr>';
-      if (paginationContainer) paginationContainer.innerHTML = '';
-    }
-
-    try {
-      const resp = await fetch(`/payments/api/user-loans/?page=${page}&per_page=20`, { credentials: 'same-origin' });
-      if (!resp.ok) throw new Error('Failed to load loans');
-      const data = await resp.json();
-      const loans = data.loans || [];
-      const pagination = data.pagination || {};
-
-      if (page === 1) {
-        // Stats
-        const totalLoans = loans.length; // This is approximate for pagination
-        const totalAmount = loans.reduce((s, l) => s + Number(l.amount || 0), 0);
-        const avg = totalLoans > 0 ? (totalAmount / totalLoans) : 0;
-        const activeCount = loans.filter(l => String(l.status).toLowerCase() === 'active').length;
-
-        totalLoansEl.textContent = totalLoans;
-        totalAmountEl.textContent = `MWK ${totalAmount.toLocaleString()}`;
-        avgEl.textContent = `MWK ${Math.round(avg).toLocaleString()}`;
-        activeCountEl.textContent = activeCount;
-
-        tbody.innerHTML = '';
-      }
-
-      if (loans.length === 0 && page === 1) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">No loans found.</td></tr>';
-        return;
-      }
-
-      const loansHtml = loans.map(l => `
-        <tr>
-          <td>${l.id}</td>
-          <td>${l.application_id || ('LOAN-' + l.id)}</td>
-          <td>MWK ${Number(l.amount).toLocaleString()}</td>
-          <td>MWK ${Number(l.remaining_balance || 0).toLocaleString()}</td>
-          <td><span class="badge bg-${l.status === 'approved' ? 'success' : (l.status === 'active' ? 'primary' : 'secondary')}">${l.status}</span></td>
-          <td>${l.applied_at ? new Date(l.applied_at).toLocaleDateString() : ''}</td>
-          <td>${l.due_date ? new Date(l.due_date).toLocaleDateString() : ''}</td>
-        </tr>
-      `).join('');
-
-      if (page === 1) {
-        tbody.innerHTML = loansHtml;
-      } else {
-        tbody.insertAdjacentHTML('beforeend', loansHtml);
-      }
-
-      // Add search functionality
-      const searchInput = document.getElementById('loans-search');
-      if (searchInput && page === 1) {
-        searchInput.addEventListener('input', () => {
-          const query = searchInput.value.toLowerCase();
-          const rows = tbody.querySelectorAll('tr');
-          rows.forEach(row => {
-            const text = row.textContent.toLowerCase();
-            row.style.display = text.includes(query) ? '' : 'none';
-          });
-        });
-      }
-
-      // Add pagination
-      if (pagination.total_pages > 1 && page === 1) {
-        renderPagination(paginationContainer, pagination, 'loans');
-      }
-
-      // Add load more button if there are more pages
-      if (pagination.has_next && !document.getElementById('loans-load-more')) {
-        const loadMoreBtn = document.createElement('div');
-        loadMoreBtn.className = 'text-center mt-3';
-        loadMoreBtn.innerHTML = '<button id="loans-load-more" class="btn btn-outline-primary">Load More Loans</button>';
-        tbody.parentNode.parentNode.parentNode.insertBefore(loadMoreBtn, paginationContainer);
-        
-        document.getElementById('loans-load-more').addEventListener('click', () => {
-          loadUserLoans(page + 1);
-        });
-      }
-
-    } catch (e) {
-      console.error('loadUserLoans failed', e);
-      if (page === 1) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger p-4">Failed to load loans. <button class="btn btn-sm btn-outline-danger ms-2" onclick="loadUserLoans()">Retry</button></td></tr>';
-      }
-    }
-  }
-
-  // Payments loader: fills stats and table
-  async function loadUserPayments(page = 1) {
-    const tbody = document.getElementById('payments-history-tbody');
-    const paginationContainer = document.getElementById('payments-pagination');
-    const totalPaymentsEl = document.getElementById('total-payments-count');
-    const totalCollectedEl = document.getElementById('total-collected');
-    const pendingCountEl = document.getElementById('pending-payments-count');
-    const lastPaymentDateEl = document.getElementById('last-payment-date');
-
-    if (page === 1) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center p-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading payments...</span></div></td></tr>';
-      if (paginationContainer) paginationContainer.innerHTML = '';
-    }
-
-    try {
-      const resp = await fetch(`/payments/api/payment-history/?page=${page}&per_page=20`, { credentials: 'same-origin' });
-      if (!resp.ok) throw new Error('Failed to load payments');
-      const data = await resp.json();
-      if (!data.success || !data.data) {
-        if (page === 1) {
-          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">No payments found.</td></tr>';
-        }
-        return;
-      }
-
-      const payments = data.data.payments || [];
-      const pending = data.data.pending_payments || [];
-      const pagination = data.pagination || {};
-
-      if (page === 1) {
-        const totalPayments = data.data.total_payments || 0;
-        const totalCollected = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
-
-        totalPaymentsEl.textContent = totalPayments;
-        totalCollectedEl.textContent = `MWK ${totalCollected.toLocaleString()}`;
-        pendingCountEl.textContent = (pending && pending.length) || data.data.total_pending || 0;
-        lastPaymentDateEl.textContent = payments.length > 0 ? new Date(payments[0].payment_date).toLocaleDateString() : '-';
-
-        tbody.innerHTML = '';
-      }
-
-      if (payments.length === 0 && page === 1) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted p-4">No payments found.</td></tr>';
-        return;
-      }
-
-      const paymentsHtml = payments.map(p => `
-        <tr>
-          <td>${new Date(p.payment_date).toLocaleString()}</td>
-          <td>MWK ${Number(p.amount).toLocaleString()}</td>
-          <td>${p.loan_application_id || p.loan_id}</td>
-          <td>${p.payment_method}</td>
-          <td>${p.status}</td>
-          <td>${p.transaction_id || p.tx_ref || ''}</td>
-          <td>
-            ${p.status === 'completed' || p.status === 'successful' ? 
-              `<a href="/payments/receipt/${p.id}/" target="_blank" class="btn btn-sm btn-outline-primary" title="Download Receipt">
-                <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
-                  <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                </svg>
-                Receipt
-              </a>` : 
-              '<span class="text-muted">-</span>'
+            async function loadHistoryData() {
+              try {
+                // Load both tabs data initially
+                await Promise.all([
+                  loadLoansHistory(),
+                  loadPaymentsHistory()
+                ]);
+                
+                // Load charts
+                loadTrendCharts();
+              } catch (error) {
+                console.error('Error loading history data:', error);
+                showErrorMessage('Failed to load history data');
+              }
             }
-          </td>
-        </tr>
-      `).join('');
-
-      if (page === 1) {
-        tbody.innerHTML = paymentsHtml;
-      } else {
-        tbody.insertAdjacentHTML('beforeend', paymentsHtml);
-      }
-
-      // Add search functionality
-      const searchInput = document.getElementById('payments-search');
-      if (searchInput && page === 1) {
-        searchInput.addEventListener('input', () => {
-          const query = searchInput.value.toLowerCase();
-          const rows = tbody.querySelectorAll('tr');
-          rows.forEach(row => {
-            const text = row.textContent.toLowerCase();
-            row.style.display = text.includes(query) ? '' : 'none';
-          });
-        });
-      }
-
-      // Add pagination
-      if (pagination.total_pages > 1 && page === 1) {
-        renderPagination(paginationContainer, pagination, 'payments');
-      }
-
-      // Add load more button if there are more pages
-      if (pagination.has_next && !document.getElementById('payments-load-more')) {
-        const loadMoreBtn = document.createElement('div');
-        loadMoreBtn.className = 'text-center mt-3';
-        loadMoreBtn.innerHTML = '<button id="payments-load-more" class="btn btn-outline-primary">Load More Payments</button>';
-        tbody.parentNode.parentNode.parentNode.insertBefore(loadMoreBtn, paginationContainer);
-        
-        document.getElementById('payments-load-more').addEventListener('click', () => {
-          loadUserPayments(page + 1);
-        });
-      }
-
-    } catch (e) {
-      console.error('loadUserPayments failed', e);
-      if (page === 1) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger p-4">Failed to load payments. <button class="btn btn-sm btn-outline-danger ms-2" onclick="loadUserPayments()">Retry</button></td></tr>';
-      }
-    }
-  }
-
-  // Pagination renderer with production-ready features
-  function renderPagination(container, pagination, type) {
-    if (!container) return;
-
-    const { current_page, total_pages, has_previous, has_next } = pagination;
-    const loadFunction = type === 'activity' ? loadUserActivity : type === 'loans' ? loadUserLoans : loadUserPayments;
-
-    let html = `<nav aria-label="${type.charAt(0).toUpperCase() + type.slice(1)} pagination" role="navigation">
-      <ul class="pagination justify-content-center pagination-sm">`;
-
-    // Previous button
-    html += `<li class="page-item ${!has_previous ? 'disabled' : ''}">
-      <a class="page-link" href="#" onclick="event.preventDefault(); ${has_previous ? `${loadFunction.name}(${current_page - 1})` : ''}"
-         aria-label="Go to previous page" aria-disabled="${!has_previous}">
-        <span aria-hidden="true">&laquo;</span>
-        <span class="visually-hidden">Previous</span>
-      </a>
-    </li>`;
-
-    // Page numbers with smart display
-    const delta = 2; // Number of pages to show on each side
-    const range = [];
-    const rangeWithDots = [];
-
-    for (let i = Math.max(2, current_page - delta); i <= Math.min(total_pages - 1, current_page + delta); i++) {
-      range.push(i);
-    }
-
-    if (current_page - delta > 2) {
-      rangeWithDots.push(1, '...');
-    } else {
-      rangeWithDots.push(1);
-    }
-
-    rangeWithDots.push(...range);
-
-    if (current_page + delta < total_pages - 1) {
-      rangeWithDots.push('...', total_pages);
-    } else if (total_pages > 1) {
-      rangeWithDots.push(total_pages);
-    }
-
-    rangeWithDots.forEach(page => {
-      if (page === '...') {
-        html += '<li class="page-item disabled"><span class="page-link">...</span></li>';
-      } else {
-        html += `<li class="page-item ${page === current_page ? 'active' : ''}">
-          <a class="page-link" href="#" onclick="event.preventDefault(); ${loadFunction.name}(${page})"
-             aria-label="Go to page ${page}" aria-current="${page === current_page ? 'page' : 'false'}">${page}</a>
-        </li>`;
-      }
-    });
-
-    // Next button
-    html += `<li class="page-item ${!has_next ? 'disabled' : ''}">
-      <a class="page-link" href="#" onclick="event.preventDefault(); ${has_next ? `${loadFunction.name}(${current_page + 1})` : ''}"
-         aria-label="Go to next page" aria-disabled="${!has_next}">
-        <span aria-hidden="true">&raquo;</span>
-        <span class="visually-hidden">Next</span>
-      </a>
-    </li>`;
-
-    html += '</ul></nav>';
-
-    // Add page info for screen readers
-    html += `<div class="visually-hidden" aria-live="polite" aria-atomic="true">
-      Page ${current_page} of ${total_pages}, showing ${type} results
-    </div>`;
-
-    container.innerHTML = html;
-
-    // Add keyboard navigation
-    const paginationLinks = container.querySelectorAll('.page-link:not(.disabled)');
-    paginationLinks.forEach(link => {
-      link.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          link.click();
-        }
-      });
-    });
-  }
-
-  // Initialize and bind events
-  document.addEventListener('DOMContentLoaded', function() {
-    loadUserActivity();
-
-    document.getElementById('loans-tab').addEventListener('shown.bs.tab', loadUserLoans);
-    document.getElementById('payments-tab').addEventListener('shown.bs.tab', loadUserPayments);
-  });
-</script>
-
-<!-- Enhanced History Page Styles -->
-<style>
-/* Runtime transitions and animations */
-.card, .list-group-item, .modal-content, .alert, .progress, .table, .table tbody tr {
-    transition: transform .28s ease, box-shadow .28s ease, opacity .32s ease, background-color .18s ease;
-    will-change: transform, opacity;
-}
-
-.card {
-    opacity: 0;
-    transform: translateY(8px);
-    border-radius: 0.75rem;
-    backdrop-filter: blur(10px);
-    background: rgba(255, 255, 255, 0.95) !important;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    font-size: 0.9rem;
-}
-.card-body {
-    padding: 0.5rem;
-}
-.card h4 {
-    font-size: 1rem;
-}
-.card h5 {
-    font-size: 0.9rem;
-}
-.card h6 {
-    font-size: 0.8rem;
-}
-.small {
-    font-size: 0.7rem;
-}
-.x-small {
-    font-size: 0.65rem;
-}
-.stagger-1 { animation-delay: 0s; }
-.stagger-2 { animation-delay: 0.1s; }
-.stagger-3 { animation-delay: 0.2s; }
-.stagger-4 { animation-delay: 0.3s; }
-.list-group-item { opacity: 0; transform: translateY(6px); }
-.modal-content { transition: transform .18s ease, opacity .18s ease; }
-
-.card:hover, .list-group-item:hover { transform: translateY(-6px); box-shadow: 0 10px 30px rgba(13,110,253,0.12); }
-
-.card:focus-within { box-shadow: 0 8px 24px rgba(13,110,253,0.10); }
-
-.progress-bar { transition: width .7s cubic-bezier(.2,.9,.3,1); box-shadow: inset 0 -6px 12px rgba(13,110,253,0.06); }
-
-.alert { opacity: 0; transform: translateY(-6px); }
-
-body.loaded .card, body.loaded .list-group-item, body.loaded .alert { opacity: 1; transform: translateY(0); }
-
-@media (prefers-reduced-motion: reduce) {
-    .card, .list-group-item, .alert, .progress-bar { transition: none !important; }
-}
-
-/* Avatar styles */
-.avatar-sm {
-    width: 2rem;
-    height: 2rem;
-}
-.avatar-xs {
-    width: 1.5rem;
-    height: 1.5rem;
-}
-.avatar-name {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    font-size: 1rem;
-}
-
-/* Enhanced color classes */
-.text-600 { color: #6c757d !important; }
-.text-700 { color: #495057 !important; }
-.text-900 { color: #212529 !important; }
-.bg-100 { background-color: #f8f9fa !important; }
-.fs-10 { font-size: 0.75rem !important; }
-.fs-9 { font-size: 0.8rem !important; }
-.fs-8 { font-size: 0.7rem !important; }
-.fw-semi-bold { font-weight: 600 !important; }
-
-/* Enhanced card styles */
-.hover-lift {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-.hover-lift:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
-}
-
-.history-card {
-    transition: all 0.3s ease;
-    border-radius: 1rem;
-    overflow: hidden;
-}
-
-.history-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 35px rgba(0,0,0,0.15) !important;
-}
-
-/* Button enhancements */
-.btn {
-    transition: all 0.2s ease;
-    border-radius: 0.5rem;
-}
-.btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-}
-
-/* Tab enhancements */
-.nav-tabs .nav-link {
-    border: none;
-    border-radius: 0.5rem 0.5rem 0 0;
-    transition: all 0.3s ease;
-    background: rgba(248,249,250,0.8);
-    margin-right: 0.25rem;
-}
-
-.nav-tabs .nav-link.active {
-    background: linear-gradient(135deg, #007bff, #0056b3);
-    color: white;
-    box-shadow: 0 4px 15px rgba(0,123,255,0.3);
-}
-
-.nav-tabs .nav-link:hover {
-    background: rgba(0,123,255,0.1);
-    transform: translateY(-1px);
-}
-
-/* Table enhancements */
-.table {
-    border-radius: 0.75rem;
-    overflow: hidden;
-    background: rgba(255,255,255,0.95);
-    backdrop-filter: blur(10px);
-}
-
-.table thead th {
-    background: linear-gradient(135deg, rgba(0,123,255,0.1), rgba(23,162,184,0.1));
-    border: none;
-    font-weight: 600;
-    text-transform: uppercase;
-    font-size: 0.75rem;
-    letter-spacing: 0.5px;
-}
-
-.table tbody tr {
-    transition: all 0.2s ease;
-}
-
-.table tbody tr:hover {
-    background: rgba(0,123,255,0.05);
-    transform: scale(1.01);
-}
-
-/* Loading animation */
-@keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-}
-
-.loading {
-    animation: pulse 1.5s ease-in-out infinite;
-}
-
-/* Status badges */
-.status-badge {
-    padding: 0.25rem 0.5rem;
-    border-radius: 1rem;
-    font-size: 0.7rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.status-approved { background: rgba(40,167,69,0.1); color: #155724; }
-.status-active { background: rgba(0,123,255,0.1); color: #004085; }
-.status-pending { background: rgba(255,193,7,0.1); color: #856404; }
-.status-rejected { background: rgba(220,53,69,0.1); color: #721c24; }
-.status-completed { background: rgba(40,167,69,0.1); color: #155724; }
-
-/* Gradient backgrounds for cards */
-.bg-gradient-primary { background: linear-gradient(135deg, #007bff, #0056b3); }
-.bg-gradient-success { background: linear-gradient(135deg, #28a745, #20c997); }
-.bg-gradient-warning { background: linear-gradient(135deg, #ffc107, #fd7e14); }
-.bg-gradient-info { background: linear-gradient(135deg, #17a2b8, #117a8b); }
-
-/* Enhanced container */
-.history-container {
-    background: linear-gradient(135deg, rgba(248,249,250,0.8), rgba(255,255,255,0.9));
-    border-radius: 1rem;
-    padding: 2rem;
-    backdrop-filter: blur(15px);
-    border: 1px solid rgba(255,255,255,0.2);
-    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-}
-
-/* Animation classes */
-.fade-in-up {
-    animation: fadeInUp 0.6s ease forwards;
-}
-
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(30px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Responsive enhancements */
-@media (max-width: 768px) {
-    .history-container {
-        padding: 1rem;
-        margin: 0.5rem;
-    }
-
-    .card {
-        margin-bottom: 1rem;
-    }
-
-    .nav-tabs .nav-link {
-        font-size: 0.8rem;
-        padding: 0.5rem 0.75rem;
-    }
-}
-
-/* Production-ready enhancements */
-
-/* Performance optimizations */
-.card, .table, .btn, .nav-tabs .nav-link {
-    contain: layout style paint;
-    will-change: auto;
-}
-
-/* Focus management for accessibility */
-.activity-item:focus,
-.table tbody tr:focus,
-.btn:focus,
-.nav-tabs .nav-link:focus {
-    outline: 2px solid #007bff;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-}
-
-/* High contrast mode support */
-@media (prefers-contrast: high) {
-    .card {
-        border: 2px solid #000;
-    }
-    .table thead th {
-        border-bottom: 2px solid #000;
-    }
-    .nav-tabs .nav-link.active {
-        border-bottom: 3px solid #000;
-    }
-}
-
-/* Reduced motion support */
-@media (prefers-reduced-motion: reduce) {
-    .card, .list-group-item, .alert, .progress-bar,
-    .hover-lift, .history-card, .btn, .nav-tabs .nav-link {
-        transition: none !important;
-        animation: none !important;
-    }
-    .fade-in-up {
-        animation: none !important;
-        opacity: 1 !important;
-        transform: none !important;
-    }
-}
-
-/* Print styles */
-@media print {
-    .nav-tabs, .pagination, .btn, .spinner-border,
-    #activity-search, #loans-search, #payments-search {
-        display: none !important;
-    }
-    .history-container {
-        box-shadow: none;
-        border: 1px solid #000;
-    }
-    .table-responsive {
-        max-height: none;
-        overflow: visible;
-    }
-}
-
-/* Loading skeleton styles */
-.skeleton {
-    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-    background-size: 200% 100%;
-    animation: loading 1.5s infinite;
-}
-
-@keyframes loading {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-}
-
-/* Error states */
-.error-state {
-    background: rgba(220, 53, 69, 0.1);
-    border: 1px solid rgba(220, 53, 69, 0.2);
-    border-radius: 0.5rem;
-}
-
-.empty-state {
-    background: rgba(248, 249, 250, 0.5);
-    border: 1px dashed rgba(108, 117, 125, 0.3);
-    border-radius: 0.5rem;
-}
-
-/* Toast improvements */
-.toast-container .toast {
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-/* Mobile optimizations */
-@media (max-width: 576px) {
-    .history-container {
-        padding: 1rem 0.5rem;
-        margin: 0.5rem;
-    }
-
-    .card-body {
-        padding: 0.75rem;
-    }
-
-    .table-responsive {
-        font-size: 0.75rem;
-    }
-
-    .nav-tabs .nav-link {
-        padding: 0.5rem 0.75rem;
-        font-size: 0.85rem;
-    }
-
-    .activity-item {
-        padding: 0.75rem 0;
-    }
-
-    .activity-item .ms-3 {
-        margin-left: 0.75rem !important;
-    }
-}
-
-/* Dark mode support (if needed in future) */
-@media (prefers-color-scheme: dark) {
-    .history-container {
-        background: linear-gradient(135deg, rgba(33, 37, 41, 0.8), rgba(52, 58, 64, 0.9));
-        border-color: rgba(255, 255, 255, 0.1);
-    }
-
-    .card {
-        background: rgba(33, 37, 41, 0.9) !important;
-        border-color: rgba(255, 255, 255, 0.1);
-    }
-
-    .table {
-        background: rgba(33, 37, 41, 0.9);
-    }
-
-    .table thead th {
-        background: linear-gradient(135deg, rgba(52, 58, 64, 0.8), rgba(73, 80, 87, 0.8));
-        border-color: rgba(255, 255, 255, 0.1);
-    }
-}
-</style>
-
-<script>
-// Add loaded class for animations
-document.addEventListener('DOMContentLoaded', function () {
-    setTimeout(() => {
-        document.body.classList.add('loaded');
-    }, 100);
-
-    // Add fade-in animation to cards
-    const cards = document.querySelectorAll('.card');
-    cards.forEach((card, index) => {
-        card.classList.add('fade-in-up');
-        card.style.animationDelay = `${index * 0.1}s`;
-    });
-});
-
-// Performance monitoring (development only)
-if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-    // Add performance marks for debugging
-    window.historyPerformanceMarks = [];
-
-    function markPerformance(label) {
-        window.historyPerformanceMarks.push({
-            label,
-            timestamp: performance.now()
-        });
-    }
-
-    // Mark key interactions
-    document.addEventListener('DOMContentLoaded', () => markPerformance('DOMContentLoaded'));
-    window.addEventListener('load', () => markPerformance('PageLoaded'));
-
-    // Monitor function calls
-    const originalLoadUserActivity = loadUserActivity;
-    window.loadUserActivity = function(...args) {
-        markPerformance('loadUserActivity start');
-        return originalLoadUserActivity.apply(this, args).finally(() => {
-            markPerformance('loadUserActivity end');
-        });
-    };
-
-    // Expose for debugging
-    window.getHistoryPerformance = () => {
-        console.table(window.historyPerformanceMarks);
-        return window.historyPerformanceMarks;
-    };
-
-    console.log('🚀 History page performance monitoring enabled. Use getHistoryPerformance() to view metrics.');
-}
-</script>
+
+            async function loadLoansHistory(page = 1) {
+              try {
+                // Show skeleton loading
+                showLoansSkeletonLoading();
+                
+                const filters = getLoansFilters();
+                const queryParams = new URLSearchParams({
+                  page: page,
+                  page_size: pageSize,
+                  ...filters
+                });
+
+                const response = await fetch(`/user/api/loans-history/?${queryParams}`);
+                if (!response.ok) throw new Error('Failed to fetch loans history');
+                
+                const data = await response.json();
+                
+                // Hide skeleton and show content
+                hideLoansSkeletonLoading();
+                
+                // Update statistics
+                updateLoansStatistics(data.statistics);
+                
+                // Update table
+                populateLoansTable(data.loans);
+                
+                // Update pagination
+                updateLoansPagination(data.pagination);
+                
+                // Update counts
+                document.getElementById('loans-count').textContent = data.pagination.total || 0;
+                
+              } catch (error) {
+                console.error('Error loading loans history:', error);
+                hideLoansSkeletonLoading();
+                document.getElementById('loans-history-tbody').innerHTML = 
+                  '<tr><td colspan="9" class="text-center text-danger py-3">Failed to load loans history</td></tr>';
+              }
+            }
+
+            async function loadPaymentsHistory(page = 1) {
+              try {
+                // Show skeleton loading
+                showPaymentsSkeletonLoading();
+                
+                const filters = getPaymentsFilters();
+                const queryParams = new URLSearchParams({
+                  page: page,
+                  page_size: pageSize,
+                  ...filters
+                });
+
+                const response = await fetch(`/user/api/payments-history/?${queryParams}`);
+                if (!response.ok) throw new Error('Failed to fetch payments history');
+                
+                const data = await response.json();
+                
+                // Hide skeleton and show content
+                hidePaymentsSkeletonLoading();
+                
+                // Update statistics
+                updatePaymentsStatistics(data.statistics);
+                
+                // Update table
+                populatePaymentsTable(data.payments);
+                
+                // Update pagination
+                updatePaymentsPagination(data.pagination);
+                
+                // Update counts
+                document.getElementById('payments-count').textContent = data.pagination.total || 0;
+                
+              } catch (error) {
+                console.error('Error loading payments history:', error);
+                hidePaymentsSkeletonLoading();
+                document.getElementById('payments-history-tbody').innerHTML = 
+                  '<tr><td colspan="10" class="text-center text-danger py-3">Failed to load payments history</td></tr>';
+              }
+            }
+
+            function showLoansSkeletonLoading() {
+              document.getElementById('loans-stats-skeleton').style.display = 'flex';
+              document.getElementById('loans-stats-content').style.display = 'none';
+              // Table skeleton is already visible by default
+            }
+
+            function hideLoansSkeletonLoading() {
+              document.getElementById('loans-stats-skeleton').style.display = 'none';
+              document.getElementById('loans-stats-content').style.display = 'flex';
+              // Hide skeleton rows
+              const skeletonRows = document.querySelectorAll('#loans-history-tbody .skeleton-row');
+              skeletonRows.forEach(row => row.style.display = 'none');
+            }
+
+            function showPaymentsSkeletonLoading() {
+              document.getElementById('payments-stats-skeleton').style.display = 'flex';
+              document.getElementById('payments-stats-content').style.display = 'none';
+              // Table skeleton is already visible by default
+            }
+
+            function hidePaymentsSkeletonLoading() {
+              document.getElementById('payments-stats-skeleton').style.display = 'none';
+              document.getElementById('payments-stats-content').style.display = 'flex';
+              // Hide skeleton rows
+              const skeletonRows = document.querySelectorAll('#payments-history-tbody .skeleton-row');
+              skeletonRows.forEach(row => row.style.display = 'none');
+            }
+
+            function getLoansFilters() {
+              return {
+                search: document.getElementById('loanSearch').value.trim(),
+                status: document.getElementById('loanStatusFilter').value,
+                date_range: document.getElementById('loanDateFilter').value,
+                amount_range: document.getElementById('loanAmountFilter').value
+              };
+            }
+
+            function getPaymentsFilters() {
+              return {
+                search: document.getElementById('paymentSearch').value.trim(),
+                payment_status: document.getElementById('paymentStatusFilter').value,
+                verification_status: document.getElementById('verificationStatusFilter').value,
+                date_range: document.getElementById('paymentDateFilter').value
+              };
+            }
+
+            function updateLoansStatistics(stats) {
+              document.getElementById('total-loans-history').textContent = stats.total_loans || 0;
+              document.getElementById('total-amount-history').textContent = 'MWK ' + parseFloat(stats.total_amount || 0).toLocaleString();
+              document.getElementById('avg-loan-size').textContent = 'MWK ' + parseFloat(stats.avg_amount || 0).toLocaleString();
+              document.getElementById('loan-success-rate').textContent = (stats.success_rate || 0).toFixed(1) + '%';
+            }
+
+            function updatePaymentsStatistics(stats) {
+              document.getElementById('total-payments-history').textContent = stats.total_payments || 0;
+              document.getElementById('total-collected').textContent = 'MWK ' + parseFloat(stats.total_collected || 0).toLocaleString();
+              document.getElementById('avg-payment-amount').textContent = 'MWK ' + parseFloat(stats.avg_amount || 0).toLocaleString();
+              document.getElementById('payment-success-rate').textContent = (stats.success_rate || 0).toFixed(1) + '%';
+            }
+
+            function populateLoansTable(loans) {
+              const tbody = document.getElementById('loans-history-tbody');
+              
+              if (!loans || loans.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-3">No loans found matching the current filters</td></tr>';
+                return;
+              }
+
+              tbody.innerHTML = loans.map(loan => `
+                <tr class="clickable-row" role="link" tabindex="0" data-href="/user/loans/${loan.id}/">
+                  <td><a href="/user/loans/${loan.id}/" class="text-decoration-none">#${loan.id}</a></td>
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <span class="fw-medium">${loan.borrower_name}</span>
+                    </div>
+                  </td>
+                  <td>MWK ${parseFloat(loan.amount).toLocaleString()}</td>
+                  <td>${loan.duration} weeks</td>
+                  <td>${loan.interest_rate}%</td>
+                  <td><span class="badge badge-subtle-${getStatusColor(loan.status)}">${formatStatus(loan.status)}</span></td>
+                  <td>${formatDate(loan.application_date)}</td>
+                  <td>${loan.due_date ? formatDate(loan.due_date) : '-'}</td>
+                  <td>
+                    <div class="dropdown">
+                      <button class="btn btn-link btn-sm" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-ellipsis-v"></i>
+                      </button>
+                      <ul class="dropdown-menu dropdown-menu-end" style="z-index: 1050;">
+                        <li><a class="dropdown-item" href="/user/loans/${loan.id}/">
+                          <i class="fas fa-eye me-2"></i>View Details
+                        </a></li>
+                        <li><a class="dropdown-item" href="/user/payments/?loan_id=${loan.id}">
+                          <i class="fas fa-credit-card me-2"></i>View Payments
+                        </a></li>
+                      </ul>
+                    </div>
+                  </td>
+                  <td>
+              `).join('');
+            }
+
+            function populatePaymentsTable(payments) {
+              const tbody = document.getElementById('payments-history-tbody');
+              
+              if (!payments || payments.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-3">No payments found matching the current filters</td></tr>';
+                return;
+              }
+
+              tbody.innerHTML = payments.map(payment => `
+                <tr class="clickable-row" role="link" tabindex="0" data-href="/user/payments-history/${payment.id}/">
+                  <td><a href="/user/payments-history/${payment.id}/" class="text-decoration-none">#${payment.id}</a></td>
+                  <td><a href="/user/loans/${payment.loan_id}/" class="text-decoration-none">#${payment.loan_id}</a></td>
+                  <td>${payment.borrower_name}</td>
+                  <td>MWK ${parseFloat(payment.amount).toLocaleString()}</td>
+                  <td>
+                    ${payment.payment_method ? `<span class="badge bg-secondary">${payment.payment_method}</span>` : '-'}
+                  </td>
+                  <td><span class="badge badge-subtle-${getStatusColor(payment.status)}">${formatStatus(payment.status)}</span></td>
+                  <td><span class="badge badge-subtle-${getVerificationColor(payment.verification_status)}">${formatStatus(payment.verification_status)}</span></td>
+                  <td>
+                    ${payment.transaction_id ? 
+                      `<code style="font-size: 0.65rem;">${payment.transaction_id.substring(0, 10)}...</code>` : 
+                      '-'
+                    }
+                  </td>
+                  <td>${formatDate(payment.payment_date)}</td>
+                  <td>
+                    <div class="dropdown">
+                      <button class="btn btn-link btn-sm" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-ellipsis-v"></i>
+                      </button>
+                      <ul class="dropdown-menu dropdown-menu-end" style="z-index: 1050;">
+                        <li><a class="dropdown-item" href="/user/payments-history/${payment.id}/">
+                          <i class="fas fa-eye me-2"></i>View Details
+                        </a></li>
+                      </ul>
+                    </div>
+                  </td>
+                  <td>
+              `).join('');
+            }
+
+            function updateLoansPagination(pagination) {
+              const paginationInfo = document.getElementById('loans-pagination-info');
+              const paginationNav = document.getElementById('loans-pagination');
+              
+              paginationInfo.textContent = `Showing ${pagination.start} - ${pagination.end} of ${pagination.total} entries`;
+              
+              if (pagination.total_pages <= 1) {
+                paginationNav.innerHTML = '';
+                return;
+              }
+
+              let paginationHtml = '';
+              
+              // Previous button
+              paginationHtml += `
+                <li class="page-item ${pagination.has_previous ? '' : 'disabled'}">
+                  <a class="page-link" href="#" onclick="${pagination.has_previous ? `loadLoansHistory(${pagination.current_page - 1}); return false;` : 'return false;'}" style="font-size: 0.7rem; cursor: pointer;">
+                    <i class="fas fa-chevron-left me-1"></i>Previous
+                  </a>
+                </li>
+              `;
+
+              // First page button if current page > 3
+              if (pagination.current_page > 3) {
+                paginationHtml += `
+                  <li class="page-item">
+                    <a class="page-link" href="#" onclick="loadLoansHistory(1); return false;" style="font-size: 0.7rem; cursor: pointer;">1</a>
+                  </li>
+                `;
+                if (pagination.current_page > 4) {
+                  paginationHtml += `<li class="page-item disabled"><span class="page-link" style="font-size: 0.7rem;">...</span></li>`;
+                }
+              }
+
+              // Page numbers
+              const startPage = Math.max(1, pagination.current_page - 2);
+              const endPage = Math.min(pagination.total_pages, pagination.current_page + 2);
+              
+              for (let i = startPage; i <= endPage; i++) {
+                paginationHtml += `
+                  <li class="page-item ${i === pagination.current_page ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="loadLoansHistory(${i}); return false;" style="font-size: 0.7rem; cursor: pointer;">${i}</a>
+                  </li>
+                `;
+              }
+
+              // Last page button if current page < total_pages - 2
+              if (pagination.current_page < pagination.total_pages - 2) {
+                if (pagination.current_page < pagination.total_pages - 3) {
+                  paginationHtml += `<li class="page-item disabled"><span class="page-link" style="font-size: 0.7rem;">...</span></li>`;
+                }
+                paginationHtml += `
+                  <li class="page-item">
+                    <a class="page-link" href="#" onclick="loadLoansHistory(${pagination.total_pages}); return false;" style="font-size: 0.7rem; cursor: pointer;">${pagination.total_pages}</a>
+                  </li>
+                `;
+              }
+
+              // Next button
+              paginationHtml += `
+                <li class="page-item ${pagination.has_next ? '' : 'disabled'}">
+                  <a class="page-link" href="#" onclick="${pagination.has_next ? `loadLoansHistory(${pagination.current_page + 1}); return false;` : 'return false;'}" style="font-size: 0.7rem; cursor: pointer;">
+                    Next<i class="fas fa-chevron-right ms-1"></i>
+                  </a>
+                </li>
+              `;
+
+              paginationNav.innerHTML = paginationHtml;
+            }
+
+            function updatePaymentsPagination(pagination) {
+              const paginationInfo = document.getElementById('payments-pagination-info');
+              const paginationNav = document.getElementById('payments-pagination');
+              
+              paginationInfo.textContent = `Showing ${pagination.start} - ${pagination.end} of ${pagination.total} entries`;
+              
+              if (pagination.total_pages <= 1) {
+                paginationNav.innerHTML = '';
+                return;
+              }
+
+              let paginationHtml = '';
+              
+              // Previous button
+              paginationHtml += `
+                <li class="page-item ${pagination.has_previous ? '' : 'disabled'}">
+                  <a class="page-link" href="#" onclick="${pagination.has_previous ? `loadPaymentsHistory(${pagination.current_page - 1}); return false;` : 'return false;'}" style="font-size: 0.7rem; cursor: pointer;">
+                    <i class="fas fa-chevron-left me-1"></i>Previous
+                  </a>
+                </li>
+              `;
+
+              // First page button if current page > 3
+              if (pagination.current_page > 3) {
+                paginationHtml += `
+                  <li class="page-item">
+                    <a class="page-link" href="#" onclick="loadPaymentsHistory(1); return false;" style="font-size: 0.7rem; cursor: pointer;">1</a>
+                  </li>
+                `;
+                if (pagination.current_page > 4) {
+                  paginationHtml += `<li class="page-item disabled"><span class="page-link" style="font-size: 0.7rem;">...</span></li>`;
+                }
+              }
+
+              // Page numbers
+              const startPage = Math.max(1, pagination.current_page - 2);
+              const endPage = Math.min(pagination.total_pages, pagination.current_page + 2);
+              
+              for (let i = startPage; i <= endPage; i++) {
+                paginationHtml += `
+                  <li class="page-item ${i === pagination.current_page ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="loadPaymentsHistory(${i}); return false;" style="font-size: 0.7rem; cursor: pointer;">${i}</a>
+                  </li>
+                `;
+              }
+
+              // Last page button if current page < total_pages - 2
+              if (pagination.current_page < pagination.total_pages - 2) {
+                if (pagination.current_page < pagination.total_pages - 3) {
+                  paginationHtml += `<li class="page-item disabled"><span class="page-link" style="font-size: 0.7rem;">...</span></li>`;
+                }
+                paginationHtml += `
+                  <li class="page-item">
+                    <a class="page-link" href="#" onclick="loadPaymentsHistory(${pagination.total_pages}); return false;" style="font-size: 0.7rem; cursor: pointer;">${pagination.total_pages}</a>
+                  </li>
+                `;
+              }
+
+              // Next button
+              paginationHtml += `
+                <li class="page-item ${pagination.has_next ? '' : 'disabled'}">
+                  <a class="page-link" href="#" onclick="${pagination.has_next ? `loadPaymentsHistory(${pagination.current_page + 1}); return false;` : 'return false;'}" style="font-size: 0.7rem; cursor: pointer;">
+                    Next<i class="fas fa-chevron-right ms-1"></i>
+                  </a>
+                </li>
+              `;
+
+              paginationNav.innerHTML = paginationHtml;
+            }
+
+            async function loadTrendCharts() {
+              try {
+                const response = await fetch('/user/api/history-analytics/');
+                if (!response.ok) throw new Error('Failed to fetch analytics data');
+                
+                const data = await response.json();
+                
+                renderLoansTrendChart(data.loans_trend);
+                renderPaymentsStatusChart(data.payments_distribution);
+              } catch (error) {
+                console.error('Error loading trend charts:', error);
+              }
+            }
+
+            function renderLoansTrendChart(trendData) {
+              const ctx = document.getElementById('loans-trend-chart');
+              
+              if (loansTrendChart) {
+                loansTrendChart.destroy();
+              }
+
+              loansTrendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                  labels: trendData.labels || [],
+                  datasets: [{
+                    label: 'Loans Applied',
+                    data: trendData.applications || [],
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                  }, {
+                    label: 'Loans Approved',
+                    data: trendData.approvals || [],
+                    borderColor: '#27ae60',
+                    backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                  }]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: {
+                      position: 'top',
+                      labels: {
+                        font: { size: 11 }
+                      }
+                    }
+                  },
+                  scales: {
+                    y: {
+                      beginAtZero: true,
+                      ticks: {
+                        font: { size: 10 }
+                      }
+                    },
+                    x: {
+                      ticks: {
+                        font: { size: 10 }
+                      }
+                    }
+                  }
+                }
+              });
+            }
+
+            function renderPaymentsStatusChart(distributionData) {
+              const ctx = document.getElementById('payments-status-chart');
+              
+              if (paymentsStatusChart) {
+                paymentsStatusChart.destroy();
+              }
+
+              paymentsStatusChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                  labels: distributionData.labels || [],
+                  datasets: [{
+                    data: distributionData.values || [],
+                    backgroundColor: [
+                      '#27ae60', // completed
+                      '#f39c12', // pending
+                      '#3498db', // processing
+                      '#e74c3c', // failed
+                      '#95a5a6', // cancelled
+                      '#9b59b6'  // refunded
+                    ]
+                  }]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: {
+                      position: 'right',
+                      labels: {
+                        font: { size: 10 }
+                      }
+                    }
+                  }
+                }
+              });
+            }
+
+            // Utility functions
+            function getStatusColor(status) {
+              const colors = {
+                'pending': 'warning',
+                'approved': 'success',
+                'active': 'primary',
+                'overdue': 'danger',
+                'paid': 'secondary',
+                'defaulted': 'dark',
+                'cancelled': 'warning',
+                'processing': 'info',
+                'completed': 'success',
+                'failed': 'danger',
+                'refunded': 'secondary'
+              };
+              return colors[status] || 'secondary';
+            }
+
+            function getVerificationColor(status) {
+              const colors = {
+                'not_verified': 'warning',
+                'verifying': 'info',
+                'verified': 'success',
+                'verification_failed': 'danger'
+              };
+              return colors[status] || 'secondary';
+            }
+
+            function formatStatus(status) {
+              return status.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+            }
+
+            function formatDate(dateString) {
+              if (!dateString) return '-';
+              const date = new Date(dateString);
+              return date.toLocaleDateString('en-GB', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+              });
+            }
+
+            function showErrorMessage(message) {
+              // You can customize this to show toast notifications or alerts
+              console.error(message);
+            }
+
+            // Filter and export functions
+            function filterLoansHistory() {
+              currentLoansPage = 1;
+              loadLoansHistory();
+            }
+
+            function filterPaymentsHistory() {
+              currentPaymentsPage = 1;
+              loadPaymentsHistory();
+            }
+
+            function clearLoansFilters() {
+              document.getElementById('loanSearch').value = '';
+              document.getElementById('loanStatusFilter').value = '';
+              document.getElementById('loanDateFilter').value = 'all';
+              document.getElementById('loanAmountFilter').value = '';
+              filterLoansHistory();
+            }
+
+            function clearPaymentsFilters() {
+              document.getElementById('paymentSearch').value = '';
+              document.getElementById('paymentStatusFilter').value = '';
+              document.getElementById('verificationStatusFilter').value = '';
+              document.getElementById('paymentDateFilter').value = 'all';
+              filterPaymentsHistory();
+            }
+
+            function refreshLoansHistory() {
+              loadLoansHistory(currentLoansPage);
+            }
+
+            function refreshPaymentsHistory() {
+              loadPaymentsHistory(currentPaymentsPage);
+            }
+
+            function refreshTrendChart() {
+              loadTrendCharts();
+            }
+
+            function refreshPaymentChart() {
+              loadTrendCharts();
+            }
+
+            function exportLoansHistory() {
+              const filters = getLoansFilters();
+              const queryParams = new URLSearchParams(filters);
+              window.open(`/user/api/loans-history/export/?${queryParams}`, '_blank');
+            }
+
+            function exportPaymentsHistory() {
+              const filters = getPaymentsFilters();
+              const queryParams = new URLSearchParams(filters);
+              window.open(`/user/api/payments-history/export/?${queryParams}`, '_blank');
+            }
+          </script>
+
+          <!-- Payment Detail Modal (renders full payment info and overlays everything) -->
+          <div id="payment-detail-modal" class="payment-modal" role="dialog" aria-hidden="true" style="display:none;">
+            <div class="payment-modal-overlay" onclick="closePaymentModal()"></div>
+            <div class="payment-modal-content">
+              <button type="button" class="btn-close modal-close" aria-label="Close" onclick="closePaymentModal()"></button>
+              <div id="payment-detail-body">Loading...</div>
+            </div>
+          </div>
+
+          <!-- Loan Detail Modal -->
+          <div id="loan-detail-modal" class="payment-modal" role="dialog" aria-hidden="true" style="display:none;">
+            <div class="payment-modal-overlay" onclick="closeLoanModal()"></div>
+            <div class="payment-modal-content">
+              <button type="button" class="btn-close modal-close" aria-label="Close" onclick="closeLoanModal()"></button>
+              <div id="loan-detail-body">Loading...</div>
+            </div>
+          </div>
+
+          <style>
+            /* Enhanced styling for history page with Falcon Analytics colors */
+            .bg-gradient-primary {
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            }
+
+            .bg-gradient-success {
+              background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            }
+
+            .bg-gradient-warning {
+              background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            }
+
+            .bg-gradient-info {
+              background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            }
+
+            .card {
+              transition: all 0.3s ease;
+              border: none;
+              box-shadow: 0 0.125rem 0.25rem rgba(161, 172, 184, 0.15);
+              border-radius: 0.5rem;
+            }
+
+            .card:hover {
+              transform: translateY(-2px);
+              box-shadow: 0 0.5rem 1rem rgba(161, 172, 184, 0.25);
+            }
+
+            .table-responsive {
+              border-radius: 0.5rem;
+            }
+
+            .table th {
+              border-top: none;
+              background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+              font-weight: 600;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              color: #495057;
+            }
+
+            .table tbody tr {
+              transition: all 0.2s ease;
+              border-bottom: 1px solid rgba(161, 172, 184, 0.1);
+            }
+
+            .table tbody tr:hover {
+              background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+              transform: scale(1.01);
+            }
+
+            /* Make clickable rows feel like links */
+            .clickable-row {
+              cursor: pointer;
+            }
+
+            .clickable-row:focus {
+              outline: 2px solid rgba(102, 126, 234, 0.3);
+              outline-offset: 2px;
+            }
+
+            .nav-tabs {
+              border-bottom: 2px solid #e9ecef;
+            }
+
+            .nav-tabs .nav-link {
+              border: none;
+              color: #6c757d;
+              font-weight: 500;
+              transition: all 0.3s ease;
+              background: transparent;
+              border-radius: 0.5rem 0.5rem 0 0;
+              margin-right: 0.25rem;
+            }
+
+            .nav-tabs .nav-link.active {
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              color: white;
+              border: none;
+              box-shadow: 0 0.25rem 0.5rem rgba(102, 126, 234, 0.3);
+            }
+
+            .nav-tabs .nav-link:hover:not(.active) {
+              background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+              color: #667eea;
+            }
+
+            .badge {
+              font-weight: 500;
+              letter-spacing: 0.3px;
+              border-radius: 0.375rem;
+            }
+
+            .badge-subtle-primary { 
+              background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.15) 100%); 
+              color: #667eea; 
+            }
+            .badge-subtle-success { 
+              background: linear-gradient(135deg, rgba(250, 112, 154, 0.15) 0%, rgba(254, 225, 64, 0.15) 100%); 
+              color: #fa709a; 
+            }
+            .badge-subtle-danger { 
+              background: linear-gradient(135deg, rgba(240, 147, 251, 0.15) 0%, rgba(245, 87, 108, 0.15) 100%); 
+              color: #f093fb; 
+            }
+            .badge-subtle-warning { 
+              background: linear-gradient(135deg, rgba(255, 154, 158, 0.15) 0%, rgba(254, 207, 239, 0.15) 100%); 
+              color: #ff9a9e; 
+            }
+            .badge-subtle-info { 
+              background: linear-gradient(135deg, rgba(79, 172, 254, 0.15) 0%, rgba(0, 242, 254, 0.15) 100%); 
+              color: #4facfe; 
+            }
+            .badge-subtle-secondary { 
+              background: linear-gradient(135deg, rgba(168, 237, 234, 0.25) 0%, rgba(254, 214, 227, 0.25) 100%); 
+              color: #6c757d; 
+            }
+            .badge-subtle-dark { 
+              background: rgba(33, 37, 41, 0.1); 
+              color: #212529; 
+            }
+
+            .btn-falcon-primary { 
+              color: #fff; 
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+              border: none;
+              transition: all 0.3s ease;
+              border-radius: 0.375rem;
+            }
+            .btn-falcon-success { 
+              color: #fff; 
+              background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); 
+              border: none;
+              transition: all 0.3s ease;
+              border-radius: 0.375rem;
+            }
+            .btn-falcon-default { 
+              color: #6c757d; 
+              background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); 
+              border: 1px solid #dee2e6;
+              transition: all 0.3s ease;
+              border-radius: 0.375rem;
+            }
+
+            .btn-falcon-primary:hover { 
+              background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%); 
+              transform: translateY(-1px);
+              box-shadow: 0 0.25rem 0.5rem rgba(102, 126, 234, 0.3);
+            }
+            .btn-falcon-success:hover { 
+              background: linear-gradient(135deg, #f85d98 0%, #fcdc2e 100%); 
+              transform: translateY(-1px);
+              box-shadow: 0 0.25rem 0.5rem rgba(250, 112, 154, 0.3);
+            }
+            .btn-falcon-default:hover { 
+              background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%); 
+              transform: translateY(-1px);
+              box-shadow: 0 0.25rem 0.5rem rgba(173, 181, 189, 0.2);
+            }
+
+            .chart-wrapper {
+              background: radial-gradient(circle at center, rgba(255, 255, 255, 0.8) 0%, rgba(248, 249, 250, 0.9) 100%);
+              border-radius: 0.5rem;
+              padding: 1rem;
+            }
+
+            .spinner-border-sm {
+              width: 1rem;
+              height: 1rem;
+            }
+
+            .dropdown-menu {
+              border: none;
+              box-shadow: 0 0.5rem 1rem rgba(161, 172, 184, 0.25);
+              font-size: 0.8rem;
+              border-radius: 0.5rem;
+              overflow: hidden;
+            }
+
+            .dropdown-item {
+              padding: 0.5rem 1rem;
+              transition: all 0.2s ease;
+              color: #495057;
+            }
+
+            .dropdown-item:hover {
+              background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+              color: #667eea;
+              transform: translateX(2px);
+            }
+
+            .form-select:focus {
+              border-color: #667eea;
+              box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+            }
+
+            .alert-info {
+              background: linear-gradient(135deg, rgba(79, 172, 254, 0.1) 0%, rgba(0, 242, 254, 0.1) 100%);
+              border: 1px solid rgba(79, 172, 254, 0.2);
+              color: #0c63e4;
+            }
+
+            /* Chart card enhancements */
+            .chart-card {
+              overflow: hidden;
+              border-radius: 0.5rem;
+            }
+
+            .chart-card .card-header {
+              border: none;
+            }
+
+            .chart-card .btn-outline-light:hover {
+              background-color: rgba(255, 255, 255, 0.2);
+              transform: scale(1.1);
+              border-color: rgba(255, 255, 255, 0.5);
+            }
+
+            /* Loading animations */
+            .loading-shimmer {
+              background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+              background-size: 200% 100%;
+              animation: shimmer 1.5s infinite;
+            }
+
+            @keyframes shimmer {
+              0% { background-position: 200% 0; }
+              100% { background-position: -200% 0; }
+            }
+
+            /* Enhanced card hover effects */
+            .card-body {
+              position: relative;
+              overflow: hidden;
+            }
+
+            .card-body::before {
+              content: '';
+              position: absolute;
+              top: 0;
+              left: -100%;
+              width: 100%;
+              height: 100%;
+              background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+              transition: left 0.5s;
+            }
+
+            .card:hover .card-body::before {
+              left: 100%;
+            }
+
+            /* Skeleton Loading Animations */
+            .skeleton {
+              background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+              background-size: 200% 100%;
+              animation: skeleton-loading 1.5s infinite;
+            }
+
+            @keyframes skeleton-loading {
+              0% {
+                background-position: 200% 0;
+              }
+              100% {
+                background-position: -200% 0;
+              }
+            }
+
+            .skeleton-card {
+              background: #ffffff;
+              border-radius: 0.5rem;
+              padding: 1rem;
+              margin-bottom: 8px;
+              box-shadow: 0 0.125rem 0.25rem rgba(161, 172, 184, 0.15);
+            }
+
+            .skeleton-text {
+              height: 14px;
+              margin-bottom: 8px;
+            }
+
+            .skeleton-text.large {
+              height: 18px;
+            }
+
+            .skeleton-text.small {
+              height: 12px;
+            }
+
+            .skeleton-text.short {
+              width: 60%;
+            }
+
+            .skeleton-text.medium {
+              width: 80%;
+            }
+
+            .skeleton-badge {
+              width: 80px;
+              height: 20px;
+              border-radius: 12px;
+            }
+
+            .skeleton-amount {
+              width: 120px;
+              height: 24px;
+              border-radius: 6px;
+            }
+
+            .skeleton-stat-card {
+              background: #ffffff;
+              border-radius: 0.5rem;
+              padding: 1.5rem 1rem;
+              margin-bottom: 0;
+              box-shadow: 0 0.125rem 0.25rem rgba(161, 172, 184, 0.15);
+            }
+
+            .skeleton-icon {
+              width: 24px;
+              height: 24px;
+              border-radius: 50%;
+            }
+
+            .skeleton-number {
+              width: 80px;
+              height: 28px;
+              margin: 8px 0;
+            }
+
+            /* Enhanced pagination styling */
+            .pagination .page-link {
+              border: none;
+              color: #667eea;
+              background: transparent;
+              border-radius: 0.375rem;
+              margin: 0 0.125rem;
+              transition: all 0.2s ease;
+            }
+
+            .pagination .page-item.active .page-link {
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              color: white;
+              box-shadow: 0 0.25rem 0.5rem rgba(102, 126, 234, 0.3);
+            }
+
+            .pagination .page-link:hover:not(.active) {
+              background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+              color: #667eea;
+              transform: translateY(-1px);
+            }
+
+            .pagination .page-item.disabled .page-link {
+              color: #adb5bd;
+              background: transparent;
+            }
+
+            /* Enhanced dropdown styling with higher z-index */
+            .dropdown-menu {
+              border: none;
+              box-shadow: 0 0.75rem 1.5rem rgba(161, 172, 184, 0.35);
+              font-size: 0.8rem;
+              border-radius: 0.5rem;
+              overflow: hidden;
+              z-index: 1050 !important;
+            }
+
+            .dropdown-item {
+              padding: 0.75rem 1rem;
+              transition: all 0.2s ease;
+              color: #495057;
+            }
+
+            .dropdown-item:hover {
+              background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+              color: #667eea;
+              transform: translateX(2px);
+            }
+
+            .dropdown-item i {
+              width: 16px;
+            }
+
+            /* Payment modal styles - ensure it overlays everything */
+            .payment-modal {
+              position: fixed;
+              inset: 0;
+              display: none;
+              align-items: center;
+              justify-content: center;
+              z-index: 2147483647; /* very high to overlay everything */
+            }
+
+            .payment-modal[aria-hidden="false"] { display: flex; }
+
+            .payment-modal-overlay {
+              position: absolute;
+              inset: 0;
+              background: rgba(0,0,0,0.55);
+              backdrop-filter: blur(2px);
+              -webkit-backdrop-filter: blur(2px);
+            }
+
+            .payment-modal-content {
+              position: relative;
+              z-index: 2147483648;
+              background: #fff;
+              border-radius: 0.5rem;
+              width: min(94%, 980px);
+              max-height: 90vh;
+              overflow: auto;
+              box-shadow: 0 1rem 3rem rgba(0,0,0,0.45);
+            }
+
+            .payment-modal .modal-close {
+              position: absolute;
+              right: 0.5rem;
+              top: 0.5rem;
+              z-index: 2147483649;
+            }
+          </style>
 
 {% endblock %}

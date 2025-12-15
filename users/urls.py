@@ -107,6 +107,9 @@ urlpatterns = [
     # Personal Details API endpoints
     path('api/user-activity/', views.api_user_activity, name='api_user_activity'),
     path('api/export-data/', views.api_export_user_data, name='api_export_user_data'),
+    path('api/history-analytics/', views.user_history_analytics_api, name='user_history_analytics_api'),
+    path('api/loans-history/', views.user_loans_history_api, name='user_loans_history_api'),
+    path('api/payments-history/', views.user_payments_history_api, name='user_payments_history_api'),
     
     # System Admin profile-specific endpoints
     path('system-admin/upload-profile-picture/', views.system_admin_upload_profile_picture, name='system_admin_upload_profile_picture'),

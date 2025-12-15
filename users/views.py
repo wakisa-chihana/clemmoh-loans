@@ -16,6 +16,7 @@ from functools import wraps
 import random
 import string
 import json
+from dateutil.relativedelta import relativedelta
 from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument, Device
 
 logger = logging.getLogger(__name__)
@@ -4117,3 +4118,319 @@ def ajax_signup(request):
 			'success': False,
 			'errors': 'An error occurred during registration. Please try again.'
 		}, status=500)
+
+
+def user_history_analytics_api(request):
+	"""API endpoint for user history analytics charts data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	try:
+		# Base queries - filter by current user only
+		loans_query = Loan.objects.filter(user=request.user)
+		payments_query = Payment.objects.filter(loan__user=request.user)
+
+		# Loans trend data (last 12 months)
+		now = timezone.now()
+		loans_trend = []
+		for i in range(11, -1, -1):
+			month_start = (now - relativedelta(months=i)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+			month_end = (month_start + relativedelta(months=1)) - timedelta(seconds=1)
+			
+			month_loans = loans_query.filter(applied_at__range=(month_start, month_end))
+			loans_trend.append({
+				'month': month_start.strftime('%b %Y'),
+				'count': month_loans.count(),
+				'total_amount': float(month_loans.aggregate(Sum('amount'))['amount__sum'] or 0)
+			})
+
+		# Payment status distribution
+		payment_status_data = payments_query.values('status').annotate(
+			count=Count('id'),
+			total_amount=Sum('amount')
+		).order_by('status')
+
+		payment_status_chart = []
+		for item in payment_status_data:
+			payment_status_chart.append({
+				'status': item['status'].title(),
+				'count': item['count'],
+				'amount': float(item['total_amount'] or 0)
+			})
+
+		# Loan status distribution
+		loan_status_data = loans_query.values('status').annotate(
+			count=Count('id'),
+			total_amount=Sum('amount')
+		).order_by('status')
+
+		loan_status_chart = []
+		for item in loan_status_data:
+			loan_status_chart.append({
+				'status': item['status'].title(),
+				'count': item['count'],
+				'amount': float(item['total_amount'] or 0)
+			})
+
+		# Monthly payment trends (last 12 months)
+		payments_trend = []
+		for i in range(11, -1, -1):
+			month_start = (now - relativedelta(months=i)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+			month_end = (month_start + relativedelta(months=1)) - timedelta(seconds=1)
+			
+			month_payments = payments_query.filter(payment_date__range=(month_start, month_end))
+			payments_trend.append({
+				'month': month_start.strftime('%b %Y'),
+				'count': month_payments.count(),
+				'total_amount': float(month_payments.aggregate(Sum('amount'))['amount__sum'] or 0)
+			})
+
+		return JsonResponse({
+			'loans_trend': loans_trend,
+			'payment_status_chart': payment_status_chart,
+			'loan_status_chart': loan_status_chart,
+			'payments_trend': payments_trend
+		})
+
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
+
+
+def user_loans_history_api(request):
+	"""API endpoint for user loans history data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	try:
+		# Get query parameters
+		page = int(request.GET.get('page', 1))
+		page_size = int(request.GET.get('page_size', 20))
+		status_filter = request.GET.get('status', '')
+		date_range = request.GET.get('date_range', 'all')
+		amount_range = request.GET.get('amount_range', '')
+		search = request.GET.get('search', '').strip()
+
+		# Base queryset - filter by current user only
+		queryset = Loan.objects.filter(user=request.user)
+
+		# Apply search filter
+		if search:
+			queryset = queryset.filter(
+				Q(id__icontains=search)
+			)
+
+		# Apply filters
+		if status_filter:
+			queryset = queryset.filter(status=status_filter)
+
+		# Date range filter
+		if date_range != 'all':
+			now = timezone.now()
+			if date_range == 'today':
+				start_date = now.replace(hour=0, minute=0, second=0, microsecond=0)
+			elif date_range == 'week':
+				start_date = now - timedelta(days=7)
+			elif date_range == 'month':
+				start_date = now - timedelta(days=30)
+			elif date_range == 'quarter':
+				start_date = now - timedelta(days=90)
+			elif date_range == 'year':
+				start_date = now - timedelta(days=365)
+			else:
+				start_date = None
+
+			if start_date:
+				queryset = queryset.filter(applied_at__gte=start_date)
+
+		# Amount range filter
+		if amount_range:
+			if amount_range == '0-50000':
+				queryset = queryset.filter(amount__gte=0, amount__lte=50000)
+			elif amount_range == '50001-100000':
+				queryset = queryset.filter(amount__gte=50001, amount__lte=100000)
+			elif amount_range == '100001-500000':
+				queryset = queryset.filter(amount__gte=100001, amount__lte=500000)
+			elif amount_range == '500001-1000000':
+				queryset = queryset.filter(amount__gte=500001, amount__lte=1000000)
+			elif amount_range == '1000001+':
+				queryset = queryset.filter(amount__gte=1000001)
+
+		# Order by application date (newest first)
+		queryset = queryset.order_by('-applied_at')
+
+		# Calculate statistics
+		stats = queryset.aggregate(
+			total_loans=Count('id'),
+			total_amount=Sum('amount') or 0,
+			avg_amount=Avg('amount') or 0
+		)
+		# Ensure decimals are converted to floats for JSON serialization
+		stats['total_amount'] = float(stats.get('total_amount') or 0)
+		stats['avg_amount'] = float(stats.get('avg_amount') or 0)
+
+		# Calculate success rate (approved + active + paid loans)
+		success_statuses = ['approved', 'active', 'paid']
+		success_count = queryset.filter(status__in=success_statuses).count()
+		total_count = stats['total_loans']
+		success_rate = (success_count / total_count * 100) if total_count > 0 else 0
+
+		stats['success_rate'] = success_rate
+
+		# Pagination
+		paginator = Paginator(queryset, page_size)
+		try:
+			loans_page = paginator.page(page)
+		except PageNotAnInteger:
+			loans_page = paginator.page(1)
+		except EmptyPage:
+			loans_page = paginator.page(paginator.num_pages)
+
+		# Serialize loan data
+		loans_data = []
+		for loan in loans_page:
+			loans_data.append({
+				'id': loan.id,
+				'borrower_name': f"{loan.user.first_name} {loan.user.last_name}",
+				'amount': float(loan.amount),
+				'duration': loan.current_duration_weeks,
+				'interest_rate': float(loan.current_interest_rate) if loan.current_interest_rate else 0,
+				'status': loan.status,
+				'application_date': loan.applied_at.isoformat() if getattr(loan, 'applied_at', None) else None,
+				'due_date': loan.due_date.isoformat() if loan.due_date else None,
+			})
+
+		# Pagination info
+		pagination_info = {
+			'current_page': loans_page.number,
+			'total_pages': paginator.num_pages,
+			'has_previous': loans_page.has_previous(),
+			'has_next': loans_page.has_next(),
+			'total': paginator.count,
+			'start': (loans_page.number - 1) * page_size + 1,
+			'end': min(loans_page.number * page_size, paginator.count)
+		}
+
+		return JsonResponse({
+			'loans': loans_data,
+			'statistics': stats,
+			'pagination': pagination_info
+		})
+
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
+
+
+def user_payments_history_api(request):
+	"""API endpoint for user payments history data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	try:
+		# Get query parameters
+		page = int(request.GET.get('page', 1))
+		page_size = int(request.GET.get('page_size', 20))
+		payment_status = request.GET.get('payment_status', '')
+		verification_status = request.GET.get('verification_status', '')
+		date_range = request.GET.get('date_range', 'all')
+		search = request.GET.get('search', '').strip()
+
+		# Base queryset - filter by current user only
+		queryset = Payment.objects.filter(loan__user=request.user)
+
+		# Apply search filter
+		if search:
+			queryset = queryset.filter(
+				Q(id__icontains=search) | 
+				Q(transaction_id__icontains=search)
+			)
+
+		# Apply filters
+		if payment_status:
+			queryset = queryset.filter(status=payment_status)
+
+		if verification_status:
+			queryset = queryset.filter(verification_status=verification_status)
+
+		# Date range filter
+		if date_range != 'all':
+			now = timezone.now()
+			if date_range == 'today':
+				start_date = now.replace(hour=0, minute=0, second=0, microsecond=0)
+			elif date_range == 'week':
+				start_date = now - timedelta(days=7)
+			elif date_range == 'month':
+				start_date = now - timedelta(days=30)
+			elif date_range == 'quarter':
+				start_date = now - timedelta(days=90)
+			elif date_range == 'year':
+				start_date = now - timedelta(days=365)
+			else:
+				start_date = None
+
+			if start_date:
+				queryset = queryset.filter(payment_date__gte=start_date)
+
+		# Order by payment date (newest first)
+		queryset = queryset.order_by('-payment_date')
+
+		# Calculate statistics
+		stats = queryset.aggregate(
+			total_payments=Count('id'),
+			total_collected=Sum('amount', filter=Q(status='completed')) or 0,
+			avg_amount=Avg('amount') or 0
+		)
+
+		# Convert Decimal results to floats for JSON serialization and ensure non-None values
+		stats['total_collected'] = float(stats.get('total_collected') or 0)
+		stats['avg_amount'] = float(stats.get('avg_amount') or 0)
+
+		# Calculate success rate (completed payments)
+		completed_count = queryset.filter(status='completed').count()
+		total_count = stats['total_payments']
+		success_rate = (completed_count / total_count * 100) if total_count > 0 else 0
+
+		stats['success_rate'] = success_rate
+
+		# Pagination
+		paginator = Paginator(queryset, page_size)
+		try:
+			payments_page = paginator.page(page)
+		except PageNotAnInteger:
+			payments_page = paginator.page(1)
+		except EmptyPage:
+			payments_page = paginator.page(paginator.num_pages)
+
+		# Serialize payment data
+		payments_data = []
+		for payment in payments_page:
+			payments_data.append({
+				'id': payment.id,
+				'loan_id': payment.loan.id if payment.loan else None,
+				'borrower_name': f"{payment.loan.user.first_name} {payment.loan.user.last_name}" if payment.loan and payment.loan.user else (getattr(payment, 'borrower_name', None) or None),
+				'amount': float(payment.amount or 0),
+				'payment_method': payment.payment_method or None,
+				'status': payment.status or None,
+				'verification_status': payment.verification_status or None,
+				'transaction_id': payment.transaction_id or None,
+				'payment_date': payment.payment_date.isoformat() if payment.payment_date else None,
+			})
+
+		# Pagination info
+		pagination_info = {
+			'current_page': payments_page.number,
+			'total_pages': paginator.num_pages,
+			'has_previous': payments_page.has_previous(),
+			'has_next': payments_page.has_next(),
+			'total': paginator.count,
+			'start': (payments_page.number - 1) * page_size + 1,
+			'end': min(payments_page.number * page_size, paginator.count)
+		}
+
+		return JsonResponse({
+			'payments': payments_data,
+			'statistics': stats,
+			'pagination': pagination_info
+		})
+
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
