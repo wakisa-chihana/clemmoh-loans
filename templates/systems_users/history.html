@@ -742,7 +742,7 @@
                   ...filters
                 });
 
-                const response = await fetch(`/user/api/loans-history/?${queryParams}`);
+                const response = await fetch(`/api/loans-history/?${queryParams}`);
                 if (!response.ok) throw new Error('Failed to fetch loans history');
                 
                 const data = await response.json();
@@ -782,7 +782,7 @@
                   ...filters
                 });
 
-                const response = await fetch(`/user/api/payments-history/?${queryParams}`);
+                const response = await fetch(`/api/payments-history/?${queryParams}`);
                 if (!response.ok) throw new Error('Failed to fetch payments history');
                 
                 const data = await response.json();
@@ -1095,7 +1095,7 @@
 
             async function loadTrendCharts() {
               try {
-                const response = await fetch('/user/api/history-analytics/');
+                const response = await fetch('/api/history-analytics/');
                 if (!response.ok) throw new Error('Failed to fetch analytics data');
                 
                 const data = await response.json();
