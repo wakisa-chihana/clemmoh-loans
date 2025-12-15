@@ -608,7 +608,8 @@ class PenaltyReschedulingService:
                 new_due_date = previous_due_date + timezone.timedelta(weeks=rescheduling_config.extension_weeks)
                 
                 # Calculate outstanding balance (what the borrower still owes)
-                outstanding_balance = loan.remaining_balance
+                # Exclude penalties from the outstanding balance for rescheduling (penalties are forgiven)
+                outstanding_balance = loan.remaining_balance - loan.total_penalties
                 
                 # Use the loan calculator to determine the new repayment amount
                 # Treat the outstanding balance as the new loan amount
@@ -649,10 +650,13 @@ class PenaltyReschedulingService:
                 loan.status = 'active'  # Reset to active after rescheduling
                 loan.days_overdue = 0
                 loan.last_penalty_update = timezone.now()
+                # Reset penalties since they are forgiven during rescheduling
+                loan.total_penalties = 0
                 loan.save()
                 
                 # Create rescheduling record
                 max_penalty_days = rescheduling_config.get_max_penalty_days()
+                forgiven_penalties = loan.total_penalties  # Store the amount forgiven
                 LoanRescheduling.objects.create(
                     loan=loan,
                     previous_due_date=previous_due_date,
@@ -660,14 +664,14 @@ class PenaltyReschedulingService:
                     outstanding_balance=outstanding_balance,
                     new_interest_amount=new_interest,
                     extension_weeks=rescheduling_config.extension_weeks,
-                    reason=f'Automatic rescheduling after {max_penalty_days} penalty days'
+                    reason=f'Automatic rescheduling after {max_penalty_days} penalty days (MWK {forgiven_penalties} penalties forgiven)'
                 )
                 
                 # Log rescheduling
                 log_activity(
                     action='loan_rescheduled',
                     obj=loan,
-                    description=f'Loan rescheduled from {previous_due_date} to {new_due_date} (+{rescheduling_config.extension_weeks} weeks)',
+                    description=f'Loan rescheduled from {previous_due_date} to {new_due_date} (+{rescheduling_config.extension_weeks} weeks). Penalties forgiven: MWK {forgiven_penalties}',
                     metadata={
                         'process_id': process_id,
                         'previous_due_date': previous_due_date.isoformat(),
@@ -675,6 +679,7 @@ class PenaltyReschedulingService:
                         'extension_weeks': rescheduling_config.extension_weeks,
                         'outstanding_balance': float(outstanding_balance),
                         'new_interest': float(new_interest),
+                        'forgiven_penalties': float(forgiven_penalties),
                         'amount': float(new_interest),
                         'rescheduling_config_id': rescheduling_config.id
                     }
@@ -683,7 +688,7 @@ class PenaltyReschedulingService:
                 # Create notification for the user
                 Notification.objects.create(
                     user=loan.user,
-                    message=f'Your loan #{loan.id} has been automatically rescheduled. New due date: {new_due_date.strftime("%B %d, %Y")}. Additional interest: MWK {new_interest}.',
+                    message=f'Your loan #{loan.id} has been automatically rescheduled. New due date: {new_due_date.strftime("%B %d, %Y")}. Additional interest: MWK {new_interest}. Penalties forgiven: MWK {forgiven_penalties}.',
                     type='rescheduling'
                 )
                 
