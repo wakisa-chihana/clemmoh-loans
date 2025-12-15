@@ -20,7 +20,7 @@
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
                       <div class="card-body position-relative d-flex flex-column justify-content-between align-items-center" style="height: 100%;">
                           <h6 class="mb-1" style="font-size: 0.7rem;">Apply Loan Now</h6>
-                          <a class="btn btn-primary btn-sm fw-semi-bold text-center" style="border-radius: 0.25rem; width: 2rem; height: 2rem; padding: 0.25rem;" href="http://localhost:8000/my-loans/apply-loan/"><i class="fas fa-plus"></i></a>
+                          <a class="btn btn-primary btn-sm fw-semi-bold text-center" style="border-radius: 0.25rem; width: 2rem; height: 2rem; padding: 0.25rem;" href="{% url 'loans:apply_loan' %}"><i class="fas fa-plus"></i></a>
                           <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#">Points: {% if user_data %}{{ user_data.user.gamificationPoints }}{% else %}0{% endif %}<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                       </div>
                   </div>

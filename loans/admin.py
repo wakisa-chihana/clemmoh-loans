@@ -333,9 +333,11 @@ class LoanScheduleAdmin(admin.ModelAdmin):
     @admin.display(description='Days Overdue')
     def days_overdue(self, obj):
         if not obj.paid:
-            effective_days = obj.effective_days_overdue
-            if effective_days > 0:
-                return f"{effective_days} days (effective)"
+            from django.utils import timezone
+            today = timezone.now().date()
+            if obj.due_date < today:
+                days_overdue = (today - obj.due_date).days
+                return f"{days_overdue} days"
         return "N/A"
 
 
@@ -465,18 +467,15 @@ class PenaltyProcessingView(View):
         action = request.POST.get('action')
 
         if action == 'apply_penalties':
-            dry_run = request.POST.get('dry_run') == 'on'
-
             try:
                 # Log the manual execution
                 log_activity(
                     action='manual_penalty_execution',
-                    description=f'Manual penalty processing initiated by {request.user.username} (dry_run={dry_run})',
+                    description=f'Manual penalty processing initiated by {request.user.username}',
                     user=request.user,
                     metadata={
                         'executed_by': request.user.username,
                         'user_id': request.user.id,
-                        'dry_run': dry_run,
                         'source': 'django_admin'
                     }
                 )
@@ -508,8 +507,7 @@ class PenaltyProcessingView(View):
                         'loans_rescheduled': len(analysis['loans_rescheduled']),
                         'loans_skipped': len(analysis['loans_skipped']),
                         'processing_errors': len(processing_errors),
-                        'success_rate': success_rate,
-                        'dry_run': dry_run
+                        'success_rate': success_rate
                     },
                     'penalties_list': result['penalties_applied'][:10],  # First 10 penalties
                     'reschedulings_list': result['reschedulings_triggered'][:10],  # First 10 reschedulings

@@ -59,11 +59,13 @@ class LoanCalculator:
 
             # total_interest is calculated as a flat percentage of the principal
             # based on the configured rate for the category and the rate's duration.
-            total_interest = (amount * rate / Decimal('100')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            total_amount = (amount + total_interest).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            # Avoid rounding to prevent money loss - keep full precision
+            total_interest = amount * rate / Decimal('100')
+            total_amount = amount + total_interest
             # Use the duration corresponding to the rate we actually used when
             # splitting the repayment into weekly payments.
-            weekly_payment = (total_amount / Decimal(duration_weeks)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+            # Avoid rounding weekly payment to prevent money loss
+            weekly_payment = total_amount / Decimal(duration_weeks)
 
             return {
                 'success': True,
@@ -75,9 +77,13 @@ class LoanCalculator:
                 'category_id': getattr(category, 'id', None),
                 'interest_rate': float(rate),
                 'principal_amount': float(amount),
-                'total_interest': float(total_interest),
-                'total_repayment': float(total_amount),
-                'weekly_payment': float(weekly_payment),
+                'total_interest': float(total_interest.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),  # Round only for display
+                'total_repayment': float(total_amount.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),  # Round only for display
+                'weekly_payment': float(weekly_payment.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)),  # Round only for display
+                # Keep full precision values for internal calculations
+                'total_interest_full_precision': total_interest,
+                'total_repayment_full_precision': total_amount,
+                'weekly_payment_full_precision': weekly_payment,
             }
 
         except (ValueError, TypeError, InvalidOperation) as e:

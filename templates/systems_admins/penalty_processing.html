@@ -93,7 +93,7 @@
       {% csrf_token %}
 
       <div class="row">
-        <div class="col-md-8">
+        <div class="col-12">
           <div class="mb-3">
             <label for="id_action" class="form-label fw-bold">
               <i class="fas fa-play-circle me-1"></i>Action
@@ -101,29 +101,9 @@
             <select name="action" id="id_action" class="form-select" required>
               <option value="apply_penalties">Apply Penalties to Overdue Loans</option>
             </select>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="mb-3">
-            <label class="form-label fw-bold">
-              <i class="fas fa-flask me-1"></i>Options
-            </label>
-            <div class="form-check">
-              <input type="checkbox" name="dry_run" id="id_dry_run" class="form-check-input">
-              <label for="id_dry_run" class="form-check-label">
-                <strong>Dry Run (test without making changes)</strong>
-              </label>
-            </div>
             <small class="form-text text-muted">
-              Check this to test the penalty process without actually applying penalties or making database changes.
+              This will apply penalties to all eligible overdue loans and trigger reschedulings where necessary, just like the automatic daily process.
             </small>
-            <div class="dry-run-info alert alert-info mt-2" style="display: none;">
-              <small>
-                <i class="fas fa-info-circle me-1"></i>
-                <strong>Dry Run Mode:</strong> No penalties will be applied, no reschedulings will occur, and no notifications will be sent.
-                This is perfect for testing the penalty logic and reviewing what would happen.
-              </small>
-            </div>
           </div>
         </div>
       </div>
@@ -244,109 +224,213 @@
 
 <!-- Processing Results -->
 {% if request.session.penalty_results %}
-<div id="processing-results" class="card mb-4">
-  <div class="card-header">
-    <h5 class="mb-0">Processing Results</h5>
+<div id="processing-results" class="card mb-4 shadow-sm">
+  <div class="card-header bg-gradient-primary text-white">
+    <h5 class="mb-0">
+      <i class="fas fa-chart-bar me-2"></i>Processing Results Summary
+    </h5>
   </div>
   <div class="card-body">
-    <div class="table-responsive">
-      <table class="table table-striped">
-        <tbody>
-          <tr>
-            <th>Total Loans Checked:</th>
-            <td>{{ request.session.penalty_results.details.total_loans_checked }}</td>
-          </tr>
-          <tr>
-            <th>Penalties Applied:</th>
-            <td>{{ request.session.penalty_results.details.penalties_applied }}</td>
-          </tr>
-          <tr>
-            <th>Reschedulings Triggered:</th>
-            <td>{{ request.session.penalty_results.details.reschedulings_triggered }}</td>
-          </tr>
-          <tr>
-            <th>Loans with Penalties:</th>
-            <td>{{ request.session.penalty_results.details.loans_with_penalties }}</td>
-          </tr>
-          <tr>
-            <th>Loans Rescheduled:</th>
-            <td>{{ request.session.penalty_results.details.loans_rescheduled }}</td>
-          </tr>
-          <tr>
-            <th>Loans Skipped:</th>
-            <td>{{ request.session.penalty_results.details.loans_skipped }}</td>
-          </tr>
-          <tr>
-            <th>Processing Errors:</th>
-            <td>{{ request.session.penalty_results.details.processing_errors }}</td>
-          </tr>
-          <tr>
-            <th>Success Rate:</th>
-            <td>{{ request.session.penalty_results.details.success_rate }}%</td>
-          </tr>
-          <tr>
-            <th>Dry Run:</th>
-            <td>{% if request.session.penalty_results.details.dry_run %}Yes{% else %}No{% endif %}</td>
-          </tr>
-        </tbody>
-      </table>
+    <!-- Summary Cards Row -->
+    <div class="row g-3 mb-4">
+      <!-- Total Loans Checked -->
+      <div class="col-md-3 col-sm-6">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+          <div class="card-body text-white text-center">
+            <i class="fas fa-search fa-2x mb-2 opacity-75"></i>
+            <h3 class="mb-1">{{ request.session.penalty_results.details.total_loans_checked }}</h3>
+            <small class="opacity-75">Loans Checked</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Penalties Applied -->
+      <div class="col-md-3 col-sm-6">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+          <div class="card-body text-white text-center">
+            <i class="fas fa-exclamation-triangle fa-2x mb-2 opacity-75"></i>
+            <h3 class="mb-1">{{ request.session.penalty_results.details.penalties_applied }}</h3>
+            <small class="opacity-75">Penalties Applied</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reschedulings Triggered -->
+      <div class="col-md-3 col-sm-6">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+          <div class="card-body text-white text-center">
+            <i class="fas fa-calendar-alt fa-2x mb-2 opacity-75"></i>
+            <h3 class="mb-1">{{ request.session.penalty_results.details.reschedulings_triggered }}</h3>
+            <small class="opacity-75">Reschedulings</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Success Rate -->
+      <div class="col-md-3 col-sm-6">
+        <div class="card h-100 border-0 shadow-sm" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+          <div class="card-body text-white text-center">
+            <i class="fas fa-check-circle fa-2x mb-2 opacity-75"></i>
+            <h3 class="mb-1">{{ request.session.penalty_results.details.success_rate }}%</h3>
+            <small class="opacity-75">Success Rate</small>
+          </div>
+        </div>
+      </div>
     </div>
 
-    {% if request.session.penalty_results.penalties_list %}
-    <div id="penalty-details" class="mt-4">
-      <h6>Recent Penalties Applied</h6>
-      <div class="table-responsive">
-        <table class="table table-sm table-striped">
-          <thead>
-            <tr>
-              <th>Loan ID</th>
-              <th>Amount (MWK)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for penalty in request.session.penalty_results.penalties_list %}
+    <!-- Detailed Metrics Table -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-light">
+        <h6 class="mb-0 text-primary">
+          <i class="fas fa-list-ul me-2"></i>Detailed Metrics
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+              <div>
+                <i class="fas fa-gavel text-warning me-2"></i>
+                <strong>Loans with Penalties:</strong>
+              </div>
+              <span class="badge bg-warning text-dark fs-6">{{ request.session.penalty_results.details.loans_with_penalties }}</span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+              <div>
+                <i class="fas fa-sync-alt text-info me-2"></i>
+                <strong>Loans Rescheduled:</strong>
+              </div>
+              <span class="badge bg-info text-white fs-6">{{ request.session.penalty_results.details.loans_rescheduled }}</span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+              <div>
+                <i class="fas fa-forward text-secondary me-2"></i>
+                <strong>Loans Skipped:</strong>
+              </div>
+              <span class="badge bg-secondary fs-6">{{ request.session.penalty_results.details.loans_skipped }}</span>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded">
+              <div>
+                <i class="fas fa-exclamation-circle text-danger me-2"></i>
+                <strong>Processing Errors:</strong>
+              </div>
+              <span class="badge bg-danger fs-6">{{ request.session.penalty_results.details.processing_errors }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% if request.session.penalty_results.details.show_detailed_results %}
+    <!-- Detailed Results Section -->
+    <div class="row g-4">
+      {% if request.session.penalty_results.penalties_list %}
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-warning text-white">
+            <h6 class="mb-0">
+              <i class="fas fa-exclamation-triangle me-2"></i>Recent Penalties Applied
+            </h6>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th class="border-0">Loan ID</th>
+                    <th class="border-0 text-end">Amount (MWK)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for penalty in request.session.penalty_results.penalties_list %}
+                    <tr>
+                      <td>
+                        <span class="badge bg-light text-dark">#{{ penalty.0 }}</span>
+                      </td>
+                      <td class="text-end fw-bold text-warning">{{ penalty.1 }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if request.session.penalty_results.reschedulings_list %}
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-info text-white">
+            <h6 class="mb-0">
+              <i class="fas fa-calendar-alt me-2"></i>Recent Reschedulings Triggered
+            </h6>
+          </div>
+          <div class="card-body">
+            <div class="list-group list-group-flush">
+              {% for loan_id in request.session.penalty_results.reschedulings_list %}
+                <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                  <span>Loan #{{ loan_id }}</span>
+                  <i class="fas fa-check-circle text-success"></i>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if request.session.penalty_results.errors_list %}
+    <div class="card border-0 shadow-sm mt-4">
+      <div class="card-header bg-danger text-white">
+        <h6 class="mb-0">
+          <i class="fas fa-exclamation-circle me-2"></i>Processing Errors
+        </h6>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead class="table-light">
               <tr>
-                <td>{{ penalty.0 }}</td>
-                <td>{{ penalty.1 }}</td>
+                <th class="border-0">Loan ID</th>
+                <th class="border-0">Error Message</th>
               </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {% for error in request.session.penalty_results.errors_list %}
+                <tr>
+                  <td>
+                    <span class="badge bg-light text-dark">#{{ error.loan_id }}</span>
+                  </td>
+                  <td class="text-danger">{{ error.error }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
     {% endif %}
 
-    {% if request.session.penalty_results.reschedulings_list %}
-    <div id="rescheduling-details" class="mt-4">
-      <h6>Recent Reschedulings Triggered</h6>
-      <ul class="list-group">
-        {% for loan_id in request.session.penalty_results.reschedulings_list %}
-          <li class="list-group-item">Loan {{ loan_id }}</li>
-        {% endfor %}
-      </ul>
-    </div>
-    {% endif %}
-
-    {% if request.session.penalty_results.errors_list %}
-    <div class="mt-4">
-      <h6 class="text-danger">Processing Errors</h6>
-      <div class="table-responsive">
-        <table class="table table-sm table-striped">
-          <thead>
-            <tr>
-              <th>Loan ID</th>
-              <th>Error</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for error in request.session.penalty_results.errors_list %}
-              <tr>
-                <td>{{ error.loan_id }}</td>
-                <td class="text-danger">{{ error.error }}</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+    {% else %}
+    <!-- Large Batch Notice -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-body text-center py-5">
+        <div class="mb-4">
+          <i class="fas fa-database fa-4x text-info opacity-50"></i>
+        </div>
+        <h5 class="text-info mb-3">Large Batch Processing</h5>
+        <p class="text-muted mb-0">
+          Detailed results are not shown for batches with more than 50 loans to improve performance.<br>
+          <strong>The summary above provides all key metrics you need.</strong>
+        </p>
       </div>
     </div>
     {% endif %}
@@ -646,17 +730,9 @@ function updatePagination(totalCount, page, pagesTotal) {
 function setupEventListeners() {
     const executeBtn = document.getElementById('execute-btn');
     const form = document.getElementById('penalty-processing-form');
-    const dryRunCheckbox = document.getElementById('id_dry_run');
 
     // Form submission
     executeBtn.addEventListener('click', handleFormSubmission);
-
-    // Dry run info toggle
-    if (dryRunCheckbox) {
-        dryRunCheckbox.addEventListener('change', function() {
-            updateDryRunInfo(this.checked);
-        });
-    }
 
     // Enter key handling
     form.addEventListener('keypress', function(e) {
@@ -665,13 +741,6 @@ function setupEventListeners() {
             handleFormSubmission();
         }
     });
-}
-
-function updateDryRunInfo(isDryRun) {
-    const infoElement = document.querySelector('.dry-run-info');
-    if (infoElement) {
-        infoElement.style.display = isDryRun ? 'block' : 'none';
-    }
 }
 
 // Countdown and Auto-trigger Functions
@@ -848,7 +917,6 @@ async function autoTriggerPenaltyProcessing() {
         // Create form data for automatic execution
         const formData = new FormData();
         formData.append('action', 'apply_penalties');
-        formData.append('dry_run', 'off'); // Not a dry run for automatic execution
 
         const response = await fetch('/system-admin/api/penalty-processing/', {
             method: 'POST',
@@ -1172,13 +1240,10 @@ async function handleFormSubmission() {
     // Get form data
     const formData = new FormData(form);
     const action = formData.get('action');
-    const dryRun = formData.get('dry_run') === 'on';
 
-    // Show confirmation dialog for non-dry-run
-    if (!dryRun) {
-        const confirmed = await showConfirmationDialog();
-        if (!confirmed) return;
-    }
+    // Show confirmation dialog
+    const confirmed = await showConfirmationDialog();
+    if (!confirmed) return;
 
     // Start processing
     setProcessingState(true);
@@ -1461,8 +1526,7 @@ function createResultsHtml(data) {
         { label: 'Loans with Penalties', value: details.loans_with_penalties },
         { label: 'Loans Rescheduled', value: details.loans_rescheduled },
         { label: 'Loans Skipped', value: details.loans_skipped },
-        { label: 'Processing Errors', value: details.processing_errors },
-        { label: 'Dry Run', value: details.dry_run ? 'Yes' : 'No' }
+        { label: 'Processing Errors', value: details.processing_errors }
     ];
 
     fields.forEach(field => {

@@ -447,18 +447,15 @@ def admin_penalty_processing(request):
 		action = request.POST.get('action')
 
 		if action == 'apply_penalties':
-			dry_run = request.POST.get('dry_run') == 'on'
-
 			try:
 				# Log the manual execution
 				log_activity(
 					action='manual_penalty_execution',
-					description=f'Manual penalty processing initiated by {request.user.email} (dry_run={dry_run})',
+					description=f'Manual penalty processing initiated by {request.user.email}',
 					user=request.user,
 					metadata={
 						'executed_by': request.user.email,
 						'user_id': str(request.user.id),
-						'dry_run': dry_run,
 						'source': 'system_admin_interface'
 					}
 				)
@@ -473,16 +470,22 @@ def admin_penalty_processing(request):
 				processing_errors = result.get('processing_errors', [])
 
 				# Prepare success message
+				total_loans = analysis['total_loans_checked']
+				detailed_note = " (summary only - detailed results not shown for large batches)" if total_loans > 50 else ""
+				
 				if success_rate == 100:
-					messages.success(request, f"✅ Successfully processed penalties for {analysis['total_loans_checked']} loans. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
+					messages.success(request, f"✅ Successfully processed penalties for {total_loans} loans{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
 				else:
-					messages.warning(request, f"⚠️ Processing completed with {success_rate:.1f}% success rate. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
+					messages.warning(request, f"⚠️ Processing completed with {success_rate:.1f}% success rate{detailed_note}. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
 
 				# Store results in session for display
-				request.session['penalty_results'] = {
+				total_loans = analysis['total_loans_checked']
+				show_detailed_results = total_loans <= 50  # Only show detailed lists for smaller batches
+				
+				results_data = {
 					'success': success_rate >= 90,
 					'details': {
-						'total_loans_checked': analysis['total_loans_checked'],
+						'total_loans_checked': total_loans,
 						'penalties_applied': penalties_count,
 						'reschedulings_triggered': reschedulings_count,
 						'loans_with_penalties': len(analysis['loans_with_penalties']),
@@ -490,12 +493,19 @@ def admin_penalty_processing(request):
 						'loans_skipped': len(analysis['loans_skipped']),
 						'processing_errors': len(processing_errors),
 						'success_rate': success_rate,
-						'dry_run': dry_run
-					},
-					'penalties_list': result['penalties_applied'][:10],  # First 10 penalties
-					'reschedulings_list': result['reschedulings_triggered'][:10],  # First 10 reschedulings
-					'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]  # First 5 errors
+						'show_detailed_results': show_detailed_results
+					}
 				}
+				
+				# Only include detailed lists for smaller batches
+				if show_detailed_results:
+					results_data.update({
+						'penalties_list': result['penalties_applied'][:10],
+						'reschedulings_list': result['reschedulings_triggered'][:10],
+						'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]
+					})
+				
+				request.session['penalty_results'] = results_data
 
 			except Exception as e:
 				messages.error(request, f"❌ Error during penalty processing: {str(e)}")
@@ -3132,7 +3142,6 @@ def system_admin_penalty_processing_api(request):
 
 	try:
 		action = request.POST.get('action')
-		dry_run = request.POST.get('dry_run') == 'on'
 
 		if action != 'apply_penalties':
 			return JsonResponse({'error': 'Invalid action'}, status=400)
@@ -3140,12 +3149,11 @@ def system_admin_penalty_processing_api(request):
 		# Log the manual execution
 		log_activity(
 			action='manual_penalty_execution',
-			description=f'Manual penalty processing initiated by {request.user.email} (dry_run={dry_run})',
+			description=f'Manual penalty processing initiated by {request.user.email}',
 			user=request.user,
 			metadata={
 				'executed_by': request.user.email,
 				'user_id': str(request.user.id),
-				'dry_run': dry_run,
 				'source': 'system_admin_api'
 			}
 		)
@@ -3161,11 +3169,15 @@ def system_admin_penalty_processing_api(request):
 		processing_errors = result.get('processing_errors', [])
 
 		# Prepare response data
+		total_loans = analysis['total_loans_checked']
+		show_detailed_results = total_loans <= 50  # Only show detailed lists for smaller batches
+		detailed_note = " (summary only - detailed results not shown for large batches)" if not show_detailed_results else ""
+		
 		response_data = {
 			'success': success_rate >= 90,
-			'message': f"Successfully processed penalties for {analysis['total_loans_checked']} loans. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings." if success_rate == 100 else f"Processing completed with {success_rate:.1f}% success rate. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.",
+			'message': f"Successfully processed penalties for {total_loans} loans{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings." if success_rate == 100 else f"Processing completed with {success_rate:.1f}% success rate{detailed_note}. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.",
 			'details': {
-				'total_loans_checked': analysis['total_loans_checked'],
+				'total_loans_checked': total_loans,
 				'penalties_applied': penalties_count,
 				'reschedulings_triggered': reschedulings_count,
 				'loans_with_penalties': len(analysis['loans_with_penalties']),
@@ -3173,12 +3185,17 @@ def system_admin_penalty_processing_api(request):
 				'loans_skipped': len(analysis['loans_skipped']),
 				'processing_errors': len(processing_errors),
 				'success_rate': success_rate,
-				'dry_run': dry_run
-			},
-			'penalties_list': result['penalties_applied'][:10],  # First 10 penalties
-			'reschedulings_list': result['reschedulings_triggered'][:10],  # First 10 reschedulings
-			'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]  # First 5 errors
+				'show_detailed_results': show_detailed_results
+			}
 		}
+		
+		# Only include detailed lists for smaller batches
+		if show_detailed_results:
+			response_data.update({
+				'penalties_list': result['penalties_applied'][:10],
+				'reschedulings_list': result['reschedulings_triggered'][:10],
+				'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]
+			})
 
 		return JsonResponse(response_data)
 

@@ -64,11 +64,24 @@ class InterestRateCategory(models.Model):
 				})
 
 	def contains_amount(self, amount):
-		"""Check if a given amount falls within this category's range."""
-		if self.min_amount is not None and amount < self.min_amount:
+		"""Check if a given amount falls within this category's range.
+		
+		Handles None values for min_amount and max_amount:
+		- min_amount=None means no lower bound (amount >= 0)
+		- max_amount=None means no upper bound
+		"""
+		if amount is None or amount < 0:
 			return False
+			
+		# Check lower bound (default to 0 if not specified)
+		min_bound = self.min_amount if self.min_amount is not None else 0
+		if amount < min_bound:
+			return False
+			
+		# Check upper bound (no check if not specified)
 		if self.max_amount is not None and amount > self.max_amount:
 			return False
+			
 		return True
 
 
@@ -564,17 +577,19 @@ class PenaltyConfiguration(models.Model):
 	def calculate_penalty(self, outstanding_balance):
 		"""
 		Calculate the penalty amount based on the configuration.
+		Avoids rounding to prevent money loss - returns full precision.
 		
 		Args:
 			outstanding_balance: The current outstanding balance
 			
 		Returns:
-			Decimal: The calculated penalty amount
+			Decimal: The calculated penalty amount (full precision)
 		"""
 		if self.penalty_type == 'fixed':
 			return self.penalty_value
 		else:  # percentage
-			return (outstanding_balance * self.penalty_value / Decimal('100')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+			# Calculate with full precision, don't round off
+			return outstanding_balance * self.penalty_value / Decimal('100')
 
 
 class GracePeriodConfiguration(models.Model):
@@ -754,6 +769,7 @@ class LoanRescheduling(models.Model):
 	rescheduled_at = models.DateTimeField(default=timezone.now)
 	previous_due_date = models.DateField()
 	new_due_date = models.DateField()
+	previous_loan_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)  # Store the original loan amount before rescheduling
 	outstanding_balance = models.DecimalField(max_digits=14, decimal_places=2)
 	new_interest_amount = models.DecimalField(max_digits=14, decimal_places=2)
 	extension_weeks = models.PositiveIntegerField()

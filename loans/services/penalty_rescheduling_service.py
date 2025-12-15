@@ -370,15 +370,17 @@ class PenaltyReschedulingService:
         Returns a dict with processing result.
         """
         try:
-            # Calculate the effective due date (approval date + duration)
-            if not loan.approved_at:
-                return {
-                    'type': 'skipped',
-                    'reason': 'Loan not approved',
-                    'loan_id': loan.id
-                }
-                
-            effective_due_date = loan.approved_at.date() + timezone.timedelta(weeks=loan.current_duration_weeks)
+            # Calculate the effective due date (use stored due_date if available, otherwise calculate from approval + duration)
+            if loan.due_date:
+                effective_due_date = loan.due_date
+            else:
+                if not loan.approved_at:
+                    return {
+                        'type': 'skipped',
+                        'reason': 'Loan not approved',
+                        'loan_id': loan.id
+                    }
+                effective_due_date = loan.approved_at.date() + timezone.timedelta(weeks=loan.current_duration_weeks)
             
             # Only apply penalties if we're past the effective due date
             if today <= effective_due_date:
@@ -397,7 +399,8 @@ class PenaltyReschedulingService:
             # Update loan status to overdue if past grace period and not already overdue
             if effective_penalty_days > 0 and loan.status in ['approved', 'active']:
                 loan.status = 'overdue'
-                loan.save(update_fields=['status'])
+                loan.days_overdue = effective_penalty_days
+                loan.save(update_fields=['status', 'days_overdue'])
                 log_activity(
                     action='loan_status_updated_to_overdue',
                     description=f'Loan {loan.id} status updated to overdue due to {effective_penalty_days} days past due',
@@ -408,6 +411,10 @@ class PenaltyReschedulingService:
                         'effective_due_date': effective_due_date.isoformat()
                     }
                 )
+            elif effective_penalty_days > 0 and loan.status == 'overdue':
+                # Update days_overdue even if already overdue
+                loan.days_overdue = effective_penalty_days
+                loan.save(update_fields=['days_overdue'])
             
             if effective_penalty_days <= 0:
                 return {
@@ -605,18 +612,67 @@ class PenaltyReschedulingService:
                 today = timezone.now().date()
                 
                 # Calculate new due date by extending from the previous effective due date
-                new_due_date = previous_due_date + timezone.timedelta(weeks=rescheduling_config.extension_weeks)
+                # Always reschedule for exactly 1 week
+                extension_weeks = 1
+                new_due_date = previous_due_date + timezone.timedelta(weeks=extension_weeks)
                 
                 # Calculate outstanding balance (what the borrower still owes)
-                # Exclude penalties from the outstanding balance for rescheduling (penalties are forgiven)
-                outstanding_balance = loan.remaining_balance - loan.total_penalties
+                # Use the principal balance (excluding penalties) for rate calculation
+                principal_balance = loan.remaining_balance - loan.total_penalties
+                outstanding_balance = loan.remaining_balance  # Total amount including penalties
                 
-                # Use the loan calculator to determine the new repayment amount
-                # Treat the outstanding balance as the new loan amount
+                # Find the appropriate category and duration for rescheduling
+                # Similar to loan application - find shortest duration with rates for the category
+                from loans.models import InterestRateConfig
+                from django.db.models import Q
+                
+                category = InterestRateConfig.get_category_for_amount(principal_balance)
+                if not category:
+                    log_activity(
+                        action='rescheduling_failed',
+                        description=f'Failed to find category for principal balance: {principal_balance}',
+                        obj=loan,
+                        metadata={
+                            'process_id': process_id,
+                            'principal_balance': float(principal_balance),
+                        }
+                    )
+                    return False
+                
+                # Find the shortest duration that has rates configured for this category
+                today = timezone.now().date()
+                available_durations = InterestRateConfig.objects.filter(
+                    category=category,
+                    effective_from__lte=today,
+                    is_active=True
+                ).filter(
+                    Q(effective_to__isnull=True) | Q(effective_to__gte=today)
+                ).values_list('duration_weeks', flat=True).distinct().order_by('duration_weeks')
+                
+                if not available_durations:
+                    log_activity(
+                        action='rescheduling_failed',
+                        description=f'No durations configured for category: {category.label}',
+                        obj=loan,
+                        metadata={
+                            'process_id': process_id,
+                            'category': category.label,
+                            'principal_balance': float(principal_balance),
+                        }
+                    )
+                    return False
+                
+                # Use the shortest available duration for rescheduling
+                extension_weeks = available_durations[0]  # Shortest duration
+                new_due_date = previous_due_date + timezone.timedelta(weeks=extension_weeks)
+                
+                # Calculate rescheduling terms correctly
+                # Use the full outstanding balance (including penalties) for rate determination
+                # Calculate additional interest for the extension period
                 from loans.services.loan_calculator import LoanCalculator
                 calculation = LoanCalculator.calculate(
                     outstanding_balance, 
-                    rescheduling_config.extension_weeks, 
+                    extension_weeks, 
                     today
                 )
                 
@@ -628,59 +684,72 @@ class PenaltyReschedulingService:
                         metadata={
                             'process_id': process_id,
                             'outstanding_balance': float(outstanding_balance),
-                            'extension_weeks': rescheduling_config.extension_weeks
+                            'extension_weeks': extension_weeks
                         }
                     )
                     return False
                 
                 # Extract the new loan terms
-                new_total_repayment = Decimal(str(calculation['total_repayment']))
+                # Calculator gives us: outstanding_balance + additional_interest = new_total
+                # Use full precision values to avoid rounding loss
+                calculator_total = calculation.get('total_repayment_full_precision', Decimal(str(calculation['total_repayment'])))
                 new_interest_rate = Decimal(str(calculation['interest_rate']))
-                new_interest = new_total_repayment - outstanding_balance
+                additional_interest = calculator_total - outstanding_balance
+                
+                # The new total repayment due is the calculated total
+                new_total_repayment = calculator_total
                 
                 # Update loan details for rescheduling
+                previous_loan_amount = loan.amount  # Store the original loan amount
+                # Keep loan.amount as the principal balance (excluding penalties)
+                loan.amount = principal_balance
                 loan.due_date = new_due_date
-                loan.current_duration_weeks += rescheduling_config.extension_weeks
+                loan.current_duration_weeks += extension_weeks
                 loan.current_interest_rate = new_interest_rate
-                loan.total_interest += new_interest
+                # Add the additional interest for the extension period
+                loan.total_interest += additional_interest
                 loan.total_amount_to_repay = new_total_repayment
-                # Total repayment due includes the new total (which already includes outstanding balance + new interest)
+                # Total repayment due is the new calculated total minus amount already paid
                 loan.total_repayment_due = new_total_repayment - loan.amount_paid
                 loan.remaining_balance = loan.total_repayment_due
                 loan.status = 'active'  # Reset to active after rescheduling
                 loan.days_overdue = 0
                 loan.last_penalty_update = timezone.now()
-                # Reset penalties since they are forgiven during rescheduling
-                loan.total_penalties = 0
                 loan.save()
+                
+                # Regenerate loan schedules with new terms
+                # Delete existing schedules and create new ones based on updated loan details
+                loan.schedules.all().delete()
+                PenaltyReschedulingService.generate_loan_schedule(loan, today)
                 
                 # Create rescheduling record
                 max_penalty_days = rescheduling_config.get_max_penalty_days()
-                forgiven_penalties = loan.total_penalties  # Store the amount forgiven
                 LoanRescheduling.objects.create(
                     loan=loan,
                     previous_due_date=previous_due_date,
                     new_due_date=new_due_date,
+                    previous_loan_amount=previous_loan_amount,
                     outstanding_balance=outstanding_balance,
-                    new_interest_amount=new_interest,
-                    extension_weeks=rescheduling_config.extension_weeks,
-                    reason=f'Automatic rescheduling after {max_penalty_days} penalty days (MWK {forgiven_penalties} penalties forgiven)'
+                    new_interest_amount=additional_interest,
+                    extension_weeks=extension_weeks,
+                    reason=f'Automatic rescheduling after {max_penalty_days} penalty days'
                 )
                 
                 # Log rescheduling
                 log_activity(
                     action='loan_rescheduled',
                     obj=loan,
-                    description=f'Loan rescheduled from {previous_due_date} to {new_due_date} (+{rescheduling_config.extension_weeks} weeks). Penalties forgiven: MWK {forgiven_penalties}',
+                    description=f'Loan rescheduled from {previous_due_date} to {new_due_date} (+{extension_weeks} weeks)',
                     metadata={
                         'process_id': process_id,
                         'previous_due_date': previous_due_date.isoformat(),
                         'new_due_date': new_due_date.isoformat(),
-                        'extension_weeks': rescheduling_config.extension_weeks,
+                        'previous_loan_amount': float(previous_loan_amount),
+                        'new_loan_amount': float(outstanding_balance),
+                        'extension_weeks': extension_weeks,
                         'outstanding_balance': float(outstanding_balance),
-                        'new_interest': float(new_interest),
-                        'forgiven_penalties': float(forgiven_penalties),
-                        'amount': float(new_interest),
+                        'new_interest': float(additional_interest),
+                        'amount': float(additional_interest),
                         'rescheduling_config_id': rescheduling_config.id
                     }
                 )
@@ -688,7 +757,7 @@ class PenaltyReschedulingService:
                 # Create notification for the user
                 Notification.objects.create(
                     user=loan.user,
-                    message=f'Your loan #{loan.id} has been automatically rescheduled. New due date: {new_due_date.strftime("%B %d, %Y")}. Additional interest: MWK {new_interest}. Penalties forgiven: MWK {forgiven_penalties}.',
+                    message=f'Your loan #{loan.id} has been automatically rescheduled. New due date: {new_due_date.strftime("%B %d, %Y")}. Loan amount updated from MWK {previous_loan_amount} to MWK {outstanding_balance}. Additional interest: MWK {additional_interest}.',
                     type='rescheduling'
                 )
                 
@@ -761,13 +830,14 @@ class PenaltyReschedulingService:
         ]
 
     @staticmethod
-    def generate_loan_schedule(loan):
+    def generate_loan_schedule(loan, start_date=None):
         """
-        Generate repayment schedule for a loan when it's approved.
+        Generate repayment schedule for a loan when it's approved or rescheduled.
         Creates weekly payment entries with principal and interest breakdown.
         
         Args:
-            loan: Loan instance that has been approved
+            loan: Loan instance that has been approved or rescheduled
+            start_date: Optional start date for schedule generation (defaults to approval date)
             
         Returns:
             bool: Success status
@@ -798,7 +868,7 @@ class PenaltyReschedulingService:
                 weekly_interest = total_interest / duration_weeks
                 
                 # Generate weekly schedule entries
-                approval_date = loan.approved_at.date() if loan.approved_at else timezone.now().date()
+                approval_date = start_date if start_date else (loan.approved_at.date() if loan.approved_at else timezone.now().date())
                 current_date = approval_date
                 remaining_principal = total_amount
                 
@@ -815,12 +885,12 @@ class PenaltyReschedulingService:
                         interest_due = weekly_interest
                         remaining_principal -= principal_due
                     
-                    # Create schedule entry
+                    # Create schedule entry with full precision to avoid money loss
                     LoanSchedule.objects.create(
                         loan=loan,
                         due_date=due_date,
-                        principal_due=Decimal(str(principal_due)).quantize(Decimal('0.01')),
-                        interest_due=Decimal(str(interest_due)).quantize(Decimal('0.01')),
+                        principal_due=Decimal(str(principal_due)),
+                        interest_due=Decimal(str(interest_due)),
                         penalties_due=Decimal('0')
                     )
                 
