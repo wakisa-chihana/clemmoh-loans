@@ -370,28 +370,29 @@ class PenaltyReschedulingService:
         Returns a dict with processing result.
         """
         try:
-            # Check if loan has a due date
-            if not loan.due_date:
+            # Calculate the effective due date (approval date + duration)
+            if not loan.approved_at:
                 return {
                     'type': 'skipped',
-                    'reason': 'No due date set',
+                    'reason': 'Loan not approved',
                     'loan_id': loan.id
                 }
                 
-            # Only apply penalties if we're past the due date
-            if today <= loan.due_date:
-                return {
-                    'type': 'skipped',
-                    'reason': f'Not past due date {loan.due_date}',
-                    'loan_id': loan.id
-                }
-                
-            # Calculate days past the due date
-            days_past_due = (today - loan.due_date).days
+            effective_due_date = loan.approved_at.date() + timezone.timedelta(weeks=loan.current_duration_weeks)
             
-            # Apply grace period if configured
-            effective_grace_period = loan.effective_grace_period_days
-            effective_penalty_days = max(0, days_past_due - effective_grace_period)
+            # Only apply penalties if we're past the effective due date
+            if today <= effective_due_date:
+                return {
+                    'type': 'skipped',
+                    'reason': f'Not past effective due date {effective_due_date}',
+                    'loan_id': loan.id
+                }
+                
+            # Calculate days past the effective due date
+            days_past_due = (today - effective_due_date).days
+            
+            # Apply grace period
+            effective_penalty_days = max(0, days_past_due - grace_period_days)
             
             # Update loan status to overdue if past grace period and not already overdue
             if effective_penalty_days > 0 and loan.status in ['approved', 'active']:
@@ -404,21 +405,23 @@ class PenaltyReschedulingService:
                     metadata={
                         'process_id': process_id,
                         'effective_penalty_days': effective_penalty_days,
-                        'due_date': loan.due_date.isoformat()
+                        'effective_due_date': effective_due_date.isoformat()
                     }
                 )
             
             if effective_penalty_days <= 0:
                 return {
                     'type': 'skipped',
-                    'reason': f'Within grace period ({effective_grace_period} days, {days_past_due} days past due)',
+                    'reason': f'Within grace period ({grace_period_days} days, {days_past_due} days past due)',
                     'loan_id': loan.id
                 }
                 
+            # Check if we should reschedule instead of applying more penalties
             if max_penalty_days and effective_penalty_days > max_penalty_days:
-                # Check if already rescheduled for this period
+                # Check if already rescheduled for this overdue period
+                # Look for reschedulings where the rescheduled_at date is after the effective_due_date
                 recent_rescheduling = loan.reschedulings.filter(
-                    rescheduled_at__date__gte=loan.due_date
+                    rescheduled_at__date__gte=effective_due_date
                 ).exists()
                 
                 if not recent_rescheduling:
@@ -428,7 +431,7 @@ class PenaltyReschedulingService:
                     )
                     
                     # Then trigger rescheduling
-                    success = PenaltyReschedulingService.reschedule_loan(loan, rescheduling_config)
+                    success = PenaltyReschedulingService.reschedule_loan(loan, rescheduling_config, effective_due_date, process_id)
                     if success:
                         log_activity(
                             action='penalty_rescheduling_triggered',
@@ -438,7 +441,7 @@ class PenaltyReschedulingService:
                                 'process_id': process_id,
                                 'effective_penalty_days': effective_penalty_days,
                                 'max_penalty_days': max_penalty_days,
-                                'rescheduling_config_id': rescheduling_config.id if rescheduling_config else None,
+                                'effective_due_date': effective_due_date.isoformat(),
                                 'missing_penalties_applied': len(applied_penalties)
                             }
                         )
@@ -449,37 +452,48 @@ class PenaltyReschedulingService:
                         }
                 return {
                     'type': 'skipped',
-                    'reason': 'Already rescheduled for this period' if recent_rescheduling else 'Rescheduling failed',
+                    'reason': 'Already rescheduled for this overdue period' if recent_rescheduling else 'Rescheduling failed',
                     'loan_id': loan.id
                 }
             
-            # Apply penalty for this day if not already applied
-            existing_penalty = loan.penalties.filter(
-                days_overdue=effective_penalty_days
-            ).exists()
-            
-            if not existing_penalty:
-                penalty_amount = PenaltyReschedulingService.calculate_penalty(loan, effective_penalty_days, today)
-                if penalty_amount > 0:
-                    PenaltyReschedulingService.create_penalty_record(
-                        loan, today, effective_penalty_days, penalty_amount
-                    )
-                    return {
-                        'type': 'penalty_applied',
-                        'loan_id': loan.id,
-                        'amount': penalty_amount,
-                        'days_overdue': effective_penalty_days
-                    }
-                else:
-                    return {
-                        'type': 'skipped',
-                        'reason': 'Penalty amount calculated as 0',
-                        'loan_id': loan.id
-                    }
+            # Apply all missing penalties for days 1 to effective_penalty_days
+            applied_penalties = []
+            total_penalty_amount = 0
+
+            for day in range(1, effective_penalty_days + 1):
+                # Check if penalty for this day already exists
+                existing = loan.penalties.filter(days_overdue=day).exists()
+                if not existing:
+                    penalty_amount = PenaltyReschedulingService.calculate_penalty(loan, day, today)
+                    if penalty_amount > 0:
+                        PenaltyReschedulingService.create_penalty_record(loan, today, day, penalty_amount)
+                        applied_penalties.append(penalty_amount)
+                        total_penalty_amount += penalty_amount
+
+                        log_activity(
+                            action='penalty_applied',
+                            description=f'Penalty of MWK {penalty_amount} applied for day {day} overdue',
+                            obj=loan,
+                            metadata={
+                                'process_id': process_id,
+                                'days_overdue': day,
+                                'penalty_amount': float(penalty_amount),
+                                'outstanding_balance': float(loan.remaining_balance)
+                            }
+                        )
+
+            if applied_penalties:
+                return {
+                    'type': 'penalty_applied',
+                    'loan_id': loan.id,
+                    'amount': total_penalty_amount,
+                    'days_overdue': effective_penalty_days,
+                    'penalties_applied': len(applied_penalties)
+                }
             else:
                 return {
                     'type': 'skipped',
-                    'reason': f'Penalty already applied for {effective_penalty_days} days overdue',
+                    'reason': f'All penalties already applied for {effective_penalty_days} days overdue',
                     'loan_id': loan.id
                 }
                 
@@ -546,19 +560,20 @@ class PenaltyReschedulingService:
             # Update loan penalty totals
             loan.total_penalties += penalty_amount
             loan.total_repayment_due += penalty_amount
+            loan.remaining_balance += penalty_amount  # Update remaining balance with penalty
             loan.last_penalty_update = timezone.now()
-            loan.save(update_fields=['total_penalties', 'total_repayment_due', 'last_penalty_update'])
+            loan.save(update_fields=['total_penalties', 'total_repayment_due', 'remaining_balance', 'last_penalty_update'])
             
             # Log penalty application
             log_activity(
                 action='penalty_applied',
                 description=f'Penalty of MWK {penalty_amount} applied for day {days_overdue} overdue',
-                loan_id=loan.id,
-                amount=penalty_amount,
+                obj=loan,
                 metadata={
                     'penalty_date': penalty_date.isoformat(),
                     'days_overdue': days_overdue,
-                    'outstanding_balance': float(loan.remaining_balance)
+                    'outstanding_balance': float(loan.remaining_balance),
+                    'penalty_amount': float(penalty_amount)
                 }
             )
             
@@ -572,13 +587,15 @@ class PenaltyReschedulingService:
             return penalty
 
     @staticmethod
-    def reschedule_loan(loan, rescheduling_config):
+    def reschedule_loan(loan, rescheduling_config, previous_due_date, process_id):
         """
         Reschedule a loan by extending the due date and recalculating interest.
         
         Args:
             loan: Loan instance
             rescheduling_config: ReschedulingConfiguration instance
+            previous_due_date: The effective due date before rescheduling
+            process_id: Process ID for logging
         
         Returns:
             bool: Success status
@@ -586,38 +603,52 @@ class PenaltyReschedulingService:
         try:
             with transaction.atomic():
                 today = timezone.now().date()
-                previous_due_date = loan.due_date
+                
+                # Calculate new due date by extending from the previous effective due date
                 new_due_date = previous_due_date + timezone.timedelta(weeks=rescheduling_config.extension_weeks)
                 
-                # Calculate outstanding balance (remaining principal + accrued interest + penalties)
+                # Calculate outstanding balance (what the borrower still owes)
                 outstanding_balance = loan.remaining_balance
                 
-                # Recalculate interest on outstanding balance for the extension period
-                # Use the same interest rate category and duration logic
-                category = InterestRateConfig.get_category_for_amount(outstanding_balance)
-                if not category:
-                    return False
-                
-                # For rescheduling, we'll use the extension weeks as the new duration
-                rate = InterestRateConfig.get_rate(category, rescheduling_config.extension_weeks, today)
-                if rate is None:
-                    return False
-                
-                # Calculate new interest on outstanding balance
-                new_interest = (outstanding_balance * Decimal(str(rate)) / Decimal('100')).quantize(
-                    Decimal('0.01'), rounding=ROUND_HALF_UP
+                # Use the loan calculator to determine the new repayment amount
+                # Treat the outstanding balance as the new loan amount
+                from loans.services.loan_calculator import LoanCalculator
+                calculation = LoanCalculator.calculate(
+                    outstanding_balance, 
+                    rescheduling_config.extension_weeks, 
+                    today
                 )
                 
-                # Update loan details
+                if not calculation.get('success', False):
+                    log_activity(
+                        action='rescheduling_failed',
+                        description=f'Failed to calculate new loan terms for rescheduling: {calculation.get("error", "Unknown error")}',
+                        obj=loan,
+                        metadata={
+                            'process_id': process_id,
+                            'outstanding_balance': float(outstanding_balance),
+                            'extension_weeks': rescheduling_config.extension_weeks
+                        }
+                    )
+                    return False
+                
+                # Extract the new loan terms
+                new_total_repayment = Decimal(str(calculation['total_repayment']))
+                new_interest_rate = Decimal(str(calculation['interest_rate']))
+                new_interest = new_total_repayment - outstanding_balance
+                
+                # Update loan details for rescheduling
                 loan.due_date = new_due_date
                 loan.current_duration_weeks += rescheduling_config.extension_weeks
-                loan.current_interest_rate = rate
+                loan.current_interest_rate = new_interest_rate
                 loan.total_interest += new_interest
-                loan.total_amount_to_repay = outstanding_balance + new_interest
-                loan.total_repayment_due = loan.total_amount_to_repay + loan.total_penalties - loan.amount_paid
+                loan.total_amount_to_repay = new_total_repayment
+                # Total repayment due includes the new total (which already includes outstanding balance + new interest)
+                loan.total_repayment_due = new_total_repayment - loan.amount_paid
                 loan.remaining_balance = loan.total_repayment_due
                 loan.status = 'active'  # Reset to active after rescheduling
                 loan.days_overdue = 0
+                loan.last_penalty_update = timezone.now()
                 loan.save()
                 
                 # Create rescheduling record
@@ -638,12 +669,14 @@ class PenaltyReschedulingService:
                     obj=loan,
                     description=f'Loan rescheduled from {previous_due_date} to {new_due_date} (+{rescheduling_config.extension_weeks} weeks)',
                     metadata={
+                        'process_id': process_id,
                         'previous_due_date': previous_due_date.isoformat(),
                         'new_due_date': new_due_date.isoformat(),
                         'extension_weeks': rescheduling_config.extension_weeks,
                         'outstanding_balance': float(outstanding_balance),
                         'new_interest': float(new_interest),
-                        'amount': float(new_interest)
+                        'amount': float(new_interest),
+                        'rescheduling_config_id': rescheduling_config.id
                     }
                 )
                 
@@ -658,7 +691,17 @@ class PenaltyReschedulingService:
                 
         except Exception as e:
             # Log error
-            print(f"Error rescheduling loan {loan.id}: {e}")
+            log_activity(
+                action='rescheduling_error',
+                description=f'Error rescheduling loan {loan.id}: {str(e)}',
+                obj=loan,
+                metadata={
+                    'process_id': process_id,
+                    'error': str(e),
+                    'error_type': type(e).__name__,
+                    'rescheduling_config_id': rescheduling_config.id if rescheduling_config else None
+                }
+            )
             return False
 
     @staticmethod
