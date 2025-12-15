@@ -2,198 +2,625 @@
 {% load static %}
 {% block content %}
 
-{% include "systems_users/includes/mobile_header.html" %}
+          {% include "systems_users/includes/mobile_header.html" %}
 
-{% include "systems_users/includes/script.html" %}
+          {% include "systems_users/includes/script.html" %}
 
-<!-- Production-ready meta tags -->
-<meta name="description" content="View your complete activity, loan, and payment history with advanced search and pagination.">
-<meta name="robots" content="noindex, nofollow"> <!-- Since this is user-specific content -->
-<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<meta name="theme-color" content="#007bff">
-<meta name="format-detection" content="telephone=no"> <!-- Prevent phone number detection -->
+          <div class="alert alert-info border-0 d-flex align-items-center mt-4" role="alert">
+            <small class="mb-0 flex-1" style="font-size: 0.7rem;">
+              <i class="fas fa-history me-2"></i>History Overview
+            </small>
+          </div> 
+          <hr/>  
+          {% if messages %}
+              <div class="messages">
+                  {% for message in messages %}
+                      <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
+                          <small class="mb-0 flex-1" style="font-size: 0.7rem;">{{ message }}</small>
+                          <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+                      </div>
+                  {% endfor %}
+              </div>
+          {% endif %}
 
-<h2 class="text-center mb-4" style="color: #495057; font-weight: 600;">Your Activity History</h2>
+          <!-- History Navigation Tabs -->
+          <div class="card mb-4">
+            <div class="card-header bg-body-tertiary">
+              <ul class="nav nav-tabs card-header-tabs" id="historyTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active" id="loans-history-tab" data-bs-toggle="tab" data-bs-target="#loans-history" type="button" role="tab" aria-controls="loans-history" aria-selected="true">
+                    <i class="fas fa-money-bill-wave me-2"></i>
+                    <span style="font-size: 0.8rem;">Loans History</span>
+                    <span class="badge bg-primary ms-2" id="loans-count">0</span>
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link" id="payments-history-tab" data-bs-toggle="tab" data-bs-target="#payments-history" type="button" role="tab" aria-controls="payments-history" aria-selected="false">
+                    <i class="fas fa-credit-card me-2"></i>
+                    <span style="font-size: 0.8rem;">Payments & Transactions</span>
+                    <span class="badge bg-success ms-2" id="payments-count">0</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+            
+            <div class="card-body">
+              <div class="tab-content" id="historyTabsContent">
+                
+                <!-- Loans History Tab -->
+                <div class="tab-pane fade show active" id="loans-history" role="tabpanel" aria-labelledby="loans-history-tab">
+                  
+                  <!-- Loans Filters -->
+                  <div class="row g-3 mb-4">
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Search</label>
+                      <input type="text" class="form-control form-control-sm" id="loanSearch" placeholder="Borrower name or loan ID" style="font-size: 0.7rem;">
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Status Filter</label>
+                      <select class="form-select form-select-sm" id="loanStatusFilter" style="font-size: 0.7rem;">
+                        <option value="">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="active">Active</option>
+                        <option value="overdue">Overdue</option>
+                        <option value="paid">Paid</option>
+                        <option value="defaulted">Defaulted</option>
+                        <option value="cancelled">Cancelled</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Date Range</label>
+                      <select class="form-select form-select-sm" id="loanDateFilter" style="font-size: 0.7rem;">
+                        <option value="all">All Time</option>
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="quarter">This Quarter</option>
+                        <option value="year">This Year</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Amount Range</label>
+                      <select class="form-select form-select-sm" id="loanAmountFilter" style="font-size: 0.7rem;">
+                        <option value="">All Amounts</option>
+                        <option value="0-50000">MWK 0 - 50,000</option>
+                        <option value="50001-100000">MWK 50,001 - 100,000</option>
+                        <option value="100001-500000">MWK 100,001 - 500,000</option>
+                        <option value="500001-1000000">MWK 500,001 - 1,000,000</option>
+                        <option value="1000001+">MWK 1,000,000+</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                      <div class="btn-group w-100" role="group">
+                        <button class="btn btn-falcon-primary btn-sm" onclick="filterLoansHistory()" style="font-size: 0.7rem;">
+                          <i class="fas fa-filter me-1"></i>Filter
+                        </button>
+                        <button class="btn btn-falcon-default btn-sm" onclick="clearLoansFilters()" style="font-size: 0.7rem;">
+                          <i class="fas fa-times me-1"></i>Clear
+                        </button>
+                        <button class="btn btn-falcon-default btn-sm" onclick="exportLoansHistory()" style="font-size: 0.7rem;">
+                          <i class="fas fa-download me-1"></i>Export
+                        </button>
+                      </div>
+                    </div>
+                  </div>
 
-<hr/>
+                  <!-- Loans Statistics Cards -->
+                  <div class="row g-3 mb-4" id="loans-stats-skeleton">
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden skeleton-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="skeleton skeleton-text small mb-2" style="width: 80px;"></div>
+                            <div class="skeleton skeleton-number"></div>
+                            <div class="skeleton skeleton-text small" style="width: 100px;"></div>
+                          </div>
+                          <div class="skeleton skeleton-icon"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden skeleton-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="skeleton skeleton-text small mb-2" style="width: 80px;"></div>
+                            <div class="skeleton skeleton-number"></div>
+                            <div class="skeleton skeleton-text small" style="width: 100px;"></div>
+                          </div>
+                          <div class="skeleton skeleton-icon"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden skeleton-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="skeleton skeleton-text small mb-2" style="width: 80px;"></div>
+                            <div class="skeleton skeleton-number"></div>
+                            <div class="skeleton skeleton-text small" style="width: 100px;"></div>
+                          </div>
+                          <div class="skeleton skeleton-icon"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden skeleton-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="skeleton skeleton-text small mb-2" style="width: 80px;"></div>
+                            <div class="skeleton skeleton-number"></div>
+                            <div class="skeleton skeleton-text small" style="width: 100px;"></div>
+                          </div>
+                          <div class="skeleton skeleton-icon"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-<div class="history-container">
-  <div class="card-body">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <ul class="nav nav-tabs" role="tablist" id="userHistoryTabs">
-        <li class="nav-item" role="presentation">
-          <button class="nav-link active" id="activity-tab" data-bs-toggle="tab" data-bs-target="#tab-activity" type="button" role="tab"><i class="fas fa-history me-2"></i>Activity</button>
-        </li>
-        <li class="nav-item" role="presentation">
-          <button class="nav-link" id="loans-tab" data-bs-toggle="tab" data-bs-target="#tab-loans" type="button" role="tab"><i class="fas fa-credit-card me-2"></i>Loan History</button>
-        </li>
-        <li class="nav-item" role="presentation">
-          <button class="nav-link" id="payments-tab" data-bs-toggle="tab" data-bs-target="#tab-payments" type="button" role="tab"><i class="fas fa-money-bill-wave me-2"></i>Payment History</button>
-        </li>
-      </ul>
-    </div>
+                  <!-- Actual Loans Statistics Cards (initially hidden) -->
+                  <div class="row g-3 mb-4" id="loans-stats-content" style="display: none;">
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden" style="min-width: 12rem">
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.7;"></div>
+                        <div class="card-body position-relative">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-loans-badge">...</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-loans-history" data-countup='{"endValue":0}'>0</div>
+                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/user/loans/">View all loans<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden" style="min-width: 12rem">
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %}); opacity: 0.7;"></div>
+                        <div class="card-body position-relative">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Total Amount<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="amount-badge">...</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="total-amount-history" data-countup='{"endValue":0}'>MWK 0</div>
+                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/user/loans/details/">View details<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden" style="min-width: 12rem">
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %}); opacity: 0.7;"></div>
+                        <div class="card-body position-relative">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Avg Loan Size<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="avg-badge">...</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="avg-loan-size" data-countup='{"endValue":0}'>MWK 0</div>
+                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/user/analytics/">View analytics<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden" style="min-width: 12rem">
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %}); opacity: 0.7;"></div>
+                        <div class="card-body position-relative">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Success Rate<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;" id="success-badge">...</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;" id="loan-success-rate" data-countup='{"endValue":0}'>0%</div>
+                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/user/reports/">View report<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-    <div class="tab-content mt-3">
-      <div class="tab-pane fade show active" id="tab-activity" role="tabpanel">
-        <div class="mb-3">
-          <label for="activity-search" class="visually-hidden">Search activity history</label>
-          <input type="text" id="activity-search" placeholder="Search activities..." class="form-control" aria-describedby="activity-search-help">
-          <small id="activity-search-help" class="form-text text-muted visually-hidden">Search through your activity history by action, description, or date</small>
-        </div>
-        <div id="activity-list" style="max-height: 500px; overflow-y: auto;" role="log" aria-label="Activity history list" aria-live="polite"><div class="text-center p-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading activity...</span></div></div></div>
-        <nav id="activity-pagination" class="mt-3" aria-label="Activity pagination"></nav>
-      </div>
+                  <!-- Loans History Table -->
+                  <div class="card">
+                    <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                      <h6 class="mb-0" style="font-size: 0.8rem;">
+                        <i class="fas fa-list me-2"></i>Loans History Details
+                      </h6>
+                      <div class="d-flex gap-2">
+                        <button class="btn btn-falcon-default btn-sm" onclick="refreshLoansHistory()" style="font-size: 0.7rem;">
+                          <i class="fas fa-sync-alt me-1"></i>Refresh
+                        </button>
+                      </div>
+                    </div>
+                    <div class="card-body p-0">
+                      <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0" style="font-size: 0.7rem;">
+                          <thead class="bg-light text-dark">
+                            <tr>
+                              <th style="font-size: 0.7rem;">ID</th>
+                              <th style="font-size: 0.7rem;">Borrower</th>
+                              <th style="font-size: 0.7rem;">Amount</th>
+                              <th style="font-size: 0.7rem;">Duration</th>
+                              <th style="font-size: 0.7rem;">Interest Rate</th>
+                              <th style="font-size: 0.7rem;">Status</th>
+                              <th style="font-size: 0.7rem;">Applied Date</th>
+                              <th style="font-size: 0.7rem;">Due Date</th>
+                              <th style="font-size: 0.7rem;">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody id="loans-history-tbody">
+                            <!-- Skeleton loading rows -->
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 60px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 60px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 60px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 60px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 60px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      
+                      <!-- Pagination -->
+                      <div class="card-footer bg-body-tertiary d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                          <span class="text-muted" style="font-size: 0.7rem;" id="loans-pagination-info">Showing 0 of 0 entries</span>
+                        </div>
+                        <nav>
+                          <ul class="pagination pagination-sm mb-0" id="loans-pagination">
+                            <!-- Pagination will be generated by JavaScript -->
+                          </ul>
+                        </nav>
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-      <div class="tab-pane fade" id="tab-loans" role="tabpanel">
-        <!-- Loans Stats -->
-        <div class="row g-3 mb-4" id="loans-stats-content">
-          <div class="col-sm-6 col-lg-3">
-            <div class="card overflow-hidden hover-lift history-card">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
-              <div class="card-body position-relative">
-                <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-loans-badge">...</span></h6>
-                <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-loans-history">0</div>
+                <!-- Payments History Tab -->
+                <div class="tab-pane fade" id="payments-history" role="tabpanel" aria-labelledby="payments-history-tab">
+                  
+                  <!-- Payments Filters -->
+                  <div class="row g-3 mb-4">
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Search</label>
+                      <input type="text" class="form-control form-control-sm" id="paymentSearch" placeholder="Borrower name, payment ID, or transaction ID" style="font-size: 0.7rem;">
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Payment Status</label>
+                      <select class="form-select form-select-sm" id="paymentStatusFilter" style="font-size: 0.7rem;">
+                        <option value="">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="processing">Processing</option>
+                        <option value="completed">Completed</option>
+                        <option value="failed">Failed</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="refunded">Refunded</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Verification Status</label>
+                      <select class="form-select form-select-sm" id="verificationStatusFilter" style="font-size: 0.7rem;">
+                        <option value="">All Verifications</option>
+                        <option value="not_verified">Not Verified</option>
+                        <option value="verifying">Verifying</option>
+                        <option value="verified">Verified</option>
+                        <option value="verification_failed">Verification Failed</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label" style="font-size: 0.7rem;">Date Range</label>
+                      <select class="form-select form-select-sm" id="paymentDateFilter" style="font-size: 0.7rem;">
+                        <option value="all">All Time</option>
+                        <option value="today">Today</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                        <option value="quarter">This Quarter</option>
+                        <option value="year">This Year</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                      <div class="btn-group w-100" role="group">
+                        <button class="btn btn-falcon-success btn-sm" onclick="filterPaymentsHistory()" style="font-size: 0.7rem;">
+                          <i class="fas fa-filter me-1"></i>Filter
+                        </button>
+                        <button class="btn btn-falcon-default btn-sm" onclick="clearPaymentsFilters()" style="font-size: 0.7rem;">
+                          <i class="fas fa-times me-1"></i>Clear
+                        </button>
+                        <button class="btn btn-falcon-default btn-sm" onclick="exportPaymentsHistory()" style="font-size: 0.7rem;">
+                          <i class="fas fa-download me-1"></i>Export
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Payments Statistics Cards -->
+                  <div class="row g-3 mb-4" id="payments-stats-skeleton">
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden skeleton-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="skeleton skeleton-text small mb-2" style="width: 90px;"></div>
+                            <div class="skeleton skeleton-number"></div>
+                            <div class="skeleton skeleton-text small" style="width: 110px;"></div>
+                          </div>
+                          <div class="skeleton skeleton-icon"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden skeleton-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="skeleton skeleton-text small mb-2" style="width: 100px;"></div>
+                            <div class="skeleton skeleton-number"></div>
+                            <div class="skeleton skeleton-text small" style="width: 110px;"></div>
+                          </div>
+                          <div class="skeleton skeleton-icon"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden skeleton-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="skeleton skeleton-text small mb-2" style="width: 80px;"></div>
+                            <div class="skeleton skeleton-number"></div>
+                            <div class="skeleton skeleton-text small" style="width: 100px;"></div>
+                          </div>
+                          <div class="skeleton skeleton-icon"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden skeleton-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div>
+                            <div class="skeleton skeleton-text small mb-2" style="width: 80px;"></div>
+                            <div class="skeleton skeleton-number"></div>
+                            <div class="skeleton skeleton-text small" style="width: 100px;"></div>
+                          </div>
+                          <div class="skeleton skeleton-icon"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Actual Payments Statistics Cards (initially hidden) -->
+                  <div class="row g-3 mb-4" id="payments-stats-content" style="display: none;">
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden" style="min-width: 12rem">
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %}); opacity: 0.7;"></div>
+                        <div class="card-body position-relative">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Total Payments<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="payments-badge">...</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="total-payments-history" data-countup='{"endValue":0}'>0</div>
+                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/user/payments/">View all payments<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden" style="min-width: 12rem">
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %}); opacity: 0.7;"></div>
+                        <div class="card-body position-relative">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Amount Collected<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;" id="collected-badge">...</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;" id="total-collected" data-countup='{"endValue":0}'>MWK 0</div>
+                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/user/payments/collections/">View collections<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden" style="min-width: 12rem">
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %}); opacity: 0.7;"></div>
+                        <div class="card-body position-relative">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Avg Payment<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="avg-payment-badge">...</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="avg-payment-amount" data-countup='{"endValue":0}'>MWK 0</div>
+                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/user/payments/analytics/">View analytics<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                      <div class="card overflow-hidden" style="min-width: 12rem">
+                        <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %}); opacity: 0.7;"></div>
+                        <div class="card-body position-relative">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Success Rate<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="payment-success-badge">...</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="payment-success-rate" data-countup='{"endValue":0}'>0%</div>
+                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/user/payments/reports/">View report<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Payments History Table -->
+                  <div class="card">
+                    <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                      <h6 class="mb-0" style="font-size: 0.8rem;">
+                        <i class="fas fa-list me-2"></i>Payments & Transactions History
+                      </h6>
+                      <div class="d-flex gap-2">
+                        <button class="btn btn-falcon-default btn-sm" onclick="refreshPaymentsHistory()" style="font-size: 0.7rem;">
+                          <i class="fas fa-sync-alt me-1"></i>Refresh
+                        </button>
+                      </div>
+                    </div>
+                    <div class="card-body p-0">
+                      <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0" style="font-size: 0.7rem;">
+                          <thead class="bg-light text-dark">
+                            <tr>
+                              <th style="font-size: 0.7rem;">Payment ID</th>
+                              <th style="font-size: 0.7rem;">Loan ID</th>
+                              <th style="font-size: 0.7rem;">Borrower</th>
+                              <th style="font-size: 0.7rem;">Amount</th>
+                              <th style="font-size: 0.7rem;">Payment Method</th>
+                              <th style="font-size: 0.7rem;">Status</th>
+                              <th style="font-size: 0.7rem;">Verification</th>
+                              <th style="font-size: 0.7rem;">Transaction ID</th>
+                              <th style="font-size: 0.7rem;">Payment Date</th>
+                              <th style="font-size: 0.7rem;">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody id="payments-history-tbody">
+                            <!-- Skeleton loading rows -->
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 70px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 70px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 70px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 70px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                            <tr class="skeleton-row">
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 40px;"></div></td>
+                              <td><div class="skeleton skeleton-text medium"></div></td>
+                              <td><div class="skeleton skeleton-amount"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-badge"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 70px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 80px;"></div></td>
+                              <td><div class="skeleton skeleton-text small" style="width: 50px;"></div></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      
+                      <!-- Pagination -->
+                      <div class="card-footer bg-body-tertiary d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                          <span class="text-muted" style="font-size: 0.7rem;" id="payments-pagination-info">Showing 0 of 0 entries</span>
+                        </div>
+                        <nav>
+                          <ul class="pagination pagination-sm mb-0" id="payments-pagination">
+                            <!-- Pagination will be generated by JavaScript -->
+                          </ul>
+                        </nav>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
               </div>
             </div>
           </div>
-          <div class="col-sm-6 col-lg-3">
-            <div class="card overflow-hidden hover-lift history-card">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
-              <div class="card-body position-relative">
-                <h6 class="mb-1" style="font-size: 0.7rem;">Total Amount<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="amount-badge">...</span></h6>
-                <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="total-amount-history">MWK 0</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-sm-6 col-lg-3">
-            <div class="card overflow-hidden hover-lift history-card">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
-              <div class="card-body position-relative">
-                <h6 class="mb-1" style="font-size: 0.7rem;">Avg Loan Size<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="avg-badge">...</span></h6>
-                <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="avg-loan-size">MWK 0</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-sm-6 col-lg-3">
-            <div class="card overflow-hidden hover-lift history-card">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
-              <div class="card-body position-relative">
-                <h6 class="mb-1" style="font-size: 0.7rem;">Active Loans<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;" id="active-loans-badge">0</span></h6>
-                <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;" id="active-loans-count">0</div>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Loans Table -->
-        <div class="mb-3">
-          <label for="loans-search" class="visually-hidden">Search loan history</label>
-          <input type="text" id="loans-search" placeholder="Search loans..." class="form-control" aria-describedby="loans-search-help">
-          <small id="loans-search-help" class="form-text text-muted visually-hidden">Search through your loans by ID, application ID, amount, or status</small>
-        </div>
-        <div class="card history-card">
-          <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
-          <div class="card-body p-0">
-            <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %}); opacity: 0.1; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;"></div>
-              <table class="table table-sm table-hover mb-0" style="font-size: 0.8rem; position: relative; z-index: 2;">
-                <thead class="bg-light text-dark">
-                  <tr>
-                    <th>ID</th>
-                    <th>Application</th>
-                    <th>Amount</th>
-                    <th>Remaining</th>
-                    <th>Status</th>
-                    <th>Applied Date</th>
-                    <th>Due Date</th>
-                  </tr>
-                </thead>
-                <tbody id="loans-history-tbody">
-                  <tr><td colspan="7" class="text-center p-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading loans...</span></div></td></tr>
-                </tbody>
-              </table>
+          <!-- History Analytics Charts Row -->
+          <div class="row g-3 mt-3">
+            <!-- Loans Trend Chart -->
+            <div class="col-lg-6">
+              <div class="card h-100 chart-card">
+                <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                  <div>
+                    <h6 class="mb-0" style="font-size: 0.8rem;">
+                      <i class="fas fa-chart-line me-2"></i>Loans Trend Analysis
+                    </h6>
+                    <small class="text-muted" style="font-size: 0.65rem;">Monthly loan application patterns</small>
+                  </div>
+                  <button class="btn btn-falcon-default btn-sm" onclick="refreshTrendChart()" title="Refresh Chart" style="font-size: 0.7rem;">
+                    <i class="fas fa-sync-alt"></i>
+                  </button>
+                </div>
+                <div class="card-body">
+                  <div class="chart-wrapper" style="position: relative; height: 300px;">
+                    <canvas id="loans-trend-chart"></canvas>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-        <nav id="loans-pagination" class="mt-3" aria-label="Loans pagination"></nav>
-      </div>
 
-      <div class="tab-pane fade" id="tab-payments" role="tabpanel">
-        <!-- Payments Stats -->
-        <div class="row g-3 mb-4" id="payments-stats-content">
-          <div class="col-sm-6 col-lg-3">
-            <div class="card overflow-hidden hover-lift history-card">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
-              <div class="card-body position-relative">
-                <h6 class="mb-1" style="font-size: 0.7rem;">Total Payments<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-payments-badge">...</span></h6>
-                <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-payments-count">0</div>
+            <!-- Payments Analysis Chart -->
+            <div class="col-lg-6">
+              <div class="card h-100 chart-card">
+                <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                  <div>
+                    <h6 class="mb-0" style="font-size: 0.8rem;">
+                      <i class="fas fa-chart-bar me-2"></i>Payment Status Distribution
+                    </h6>
+                    <small class="text-muted" style="font-size: 0.65rem;">Payment completion analysis</small>
+                  </div>
+                  <button class="btn btn-falcon-default btn-sm" onclick="refreshPaymentChart()" title="Refresh Chart" style="font-size: 0.7rem;">
+                    <i class="fas fa-sync-alt"></i>
+                  </button>
+                </div>
+                <div class="card-body">
+                  <div class="chart-wrapper" style="position: relative; height: 300px;">
+                    <canvas id="payments-status-chart"></canvas>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-          <div class="col-sm-6 col-lg-3">
-            <div class="card overflow-hidden hover-lift history-card">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
-              <div class="card-body position-relative">
-                <h6 class="mb-1" style="font-size: 0.7rem;">Total Collected<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="total-collected-badge">...</span></h6>
-                <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="total-collected">MWK 0</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-sm-6 col-lg-3">
-            <div class="card overflow-hidden hover-lift history-card">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
-              <div class="card-body position-relative">
-                <h6 class="mb-1" style="font-size: 0.7rem;">Pending Payments<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="pending-payments-badge">0</span></h6>
-                <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="pending-payments-count">0</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-sm-6 col-lg-3">
-            <div class="card overflow-hidden hover-lift history-card">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
-              <div class="card-body position-relative">
-                <h6 class="mb-1" style="font-size: 0.7rem;">Last Payment<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;" id="last-payment-badge">-</span></h6>
-                <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;" id="last-payment-date">-</div>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Payments Table -->
-        <div class="mb-3">
-          <label for="payments-search" class="visually-hidden">Search payment history</label>
-          <input type="text" id="payments-search" placeholder="Search payments..." class="form-control" aria-describedby="payments-search-help">
-          <small id="payments-search-help" class="form-text text-muted visually-hidden">Search through your payments by date, amount, loan ID, or status</small>
-        </div>
-        <div class="card history-card">
-          <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
-          <div class="card-body p-0">
-            <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
-              <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %}); opacity: 0.1; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;"></div>
-              <table class="table table-sm table-hover mb-0" style="font-size: 0.8rem; position: relative; z-index: 2;">
-                <thead class="bg-light text-dark">
-                  <tr>
-                    <th>Date</th>
-                    <th>Amount</th>
-                    <th>Loan</th>
-                    <th>Method</th>
-                    <th>Status</th>
-                    <th>Transaction</th>
-                    <th>Receipt</th>
-                  </tr>
-                </thead>
-                <tbody id="payments-history-tbody">
-                  <tr><td colspan="7" class="text-center p-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading payments...</span></div></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-        <nav id="payments-pagination" class="mt-3" aria-label="Payments pagination"></nav>
-      </div>
-    </div>
-  </div>
-</div>
+          <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 
 <script>
   // Production-ready utilities
