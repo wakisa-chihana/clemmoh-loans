@@ -246,6 +246,17 @@ def loan_details(request, loan_id):
 		'doc_source_signed_form_field': has_signed_form_field,
 		'doc_source_webhook_count': webhook_attachments_count,
 		'doc_source_static_count': static_files_count,
+		# Loan data for JavaScript charts
+		'loan_data': {
+			'id': loan.id,
+			'amount': float(loan.amount),
+			'total_amount_to_repay': float(getattr(loan, 'total_amount_to_repay', 0) or 0),
+			'current_duration_weeks': getattr(loan, 'current_duration_weeks', 0) or 0,
+			'original_duration_weeks': getattr(loan, 'original_duration_weeks', 0) or 0,
+			'applied_at': loan.applied_at.isoformat() if loan.applied_at else None,
+			'approved_at': loan.approved_at.isoformat() if loan.approved_at else None,
+			'status': loan.status,
+		}
 	}
 
 	# We intentionally do NOT pull user-level documents into loan view.

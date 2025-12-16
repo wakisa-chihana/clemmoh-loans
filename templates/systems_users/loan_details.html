@@ -499,7 +499,7 @@
                                 <div class="col-12 col-lg-6">
                                     <div class="card h-100">
                                         <div class="card-header bg-body-tertiary py-2 d-flex justify-content-between align-items-center">
-                                            <h6 class="mb-0" style="font-size: 0.75rem;"><i class="bi bi-graph-up me-1"></i>Payment Trends</h6>
+                                            <h6 class="mb-0" style="font-size: 0.75rem;"><i class="bi bi-graph-up me-1"></i>Payment Trends & Progress</h6>
                                             <div class="btn-group btn-group-sm">
                                                 <button class="btn btn-outline-primary" onclick="refreshChart('paymentHistory')"><i class="bi bi-arrow-clockwise"></i></button>
                                                 <button class="btn btn-outline-primary" onclick="exportChart('paymentHistory')"><i class="bi bi-download"></i></button>
@@ -513,6 +513,12 @@
                                                     </div>
                                                 </div>
                                                 <canvas id="paymentHistoryChart"></canvas>
+                                            </div>
+                                            <div class="mt-2 text-center">
+                                                <small class="text-muted">
+                                                    <i class="bi bi-info-circle me-1"></i>
+                                                    Shows cumulative payments vs expected progress, plus individual weekly amounts
+                                                </small>
                                             </div>
                                         </div>
                                     </div>
@@ -1057,6 +1063,7 @@
 
 {{ payments|json_script:"payment-data" }}
 {{ schedules|json_script:"schedule-data" }}
+{{ loan_data|json_script:"loan-data" }}
 
 <!-- Chart.js for enhanced charts -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -1069,6 +1076,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Parse data immediately
     let paymentData = [];
     let scheduleData = [];
+    let loanData = {};
     
     try {
         const paymentScript = document.getElementById('payment-data');
@@ -1087,6 +1095,18 @@ document.addEventListener('DOMContentLoaded', function() {
     } catch (e) {
         console.warn('Could not parse schedule data:', e);
     }
+    
+    try {
+        const loanScript = document.getElementById('loan-data');
+        if (loanScript && loanScript.textContent) {
+            loanData = JSON.parse(loanScript.textContent);
+        }
+    } catch (e) {
+        console.warn('Could not parse loan data:', e);
+    }
+    
+    // Make loan data globally available
+    window.loanData = loanData;
     
     // Initialize payment status chart immediately (no Chart.js dependency)
     try {
@@ -1142,70 +1162,179 @@ document.addEventListener('DOMContentLoaded', function() {
 function initPaymentHistoryChart(paymentData) {
     const ctx = document.getElementById('paymentHistoryChart')?.getContext('2d');
     if (!ctx) return;
-    
+
     // Create fallback data if no payments exist
     if (!paymentData || paymentData.length === 0) {
         paymentData = [
-            { payment_date: new Date().toISOString(), amount: 0 }
+            { payment_date: new Date().toISOString(), amount: 0, status: 'pending' }
         ];
     }
-    
-    // Ensure payment data has correct structure
-    let chartData = [];
+
+    // Process and enhance payment data
+    let processedData = [];
+    let cumulativePaid = 0;
+    let expectedCumulative = 0;
+
     try {
-        chartData = paymentData.map((p, index) => {
-            const date = p.payment_date || p.date || new Date().toISOString();
-            const amount = parseFloat(p.amount || p.payment_amount || 0);
-            return { date, amount, label: `Payment ${index + 1}` };
+        // Sort payments by date
+        const sortedPayments = [...paymentData].sort((a, b) =>
+            new Date(a.payment_date || a.date) - new Date(b.payment_date || b.date)
+        );
+
+        // Get loan amount for expected calculations (from global loan data if available)
+        const loanAmount = window.loanData?.amount || 0;
+        const totalRepayment = window.loanData?.total_amount_to_repay || loanAmount * 1.5; // fallback
+        const durationWeeks = window.loanData?.current_duration_weeks || window.loanData?.original_duration_weeks || 12;
+
+        sortedPayments.forEach((payment, index) => {
+            const date = new Date(payment.payment_date || payment.date);
+            const amount = parseFloat(payment.amount || payment.payment_amount || 0);
+            const status = payment.status || 'completed';
+
+            cumulativePaid += amount;
+
+            // Calculate expected cumulative payment at this point
+            const weeksElapsed = Math.max(1, Math.ceil((date - new Date(window.loanData?.applied_at || date)) / (7 * 24 * 60 * 60 * 1000)));
+            expectedCumulative = Math.min(totalRepayment, (totalRepayment / durationWeeks) * weeksElapsed);
+
+            processedData.push({
+                date: date,
+                amount: amount,
+                cumulativePaid: cumulativePaid,
+                expectedCumulative: expectedCumulative,
+                status: status,
+                weekNumber: index + 1,
+                label: `Week ${index + 1} - ${date.toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}`
+            });
         });
+
+        // If no payments, create a baseline
+        if (processedData.length === 0) {
+            processedData = [{
+                date: new Date(),
+                amount: 0,
+                cumulativePaid: 0,
+                expectedCumulative: 0,
+                status: 'pending',
+                weekNumber: 1,
+                label: 'No payments yet'
+            }];
+        }
+
     } catch (e) {
         console.warn('Error processing payment data:', e);
-        chartData = [{ date: new Date().toISOString(), amount: 0, label: 'Sample Payment' }];
+        processedData = [{
+            date: new Date(),
+            amount: 0,
+            cumulativePaid: 0,
+            expectedCumulative: 0,
+            status: 'pending',
+            weekNumber: 1,
+            label: 'Sample Payment'
+        }];
     }
-    
+
     const config = {
         type: 'line',
         data: {
-            labels: chartData.map(p => new Date(p.date).toLocaleDateString('en-US', {month: 'short', day: 'numeric'})),
-            datasets: [{
-                label: 'Payment Amount (MWK)',
-                data: chartData.map(p => p.amount),
-                borderColor: 'rgb(13, 110, 253)',
-                backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                fill: true,
-                tension: 0.4,
-                pointBackgroundColor: 'rgb(13, 110, 253)',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2,
-                pointRadius: 5,
-                pointHoverRadius: 8
-            }]
+            labels: processedData.map(p => p.label),
+            datasets: [
+                {
+                    label: 'Actual Cumulative Payments',
+                    data: processedData.map(p => p.cumulativePaid),
+                    borderColor: 'rgb(25, 135, 84)',
+                    backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: 'rgb(25, 135, 84)',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                    borderWidth: 3
+                },
+                {
+                    label: 'Expected Cumulative Payments',
+                    data: processedData.map(p => p.expectedCumulative),
+                    borderColor: 'rgb(255, 193, 7)',
+                    backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                    fill: false,
+                    tension: 0.4,
+                    pointBackgroundColor: 'rgb(255, 193, 7)',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    borderWidth: 2,
+                    borderDash: [5, 5]
+                },
+                {
+                    label: 'Weekly Payment Amount',
+                    data: processedData.map(p => p.amount),
+                    type: 'bar',
+                    backgroundColor: 'rgba(13, 110, 253, 0.6)',
+                    borderColor: 'rgb(13, 110, 253)',
+                    borderWidth: 1,
+                    barThickness: 20,
+                    yAxisID: 'y1'
+                }
+            ]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
             plugins: {
                 legend: {
                     display: true,
-                    position: 'top'
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 20
+                    }
                 },
                 tooltip: {
-                    mode: 'index',
-                    intersect: false,
                     backgroundColor: 'rgba(0,0,0,0.8)',
                     titleColor: 'white',
                     bodyColor: 'white',
-                    borderColor: 'rgb(13, 110, 253)',
+                    borderColor: 'rgb(25, 135, 84)',
                     borderWidth: 1,
                     callbacks: {
+                        title: function(context) {
+                            return context[0].label;
+                        },
                         label: function(context) {
-                            return `Amount: MWK ${context.parsed.y.toLocaleString()}`;
+                            const dataset = context.dataset;
+                            const value = context.parsed.y;
+                            if (dataset.label === 'Weekly Payment Amount') {
+                                return `Weekly Payment: MWK ${value.toLocaleString()}`;
+                            } else if (dataset.label === 'Actual Cumulative Payments') {
+                                return `Cumulative Paid: MWK ${value.toLocaleString()}`;
+                            } else if (dataset.label === 'Expected Cumulative Payments') {
+                                return `Expected Cumulative: MWK ${value.toLocaleString()}`;
+                            }
+                            return `${dataset.label}: MWK ${value.toLocaleString()}`;
+                        },
+                        afterBody: function(context) {
+                            const dataIndex = context[0].dataIndex;
+                            const payment = processedData[dataIndex];
+                            if (payment) {
+                                const status = payment.status.charAt(0).toUpperCase() + payment.status.slice(1);
+                                return [`Status: ${status}`, `Date: ${payment.date.toLocaleDateString()}`];
+                            }
+                            return [];
                         }
                     }
                 }
             },
             scales: {
                 y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
                     beginAtZero: true,
                     ticks: {
                         callback: function(value) {
@@ -1214,18 +1343,39 @@ function initPaymentHistoryChart(paymentData) {
                     },
                     grid: {
                         color: 'rgba(0,0,0,0.1)'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Cumulative Amount (MWK)'
+                    }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'MWK ' + value.toLocaleString();
+                        }
+                    },
+                    grid: {
+                        drawOnChartArea: false,
+                    },
+                    title: {
+                        display: true,
+                        text: 'Weekly Amount (MWK)'
                     }
                 },
                 x: {
                     grid: {
                         display: false
+                    },
+                    title: {
+                        display: true,
+                        text: 'Payment Period'
                     }
                 }
-            },
-            interaction: {
-                mode: 'nearest',
-                axis: 'x',
-                intersect: false
             },
             animation: {
                 duration: 2000,
@@ -1233,7 +1383,7 @@ function initPaymentHistoryChart(paymentData) {
             }
         }
     };
-    
+
     if (typeof Chart !== 'undefined') {
         charts.paymentHistory = new Chart(ctx, config);
         chartConfigs.paymentHistory = config;
