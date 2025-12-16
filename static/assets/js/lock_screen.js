@@ -30,11 +30,12 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        // Show loading state
-        setLoadingState(true);
-
         const formData = new FormData(this);
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        // Show loading state AFTER building FormData so disabled inputs
+        // (disabled by setLoadingState) are still included in the payload.
+        setLoadingState(true);
 
         // Create AbortController for timeout
         const controller = new AbortController();
@@ -68,6 +69,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     });
                 } else if (response.status === 401) {
                     throw new Error('Session expired');
+                } else if (response.status === 400) {
+                    // Bad request - likely invalid password, parse JSON
+                    return response.json();
                 }
                 throw new Error(`Server error: ${response.status}`);
             }
@@ -111,9 +115,24 @@ document.addEventListener('DOMContentLoaded', function() {
         const isVisible = passwordInput.type === 'text';
         passwordInput.type = isVisible ? 'password' : 'text';
         const icon = this.querySelector('i');
-        icon.classList.toggle('fa-eye');
-        icon.classList.toggle('fa-eye-slash');
-        this.setAttribute('aria-label', isVisible ? 'Show password' : 'Hide password');
+        if (isVisible) {
+            icon.className = 'bi bi-eye';
+            this.setAttribute('aria-label', 'Show password');
+            this.classList.remove('show-password');
+        } else {
+            icon.className = 'bi bi-eye-slash';
+            this.setAttribute('aria-label', 'Hide password');
+            this.classList.add('show-password');
+        }
+        
+        // Announce change to screen readers
+        const announcement = document.createElement('div');
+        announcement.setAttribute('aria-live', 'polite');
+        announcement.setAttribute('aria-atomic', 'true');
+        announcement.className = 'sr-only';
+        announcement.textContent = isVisible ? 'Password is now hidden' : 'Password is now visible';
+        document.body.appendChild(announcement);
+        setTimeout(() => announcement.remove(), 1000);
     });
 
     // Focus management

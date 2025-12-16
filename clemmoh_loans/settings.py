@@ -82,9 +82,21 @@ LOGIN_URL = '/login/'
 SESSION_COOKIE_AGE = 3600  # 1 hour in seconds (longer than inactivity timeout)
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_SAVE_EVERY_REQUEST = True  # Update session on every request to track activity
-SESSION_COOKIE_SECURE = True  # Only send cookies over HTTPS
+
+# In production we require cookies only over HTTPS. For local development
+# with DEBUG=True we must allow insecure cookies so the session and CSRF
+# cookies are sent over http://127.0.0.1:8000. Toggle these based on DEBUG.
+if DEBUG:
+    SESSION_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
+    # Slightly relaxed same-site for development convenience
+    SESSION_COOKIE_SAMESITE = 'Lax'
+else:
+    SESSION_COOKIE_SECURE = True  # Only send cookies over HTTPS in production
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SAMESITE = 'Strict'  # CSRF protection
+
 SESSION_COOKIE_HTTPONLY = True  # Prevent JavaScript access to session cookies
-SESSION_COOKIE_SAMESITE = 'Strict'  # CSRF protection
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
