@@ -44,6 +44,9 @@ urlpatterns = [
     path('api/admin/loans-history/', views.admin_loans_history_api, name='admin_loans_history_api'),
     path('api/admin/payments-history/', views.admin_payments_history_api, name='admin_payments_history_api'),
     path('api/admin/history-analytics/', views.admin_history_analytics_api, name='admin_history_analytics_api'),
+    path('api/loans-history/', views.user_loans_history_api, name='user_loans_history_api'),
+    path('api/payments-history/', views.user_payments_history_api, name='user_payments_history_api'),
+    path('api/history-analytics/', views.user_history_analytics_api, name='user_history_analytics_api'),
     path('personal-details/', views.personal_details, name='personal_detail'),
     path('settings/', views.account_settings, name='account_settings'),
     path('history/', views.user_history, name='user_history'),
@@ -91,6 +94,8 @@ urlpatterns = [
     path('system-admin/api/penalty-stats/', views.system_admin_penalty_stats_api, name='system_admin_penalty_stats_api'),
     path('system-admin/api/penalty-logs/', views.system_admin_penalty_logs_api, name='system_admin_penalty_logs_api'),
     path('system-admin/api/penalty-scheduler/', views.system_admin_penalty_scheduler_api, name='system_admin_penalty_scheduler_api'),
+    # API to check Celery task status for penalty processing
+    path('system-admin/api/penalty-task-status/', views.system_admin_penalty_task_status_api, name='system_admin_penalty_task_status_api'),
     
     # System Admin loan API endpoints
     path('system-admin/api/loans/', views.system_admin_loans_api, name='system_admin_loans_api'),

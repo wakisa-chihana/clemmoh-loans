@@ -19,10 +19,11 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from payments import views as payments_views
+from loans.admin import penalty_scheduler_api, penalty_logs_api
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
     path('admin/penalty-processing/', include('loans.admin_urls')),
+    path('admin/', admin.site.urls),
     path('', include('users.urls')),
     path('', include('loans.url')),
     path('messaging/', include('messaging.urls')),
@@ -31,6 +32,8 @@ urlpatterns = [
     # Ensure admin API proxies resolve even if users' proxy routes are bypassed
     path('system-admin/api/verify-payment/', payments_views.api_verify_payment),
     path('system-admin/api/mark-payment-verified/', payments_views.api_mark_payment_verified),
+    path('system-admin/api/penalty-scheduler/', penalty_scheduler_api),
+    path('system-admin/api/penalty-logs/', penalty_logs_api),
 ]
 
 # Serve static files during development

@@ -1,13 +1,13 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
-from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+from loans.tasks import apply_daily_penalties_task
 from logs.utils import log_activity
 import time
 import datetime
 
 
 class Command(BaseCommand):
-    help = 'Run automated penalty scheduler that applies penalties every 5 hours and daily at 1 PM'
+    help = 'DEPRECATED: Run penalty scheduler (use Celery Beat instead). This command is kept for backward compatibility.'
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -23,21 +23,24 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         self.stdout.write(
-            self.style.SUCCESS('Starting Django Penalty Automation Scheduler')
+            self.style.WARNING(
+                '⚠️  DEPRECATED: This scheduler is deprecated. Use Celery Beat instead:\n'
+                '   celery -A clemmoh_loans beat --loglevel=info\n'
+                '   celery -A clemmoh_loans worker --loglevel=info'
+            )
         )
 
-        if options['dry_run']:
-            self.stdout.write(
-                self.style.WARNING('Running in DRY-RUN mode - no changes will be made')
-            )
-
         if options['once']:
-            self.stdout.write('Running penalty application once...')
+            self.stdout.write('Running penalty application once (via Celery task)...')
             self.run_penalty_application(options['dry_run'])
             return
 
-        # Continuous scheduling loop
-        self.stdout.write('Starting continuous penalty scheduling...')
+        # Continuous scheduling loop (deprecated)
+        self.stdout.write(
+            self.style.WARNING(
+                'Starting DEPRECATED penalty scheduling... Use Celery Beat instead!'
+            )
+        )
         self.stdout.write('Schedule: Every 5 hours + Daily at 1:00 PM')
 
         try:
@@ -127,41 +130,52 @@ class Command(BaseCommand):
 
     def run_penalty_application(self, dry_run=False):
         """
-        Execute the penalty application process.
+        Execute the penalty application process via Celery.
         """
         try:
             # Log scheduler execution
             log_activity(
                 action='penalty_scheduler_run',
-                description=f'Automated penalty scheduler executed (dry_run={dry_run})',
+                description=f'Deprecated scheduler executed penalty task (dry_run={dry_run})',
                 metadata={
-                    'scheduler': 'django_penalty_scheduler',
+                    'scheduler': 'deprecated_django_scheduler',
                     'dry_run': dry_run,
                     'timestamp': timezone.now().isoformat()
                 }
             )
 
-            # Run the penalty application
-            result = PenaltyReschedulingService.apply_daily_penalties()
+            if dry_run:
+                # For dry-run, run synchronously
+                from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+                result = PenaltyReschedulingService.apply_daily_penalties()
+                penalties_count = len(result['penalties_applied'])
+                reschedulings_count = len(result['reschedulings_triggered'])
+                success_rate = result.get('success_rate', 100)
+            else:
+                # Run via Celery task
+                task = apply_daily_penalties_task.delay()
+                self.stdout.write(f'  Task queued with ID: {task.id}')
 
-            penalties_count = len(result['penalties_applied'])
-            reschedulings_count = len(result['reschedulings_triggered'])
-            analysis = result['analysis']
-            success_rate = result.get('success_rate', 100)
-            processing_errors = result.get('processing_errors', [])
+                # Wait for result
+                try:
+                    result = task.get(timeout=300)  # 5 minute timeout
+                    penalties_count = result.get('penalties_applied', 0)
+                    reschedulings_count = result.get('reschedulings_triggered', 0)
+                    success_rate = result.get('success_rate', 100)
+                except Exception as e:
+                    self.stdout.write(f'  Task execution failed: {str(e)}')
+                    return
 
             # Log results
             log_activity(
                 action='penalty_scheduler_completed',
-                description=f'Automated penalty run completed: {penalties_count} penalties, {reschedulings_count} reschedulings, {success_rate:.1f}% success',
+                description=f'Deprecated scheduler penalty run completed: {penalties_count} penalties, {reschedulings_count} reschedulings, {success_rate:.1f}% success',
                 metadata={
-                    'scheduler': 'django_penalty_scheduler',
+                    'scheduler': 'deprecated_django_scheduler',
                     'dry_run': dry_run,
                     'penalties_applied': penalties_count,
                     'reschedulings_triggered': reschedulings_count,
-                    'success_rate': success_rate,
-                    'processing_errors': len(processing_errors),
-                    'process_id': result.get('process_id')
+                    'success_rate': success_rate
                 }
             )
 
@@ -169,8 +183,7 @@ class Command(BaseCommand):
             if success_rate < 100:
                 self.stdout.write(
                     self.style.WARNING(
-                        f'  Process completed with {success_rate:.1f}% success rate. '
-                        f'{len(processing_errors)} loans had processing errors.'
+                        f'  Process completed with {success_rate:.1f}% success rate.'
                     )
                 )
             else:
@@ -189,7 +202,7 @@ class Command(BaseCommand):
                 action='penalty_scheduler_error',
                 description=f'Penalty application failed: {str(e)}',
                 metadata={
-                    'scheduler': 'django_penalty_scheduler',
+                    'scheduler': 'deprecated_django_scheduler',
                     'dry_run': dry_run,
                     'error': str(e),
                     'error_type': type(e).__name__

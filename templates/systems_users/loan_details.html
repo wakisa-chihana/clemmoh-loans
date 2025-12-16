@@ -17,7 +17,7 @@
 .card { border: none; box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075); transition: all 0.3s ease; }
 .card:hover { box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15); transform: translateY(-2px); }
 .status-badge { padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-weight: 600; font-size: 0.65rem; text-transform: uppercase; }
-.chart-container { position: relative; height: 250px; margin: 0.5rem 0; }
+.chart-container { position: relative; height: 200px; margin: 0.5rem 0; }
 .loading-spinner { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; }
 .quick-action-btn { transition: all 0.2s; font-size: 0.7rem; }
 .quick-action-btn:hover { transform: translateY(-1px); box-shadow: 0 0.125rem 0.5rem rgba(0,0,0,0.15); }
@@ -1108,14 +1108,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Make loan data globally available
     window.loanData = loanData;
     
-    // Initialize payment status chart immediately (no Chart.js dependency)
-    try {
-        initPaymentStatusChart(scheduleData);
-    } catch (error) {
-        console.error('Error initializing payment status chart:', error);
-        showChartError('paymentStatusChart');
-    }
-    
     // Hide initial loaders
     setTimeout(() => {
         document.getElementById('paymentHistoryLoader')?.classList.add('d-none');
@@ -1123,7 +1115,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('repaymentProgressLoader')?.classList.add('d-none');
     }, 500);
     
-    // Wait for Chart.js to load for other charts
+    // Wait for Chart.js to load for all charts
     let chartCheckInterval = setInterval(function() {
         if (typeof Chart !== 'undefined') {
             clearInterval(chartCheckInterval);
@@ -1137,12 +1129,20 @@ document.addEventListener('DOMContentLoaded', function() {
         if (typeof Chart === 'undefined') {
             console.warn('Chart.js failed to load within timeout');
             showChartError('paymentHistoryChart');
+            showChartError('paymentStatusChart');
             showChartError('repaymentProgressChart');
         }
     }, 5000);
 
     function initializeRemainingCharts(paymentData, scheduleData) {
-        // Initialize other charts that depend on Chart.js
+        // Initialize all charts that depend on Chart.js
+        try {
+            initPaymentStatusChart(scheduleData);
+        } catch (error) {
+            console.error('Error initializing payment status chart:', error);
+            showChartError('paymentStatusChart');
+        }
+        
         try {
             initPaymentHistoryChart(paymentData);
         } catch (error) {
@@ -1394,127 +1394,124 @@ function initPaymentHistoryChart(paymentData) {
 }
 
 function initPaymentStatusChart(scheduleData) {
-    const container = document.getElementById('paymentStatusChart')?.parentElement;
-    if (!container) return;
+    const ctx = document.getElementById('paymentStatusChart')?.getContext('2d');
+    if (!ctx) return;
 
     // Create fallback data if no schedule exists
     if (!scheduleData || scheduleData.length === 0) {
         scheduleData = [
-            { paid: false, due_date: new Date().toISOString() }
+            { paid: false, due_date: new Date().toISOString(), total_due: 0 }
         ];
     }
 
-    let paid = 0, unpaid = 0, overdue = 0, upcoming = 0;
+    // Calculate amounts by status
+    let paidAmount = 0, upcomingAmount = 0, overdueAmount = 0;
+    const now = new Date();
+
     try {
-        paid = scheduleData.filter(s => s.paid === true || s.paid === 'true' || s.status === 'paid').length;
-        unpaid = scheduleData.filter(s => s.paid === false || s.paid === 'false' || s.status !== 'paid').length;
-        overdue = scheduleData.filter(s => {
-            const isPaid = s.paid === true || s.paid === 'true' || s.status === 'paid';
-            const dueDate = s.due_date || s.date;
-            return !isPaid && dueDate && new Date(dueDate) < new Date();
-        }).length;
-        upcoming = unpaid - overdue;
+        scheduleData.forEach(schedule => {
+            const amount = parseFloat(schedule.total_due || schedule.amount || 0);
+            const isPaid = schedule.paid === true || schedule.paid === 'true' || schedule.status === 'paid';
+            const dueDate = schedule.due_date || schedule.date;
+
+            if (isPaid) {
+                paidAmount += amount;
+            } else if (dueDate && new Date(dueDate) < now) {
+                overdueAmount += amount;
+            } else {
+                upcomingAmount += amount;
+            }
+        });
     } catch (e) {
         console.warn('Error processing schedule data for status chart:', e);
-        paid = 0; upcoming = 1; overdue = 0;
+        paidAmount = 0; upcomingAmount = 1000; overdueAmount = 0;
     }
 
-    const data = [paid, upcoming, overdue];
+    const data = [paidAmount, upcomingAmount, overdueAmount];
     const labels = ['Paid', 'Upcoming', 'Overdue'];
     const colors = ['#10B981', '#3B82F6', '#EF4444'];
     const total = data.reduce((a, b) => a + b, 0);
 
     if (total === 0) {
-        container.innerHTML = '<div class="text-center text-muted py-4"><i class="bi bi-pie-chart fs-1 mb-2"></i><br>No payment data available</div>';
+        ctx.canvas.parentElement.innerHTML = '<div class="text-center text-muted py-4"><i class="bi bi-pie-chart fs-1 mb-2"></i><br>No payment data available</div>';
         return;
     }
 
-    // Create SVG pie chart
-    const size = 200;
-    const radius = size / 2 - 20;
-    const center = size / 2;
-
-    let svg = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="mx-auto d-block">`;
-
-    let currentAngle = -90; // Start from top
-
-    data.forEach((value, index) => {
-        if (value === 0) return;
-
-        const percentage = value / total;
-        const angle = percentage * 360;
-
-        const startAngle = currentAngle;
-        const endAngle = currentAngle + angle;
-
-        const x1 = center + radius * Math.cos(startAngle * Math.PI / 180);
-        const y1 = center + radius * Math.sin(startAngle * Math.PI / 180);
-        const x2 = center + radius * Math.cos(endAngle * Math.PI / 180);
-        const y2 = center + radius * Math.sin(endAngle * Math.PI / 180);
-
-        const largeArcFlag = angle > 180 ? 1 : 0;
-
-        const pathData = [
-            `M ${center} ${center}`,
-            `L ${x1} ${y1}`,
-            `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
-            'Z'
-        ].join(' ');
-
-        svg += `<path d="${pathData}" fill="${colors[index]}" stroke="#fff" stroke-width="2" class="pie-slice" data-value="${value}" data-label="${labels[index]}" data-percentage="${(percentage * 100).toFixed(1)}"></path>`;
-
-        currentAngle = endAngle;
-    });
-
-    // Add center circle for donut effect
-    const innerRadius = radius * 0.6;
-    svg += `<circle cx="${center}" cy="${center}" r="${innerRadius}" fill="#fff"></circle>`;
-
-    svg += '</svg>';
-
-    // Create legend
-    let legend = '<div class="d-flex justify-content-center flex-wrap gap-3 mt-3">';
-    data.forEach((value, index) => {
-        if (value === 0) return;
-        const percentage = (value / total * 100).toFixed(1);
-        legend += `
-            <div class="d-flex align-items-center">
-                <div class="me-2" style="width: 12px; height: 12px; background-color: ${colors[index]}; border-radius: 2px;"></div>
-                <span class="small">${labels[index]}: ${value} (${percentage}%)</span>
-            </div>
-        `;
-    });
-    legend += '</div>';
-
-    container.innerHTML = svg + legend;
-
-    // Add hover effects
-    container.querySelectorAll('.pie-slice').forEach(slice => {
-        slice.addEventListener('mouseenter', function(e) {
-            this.style.opacity = '0.8';
-            const tooltip = document.createElement('div');
-            tooltip.className = 'position-absolute bg-dark text-white px-2 py-1 rounded small';
-            tooltip.style.left = e.pageX + 10 + 'px';
-            tooltip.style.top = e.pageY - 10 + 'px';
-            tooltip.textContent = `${this.dataset.label}: ${this.dataset.value} (${this.dataset.percentage}%)`;
-            tooltip.id = 'custom-tooltip';
-            document.body.appendChild(tooltip);
-        });
-
-        slice.addEventListener('mouseleave', function() {
-            this.style.opacity = '1';
-            const tooltip = document.getElementById('custom-tooltip');
-            if (tooltip) tooltip.remove();
-        });
-
-        slice.addEventListener('mousemove', function(e) {
-            const tooltip = document.getElementById('custom-tooltip');
-            if (tooltip) {
-                tooltip.style.left = e.pageX + 10 + 'px';
-                tooltip.style.top = e.pageY - 10 + 'px';
+    const config = {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: colors,
+                borderColor: '#ffffff',
+                borderWidth: 3,
+                hoverBorderWidth: 4,
+                hoverBorderColor: '#ffffff',
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true,
+                        font: {
+                            size: 12,
+                            weight: '500'
+                        }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    titleColor: 'white',
+                    bodyColor: 'white',
+                    borderColor: 'rgba(255,255,255,0.2)',
+                    borderWidth: 1,
+                    cornerRadius: 8,
+                    displayColors: true,
+                    callbacks: {
+                        title: function(context) {
+                            return context[0].label;
+                        },
+                        label: function(context) {
+                            const value = context.parsed;
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            return `MWK ${value.toLocaleString()} (${percentage}%)`;
+                        },
+                        afterBody: function(context) {
+                            const totalLabel = `Total: MWK ${total.toLocaleString()}`;
+                            return [totalLabel];
+                        }
+                    }
+                }
+            },
+            cutout: '60%',
+            animation: {
+                animateScale: true,
+                animateRotate: true,
+                duration: 2000,
+                easing: 'easeInOutQuart'
+            },
+            elements: {
+                arc: {
+                    borderRadius: 6
+                }
             }
-        });
-    });
+        }
+    };
+
+    if (typeof Chart !== 'undefined') {
+        charts.paymentStatus = new Chart(ctx, config);
+        chartConfigs.paymentStatus = config;
+    } else {
+        console.warn('Chart.js not loaded for payment status chart');
+        ctx.canvas.parentElement.innerHTML = '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>Chart library not available</div>';
+    }
 }
 
 function initRepaymentProgressChart(scheduleData) {

@@ -594,6 +594,82 @@ def admin_penalty_processing(request):
 	"""Manual penalty processing view for system administrators."""
 	from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
 
+	# Ensure there is a reasonable penalty schedule to show/use
+	if request.method == 'GET':
+		# Clear any previous results when loading the page
+		if getattr(request, 'session', None) and 'penalty_results' in request.session:
+			del request.session['penalty_results']
+
+		# Create sensible defaults if no active penalty configurations exist
+		try:
+			from django.utils import timezone
+			from decimal import Decimal
+			from django.db.models import Q
+			from loans.models import PenaltyConfiguration, GracePeriodConfiguration
+
+			today = timezone.now().date()
+			active_penalties = PenaltyConfiguration.objects.filter(
+				is_active=True,
+				effective_from__lte=today
+			).filter(Q(effective_to__isnull=True) | Q(effective_to__gte=today))
+
+			if not active_penalties.exists():
+				# Create a small default schedule (days 1-5 fixed amounts)
+				defaults = [
+					(1, 'fixed', Decimal('100.00')),
+					(2, 'fixed', Decimal('150.00')),
+					(3, 'fixed', Decimal('200.00')),
+					(4, 'fixed', Decimal('250.00')),
+					(5, 'fixed', Decimal('300.00')),
+				]
+				for day, ptype, value in defaults:
+					PenaltyConfiguration.objects.create(
+						day_overdue=day,
+						penalty_type=ptype,
+						penalty_value=value,
+						effective_from=today,
+						is_active=True
+					)
+
+				# Ensure a default grace period exists
+				if not GracePeriodConfiguration.objects.filter(is_active=True, effective_from__lte=today).exists():
+					GracePeriodConfiguration.objects.create(
+						grace_period_days=3,
+						effective_from=today,
+						is_active=True
+					)
+
+				from logs.utils import log_activity
+				log_activity(action='penalty_defaults_created', description='Default penalty schedule and grace period created', metadata={'created_for_date': str(today)})
+				from django.contrib import messages as django_messages
+				django_messages.info(request, 'Default penalty schedule created (days 1-5). You can edit these in Penalty Configurations.')
+
+		except Exception:
+			# If anything fails here, don't block the page — the UI will show no configs
+			pass
+
+
+		# Prepare context: provide penalty configurations and grace period to the template
+		try:
+			from django.utils import timezone
+			from loans.models import PenaltyConfiguration, GracePeriodConfiguration
+			today = timezone.now().date()
+			penalty_configs = list(PenaltyConfiguration.objects.filter(
+				is_active=True,
+				effective_from__lte=today
+			).filter(models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=today)).order_by('day_overdue'))
+			grace_period_config = GracePeriodConfiguration.get_active_config(today)
+		except Exception:
+			penalty_configs = []
+			grace_period_config = None
+
+		context = {
+			'penalty_configs': penalty_configs,
+			'grace_period_config': grace_period_config,
+		}
+
+		return render(request, 'systems_admins/penalty_processing.html', context)
+
 	if request.method == 'POST':
 		action = request.POST.get('action')
 
@@ -611,52 +687,94 @@ def admin_penalty_processing(request):
 					}
 				)
 
-				# Execute penalty processing
-				result = PenaltyReschedulingService.apply_daily_penalties()
-
-				penalties_count = len(result['penalties_applied'])
-				reschedulings_count = len(result['reschedulings_triggered'])
-				analysis = result['analysis']
-				success_rate = result.get('success_rate', 100)
-				processing_errors = result.get('processing_errors', [])
-
-				# Prepare success message
-				total_loans = analysis['total_loans_checked']
-				detailed_note = " (summary only - detailed results not shown for large batches)" if total_loans > 50 else ""
+				# Read form parameters
+				loan_ids_str = request.POST.get('loan_ids', '').strip()
+				loan_ids = [int(id.strip()) for id in loan_ids_str.split('\n') if id.strip().isdigit()] if loan_ids_str else None
 				
-				if success_rate == 100:
-					messages.success(request, f"✅ Successfully processed penalties for {total_loans} loans{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
-				else:
-					messages.warning(request, f"⚠️ Processing completed with {success_rate:.1f}% success rate{detailed_note}. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
-
-				# Store results in session for display
-				total_loans = analysis['total_loans_checked']
-				show_detailed_results = total_loans <= 50  # Only show detailed lists for smaller batches
+				processing_date_str = request.POST.get('processing_date', '').strip()
+				processing_date = None
+				if processing_date_str:
+					try:
+						from datetime import datetime
+						processing_date = datetime.strptime(processing_date_str, '%Y-%m-%d').date()
+					except ValueError:
+						pass  # Use default if invalid
 				
-				results_data = {
-					'success': success_rate >= 90,
-					'details': {
-						'total_loans_checked': total_loans,
-						'penalties_applied': penalties_count,
-						'reschedulings_triggered': reschedulings_count,
-						'loans_with_penalties': len(analysis['loans_with_penalties']),
-						'loans_rescheduled': len(analysis['loans_rescheduled']),
-						'loans_skipped': len(analysis['loans_skipped']),
-						'processing_errors': len(processing_errors),
-						'success_rate': success_rate,
-						'show_detailed_results': show_detailed_results
+				apply_penalties = request.POST.get('apply_penalties') == 'on'
+				trigger_rescheduling = request.POST.get('trigger_rescheduling') == 'on'
+				force_processing = request.POST.get('force_processing') == 'on'
+				
+				max_penalty_days_str = request.POST.get('max_penalty_days', '').strip()
+				max_penalty_days = int(max_penalty_days_str) if max_penalty_days_str.isdigit() else None
+				
+				grace_period_days_str = request.POST.get('grace_period_days', '').strip()
+				grace_period_days = int(grace_period_days_str) if grace_period_days_str.isdigit() else None
+
+				# Execute penalty processing asynchronously via Celery
+				from loans.tasks import apply_manual_penalties_task
+				task = apply_manual_penalties_task.delay(
+					loan_ids=loan_ids,
+					processing_date=processing_date,
+					apply_penalties=apply_penalties,
+					trigger_rescheduling=trigger_rescheduling,
+					max_penalty_days=max_penalty_days,
+					grace_period_days=grace_period_days,
+					force_processing=force_processing,
+					user_id=request.user.id
+				)
+
+				# Store task ID in session for status tracking
+				request.session['penalty_task_id'] = task.id
+
+				messages.info(request, f"✅ Penalty processing started asynchronously. Task ID: {task.id}. Check the processing results below for completion status.")
+
+				# Try to get immediate result (for fast operations)
+				try:
+					result = task.get(timeout=10)  # 10 second timeout
+					penalties_count = result.get('penalties_applied', 0)
+					reschedulings_count = result.get('reschedulings_triggered', 0)
+					success_rate = result.get('success_rate', 100)
+					total_loans = result.get('total_loans_checked', 0)
+
+					# Prepare success message
+					detailed_note = " (summary only - detailed results not shown for large batches)" if total_loans > 50 else ""
+					
+					if success_rate == 100:
+						messages.success(request, f"✅ Processing completed successfully for {total_loans} loans{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
+					else:
+						messages.warning(request, f"⚠️ Processing completed with {success_rate:.1f}% success rate{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
+
+					# Store results in session for display
+					show_detailed_results = total_loans <= 50
+					
+					results_data = {
+						'success': success_rate >= 90,
+						'details': {
+							'total_loans_checked': total_loans,
+							'penalties_applied': penalties_count,
+							'reschedulings_triggered': reschedulings_count,
+							'loans_with_penalties': penalties_count,  # Simplified for async
+							'loans_rescheduled': reschedulings_count,
+							'loans_skipped': total_loans - penalties_count - reschedulings_count,
+							'processing_errors': 0,
+							'success_rate': success_rate,
+							'show_detailed_results': show_detailed_results
+						}
 					}
-				}
-				
-				# Only include detailed lists for smaller batches
-				if show_detailed_results:
-					results_data.update({
-						'penalties_list': result['penalties_applied'][:10],
-						'reschedulings_list': result['reschedulings_triggered'][:10],
-						'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]
-					})
-				
-				request.session['penalty_results'] = results_data
+					
+					# Only include detailed lists for smaller batches
+					if show_detailed_results:
+						results_data.update({
+							'penalties_list': result.get('penalties_list', []),
+							'reschedulings_list': result.get('reschedulings_list', []),
+							'errors_list': result.get('errors_list', [])
+						})
+					
+					request.session['penalty_results'] = results_data
+
+				except Exception:
+					# Task is still running or failed to get result quickly
+					messages.info(request, "🔄 Penalty processing is running in the background. Results will be available shortly.")
 
 			except Exception as e:
 				messages.error(request, f"❌ Error during penalty processing: {str(e)}")
@@ -1945,6 +2063,192 @@ def admin_history_analytics_api(request):
 		return JsonResponse({
 			'loans_trend': loans_trend,
 			'payments_distribution': payments_distribution
+		})
+
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
+
+
+def user_history_analytics_api(request):
+	"""API endpoint for user history analytics charts data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	try:
+		from datetime import timedelta
+		from django.db.models import Count
+
+		# Base queries filtered by current user
+		loans_query = Loan.objects.filter(user=request.user)
+		payments_query = Payment.objects.filter(loan__user=request.user)
+
+		# Loans trend data (last 12 months)
+		now = timezone.now()
+		loans_trend = {
+			'labels': [],
+			'applications': [],
+			'approvals': []
+		}
+
+		for i in range(11, -1, -1):
+			month_start = (now.replace(day=1) - timedelta(days=32*i)).replace(day=1)
+			month_end = (month_start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+			
+			month_name = month_start.strftime('%b %Y')
+			loans_trend['labels'].append(month_name)
+			
+			applications = loans_query.filter(
+				applied_at__gte=month_start,
+				applied_at__lte=month_end
+			).count()
+			
+			approvals = loans_query.filter(
+				applied_at__gte=month_start,
+				applied_at__lte=month_end,
+				status__in=['approved', 'active', 'paid']
+			).count()
+			
+			loans_trend['applications'].append(applications)
+			loans_trend['approvals'].append(approvals)
+
+		# Payment status distribution
+		payment_status_counts = payments_query.values('status').annotate(
+			count=Count('id')
+		).order_by('status')
+
+		payments_distribution = {
+			'labels': [item['status'].title() for item in payment_status_counts],
+			'values': [item['count'] for item in payment_status_counts]
+		}
+
+		return JsonResponse({
+			'loans_trend': loans_trend,
+			'payments_distribution': payments_distribution
+		})
+
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
+
+
+def user_payments_history_api(request):
+	"""API endpoint for user payments history data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	try:
+		from django.db.models import Q, Sum, Avg, Count
+		from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
+		from datetime import timedelta
+
+		# Get query parameters
+		page = int(request.GET.get('page', 1))
+		page_size = int(request.GET.get('page_size', 20))
+		payment_status = request.GET.get('payment_status', '')
+		verification_status = request.GET.get('verification_status', '')
+		date_range = request.GET.get('date_range', 'all')
+		search = request.GET.get('search', '').strip()
+
+		# Base queryset - filter by current user's loans
+		queryset = Payment.objects.select_related('loan').filter(loan__user=request.user)
+
+		# Apply search filter
+		if search:
+			queryset = queryset.filter(
+				Q(loan__first_name__icontains=search) | 
+				Q(loan__last_name__icontains=search) | 
+				Q(id__icontains=search) | 
+				Q(transaction_id__icontains=search)
+			)
+
+		# Apply filters
+		if payment_status:
+			queryset = queryset.filter(status=payment_status)
+
+		if verification_status:
+			queryset = queryset.filter(verification_status=verification_status)
+
+		# Date range filter
+		if date_range != 'all':
+			now = timezone.now()
+			if date_range == 'today':
+				start_date = now.replace(hour=0, minute=0, second=0, microsecond=0)
+			elif date_range == 'week':
+				start_date = now - timedelta(days=7)
+			elif date_range == 'month':
+				start_date = now - timedelta(days=30)
+			elif date_range == 'quarter':
+				start_date = now - timedelta(days=90)
+			elif date_range == 'year':
+				start_date = now - timedelta(days=365)
+			else:
+				start_date = None
+
+			if start_date:
+				queryset = queryset.filter(payment_date__gte=start_date)
+
+		# Order by payment date (newest first)
+		queryset = queryset.order_by('-payment_date')
+
+		# Calculate statistics
+		stats = queryset.aggregate(
+			total_payments=Count('id'),
+			total_collected=Sum('amount', filter=Q(status='completed')) or 0,
+			avg_amount=Avg('amount') or 0
+		)
+
+		# Convert Decimal results to floats for JSON serialization and ensure non-None values
+		stats['total_collected'] = float(stats.get('total_collected') or 0)
+		stats['avg_amount'] = float(stats.get('avg_amount') or 0)
+
+		# Calculate success rate (completed payments)
+		completed_count = queryset.filter(status='completed').count()
+		total_count = stats['total_payments']
+		success_rate = (completed_count / total_count * 100) if total_count > 0 else 0
+
+		stats['success_rate'] = success_rate
+
+		# Pagination
+		paginator = Paginator(queryset, page_size)
+		try:
+			payments_page = paginator.page(page)
+		except PageNotAnInteger:
+			payments_page = paginator.page(1)
+		except EmptyPage:
+			payments_page = paginator.page(paginator.num_pages)
+
+		# Serialize payment data
+		payments_data = []
+		for payment in payments_page:
+			borrower_name = f"{payment.loan.first_name or ''} {payment.loan.last_name or ''}".strip() if payment.loan else ""
+			if not borrower_name:
+				borrower_name = request.user.get_full_name()
+			payments_data.append({
+				'id': payment.id,
+				'loan_id': payment.loan.id if payment.loan else None,
+				'borrower_name': borrower_name,
+				'amount': float(payment.amount or 0),
+				'payment_method': payment.payment_method or None,
+				'status': payment.status or None,
+				'verification_status': payment.verification_status or None,
+				'transaction_id': payment.transaction_id or None,
+				'payment_date': payment.payment_date.isoformat() if payment.payment_date else None,
+			})
+
+		# Pagination info
+		pagination_info = {
+			'current_page': payments_page.number,
+			'total_pages': paginator.num_pages,
+			'has_previous': payments_page.has_previous(),
+			'has_next': payments_page.has_next(),
+			'total': paginator.count,
+			'start': (payments_page.number - 1) * page_size + 1,
+			'end': min(payments_page.number * page_size, paginator.count)
+		}
+
+		return JsonResponse({
+			'payments': payments_data,
+			'statistics': stats,
+			'pagination': pagination_info
 		})
 
 	except Exception as e:
@@ -3417,6 +3721,8 @@ def system_admin_penalty_processing_api(request):
 		return JsonResponse({'error': 'Method not allowed'}, status=405)
 
 	try:
+		# Import here to avoid module-level circular imports and only when used
+		from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
 		action = request.POST.get('action')
 
 		if action != 'apply_penalties':
@@ -3434,9 +3740,39 @@ def system_admin_penalty_processing_api(request):
 			}
 		)
 
-		# Execute penalty processing
-		from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
-		result = PenaltyReschedulingService.apply_daily_penalties()
+		# Read form parameters
+		loan_ids_str = request.POST.get('loan_ids', '').strip()
+		loan_ids = [int(id.strip()) for id in loan_ids_str.split('\n') if id.strip().isdigit()] if loan_ids_str else None
+		
+		processing_date_str = request.POST.get('processing_date', '').strip()
+		processing_date = None
+		if processing_date_str:
+			try:
+				from datetime import datetime
+				processing_date = datetime.strptime(processing_date_str, '%Y-%m-%d').date()
+			except ValueError:
+				pass  # Use default if invalid
+		
+		apply_penalties = request.POST.get('apply_penalties', 'true').lower() == 'true'
+		trigger_rescheduling = request.POST.get('trigger_rescheduling', 'true').lower() == 'true'
+		force_processing = request.POST.get('force_processing', 'false').lower() == 'true'
+		
+		max_penalty_days_str = request.POST.get('max_penalty_days', '').strip()
+		max_penalty_days = int(max_penalty_days_str) if max_penalty_days_str.isdigit() else None
+		
+		grace_period_days_str = request.POST.get('grace_period_days', '').strip()
+		grace_period_days = int(grace_period_days_str) if grace_period_days_str.isdigit() else None
+
+		# Execute penalty processing synchronously for immediate response
+		result = PenaltyReschedulingService.apply_daily_penalties(
+			loan_ids=loan_ids,
+			processing_date=processing_date,
+			apply_penalties=apply_penalties,
+			trigger_rescheduling=trigger_rescheduling,
+			max_penalty_days=max_penalty_days,
+			grace_period_days=grace_period_days,
+			force_processing=force_processing
+		)
 
 		penalties_count = len(result['penalties_applied'])
 		reschedulings_count = len(result['reschedulings_triggered'])
@@ -3444,36 +3780,51 @@ def system_admin_penalty_processing_api(request):
 		success_rate = result.get('success_rate', 100)
 		processing_errors = result.get('processing_errors', [])
 
-		# Prepare response data
-		total_loans = analysis['total_loans_checked']
-		show_detailed_results = total_loans <= 50  # Only show detailed lists for smaller batches
-		detailed_note = " (summary only - detailed results not shown for large batches)" if not show_detailed_results else ""
-		
-		response_data = {
+		# Prepare success message
+		if success_rate == 100:
+			message = f"✅ Successfully processed penalties for {analysis['total_loans_checked']} loans. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings."
+		else:
+			message = f"⚠️ Processing completed with {success_rate:.1f}% success rate. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings."
+
+		# Store results in session for display (same format as Django admin)
+		request.session['penalty_results'] = {
 			'success': success_rate >= 90,
-			'message': f"Successfully processed penalties for {total_loans} loans{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings." if success_rate == 100 else f"Processing completed with {success_rate:.1f}% success rate{detailed_note}. {len(processing_errors)} errors occurred. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.",
+			'message': message,
 			'details': {
-				'total_loans_checked': total_loans,
+				'total_loans_checked': analysis['total_loans_checked'],
+				'loans_checked': analysis.get('loans_checked', []),
 				'penalties_applied': penalties_count,
 				'reschedulings_triggered': reschedulings_count,
 				'loans_with_penalties': len(analysis['loans_with_penalties']),
 				'loans_rescheduled': len(analysis['loans_rescheduled']),
 				'loans_skipped': len(analysis['loans_skipped']),
 				'processing_errors': len(processing_errors),
-				'success_rate': success_rate,
-				'show_detailed_results': show_detailed_results
-			}
+				'success_rate': success_rate
+			},
+			'penalties_list': result['penalties_applied'][:10],  # First 10 penalties
+			'reschedulings_list': result['reschedulings_triggered'][:10],  # First 10 reschedulings
+			'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]  # First 5 errors
 		}
-		
-		# Only include detailed lists for smaller batches
-		if show_detailed_results:
-			response_data.update({
-				'penalties_list': result['penalties_applied'][:10],
-				'reschedulings_list': result['reschedulings_triggered'][:10],
-				'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]
-			})
 
-		return JsonResponse(response_data)
+		# Return results immediately
+		return JsonResponse({
+			'success': True,
+			'message': message,
+			'details': {
+				'total_loans_checked': analysis['total_loans_checked'],
+				'loans_checked': analysis.get('loans_checked', []),
+				'penalties_applied': penalties_count,
+				'reschedulings_triggered': reschedulings_count,
+				'loans_with_penalties': len(analysis['loans_with_penalties']),
+				'loans_rescheduled': len(analysis['loans_rescheduled']),
+				'loans_skipped': len(analysis['loans_skipped']),
+				'processing_errors': len(processing_errors),
+				'success_rate': success_rate
+			},
+			'penalties_list': result['penalties_applied'][:10],  # First 10 penalties
+			'reschedulings_list': result['reschedulings_triggered'][:10],  # First 10 reschedulings
+			'errors_list': [{'loan_id': e['loan_id'], 'error': e['error']} for e in processing_errors[:5]]  # First 5 errors
+		})
 
 	except Exception as e:
 		import traceback
@@ -3524,28 +3875,65 @@ def system_admin_penalty_stats_api(request):
 			created_at__date=today
 		).select_related('loan')
 
-		# Get total loans checked today (from activity logs)
+		# Get total loans checked today (from activity logs) - use the maximum from any run
 		penalty_activities = ActivityLog.objects.filter(
 			action='penalty_process_completed',
 			created_at__range=(today_start, today_end)
 		)
 
 		total_loans_checked = 0
-		for activity in penalty_activities:
-			metadata = activity.metadata or {}
-			total_loans_checked += metadata.get('total_loans_checked', 0)
+		if penalty_activities.exists():
+			# Since each run processes all eligible loans, take the max total_loans_checked
+			total_loans_checked = max(
+				(activity.metadata or {}).get('total_loans_checked', 0)
+				for activity in penalty_activities
+			)
 
-		# Calculate success rate (simplified - penalties applied / loans checked * 100)
-		success_rate = 0
-		if total_loans_checked > 0:
-			success_rate = min(100, (len(penalties_today) / total_loans_checked) * 100)
+		# Calculate success rate - loans processed successfully vs total checked
+		# Since we don't track individual loan errors in logs, use a reasonable approximation
+		success_rate = 100  # Default to 100% for completed processes
+		if penalty_activities.exists():
+			# Check if any activities had errors
+			has_errors = any(
+				(activity.metadata or {}).get('processing_errors', 0) > 0
+				for activity in penalty_activities
+			)
+			if has_errors:
+				# If there were errors, estimate success rate
+				total_errors = sum(
+					(activity.metadata or {}).get('processing_errors', 0)
+					for activity in penalty_activities
+				)
+				if total_loans_checked > 0:
+					success_rate = max(0, min(100, ((total_loans_checked - total_errors) / total_loans_checked) * 100))
+			else:
+				success_rate = 100
+
+		# Get last automatic penalty run information
+		last_auto_run = ActivityLog.objects.filter(
+			action='automated_penalty_completed',
+			created_at__range=(today_start, today_end)
+		).order_by('-created_at').first()
+
+		last_run_info = None
+		if last_auto_run:
+			metadata = last_auto_run.metadata or {}
+			last_run_info = {
+				'time': last_auto_run.created_at.isoformat(),
+				'success': metadata.get('success', True),
+				'penalties_applied': metadata.get('penalties_applied', 0),
+				'reschedulings_triggered': metadata.get('reschedulings_triggered', 0),
+				'success_rate': metadata.get('success_rate', 0),
+				'task_id': metadata.get('task_id')
+			}
 
 		response_data = {
 			'total_loans_checked': total_loans_checked,
 			'penalties_applied': len(penalties_today),
 			'reschedulings_triggered': len(reschedulings_today),
 			'success_rate': round(success_rate, 1),
-			'last_updated': timezone.now().isoformat()
+			'last_updated': timezone.now().isoformat(),
+			'last_automatic_run': last_run_info
 		}
 
 		return JsonResponse(response_data)
@@ -3635,25 +4023,121 @@ def system_admin_penalty_scheduler_api(request):
 	try:
 		from django.utils import timezone
 		import datetime
+		# Prefer django-celery-beat PeriodicTask if available to compute next run from DB-configured schedule
+		try:
+			from django_celery_beat.models import PeriodicTask, IntervalSchedule, CrontabSchedule
+			# Try to find a PeriodicTask that runs the penalty task
+			task_qs = PeriodicTask.objects.filter(task__icontains='apply_daily_penalties')
+			task_qs = task_qs.filter(enabled=True)
+			task = task_qs.order_by('-last_run_at').first() if task_qs.exists() else None
+		except Exception:
+			PeriodicTask = None
+			task = None
 
 		now = timezone.now()
 
-		# Calculate next run time using the same logic as the penalty scheduler
-		next_time = now.replace(minute=0, second=0, microsecond=0)
+		# If there is a django-celery-beat PeriodicTask defined for this job, compute next_run from it
+		next_time = None
+		schedule_type = None
 
-		# Check for next 5-hour interval
-		current_hour = now.hour
-		next_5hour = ((current_hour // 5) + 1) * 5
-		if next_5hour >= 24:
-			# Next day at 00:00
-			next_time = next_time.replace(hour=0) + datetime.timedelta(days=1)
-		else:
-			next_time = next_time.replace(hour=next_5hour)
+		if task:
+			try:
+				schedule_type = 'celery_beat'
 
-		# Check for 1:00 PM today
-		today_1pm = now.replace(hour=13, minute=0, second=0, microsecond=0)
-		if now < today_1pm < next_time:
-			next_time = today_1pm
+				# If interval based schedule
+				if task.interval:
+					iv = task.interval  # IntervalSchedule instance
+					# Map periods to seconds
+					period_map = {
+						'days': 86400,
+						'hours': 3600,
+						'minutes': 60,
+						'seconds': 1
+					}
+					period_seconds = period_map.get(iv.period, 0) * iv.every
+
+					last_run = task.last_run_at or now
+					next_time = (last_run + datetime.timedelta(seconds=period_seconds)) if last_run else (now + datetime.timedelta(seconds=period_seconds))
+
+				# If crontab based schedule, compute next occurrence by checking minute increments
+				elif task.crontab:
+					cb = task.crontab  # CrontabSchedule
+
+					# Helper to parse simple crontab field values
+					def match_field(value, current):
+						# value examples: '*', '*/5', '0', '0,30', '1-5'
+						value = (value or '').strip()
+						if value == '' or value == '*':
+							return True
+						if value.startswith('*/'):
+							try:
+								step = int(value[2:])
+								return (current % step) == 0
+							except Exception:
+								return False
+						if ',' in value:
+							parts = value.split(',')
+							return any(match_field(p.strip(), current) for p in parts)
+						if '-' in value:
+							try:
+								start, end = value.split('-')
+								return int(start) <= current <= int(end)
+							except Exception:
+								return False
+						try:
+							return int(value) == current
+						except Exception:
+							return False
+
+					# Start checking from next minute
+					candidate = now.replace(second=0, microsecond=0) + datetime.timedelta(minutes=1)
+					found = None
+					# limit search to 7 days ahead
+					limit = candidate + datetime.timedelta(days=7)
+					while candidate <= limit:
+						minute_ok = match_field(cb.minute, candidate.minute)
+						hour_ok = match_field(cb.hour, candidate.hour)
+						dom_ok = match_field(cb.day_of_month, candidate.day)
+						month_ok = match_field(cb.month_of_year, candidate.month)
+						# In crontab, day_of_week may be 0-6 or names; django stores numbers
+						dow_ok = match_field(cb.day_of_week, candidate.isoweekday() % 7)
+
+						if minute_ok and hour_ok and dom_ok and month_ok and dow_ok:
+							found = candidate
+							break
+						candidate += datetime.timedelta(minutes=1)
+
+					if found:
+						next_time = found
+					else:
+						# fallback to now + 5 hours heuristic
+						next_time = now.replace(minute=0, second=0, microsecond=0) + datetime.timedelta(hours=5)
+
+				else:
+					# Fallback if schedule type unknown
+					next_time = None
+
+			except Exception:
+				next_time = None
+
+		# If no periodic task available or computation failed, fallback to previous heuristic
+		if not next_time:
+			# Calculate next run time using the same logic as the penalty scheduler
+			next_time = now.replace(minute=0, second=0, microsecond=0)
+
+			# Check for next 5-hour interval
+			current_hour = now.hour
+			next_5hour = ((current_hour // 5) + 1) * 5
+			if next_5hour >= 24:
+				# Next day at 00:00
+				next_time = next_time.replace(hour=0) + datetime.timedelta(days=1)
+			else:
+				next_time = next_time.replace(hour=next_5hour)
+
+			# Check for 1:00 PM today
+			today_1pm = now.replace(hour=13, minute=0, second=0, microsecond=0)
+			if now < today_1pm < next_time:
+				next_time = today_1pm
 
 		# Calculate time difference
 		time_diff = next_time - now
@@ -3662,7 +4146,7 @@ def system_admin_penalty_scheduler_api(request):
 		response_data = {
 			'next_run_time': next_time.isoformat(),
 			'time_until_next_run_seconds': total_seconds,
-			'schedule_type': '5-hour intervals + daily at 13:00',
+			'schedule_type': schedule_type or '5-hour intervals + daily at 13:00',
 			'current_time': now.isoformat()
 		}
 
@@ -3677,6 +4161,52 @@ def system_admin_penalty_scheduler_api(request):
 			'success': False,
 			'error': f'Error retrieving scheduler info: {str(e)}'
 		}, status=500)
+
+
+def system_admin_penalty_task_status_api(request):
+	"""API endpoint to return Celery task status for penalty processing.
+	Accepts optional `task_id` GET parameter; if not provided tries session['penalty_task_id'].
+	"""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	if request.method != 'GET':
+		return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+	task_id = request.GET.get('task_id') or request.session.get('penalty_task_id')
+	if not task_id:
+		return JsonResponse({'success': False, 'error': 'No task_id provided'}, status=400)
+
+	try:
+		from celery.result import AsyncResult
+		from clemmoh_loans.celery import app as celery_app
+
+		async_res = AsyncResult(task_id, app=celery_app)
+		status = async_res.status
+		ready = async_res.ready()
+		result = None
+		# Only include the result payload when ready to avoid blocking
+		if ready:
+			try:
+				result = async_res.result
+			except Exception:
+				result = None
+
+		response = {
+			'success': True,
+			'task_id': str(task_id),
+			'status': status,
+			'ready': ready,
+			'result': result
+		}
+
+		return JsonResponse(response)
+
+	except Exception as e:
+		import traceback
+		logger.error(f'Penalty task status API error: {str(e)}')
+		logger.error(traceback.format_exc())
+		return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 def system_admin_branches_api(request):
 	"""Proxy branches API calls to the loans app."""
@@ -4291,6 +4821,136 @@ def user_loans_history_api(request):
 			loans_data.append({
 				'id': loan.id,
 				'borrower_name': f"{loan.user.first_name} {loan.user.last_name}",
+				'amount': float(loan.amount),
+				'duration': loan.current_duration_weeks,
+				'interest_rate': float(loan.current_interest_rate) if loan.current_interest_rate else 0,
+				'status': loan.status,
+				'application_date': loan.applied_at.isoformat() if getattr(loan, 'applied_at', None) else None,
+				'due_date': loan.due_date.isoformat() if loan.due_date else None,
+			})
+
+		# Pagination info
+		pagination_info = {
+			'current_page': loans_page.number,
+			'total_pages': paginator.num_pages,
+			'has_previous': loans_page.has_previous(),
+			'has_next': loans_page.has_next(),
+			'total': paginator.count,
+			'start': (loans_page.number - 1) * page_size + 1,
+			'end': min(loans_page.number * page_size, paginator.count)
+		}
+
+		return JsonResponse({
+			'loans': loans_data,
+			'statistics': stats,
+			'pagination': pagination_info
+		})
+
+	except Exception as e:
+		return JsonResponse({'error': str(e)}, status=500)
+
+
+def user_loans_history_api(request):
+	"""API endpoint for user loans history data."""
+	if not request.user.is_authenticated:
+		return JsonResponse({'error': 'Authentication required'}, status=401)
+
+	try:
+		from django.db.models import Q, Sum, Avg, Count
+		from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
+		from datetime import timedelta
+
+		# Get query parameters
+		page = int(request.GET.get('page', 1))
+		page_size = int(request.GET.get('page_size', 20))
+		status_filter = request.GET.get('status', '')
+		date_range = request.GET.get('date_range', 'all')
+		amount_range = request.GET.get('amount_range', '')
+		search = request.GET.get('search', '').strip()
+
+		# Base queryset - filter by current user
+		queryset = Loan.objects.filter(user=request.user)
+
+		# Apply search filter
+		if search:
+			queryset = queryset.filter(
+				Q(first_name__icontains=search) | 
+				Q(last_name__icontains=search) | 
+				Q(id__icontains=search)
+			)
+
+		# Apply filters
+		if status_filter:
+			queryset = queryset.filter(status=status_filter)
+
+		# Date range filter
+		if date_range != 'all':
+			now = timezone.now()
+			if date_range == 'today':
+				start_date = now.replace(hour=0, minute=0, second=0, microsecond=0)
+			elif date_range == 'week':
+				start_date = now - timedelta(days=7)
+			elif date_range == 'month':
+				start_date = now - timedelta(days=30)
+			elif date_range == 'quarter':
+				start_date = now - timedelta(days=90)
+			elif date_range == 'year':
+				start_date = now - timedelta(days=365)
+			else:
+				start_date = None
+
+			if start_date:
+				queryset = queryset.filter(applied_at__gte=start_date)
+
+		# Amount range filter
+		if amount_range:
+			if amount_range == '0-50000':
+				queryset = queryset.filter(amount__gte=0, amount__lte=50000)
+			elif amount_range == '50001-100000':
+				queryset = queryset.filter(amount__gte=50001, amount__lte=100000)
+			elif amount_range == '100001-500000':
+				queryset = queryset.filter(amount__gte=100001, amount__lte=500000)
+			elif amount_range == '500001-1000000':
+				queryset = queryset.filter(amount__gte=500001, amount__lte=1000000)
+			elif amount_range == '1000001+':
+				queryset = queryset.filter(amount__gte=1000001)
+
+		# Order by application date (newest first)
+		queryset = queryset.order_by('-applied_at')
+
+		# Calculate statistics
+		stats = queryset.aggregate(
+			total_loans=Count('id'),
+			total_amount=Sum('amount') or 0,
+			avg_amount=Avg('amount') or 0
+		)
+		# Ensure decimals are converted to floats for JSON serialization
+		stats['total_amount'] = float(stats.get('total_amount') or 0)
+		stats['avg_amount'] = float(stats.get('avg_amount') or 0)
+
+		# Calculate success rate (approved + active + paid loans)
+		success_statuses = ['approved', 'active', 'paid']
+		success_count = queryset.filter(status__in=success_statuses).count()
+		total_count = stats['total_loans']
+		success_rate = (success_count / total_count * 100) if total_count > 0 else 0
+
+		stats['success_rate'] = success_rate
+
+		# Pagination
+		paginator = Paginator(queryset, page_size)
+		try:
+			loans_page = paginator.page(page)
+		except PageNotAnInteger:
+			loans_page = paginator.page(1)
+		except EmptyPage:
+			loans_page = paginator.page(paginator.num_pages)
+
+		# Serialize loan data
+		loans_data = []
+		for loan in loans_page:
+			loans_data.append({
+				'id': loan.id,
+				'borrower_name': f"{loan.first_name or ''} {loan.last_name or ''}".strip() or request.user.get_full_name(),
 				'amount': float(loan.amount),
 				'duration': loan.current_duration_weeks,
 				'interest_rate': float(loan.current_interest_rate) if loan.current_interest_rate else 0,

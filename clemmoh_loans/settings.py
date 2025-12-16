@@ -70,6 +70,8 @@ INSTALLED_APPS += [
 INSTALLED_APPS += [
     'phonenumber_field',
     'django_countries',
+    'django_celery_beat',
+    'django_celery_results',
 ]
 
 # Custom user model
@@ -286,3 +288,15 @@ CSP_CONNECT_SRC = ("'self'",)
 
 # Additional headers for PayChangu integration
 SECURE_CROSS_ORIGIN_OPENER_POLICY = None
+
+# Celery Configuration
+CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TIMEZONE = 'UTC'
+
+# Celery Beat Schedule - using database-backed schedules
+# Create periodic tasks via Django admin or programmatically
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'

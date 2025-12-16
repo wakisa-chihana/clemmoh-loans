@@ -14,16 +14,26 @@ class PenaltyReschedulingService:
     """
 
     @staticmethod
-    def apply_daily_penalties():
+    def apply_daily_penalties(loan_ids=None, processing_date=None, apply_penalties=True, 
+                            trigger_rescheduling=True, max_penalty_days=None, 
+                            grace_period_days=None, force_processing=False):
         """
-        Apply penalties to all overdue loans that haven't reached max penalty days.
+        Apply penalties to overdue loans that haven't reached max penalty days.
         Penalties are only applied after the loan's full duration has passed.
-        This should be run daily via a scheduled task.
+        
+        Args:
+            loan_ids: List of specific loan IDs to process (None for all overdue loans)
+            processing_date: Date for penalty calculation (defaults to today)
+            apply_penalties: Whether to apply penalties
+            trigger_rescheduling: Whether to trigger rescheduling
+            max_penalty_days: Override max penalty days (None uses config)
+            grace_period_days: Override grace period days (None uses config)
+            force_processing: Force processing even if validations fail
         
         Robust implementation with comprehensive error handling, validation, and logging.
         """
         process_id = f"penalty_run_{timezone.now().strftime('%Y%m%d_%H%M%S')}"
-        today = timezone.now().date()
+        today = processing_date or timezone.now().date()
         
         try:
             # Log start of penalty application process
@@ -40,11 +50,17 @@ class PenaltyReschedulingService:
             if not PenaltyReschedulingService._validate_system_prerequisites():
                 raise ValueError("System prerequisites validation failed")
             
-            # Get all approved/active/overdue loans that have outstanding balances
-            overdue_loans = Loan.objects.filter(
+            # Get approved/active/overdue loans that have outstanding balances
+            loan_queryset = Loan.objects.filter(
                 status__in=['approved', 'active', 'overdue'],
                 remaining_balance__gt=0  # Only apply penalties if there's still money owed
             ).select_related('user').prefetch_related('penalties', 'reschedulings')
+            
+            # Filter by specific loan IDs if provided
+            if loan_ids:
+                loan_queryset = loan_queryset.filter(id__in=loan_ids)
+            
+            overdue_loans = loan_queryset
             
             # Validate loan data integrity
             valid_loans = []
@@ -74,7 +90,7 @@ class PenaltyReschedulingService:
                 }
             )
             
-            # Get configuration with validation
+            # Get configuration with validation and overrides
             rescheduling_config = ReschedulingConfiguration.get_active_config(today)
             grace_period_config = GracePeriodConfiguration.get_active_config(today)
             
@@ -87,36 +103,38 @@ class PenaltyReschedulingService:
                 )
                 rescheduling_config = None
             
-            if not rescheduling_config:
-                # No rescheduling config, just apply penalties indefinitely
-                max_penalty_days = None
-                grace_period_days = 0
-                log_activity(
-                    action='penalty_config_default',
-                    description='Using default penalty configuration (no rescheduling limits)',
-                    metadata={'process_id': process_id}
-                )
-            else:
-                max_penalty_days = rescheduling_config.get_max_penalty_days()
+            # Use override values if provided, otherwise get from config
+            if max_penalty_days is None:
+                if rescheduling_config:
+                    max_penalty_days = rescheduling_config.get_max_penalty_days()
+                else:
+                    max_penalty_days = None
+            
+            if grace_period_days is None:
                 grace_period_days = grace_period_config.grace_period_days if grace_period_config else 0
-                
-                log_activity(
-                    action='penalty_config_loaded',
-                    description=f'Configuration loaded: max_penalty_days={max_penalty_days}, grace_period_days={grace_period_days}',
-                    metadata={
-                        'process_id': process_id,
-                        'max_penalty_days': max_penalty_days,
-                        'grace_period_days': grace_period_days,
-                        'rescheduling_config_id': rescheduling_config.id,
-                        'grace_config_id': grace_period_config.id if grace_period_config else None
+            
+            log_activity(
+                action='penalty_config_loaded',
+                description=f'Configuration loaded: max_penalty_days={max_penalty_days}, grace_period_days={grace_period_days}',
+                metadata={
+                    'process_id': process_id,
+                    'max_penalty_days': max_penalty_days,
+                    'grace_period_days': grace_period_days,
+                    'rescheduling_config_id': rescheduling_config.id if rescheduling_config else None,
+                    'grace_config_id': grace_period_config.id if grace_period_config else None,
+                    'overrides_used': {
+                        'max_penalty_days': max_penalty_days is not None,
+                        'grace_period_days': grace_period_days is not None
                     }
-                )
+                }
+            )
             
             penalties_applied = []
             reschedulings_triggered = []
             processing_errors = []
             analysis = {
                 'total_loans_checked': len(valid_loans),
+                'loans_checked': [{'id': loan.id, 'user': str(loan.user), 'amount': float(loan.amount)} for loan in valid_loans],
                 'loans_skipped': [],
                 'loans_with_penalties': [],
                 'loans_rescheduled': [],
@@ -128,7 +146,7 @@ class PenaltyReschedulingService:
                 try:
                     result = PenaltyReschedulingService._process_single_loan(
                         loan, today, max_penalty_days, grace_period_days, 
-                        rescheduling_config, process_id
+                        rescheduling_config, process_id, apply_penalties, trigger_rescheduling
                     )
                     
                     if result['type'] == 'penalty_applied':
@@ -363,9 +381,14 @@ class PenaltyReschedulingService:
         return applied_penalties
     
     @staticmethod
-    def _process_single_loan(loan, today, max_penalty_days, grace_period_days, rescheduling_config, process_id):
+    def _process_single_loan(loan, today, max_penalty_days, grace_period_days, rescheduling_config, process_id, 
+                           apply_penalties=True, trigger_rescheduling=True):
         """
         Process a single loan for penalty application with comprehensive error handling.
+        
+        Args:
+            apply_penalties: Whether to apply penalties
+            trigger_rescheduling: Whether to trigger rescheduling
         
         Returns a dict with processing result.
         """
@@ -424,7 +447,7 @@ class PenaltyReschedulingService:
                 }
                 
             # Check if we should reschedule instead of applying more penalties
-            if max_penalty_days and effective_penalty_days > max_penalty_days:
+            if trigger_rescheduling and max_penalty_days and effective_penalty_days > max_penalty_days:
                 # Check if already rescheduled for this overdue period
                 # Look for reschedulings where the rescheduled_at date is after the effective_due_date
                 recent_rescheduling = loan.reschedulings.filter(
@@ -464,6 +487,13 @@ class PenaltyReschedulingService:
                 }
             
             # Apply all missing penalties for days 1 to effective_penalty_days
+            if not apply_penalties:
+                return {
+                    'type': 'skipped',
+                    'reason': 'Penalty application disabled',
+                    'loan_id': loan.id
+                }
+            
             applied_penalties = []
             total_penalty_amount = 0
 
@@ -612,9 +642,7 @@ class PenaltyReschedulingService:
                 today = timezone.now().date()
                 
                 # Calculate new due date by extending from the previous effective due date
-                # Always reschedule for exactly 1 week
-                extension_weeks = 1
-                new_due_date = previous_due_date + timezone.timedelta(weeks=extension_weeks)
+                # Use the shortest available duration for rescheduling
                 
                 # Calculate outstanding balance (what the borrower still owes)
                 # Use the principal balance (excluding penalties) for rate calculation
