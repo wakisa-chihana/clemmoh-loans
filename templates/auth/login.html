@@ -41,64 +41,30 @@
         }
         
         .password-toggle-btn {
-            color: #6c757d;
-            transition: all 0.2s ease;
+            color: #495057;
+            transition: color 0.2s ease, opacity 0.2s ease;
             font-size: 1rem;
             line-height: 1;
             z-index: 5;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
         }
         
         .password-toggle-btn:hover {
-            color: #495057;
-            background-color: rgba(108, 117, 125, 0.1);
-            transform: scale(1.05);
+            color: #343a40;
+            opacity: 0.8;
         }
         
         .password-toggle-btn:focus {
             outline: none;
-            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
-            border-radius: 6px;
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+            border-radius: 0.25rem;
         }
         
         .password-toggle-btn:active {
             transform: scale(0.95);
-            background-color: rgba(108, 117, 125, 0.2);
-        }
-        
-        .password-toggle-btn.show-password {
-            color: #007bff;
         }
         
         .password-input-container .form-control {
             padding-right: 3rem;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        
-        .password-input-container .form-control:focus {
-            border-color: #007bff;
-            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
-        }
-        
-        .btn-primary:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(0,123,255,0.3);
-        }
-        
-        .btn-primary:active {
-            transform: translateY(0);
-            box-shadow: 0 2px 4px rgba(0,123,255,0.2);
-        }
-        
-        .btn-overlay {
-            z-index: 0;
-        }
-        
-        .z-index-1 {
-            z-index: 1;
         }
     </style>
 </head>
@@ -159,11 +125,10 @@
                                                 <label class="form-label" for="card-password">Password</label>
                                                 <div class="password-input-container position-relative">
                                                     <input class="form-control" id="card-password" name="password" type="password" placeholder="Enter your password" required aria-describedby="passwordHelp">
-                                                    <button type="button" class="password-toggle-btn position-absolute top-50 end-0 translate-middle-y me-3 btn p-0 border-0 bg-transparent d-flex align-items-center justify-content-center" id="togglePassword" aria-label="Show password" style="width: 24px; height: 24px; border-radius: 4px; transition: all 0.2s ease;">
-                                                        <i class="bi bi-eye" style="font-size: 1rem; color: #6c757d;"></i>
+                                                    <button type="button" class="password-toggle-btn position-absolute top-50 end-0 translate-middle-y me-3 btn p-0 border-0 bg-transparent" id="togglePassword" aria-label="Show password">
+                                                        <i class="bi bi-eye"></i>
                                                     </button>
                                                 </div>
-                                                <div id="passwordHelp" class="form-text">Your password is encrypted and secure.</div>
                                             </div>
                                             <div class="row flex-between-center">
                                                 <div class="col-auto">
@@ -177,10 +142,9 @@
                                                 </div>
                                             </div>
                                             <div class="mb-3">
-                                                <button class="btn btn-primary d-block w-100 mt-3 position-relative overflow-hidden" type="submit" name="submit" style="min-height: 48px; font-weight: 600; font-size: 1rem; border-radius: 8px; transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(0,123,255,0.2);">
-                                                    <span class="btn-text position-relative z-index-1">Log in</span>
-                                                    <span class="spinner-border spinner-border-sm d-none ms-2 position-relative z-index-1" role="status" aria-hidden="true"></span>
-                                                    <div class="btn-overlay position-absolute top-0 start-0 w-100 h-100 bg-white opacity-0" style="transition: opacity 0.3s ease;"></div>
+                                                <button class="btn btn-primary d-block w-100 mt-3" type="submit" name="submit">
+                                                    <span class="btn-text">Log in</span>
+                                                    <span class="spinner-border spinner-border-sm d-none ms-2" role="status" aria-hidden="true"></span>
                                                 </button>
                                             </div>
                                         </form>
@@ -192,33 +156,22 @@
                                             <div class="col-sm-6">
                                                 <a class="btn btn-outline-google-plus btn-sm d-block w-100" href="#" onclick="alert('Google login not implemented')">
                                                     <span class="fab fa-google-plus-g me-2" data-fa-transform="grow-8"></span>google
-            // Password visibility toggle
-            togglePasswordBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                const isPassword = passwordInput.type === 'password';
-                passwordInput.type = isPassword ? 'text' : 'password';
-                
-                // Update icon and aria-label
-                const icon = this.querySelector('.bi');
-                if (isPassword) {
-                    icon.className = 'bi bi-eye-slash';
-                    this.setAttribute('aria-label', 'Hide password');
-                    this.classList.add('show-password');
-                } else {
-                    icon.className = 'bi bi-eye';
-                    this.setAttribute('aria-label', 'Show password');
-                    this.classList.remove('show-password');
-                }
-                
-                // Announce change to screen readers
-                const announcement = document.createElement('div');
-                announcement.setAttribute('aria-live', 'polite');
-                announcement.setAttribute('aria-atomic', 'true');
-                announcement.className = 'sr-only';
-                announcement.textContent = isPassword ? 'Password is now visible' : 'Password is now hidden';
-                document.body.appendChild(announcement);
-                setTimeout(() => announcement.remove(), 1000);
-            });
+                                                </a>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <a class="btn btn-outline-facebook btn-sm d-block w-100" href="#" onclick="alert('Facebook login not implemented')">
+                                                    <span class="fab fa-facebook-square me-2" data-fa-transform="grow-8"></span>facebook
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
