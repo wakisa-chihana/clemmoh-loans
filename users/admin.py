@@ -229,8 +229,8 @@ class PendingRegistrationAdmin(admin.ModelAdmin):
 @admin.register(Device)
 class DeviceAdmin(admin.ModelAdmin):
     list_display = (
-        'device_name', 'user_email', 'device_type', 'os',
-        'browser', 'is_trusted', 'last_seen'
+        'device_name', 'user_email', 'device_type', 'os', 'os_version',
+        'browser', 'browser_version', 'ip_address', 'is_trusted', 'last_seen'
     )
     list_filter = ('is_trusted', 'device_type', 'os', 'browser', 'last_seen')
     search_fields = ('user__email', 'device_name', 'device_hash', 'ip_address')

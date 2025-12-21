@@ -179,6 +179,133 @@
                   </div>
               </div>
           </div>
+
+          <!-- Device Management Section -->
+          <div class="row g-3 mb-4">
+              <div class="col-12">
+                  <div class="card h-100 border-0 shadow-sm">
+                      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                          <h5 class="mb-0"><i class="bi bi-device-desktop me-2"></i>Device Management</h5>
+                          <small class="text-muted">Manage devices that have accessed your account</small>
+                      </div>
+                      <div class="card-body">
+                          {% if user_data.devices %}
+                          <div class="table-responsive">
+                              <table class="table table-hover">
+                                  <thead class="table-light">
+                                      <tr>
+                                          <th>Device Name</th>
+                                          <th>Type</th>
+                                          <th>Operating System</th>
+                                          <th>Browser</th>
+                                          <th>IP Address</th>
+                                          <th>Last Seen</th>
+                                          <th>Status</th>
+                                          <th>Actions</th>
+                                      </tr>
+                                  </thead>
+                                  <tbody>
+                                      {% for device in user_data.devices %}
+                                      <tr>
+                                          <td>{{ device.device_name|default:"Unknown Device" }}</td>
+                                          <td>{{ device.device_type|default:"Unknown" }}</td>
+                                          <td>{{ device.os|default:"Unknown" }} {{ device.os_version|default:"" }}</td>
+                                          <td>{{ device.browser|default:"Unknown" }} {{ device.browser_version|default:"" }}</td>
+                                          <td>{{ device.ip_address|default:"Unknown" }}</td>
+                                          <td>{{ device.last_seen|date:'M d, Y H:i' }}</td>
+                                          <td>
+                                              {% if device.is_trusted %}
+                                                  <span class="badge bg-success">Trusted</span>
+                                              {% else %}
+                                                  <span class="badge bg-secondary">Not Trusted</span>
+                                              {% endif %}
+                                          </td>
+                                          <td>
+                                              <form method="post" action="{% url 'users:account_settings' %}" class="d-inline me-2">
+                                                  {% csrf_token %}
+                                                  <input type="hidden" name="toggle_trust" value="1">
+                                                  <input type="hidden" name="device_id" value="{{ device.id }}">
+                                                  <button type="submit" class="btn btn-outline-{% if device.is_trusted %}warning{% else %}success{% endif %} btn-sm">
+                                                      <i class="bi bi-shield{% if device.is_trusted %}-check{% endif %} me-1"></i>{% if device.is_trusted %}Untrust{% else %}Trust{% endif %}
+                                                  </button>
+                                              </form>
+                                              <form method="post" action="{% url 'users:account_settings' %}" class="d-inline">
+                                                  {% csrf_token %}
+                                                  <input type="hidden" name="revoke_device" value="1">
+                                                  <input type="hidden" name="device_id" value="{{ device.id }}">
+                                                  <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Are you sure you want to revoke access for this device?')">
+                                                      <i class="bi bi-x-circle me-1"></i>Revoke
+                                                  </button>
+                                              </form>
+                                          </td>
+                                      </tr>
+                                      {% endfor %}
+                                  </tbody>
+                              </table>
+                          </div>
+                          {% else %}
+                          <div class="text-center py-5">
+                              <i class="bi bi-device-desktop text-muted" style="font-size: 3rem;"></i>
+                              <h6 class="text-muted mt-3">No devices found</h6>
+                              <p class="text-muted">Your device activity will appear here.</p>
+                          </div>
+                          {% endif %}
+                      </div>
+                  </div>
+              </div>
+          </div>
+
+          <!-- Security Tips Section -->
+          <div class="row g-3 mb-4">
+              <div class="col-12">
+                  <div class="card h-100 border-0 shadow-sm">
+                      <div class="card-header bg-white">
+                          <h5 class="mb-0"><i class="bi bi-shield-check me-2"></i>Security Tips</h5>
+                      </div>
+                      <div class="card-body">
+                          <div class="row g-3">
+                              <div class="col-12 col-md-6">
+                                  <div class="d-flex">
+                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                      <div>
+                                          <h6>Use a strong password</h6>
+                                          <p class="text-muted small mb-0">Combine uppercase, lowercase, numbers, and symbols. Avoid using the same password across multiple sites.</p>
+                                      </div>
+                                  </div>
+                              </div>
+                              <div class="col-12 col-md-6">
+                                  <div class="d-flex">
+                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                      <div>
+                                          <h6>Monitor your devices</h6>
+                                          <p class="text-muted small mb-0">Regularly check the devices that have accessed your account and revoke access for unknown devices.</p>
+                                      </div>
+                                  </div>
+                              </div>
+                              <div class="col-12 col-md-6">
+                                  <div class="d-flex">
+                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                      <div>
+                                          <h6>Keep your email secure</h6>
+                                          <p class="text-muted small mb-0">Use a strong password for your email account and enable two-factor authentication if available.</p>
+                                      </div>
+                                  </div>
+                              </div>
+                              <div class="col-12 col-md-6">
+                                  <div class="d-flex">
+                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                      <div>
+                                          <h6>Log out when using public devices</h6>
+                                          <p class="text-muted small mb-0">Always log out of your account when using shared or public computers.</p>
+                                      </div>
+                                  </div>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+
                     <!-- Email Change Modal -->
                     <div class="modal fade" id="changeEmailModal" tabindex="-1">
                         <div class="modal-dialog modal-dialog-centered">
@@ -364,6 +491,22 @@ function resendVerificationCode() {
 }
 
 function showVerificationAlert(message, type) { const alertDiv = document.getElementById('verificationAlert'); const msg = document.getElementById('verificationMessage'); if (!alertDiv) return; alertDiv.className = `alert alert-${type}`; if (msg) msg.textContent = message; alertDiv.style.display = 'block'; if (type === 'success') setTimeout(()=>{ alertDiv.style.display = 'none'; }, 3000); }
+
+// 2FA toggle function
+function update2FA(checkbox) {
+    const hiddenInput = document.querySelector('input[name="toggle_2fa"]');
+    if (checkbox.checked) {
+        hiddenInput.name = 'enable_2fa';
+        checkbox.form.submit();
+    } else {
+        if (confirm('Are you sure you want to disable two-factor authentication?')) {
+            hiddenInput.name = 'disable_2fa';
+            checkbox.form.submit();
+        } else {
+            checkbox.checked = true; // revert to checked
+        }
+    }
+}
 
 // Move modals to body on DOM ready to avoid stacking issues
 document.addEventListener('DOMContentLoaded', function() { try { document.querySelectorAll('.modal, .offcanvas').forEach(function(el){ if (el && el.parentNode && el.parentNode !== document.body) document.body.appendChild(el); }); } catch(e){} });

@@ -216,15 +216,50 @@ def csrf_failure(request, reason=""):
 	)
 
 
+def handler404(request, exception):
+	"""Custom 404 error handler."""
+	return render(request, 'errors/404.html', status=404)
+
+
+def handler500(request):
+	"""Custom 500 error handler."""
+	import sys
+	import traceback
+
+	# Get exception info for debug mode
+	exc_type, exc_value, exc_traceback = sys.exc_info()
+	traceback_str = ''.join(traceback.format_exception(exc_type, exc_value, exc_traceback))
+
+	context = {
+		'exception': str(exc_value) if exc_value else 'Unknown error',
+		'traceback': traceback_str,
+		'debug': settings.DEBUG,
+	}
+
+	return render(request, 'errors/500.html', context, status=500)
+
+
+from django_ratelimit.decorators import ratelimit
+
+
 def ajax_login(request):
 	"""Handle AJAX login requests.
 
 	Expects POST form data: `email` and `password`.
 	Returns JSON with `success` and `redirect` on success or `errors` on failure.
 	"""
+	# TODO: Add rate limiting in production
+	# @ratelimit(key='ip', rate='5/m', method='POST', block=True)
+
 	# Check if user is already authenticated
 	if request.user.is_authenticated:
 		redirect_url = '/dashboard/'
+	# Rate limiting: 5 attempts per minute per IP
+	@ratelimit(key='ip', rate='5/m', method='POST', block=True)
+	def _ajax_login(request):
+		# Check if user is already authenticated
+		if request.user.is_authenticated:
+			redirect_url = '/dashboard/'
 		if user.is_staff or user.is_superuser:
 			redirect_url = '/system-admin/dashboard/'
 		return JsonResponse({
@@ -1015,10 +1050,10 @@ def personal_details(request):
 			if not profile_picture:
 				messages.error(request, 'Please select a profile picture to upload.')
 			else:
-				# Validate file size (2MB limit for profile pictures)
-				max_size = 2 * 1024 * 1024  # 2MB in bytes
+				# Validate file size (10MB limit for profile pictures)
+				max_size = 10 * 1024 * 1024  # 10MB in bytes
 				if profile_picture.size > max_size:
-					messages.error(request, 'Profile picture must be less than 2MB.')
+					messages.error(request, 'Profile picture must be less than 10MB.')
 				else:
 					# Validate file type
 					allowed_types = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif']
@@ -1464,6 +1499,7 @@ def personal_details(request):
 				'first_name': user.first_name,
 				'last_name': user.last_name,
 				'email': user.email,
+				'username': user.email.split('@')[0] if '@' in user.email else user.email,
 				'phone': user.phone,
 				'id_number': user.id_number,
 				'is_verified': user.is_verified,
@@ -1598,6 +1634,17 @@ def profile_picture(request, user_id):
 
 def logout_view(request):
 	"""Log the user out and redirect to login page."""
+	# Clear all devices for this user when logging out
+	if request.user.is_authenticated:
+		from .models import Device
+		try:
+			# Delete all devices for the user to clear their sessions
+			Device.objects.filter(user=request.user).delete()
+			logger.info(f"Cleared all devices for user {request.user.email} during logout")
+		except Exception as e:
+			logger.error(f"Failed to clear devices for user {request.user.email}: {e}")
+			# Don't fail the logout if device clearing fails
+
 	auth_logout(request)
 	return redirect('users:login')
 
@@ -1658,13 +1705,15 @@ def account_settings(request):
 				messages.success(request, f'Email change verification sent to {new_email}. Please check your email.')
 				return redirect('users:account_settings')
 		
-		# Handle device revocation
-		elif 'revoke_device' in request.POST:
+		# Handle device trust toggle
+		elif 'toggle_trust' in request.POST:
 			device_id = request.POST.get('device_id')
 			try:
 				device = Device.objects.get(id=device_id, user=user)
-				device.delete()
-				messages.success(request, 'Device access revoked successfully.')
+				device.is_trusted = not device.is_trusted
+				device.save()
+				status = 'trusted' if device.is_trusted else 'untrusted'
+				messages.success(request, f'Device marked as {status}.')
 			except Device.DoesNotExist:
 				messages.error(request, 'Device not found.')
 			return redirect('users:account_settings')

@@ -230,6 +230,14 @@
                                               {% endif %}
                                           </td>
                                           <td>
+                                              <form method="post" action="{% url 'users:account_settings' %}" class="d-inline me-2">
+                                                  {% csrf_token %}
+                                                  <input type="hidden" name="toggle_trust" value="1">
+                                                  <input type="hidden" name="device_id" value="{{ device.id }}">
+                                                  <button type="submit" class="btn btn-outline-{% if device.is_trusted %}warning{% else %}success{% endif %} btn-sm">
+                                                      <i class="bi bi-shield{% if device.is_trusted %}-check{% endif %} me-1"></i>{% if device.is_trusted %}Untrust{% else %}Trust{% endif %}
+                                                  </button>
+                                              </form>
                                               <form method="post" action="{% url 'users:account_settings' %}" class="d-inline">
                                                   {% csrf_token %}
                                                   <input type="hidden" name="revoke_device" value="1">

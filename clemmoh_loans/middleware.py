@@ -1,6 +1,7 @@
 from django.utils import timezone
 from users.models import Device
 import hashlib
+from user_agents import parse
 
 
 class SecurityHeadersMiddleware:
@@ -21,6 +22,12 @@ class SecurityHeadersMiddleware:
         response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
         response['Permissions-Policy'] = 'geolocation=(), microphone=(), camera=()'
 
+        # Additional security headers
+        response['X-Permitted-Cross-Domain-Policies'] = 'none'
+        response['Cross-Origin-Embedder-Policy'] = 'require-corp'
+        response['Cross-Origin-Opener-Policy'] = 'same-origin'
+        response['Cross-Origin-Resource-Policy'] = 'same-origin'
+
         # Content Security Policy for lock screen and auth pages
         if request.path.startswith('/lock-screen/') or request.path.startswith('/login/') or request.path.startswith('/2fa-verify/'):
             csp = (
@@ -32,6 +39,21 @@ class SecurityHeadersMiddleware:
                 "connect-src 'self'; "
                 "frame-ancestors 'none'; "
                 "form-action 'self';"
+            )
+            response['Content-Security-Policy'] = csp
+        else:
+            # More restrictive CSP for other pages
+            csp = (
+                "default-src 'self'; "
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                "font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; "
+                "script-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data: https:; "
+                "connect-src 'self'; "
+                "frame-ancestors 'none'; "
+                "form-action 'self'; "
+                "object-src 'none'; "
+                "base-uri 'self';"
             )
             response['Content-Security-Policy'] = csp
 
@@ -70,17 +92,24 @@ class DeviceTrackingMiddleware:
         # Create a unique identifier for this device/browser combination
         device_hash = hashlib.md5(f"{user.id}:{user_agent}:{ip_address}".encode()).hexdigest()
 
+        try:
+            # Parse user agent for better device info
+            ua = parse(user_agent)
+        except Exception:
+            # Fallback if parsing fails
+            ua = None
+
         # Try to get existing device or create new one
         device, created = Device.objects.get_or_create(
             device_hash=device_hash,
             defaults={
                 'user': user,
-                'device_name': self._extract_device_name(user_agent),
-                'device_type': self._extract_device_type(user_agent),
-                'os': self._extract_os(user_agent),
-                'os_version': self._extract_os_version(user_agent),
-                'browser': self._extract_browser(user_agent),
-                'browser_version': self._extract_browser_version(user_agent),
+                'device_name': self._extract_device_name(ua) if ua else 'Unknown Device',
+                'device_type': self._extract_device_type(ua) if ua else 'Unknown',
+                'os': ua.os.family if ua else 'Unknown',
+                'os_version': ua.os.version_string if ua else 'Unknown',
+                'browser': ua.browser.family if ua else 'Unknown',
+                'browser_version': ua.browser.version_string if ua else 'Unknown',
                 'ip_address': ip_address,
                 'first_seen': timezone.now(),
                 'is_trusted': True,  # Default to trusted for now
@@ -88,10 +117,21 @@ class DeviceTrackingMiddleware:
         )
 
         if not created:
-            # Update last seen
+            # Update last seen and potentially device info if it was incomplete
             device.last_seen = timezone.now()
             device.ip_address = ip_address  # Update IP in case it changed
-            device.save(update_fields=['last_seen', 'ip_address'])
+            
+            # Update device info if it was previously unknown
+            if ua and (device.device_name == 'Unknown Device' or device.os == 'Unknown'):
+                device.device_name = self._extract_device_name(ua)
+                device.device_type = self._extract_device_type(ua)
+                device.os = ua.os.family
+                device.os_version = ua.os.version_string
+                device.browser = ua.browser.family
+                device.browser_version = ua.browser.version_string
+                device.save(update_fields=['last_seen', 'ip_address', 'device_name', 'device_type', 'os', 'os_version', 'browser', 'browser_version'])
+            else:
+                device.save(update_fields=['last_seen', 'ip_address'])
 
     def _get_client_ip(self, request):
         """Get the client's real IP address."""
@@ -102,61 +142,24 @@ class DeviceTrackingMiddleware:
             ip = request.META.get('REMOTE_ADDR')
         return ip
 
-    def _extract_device_name(self, user_agent):
-        """Extract device name from user agent string."""
-        # Simple extraction - can be improved with user-agents library
-        if 'Mobile' in user_agent:
-            return 'Mobile Device'
-        elif 'Tablet' in user_agent:
-            return 'Tablet'
-        else:
+    def _extract_device_name(self, ua):
+        """Extract device name from parsed user agent."""
+        if ua.is_mobile:
+            return f"{ua.device.brand} {ua.device.model}" if ua.device.brand and ua.device.model else 'Mobile Device'
+        elif ua.is_tablet:
+            return f"{ua.device.brand} {ua.device.model}" if ua.device.brand and ua.device.model else 'Tablet'
+        elif ua.is_pc:
             return 'Desktop Computer'
+        else:
+            return 'Unknown Device'
 
-    def _extract_device_type(self, user_agent):
-        """Extract device type."""
-        if 'Mobile' in user_agent or 'Android' in user_agent or 'iPhone' in user_agent:
+    def _extract_device_type(self, ua):
+        """Extract device type from parsed user agent."""
+        if ua.is_mobile:
             return 'Mobile'
-        elif 'Tablet' in user_agent or 'iPad' in user_agent:
+        elif ua.is_tablet:
             return 'Tablet'
-        else:
+        elif ua.is_pc:
             return 'Desktop'
-
-    def _extract_os(self, user_agent):
-        """Extract operating system."""
-        if 'Windows' in user_agent:
-            return 'Windows'
-        elif 'Mac OS X' in user_agent or 'macOS' in user_agent:
-            return 'macOS'
-        elif 'Linux' in user_agent:
-            return 'Linux'
-        elif 'Android' in user_agent:
-            return 'Android'
-        elif 'iPhone' in user_agent or 'iPad' in user_agent:
-            return 'iOS'
         else:
             return 'Unknown'
-
-    def _extract_os_version(self, user_agent):
-        """Extract OS version - simplified."""
-        # This is basic - a proper parser would be better
-        return 'Unknown'
-
-    def _extract_browser(self, user_agent):
-        """Extract browser name."""
-        if 'Chrome' in user_agent and 'Edg' not in user_agent:
-            return 'Chrome'
-        elif 'Firefox' in user_agent:
-            return 'Firefox'
-        elif 'Safari' in user_agent and 'Chrome' not in user_agent:
-            return 'Safari'
-        elif 'Edg' in user_agent:
-            return 'Edge'
-        elif 'Opera' in user_agent:
-            return 'Opera'
-        else:
-            return 'Unknown'
-
-    def _extract_browser_version(self, user_agent):
-        """Extract browser version - simplified."""
-        # This is basic - a proper parser would be better
-        return 'Unknown'

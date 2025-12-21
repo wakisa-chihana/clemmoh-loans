@@ -155,3 +155,4 @@ django-celery-results==2.6.0
 django-elasticsearch-dsl==8.0
 elasticsearch==8.15.0
 django-redis==5.4.0
+user-agents==2.2.0
