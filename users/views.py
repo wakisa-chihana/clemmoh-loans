@@ -1634,15 +1634,19 @@ def profile_picture(request, user_id):
 
 def logout_view(request):
 	"""Log the user out and redirect to login page."""
-	# Clear all devices for this user when logging out
-	if request.user.is_authenticated:
+	# Clear the device for this session when logging out
+	if request.user.is_authenticated and request.session.session_key:
 		from .models import Device
 		try:
-			# Delete all devices for the user to clear their sessions
-			Device.objects.filter(user=request.user).delete()
-			logger.info(f"Cleared all devices for user {request.user.email} during logout")
+			# Delete only the device for the current session
+			deleted_count = Device.objects.filter(
+				user=request.user, 
+				session_key=request.session.session_key
+			).delete()[0]
+			if deleted_count > 0:
+				logger.info(f"Cleared device for session {request.session.session_key} for user {request.user.email} during logout")
 		except Exception as e:
-			logger.error(f"Failed to clear devices for user {request.user.email}: {e}")
+			logger.error(f"Failed to clear device for user {request.user.email}: {e}")
 			# Don't fail the logout if device clearing fails
 
 	auth_logout(request)
@@ -1731,9 +1735,35 @@ def account_settings(request):
 			user.save()
 			messages.success(request, 'Two-factor authentication has been disabled.')
 			return redirect('users:account_settings')
+		
+		# Handle device revocation
+		elif 'revoke_device' in request.POST:
+			device_id = request.POST.get('device_id')
+			try:
+				from django.contrib.sessions.models import Session
+				device = Device.objects.get(id=device_id, user=user)
+				# Delete the session if it exists
+				if device.session_key:
+					Session.objects.filter(session_key=device.session_key).delete()
+				# Delete the device
+				device.delete()
+				messages.success(request, 'Device access revoked successfully.')
+			except Device.DoesNotExist:
+				messages.error(request, 'Device not found.')
+			return redirect('users:account_settings')
 
-	# Get user devices
-	user_devices = Device.objects.filter(user=user).order_by('-last_seen')
+	# Get user devices - only active ones (with valid sessions)
+	from django.contrib.sessions.models import Session
+	from django.utils import timezone
+	
+	valid_session_keys = Session.objects.filter(
+		expire_date__gt=timezone.now()
+	).values_list('session_key', flat=True)
+	
+	user_devices = Device.objects.filter(
+		user=user, 
+		session_key__in=valid_session_keys
+	).order_by('-last_seen')
 	
 	# Get pending email changes
 	pending_email_changes = EmailVerification.objects.filter(
@@ -1765,7 +1795,9 @@ def account_settings(request):
 				'ip_address': device.ip_address,
 				'last_seen': device.last_seen,
 				'is_trusted': device.is_trusted,
+				'session_key': device.session_key,
 			} for device in user_devices],
+			'current_session_key': request.session.session_key,
 			'pending_email_changes': [{
 				'id': str(change.id),
 				'new_email': change.metadata.get('new_email') if change.metadata else None,

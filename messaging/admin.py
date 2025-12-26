@@ -7,7 +7,7 @@ from .models import Conversation, Message, MessageAttachment, LoanRejectionReaso
 class MessageInline(admin.TabularInline):
     model = Message
     extra = 0
-    readonly_fields = ('sender', 'sent_at', 'is_read')
+    readonly_fields = ('sender', 'body_preview', 'sent_at', 'is_read')
     fields = ('sender', 'body_preview', 'sent_at', 'is_read')
     show_change_link = True
     

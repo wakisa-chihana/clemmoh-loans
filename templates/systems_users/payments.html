@@ -47,7 +47,7 @@
 }
 
 .step-number {
-    font-size: 0.7rem;
+    font-size: 0.9rem;
     font-weight: 800;
     color: #495057;
     transition: all 0.2s ease;
@@ -56,7 +56,7 @@
 
 .step-indicator.active .step-number {
     color: white;
-    font-size: 0.75rem;
+    font-size: 0.95rem;
 }
 
 .step-indicator.completed .step-number {
@@ -64,7 +64,7 @@
 }
 
 .step-label {
-    font-size: 0.65rem;
+    font-size: 0.8rem;
     color: #6c757d;
     text-align: center;
     font-weight: 600;
@@ -384,6 +384,282 @@ body > .paychangu-overlay {
     height: 600px !important;
     z-index: 1 !important;
 }
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+    /* Alert adjustments */
+    .alert-primary {
+        font-size: 0.65rem;
+        padding: 0.5rem 1rem;
+        margin-bottom: 1rem;
+    }
+
+    /* Step indicators */
+    .step-indicator {
+        width: 28px;
+        height: 28px;
+        margin-bottom: 0.5rem;
+    }
+
+    .step-number {
+        font-size: 0.6rem;
+    }
+
+    .step-label {
+        font-size: 0.55rem;
+        margin-top: 6px;
+    }
+
+    /* Card adjustments */
+    .card {
+        margin-bottom: 1rem;
+        border-radius: 8px;
+    }
+
+    .card-header {
+        padding: 1rem;
+        font-size: 0.9rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    .card-footer {
+        padding: 0.75rem 1rem;
+    }
+
+    /* Loan cards */
+    .loan-card {
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        border-radius: 6px;
+    }
+
+    .loan-card h6 {
+        font-size: 0.75rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .loan-card p {
+        font-size: 0.7rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .loan-card .badge {
+        font-size: 0.6rem;
+        padding: 0.25rem 0.5rem;
+    }
+
+    /* Search input */
+    .input-group {
+        margin-bottom: 1rem;
+    }
+
+    .form-control {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .btn-outline-secondary {
+        font-size: 0.75rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    /* Loans container */
+    #loans-container {
+        max-height: 300px;
+        margin-bottom: 1rem;
+    }
+
+    /* Payment amount section */
+    .payment-amount-input {
+        font-size: 1rem;
+        padding: 0.5rem;
+    }
+
+    .currency-symbol {
+        font-size: 0.9rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    /* Form labels */
+    .form-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    /* Quick select buttons */
+    .btn-outline-success,
+    .btn-outline-primary {
+        font-size: 0.7rem;
+        padding: 0.4rem 0.6rem;
+        margin-right: 0.25rem;
+        margin-bottom: 0.25rem;
+    }
+
+    /* Balance info */
+    .balance-info {
+        padding: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .balance-info h5 {
+        font-size: 1rem;
+        margin-bottom: 0.25rem;
+    }
+
+    /* Payment summary */
+    .payment-summary {
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .payment-summary .row {
+        margin-bottom: 0.75rem;
+    }
+
+    .payment-summary .col-8,
+    .payment-summary .col-4 {
+        padding: 0.25rem 0;
+    }
+
+    .payment-summary strong {
+        font-size: 0.9rem;
+    }
+
+    /* Buttons */
+    .btn {
+        font-size: 0.75rem;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+    }
+
+    .btn-lg {
+        padding: 0.6rem 1.2rem;
+        font-size: 0.8rem;
+    }
+
+    /* Navigation buttons */
+    .card-footer .d-flex {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .card-footer .ms-auto {
+        margin-left: 0 !important;
+        margin-top: 0.5rem;
+    }
+
+    /* PayChangu wrapper */
+    #wrapper {
+        margin: 0;
+        border-radius: 8px;
+    }
+
+    #wrapper .card-header {
+        padding: 0.75rem 1rem;
+        font-size: 0.85rem;
+    }
+
+    #wrapper .card-body {
+        padding: 1rem;
+    }
+
+    /* Toast adjustments */
+    .toast-container {
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: 90%;
+        max-width: 400px;
+    }
+
+    .toast {
+        font-size: 0.8rem;
+    }
+
+    /* Empty state */
+    .empty-state-icon {
+        font-size: 3rem;
+    }
+
+    .empty-state-text {
+        font-size: 0.9rem;
+    }
+
+    /* Loading state adjustments */
+    .skeleton-card {
+        padding: 0.75rem;
+    }
+
+    /* Step headers */
+    h6.fw-bold {
+        font-size: 0.9rem;
+        margin-bottom: 0.75rem;
+    }
+
+    /* Progress line */
+    #progress-line {
+        height: 2px;
+    }
+
+    /* Verification controls */
+    .alert-light {
+        padding: 0.75rem;
+        font-size: 0.75rem;
+    }
+}
+
+/* Extra small screens */
+@media (max-width: 480px) {
+    .alert-primary {
+        font-size: 0.6rem;
+        padding: 0.4rem 0.75rem;
+    }
+
+    .card-body {
+        padding: 0.75rem;
+    }
+
+    .loan-card {
+        padding: 0.6rem;
+    }
+
+    .loan-card h6 {
+        font-size: 0.7rem;
+    }
+
+    .loan-card p {
+        font-size: 0.65rem;
+    }
+
+    .payment-summary {
+        padding: 0.75rem;
+    }
+
+    .btn {
+        font-size: 0.7rem;
+        padding: 0.45rem 0.9rem;
+    }
+
+    .toast-container {
+        width: 95%;
+    }
+
+    .toast {
+        font-size: 0.75rem;
+    }
+
+    /* Stack payment summary items vertically on very small screens */
+    .payment-summary .row > div {
+        margin-bottom: 0.5rem;
+    }
+
+    .payment-summary .row > div:last-child {
+        margin-bottom: 0;
+    }
+}
 </style>
 
 <!-- Loading State -->
@@ -539,16 +815,29 @@ body > .paychangu-overlay {
         <div class="card-body p-4">
             <!-- Step 1: Select Loan -->
             <div id="step-1" class="payment-step">
-                <h6 class="mb-2 fw-bold fs-6" style="color: #2c3e50;"><i class="fas fa-list-ul me-2 text-primary"></i>Step 1: Select Loan</h6>
+                <h6 class="mb-2 fw-bold" style="color: #2c3e50; font-size: 0.95rem;"><i class="fas fa-list-ul me-2 text-primary"></i>Step 1: Select Loan</h6>
                 <p class="text-muted fs-8">Choose the loan you want to make a payment for</p>
-                <div id="loans-container" class="scrollbar mt-3">
+                
+                <!-- Search Input -->
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" 
+                               id="loan-search" 
+                               class="form-control" 
+                               placeholder="Search by Loan ID, Purpose, or Status..."
+                               style="font-size: 0.8rem;">
+                    </div>
+                </div>
+                
+                <div id="loans-container" class="scrollbar mt-3" style="max-height: 400px; overflow-y: auto;">
                     <!-- Loans will be populated here -->
                 </div>
             </div>
 
             <!-- Step 2: Enter Amount -->
             <div id="step-2" class="payment-step" style="display: none;">
-                <h6 class="mb-2 fw-bold fs-6" style="color: #2c3e50;"><i class="fas fa-dollar-sign me-2 text-primary"></i>Step 2: Enter Payment Amount</h6>
+                <h6 class="mb-2 fw-bold" style="color: #2c3e50; font-size: 0.95rem;"><i class="fas fa-dollar-sign me-2 text-primary"></i>Step 2: Enter Payment Amount</h6>
                 <p class="text-muted fs-8">Specify how much you want to pay</p>
                 
                 <!-- Selected Loan Info -->
@@ -600,8 +889,8 @@ body > .paychangu-overlay {
 
             <!-- Step 3: Review & Pay -->
             <div id="step-3" class="payment-step" style="display: none;">
-                <h6 class="mb-2 fw-bold fs-6" style="color: #2c3e50;"><i class="fas fa-clipboard-check me-2 text-primary"></i>Step 3: Review & Complete Payment</h6>
-                <p class="text-muted fs-8">Please review your payment details before proceeding</p>
+                <h6 class="mb-2 fw-bold" style="color: #2c3e50; font-size: 0.95rem;"><i class="fas fa-clipboard-check me-2 text-primary"></i>Step 3: Review & Complete Payment</h6>
+                <p class="text-muted fs-8" style="font-size: 0.65rem;">Please review your payment details before proceeding</p>
 
                 <!-- Review Summary -->
                 <div class="payment-summary p-4 mt-3 mb-4">
@@ -676,7 +965,7 @@ body > .paychangu-overlay {
 <!-- PayChangu Wrapper - Integrated with main content -->
 <div id="wrapper" class="card mt-4" style="display: none; position: relative; z-index: 1; width: 100%; max-width: 100%; margin: 0 auto;">
     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-        <h6 class="mb-0"><i class="fas fa-credit-card me-2"></i>Complete Payment</h6>
+        <h6 class="mb-0" style="font-size: 0.95rem;"><i class="fas fa-credit-card me-2"></i>Complete Payment</h6>
         <button type="button" class="btn btn-sm btn-outline-light" onclick="cancelPayment()" title="Back to payment form">
             <i class="fas fa-arrow-left me-1"></i>Back
         </button>
@@ -719,7 +1008,64 @@ body > .paychangu-overlay {
 <script>
 let selectedLoan = null;
 let userLoans = [];
-let currentStep = 1;
+let filteredLoans = [];
+let currentStep = parseInt(localStorage.getItem('paymentCurrentStep')) || 1;
+let paymentAmount = parseFloat(localStorage.getItem('paymentAmount')) || 0;
+
+// Dedicated function to reset payment flow to initial state
+function resetPaymentFlow(reason = 'unknown') {
+    // Prevent multiple simultaneous resets
+    if (window.paymentFlowResetting) {
+        console.log('Payment flow reset already in progress, skipping...');
+        return;
+    }
+    
+    window.paymentFlowResetting = true;
+    
+    console.log(`Resetting payment flow to Step 1. Reason: ${reason}`);
+    
+    try {
+        // Reset all payment-related variables
+        currentStep = 1;
+        selectedLoan = null;
+        paymentAmount = 0;
+        
+        // Clear all payment-related localStorage items
+        localStorage.setItem('paymentCurrentStep', '1');
+        localStorage.removeItem('selectedLoanId');
+        localStorage.removeItem('paymentAmount');
+        localStorage.removeItem('paymentLastActivity'); // Clear activity timestamp
+        
+        // Reset form inputs
+        const amountInput = document.getElementById('payment-amount');
+        if (amountInput) {
+            amountInput.value = '';
+        }
+        
+        // Clear any selected loan visual indicators
+        document.querySelectorAll('.loan-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        
+        // Update UI to show Step 1
+        updateStepDisplay();
+        
+        // Refresh loans list to show updated balances
+        loadUserLoans();
+        
+        console.log('Payment flow reset completed successfully');
+        
+    } catch (error) {
+        console.error('Error during payment flow reset:', error);
+        // Fallback: force page reload if reset fails
+        window.location.reload();
+    } finally {
+        // Reset the flag after a short delay
+        setTimeout(() => {
+            window.paymentFlowResetting = false;
+        }, 1000);
+    }
+}
 
 document.addEventListener('DOMContentLoaded', function() {
     loadUserLoans();
@@ -727,8 +1073,21 @@ document.addEventListener('DOMContentLoaded', function() {
     // Add event listener for amount input
     const amountInput = document.getElementById('payment-amount');
     if (amountInput) {
-        amountInput.addEventListener('input', updatePaymentSummary);
+        amountInput.addEventListener('input', function() {
+            paymentAmount = parseFloat(this.value) || 0;
+            localStorage.setItem('paymentAmount', paymentAmount);
+            updatePaymentSummary();
+        });
     }
+    
+    // Add event listener for loan search
+    const searchInput = document.getElementById('loan-search');
+    if (searchInput) {
+        searchInput.addEventListener('input', filterLoans);
+    }
+    
+    // Initialize WebSocket for real-time notifications
+    initializeWebSocket();
     
     // Auto-verify pending payments after a short delay (but don't trigger PayChangu)
     setTimeout(() => {
@@ -736,6 +1095,60 @@ document.addEventListener('DOMContentLoaded', function() {
         // Only verify existing payments, don't load PayChangu
         checkExistingPayments();
     }, 1000);
+    
+    // Production-ready reset triggers
+    
+    // Reset payment flow when user returns to tab (visibility change)
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden && currentStep > 1) {
+            // Check if payment session is still valid when user returns
+            const lastActivity = localStorage.getItem('paymentLastActivity');
+            if (lastActivity) {
+                const timeSinceActivity = Date.now() - parseInt(lastActivity);
+                const maxInactiveTime = 30 * 60 * 1000; // 30 minutes
+                
+                if (timeSinceActivity > maxInactiveTime) {
+                    resetPaymentFlow('session_timeout_on_visibility_change');
+                    showInfo('Payment session expired due to inactivity. Please start again.');
+                    return;
+                }
+            }
+            
+            // Validate current step data integrity
+            if ((currentStep === 2 && !selectedLoan) || (currentStep === 3 && (!selectedLoan || !paymentAmount))) {
+                resetPaymentFlow('data_integrity_check_on_visibility_change');
+            }
+        }
+    });
+    
+    // Update last activity timestamp periodically
+    setInterval(() => {
+        if (currentStep > 1) {
+            localStorage.setItem('paymentLastActivity', Date.now().toString());
+        }
+    }, 30000); // Every 30 seconds
+    
+    // Reset on page unload (user navigates away)
+    window.addEventListener('beforeunload', function() {
+        // Clear activity timestamp on page unload
+        localStorage.removeItem('paymentLastActivity');
+    });
+    
+    // Periodic session validation (every 5 minutes)
+    setInterval(() => {
+        if (currentStep > 1) {
+            const lastActivity = localStorage.getItem('paymentLastActivity');
+            if (lastActivity) {
+                const timeSinceActivity = Date.now() - parseInt(lastActivity);
+                const sessionTimeout = 60 * 60 * 1000; // 1 hour
+                
+                if (timeSinceActivity > sessionTimeout) {
+                    resetPaymentFlow('periodic_session_check_timeout');
+                    showInfo('Payment session has expired. Please start a new payment.');
+                }
+            }
+        }
+    }, 300000); // Every 5 minutes
 });
 
 async function loadUserLoans() {
@@ -764,8 +1177,46 @@ async function loadUserLoans() {
         
         if (data.success && data.loans) {
             userLoans = data.loans;
+            filteredLoans = [...userLoans];
             console.log('Loans loaded:', userLoans.length);
-            renderLoans(userLoans);
+            renderLoans(filteredLoans);
+            
+            // Restore selected loan if persisted
+            const savedLoanId = localStorage.getItem('selectedLoanId');
+            if (savedLoanId) {
+                const loan = userLoans.find(l => l.id == savedLoanId);
+                if (loan) {
+                    selectedLoan = loan;
+                    // Find the index in filteredLoans
+                    const index = filteredLoans.indexOf(loan);
+                    if (index >= 0) {
+                        selectLoan(index);
+                    } else {
+                        // If not in filtered, still set it
+                        selectedLoan = loan;
+                        updateLoanInfoForStep2();
+                    }
+                }
+            }
+
+            // Restore payment amount if persisted
+            const savedPaymentAmount = localStorage.getItem('paymentAmount');
+            if (savedPaymentAmount) {
+                paymentAmount = parseFloat(savedPaymentAmount);
+                if (currentStep == 2) {
+                    document.getElementById('payment-amount').value = paymentAmount;
+                }
+            }
+
+            // Validate that we have required data for current step
+            if (currentStep == 2 && !selectedLoan) {
+                resetPaymentFlow('step2_missing_loan');
+            } else if (currentStep == 3 && (!selectedLoan || !paymentAmount)) {
+                resetPaymentFlow('step3_missing_data');
+            }
+            
+            // Update step display after loading
+            updateStepDisplay();
         } else {
             console.error('API returned success=false or no loans:', data);
             showError('Failed to load loans: ' + (data.error || 'No loans found'));
@@ -803,13 +1254,13 @@ function renderLoans(loans) {
     container.innerHTML = loans.map((loan, index) => `
         <div class="loan-card p-3 border-bottom" 
              data-loan-id="${loan.id}" 
-             onclick="selectLoan(${index})" 
+             onclick="selectLoan(${userLoans.indexOf(loan)})" 
              style="cursor: pointer; border-radius: 0;">
             <div class="d-flex justify-content-between align-items-start">
                 <div class="flex-grow-1">
-                    <h6 class="mb-1" style="font-size: 0.8rem; color: #2c3e50;">
+                    <h6 class="mb-1" style="font-size: 0.9rem; color: #2c3e50; font-weight: 600;">
                         <i class="fas fa-file-earmark text-primary me-2"></i>
-                        ${loan.application_id}
+                        Loan #${loan.id}
                     </h6>
                     <p class="text-muted mb-2 small" style="font-size: 0.75rem;">${loan.loan_purpose}</p>
                     
@@ -844,6 +1295,17 @@ function renderLoans(loans) {
     `).join('');
 }
 
+function filterLoans() {
+    const searchTerm = document.getElementById('loan-search').value.toLowerCase();
+    filteredLoans = userLoans.filter(loan => 
+        loan.id.toString().includes(searchTerm) ||
+        loan.application_id.toLowerCase().includes(searchTerm) ||
+        loan.loan_purpose.toLowerCase().includes(searchTerm) ||
+        loan.status.toLowerCase().includes(searchTerm)
+    );
+    renderLoans(filteredLoans);
+}
+
 function selectLoan(index) {
     // Remove previous selection
     document.querySelectorAll('.loan-card').forEach(card => {
@@ -852,9 +1314,12 @@ function selectLoan(index) {
     
     // Select new loan
     const loanCards = document.querySelectorAll('.loan-card');
-    loanCards[index].classList.add('selected');
+    if (loanCards[index]) {
+        loanCards[index].classList.add('selected');
+    }
     
     selectedLoan = userLoans[index];
+    localStorage.setItem('selectedLoanId', selectedLoan.id);
     updateLoanInfoForStep2();
 }
 
@@ -863,7 +1328,7 @@ function updateLoanInfoForStep2() {
     
     // Update Step 2 info
     document.getElementById('remaining-balance-2').textContent = `MWK ${selectedLoan.remaining_balance.toLocaleString()}`;
-    document.getElementById('loan-details-2').textContent = `${selectedLoan.application_id} • ${selectedLoan.loan_purpose}`;
+    document.getElementById('loan-details-2').textContent = `Loan #${selectedLoan.id} • ${selectedLoan.loan_purpose}`;
     document.getElementById('loan-status-badge-2').innerHTML = `<span class="badge bg-${getStatusColor(selectedLoan.status)}">${selectedLoan.status.toUpperCase()}</span>`;
     document.getElementById('max-amount').textContent = `MWK ${selectedLoan.remaining_balance.toLocaleString()}`;
     document.getElementById('weekly-label').textContent = `MWK ${selectedLoan.weekly_payment.toLocaleString()}`;
@@ -871,7 +1336,7 @@ function updateLoanInfoForStep2() {
     // Set max amount
     const amountInput = document.getElementById('payment-amount');
     amountInput.max = selectedLoan.remaining_balance;
-    amountInput.value = '';
+    amountInput.value = paymentAmount > 0 ? paymentAmount : '';
     
     updatePaymentSummary();
 }
@@ -880,6 +1345,13 @@ function nextStep() {
     if (currentStep === 1) {
         if (!selectedLoan) {
             showError('Please select a loan to continue');
+            return;
+        }
+        // Check if selectedLoan is still in userLoans
+        if (!userLoans.find(loan => loan.id === selectedLoan.id)) {
+            showError('Selected loan is no longer available. Please select a different loan.');
+            selectedLoan = null;
+            localStorage.removeItem('selectedLoanId');
             return;
         }
         currentStep = 2;
@@ -896,17 +1368,25 @@ function nextStep() {
         currentStep = 3;
         updateReviewStep();
     }
+    localStorage.setItem('paymentCurrentStep', currentStep);
     updateStepDisplay();
 }
 
 function previousStep() {
     if (currentStep > 1) {
         currentStep--;
+        localStorage.setItem('paymentCurrentStep', currentStep);
         updateStepDisplay();
     }
 }
 
 function updateStepDisplay() {
+    // If step >1 but no loan selected, reset to 1
+    if (currentStep > 1 && !selectedLoan) {
+        resetPaymentFlow('step_display_validation');
+        return; // Exit early since resetPaymentFlow calls updateStepDisplay
+    }
+    
     // Hide all steps
     document.querySelectorAll('.payment-step').forEach(step => {
         step.style.display = 'none';
@@ -937,13 +1417,18 @@ function updateStepDisplay() {
     document.getElementById('btn-prev').style.display = currentStep > 1 ? 'block' : 'none';
     document.getElementById('btn-next').style.display = currentStep < 3 ? 'block' : 'none';
     document.getElementById('btn-pay').style.display = currentStep === 3 ? 'block' : 'none';
+    
+    // If step 3, update review
+    if (currentStep === 3) {
+        updateReviewStep();
+    }
 }
 
 function updateReviewStep() {
     const amount = parseFloat(document.getElementById('payment-amount').value);
     const remaining = Math.max(0, selectedLoan.remaining_balance - amount);
     
-    document.getElementById('review-loan-id').textContent = selectedLoan.application_id;
+    document.getElementById('review-loan-id').textContent = `Loan #${selectedLoan.id}`;
     document.getElementById('review-loan-status').innerHTML = `<span class="badge bg-${getStatusColor(selectedLoan.status)}">${selectedLoan.status.toUpperCase()}</span>`;
     document.getElementById('review-balance').textContent = `MWK ${selectedLoan.remaining_balance.toLocaleString()}`;
     document.getElementById('review-payment').textContent = `MWK ${amount.toLocaleString()}`;
@@ -953,12 +1438,16 @@ function updateReviewStep() {
 function setWeeklyPayment() {
     if (!selectedLoan) return;
     document.getElementById('payment-amount').value = selectedLoan.weekly_payment;
+    paymentAmount = selectedLoan.weekly_payment;
+    localStorage.setItem('paymentAmount', paymentAmount);
     updatePaymentSummary();
 }
 
 function setFullBalance() {
     if (!selectedLoan) return;
     document.getElementById('payment-amount').value = selectedLoan.remaining_balance;
+    paymentAmount = selectedLoan.remaining_balance;
+    localStorage.setItem('paymentAmount', paymentAmount);
     updatePaymentSummary();
 }
 
@@ -1087,29 +1576,39 @@ async function initiatePayment() {
                         });
                         observer.observe(document.body, { childList: true, subtree: true });
 
-                        // Override PayChangu's default popup behavior
-                        const originalPaychanguCheckout = window.PaychanguCheckout;
-                        window.PaychanguCheckout = function(config) {
-                            // Add custom configuration to force inline behavior
-                            config.mode = 'inline';
-                            config.container = '#wrapper';
-                            
-                            return originalPaychanguCheckout.call(this, config);
-                        };
-                        
-                        PaychanguCheckout(data.payment_config);
-                        
-                        // Proactively remove/disable any full-screen overlay spinner if present
-                        const killOverlay = () => {
-                            const overlay = document.querySelector('.page-loading');
-                            if (overlay && overlay.parentNode) {
-                                try { overlay.remove(); } catch(_) { overlay.style.display = 'none'; }
+                        // Wait for PayChangu script to load and then override its behavior
+                        const waitForPayChangu = () => {
+                            if (typeof window.PaychanguCheckout === 'function') {
+                                // Override PayChangu's default popup behavior
+                                const originalPaychanguCheckout = window.PaychanguCheckout;
+                                window.PaychanguCheckout = function(config) {
+                                    // Add custom configuration to force inline behavior
+                                    config.mode = 'inline';
+                                    config.container = '#wrapper';
+                                    
+                                    return originalPaychanguCheckout.call(this, config);
+                                };
+                                
+                                PaychanguCheckout(data.payment_config);
+                                
+                                // Proactively remove/disable any full-screen overlay spinner if present
+                                const killOverlay = () => {
+                                    const overlay = document.querySelector('.page-loading');
+                                    if (overlay && overlay.parentNode) {
+                                        try { overlay.remove(); } catch(_) { overlay.style.display = 'none'; }
+                                    }
+                                };
+                                // Attempt a few times in case it gets re-added by the script
+                                setTimeout(killOverlay, 10);
+                                setTimeout(killOverlay, 100);
+                                setTimeout(killOverlay, 300);
+                            } else {
+                                // Script not loaded yet, wait and try again
+                                setTimeout(waitForPayChangu, 100);
                             }
                         };
-                        // Attempt a few times in case it gets re-added by the script
-                        setTimeout(killOverlay, 10);
-                        setTimeout(killOverlay, 100);
-                        setTimeout(killOverlay, 300);
+                        
+                        waitForPayChangu();
                         
                         // Optimized iframe monitoring with faster loading
                         setTimeout(() => {
@@ -1209,44 +1708,14 @@ function cancelPayment() {
 }
 
 function showError(message) {
-    // Create a more user-friendly error display
-    const alertDiv = document.createElement('div');
-    alertDiv.className = 'alert alert-danger alert-dismissible fade show mt-3';
-    alertDiv.innerHTML = `
-        <i class="fas fa-exclamation-triangle me-2"></i>
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
+    const toastElement = document.getElementById('error-toast');
+    const messageElement = document.getElementById('error-toast-message');
+    messageElement.textContent = message;
     
-    // Try to insert in main content first, then fallback to body
-    let targetElement = document.getElementById('main-content');
-    if (!targetElement || targetElement.style.display === 'none') {
-        // If main content is hidden, try the loading state or body
-        targetElement = document.getElementById('loading-state') || document.body;
-    }
-    
-    if (targetElement) {
-        // Remove any existing error alerts first
-        const existingAlerts = targetElement.querySelectorAll('.alert-danger');
-        existingAlerts.forEach(alert => alert.remove());
-        
-        // Insert the new alert
-        if (targetElement === document.body) {
-            targetElement.insertBefore(alertDiv, targetElement.firstChild);
-        } else {
-            targetElement.insertBefore(alertDiv, targetElement.firstChild);
-        }
-        
-        // Auto-dismiss after 8 seconds
-        setTimeout(() => {
-            if (alertDiv.parentNode) {
-                alertDiv.remove();
-            }
-        }, 8000);
-    } else {
-        // Fallback to alert
-        alert(message);
-    }
+    const toast = new bootstrap.Toast(toastElement, {
+        delay: 8000
+    });
+    toast.show();
 }
 
 // Payment verification functions
@@ -1270,10 +1739,12 @@ function checkPaymentStatus(tx_ref) {
             console.log('Payment verification successful:', data);
             if (data.payment_processed) {
                 showSuccess('Payment verified and processed successfully!');
-                // Refresh the loans list
-                loadUserLoans();
+                // Reset payment flow for new transaction
+                resetPaymentFlow('payment_successfully_processed');
             } else if (data.already_processed) {
                 showSuccess('Payment has already been processed.');
+                // Reset flow since payment was already completed
+                resetPaymentFlow('payment_already_processed');
             } else {
                 showInfo('Payment verification in progress. Please check again later.');
             }
@@ -1307,7 +1778,7 @@ function checkExistingPayments() {
             if (data.data.pending_payments && data.data.pending_payments.length > 0) {
                 console.log(`Found ${data.data.pending_payments.length} pending payments to verify`);
                 // Only show info, don't auto-trigger bulk verification
-                showInfo(`Found ${data.data.pending_payments.length} pending payment(s) for verification.`);
+                // showInfo(`Found ${data.data.pending_payments.length} pending payment(s) for verification.`);
             }
         }
     })
@@ -1337,8 +1808,14 @@ function verifyPendingPayments() {
             if (data.results.failed > 0) {
                 showError(`${data.results.failed} payments failed verification.`);
             }
-            // Refresh the loans list
-            loadUserLoans();
+            
+            // Reset payment flow if any payments were successfully verified
+            if (data.results.successful > 0) {
+                resetPaymentFlow('bulk_verification_success');
+            } else {
+                // Just refresh loans list if no payments were processed
+                loadUserLoans();
+            }
         } else {
             console.error('Bulk verification failed:', data.error);
             showError(`Bulk verification failed: ${data.error}`);
@@ -1386,67 +1863,25 @@ function displayPaymentHistory(payments) {
 }
 
 function showSuccess(message) {
-    const alertDiv = document.createElement('div');
-    alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
-    alertDiv.innerHTML = `
-        <i class="fas fa-check-circle me-2"></i>
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
+    const toastElement = document.getElementById('success-toast');
+    const messageElement = document.getElementById('success-toast-message');
+    messageElement.textContent = message;
     
-    let targetElement = document.getElementById('main-content');
-    if (!targetElement || targetElement.style.display === 'none') {
-        targetElement = document.body;
-    }
-    
-    if (targetElement) {
-        const existingAlerts = targetElement.querySelectorAll('.alert-success');
-        existingAlerts.forEach(alert => alert.remove());
-        
-        if (targetElement === document.body) {
-            targetElement.insertBefore(alertDiv, targetElement.firstChild);
-        } else {
-            targetElement.insertBefore(alertDiv, targetElement.firstChild);
-        }
-        
-        setTimeout(() => {
-            if (alertDiv.parentNode) {
-                alertDiv.remove();
-            }
-        }, 5000);
-    }
+    const toast = new bootstrap.Toast(toastElement, {
+        delay: 5000
+    });
+    toast.show();
 }
 
 function showInfo(message) {
-    const alertDiv = document.createElement('div');
-    alertDiv.className = 'alert alert-info alert-dismissible fade show mt-3';
-    alertDiv.innerHTML = `
-        <i class="fas fa-info-circle me-2"></i>
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
+    const toastElement = document.getElementById('info-toast');
+    const messageElement = document.getElementById('info-toast-message');
+    messageElement.textContent = message;
     
-    let targetElement = document.getElementById('main-content');
-    if (!targetElement || targetElement.style.display === 'none') {
-        targetElement = document.body;
-    }
-    
-    if (targetElement) {
-        const existingAlerts = targetElement.querySelectorAll('.alert-info');
-        existingAlerts.forEach(alert => alert.remove());
-        
-        if (targetElement === document.body) {
-            targetElement.insertBefore(alertDiv, targetElement.firstChild);
-        } else {
-            targetElement.insertBefore(alertDiv, targetElement.firstChild);
-        }
-        
-        setTimeout(() => {
-            if (alertDiv.parentNode) {
-                alertDiv.remove();
-            }
-        }, 5000);
-    }
+    const toast = new bootstrap.Toast(toastElement, {
+        delay: 4000
+    });
+    toast.show();
 }
 
 // Auto-verify payments on page load if there are any pending
@@ -1536,8 +1971,8 @@ async function triggerBackgroundVerification() {
             
             if (results.verified > 0) {
                 showSuccess(message);
-                // Reload page to show updated balances
-                setTimeout(() => window.location.reload(), 1000);
+                // Reset payment flow and refresh data instead of full page reload
+                setTimeout(() => resetPaymentFlow('background_verification_success'), 1000);
             } else if (results.total_checked === 0) {
                 showInfo('No pending payments found to verify');
             } else {
@@ -1554,60 +1989,80 @@ async function triggerBackgroundVerification() {
 }
 
 function showSuccess(message) {
-    const alertDiv = document.createElement('div');
-    alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
-    alertDiv.innerHTML = `
-        <i class="fas fa-check-circle me-2"></i>
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
+    const toastElement = document.getElementById('success-toast');
+    const messageElement = document.getElementById('success-toast-message');
+    messageElement.textContent = message;
     
-    const targetElement = document.getElementById('main-content') || document.body;
-    targetElement.insertBefore(alertDiv, targetElement.firstChild);
-    
-    setTimeout(() => {
-        if (alertDiv.parentNode) {
-            alertDiv.remove();
-        }
-    }, 5000);
+    const toast = new bootstrap.Toast(toastElement, {
+        delay: 5000
+    });
+    toast.show();
 }
 
 function showInfo(message) {
-    const alertDiv = document.createElement('div');
-    alertDiv.className = 'alert alert-info alert-dismissible fade show mt-3';
-    alertDiv.innerHTML = `
-        <i class="fas fa-info-circle me-2"></i>
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
+    const toastElement = document.getElementById('info-toast');
+    const messageElement = document.getElementById('info-toast-message');
+    messageElement.textContent = message;
     
-    const targetElement = document.getElementById('main-content') || document.body;
-    targetElement.insertBefore(alertDiv, targetElement.firstChild);
-    
-    setTimeout(() => {
-        if (alertDiv.parentNode) {
-            alertDiv.remove();
-        }
-    }, 4000);
+    const toast = new bootstrap.Toast(toastElement, {
+        delay: 4000
+    });
+    toast.show();
 }
 
 function showWarning(message) {
-    const alertDiv = document.createElement('div');
-    alertDiv.className = 'alert alert-warning alert-dismissible fade show mt-3';
-    alertDiv.innerHTML = `
-        <i class="fas fa-exclamation-triangle me-2"></i>
-        ${message}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    `;
+    const toastElement = document.getElementById('warning-toast');
+    const messageElement = document.getElementById('warning-toast-message');
+    messageElement.textContent = message;
     
-    const targetElement = document.getElementById('main-content') || document.body;
-    targetElement.insertBefore(alertDiv, targetElement.firstChild);
+    const toast = new bootstrap.Toast(toastElement, {
+        delay: 6000
+    });
+    toast.show();
+}
+
+// WebSocket for real-time payment notifications
+function initializeWebSocket() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/payments/`;
     
-    setTimeout(() => {
-        if (alertDiv.parentNode) {
-            alertDiv.remove();
+    const socket = new WebSocket(wsUrl);
+    
+    socket.onopen = function(event) {
+        console.log('WebSocket connected for payment notifications');
+    };
+    
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+        console.log('Received WebSocket message:', data);
+        
+        if (data.type === 'payment_status_update') {
+            handlePaymentStatusUpdate(data);
+        } else if (data.type === 'notification') {
+            showInfo(data.message);
         }
-    }, 6000);
+    };
+    
+    socket.onclose = function(event) {
+        console.log('WebSocket closed, attempting to reconnect...');
+        setTimeout(initializeWebSocket, 5000); // Reconnect after 5 seconds
+    };
+    
+    socket.onerror = function(error) {
+        console.error('WebSocket error:', error);
+    };
+}
+
+function handlePaymentStatusUpdate(data) {
+    if (data.status === 'verified') {
+        showSuccess(`Payment for ${data.loan_id} has been verified and processed!`);
+        // Reset payment flow for new transactions
+        resetPaymentFlow('websocket_payment_verified');
+    } else if (data.status === 'failed') {
+        showError(`Payment verification failed for ${data.loan_id}: ${data.message}`);
+    } else {
+        showInfo(`Payment status update for ${data.loan_id}: ${data.status}`);
+    }
 }
 
 // Auto-check for pending payments on page load
@@ -1649,6 +2104,49 @@ function addVerificationControls() {
     }
 }
 </script>
+
+<!-- Toast Notifications -->
+<div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 1055;">
+    <div id="error-toast" class="toast align-items-center text-white bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="error-toast-message"></span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+    
+    <div id="success-toast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="fas fa-check-circle me-2"></i>
+                <span id="success-toast-message"></span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+    
+    <div id="info-toast" class="toast align-items-center text-white bg-info border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="fas fa-info-circle me-2"></i>
+                <span id="info-toast-message"></span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+    
+    <div id="warning-toast" class="toast align-items-center text-white bg-warning border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span id="warning-toast-message"></span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
 
 {% csrf_token %}
 

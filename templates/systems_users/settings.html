@@ -213,44 +213,55 @@
                                           <th>Actions</th>
                                       </tr>
                                   </thead>
-                                  <tbody>
-                                      {% for device in user_data.devices %}
-                                      <tr>
-                                          <td>{{ device.device_name|default:"Unknown Device" }}</td>
-                                          <td>{{ device.device_type|default:"Unknown" }}</td>
-                                          <td>{{ device.os|default:"Unknown" }} {{ device.os_version|default:"" }}</td>
-                                          <td>{{ device.browser|default:"Unknown" }} {{ device.browser_version|default:"" }}</td>
-                                          <td>{{ device.ip_address|default:"Unknown" }}</td>
-                                          <td>{{ device.last_seen|date:'M d, Y H:i' }}</td>
-                                          <td>
-                                              {% if device.is_trusted %}
-                                                  <span class="badge bg-success">Trusted</span>
-                                              {% else %}
-                                                  <span class="badge bg-secondary">Not Trusted</span>
-                                              {% endif %}
-                                          </td>
-                                          <td>
-                                              <form method="post" action="{% url 'users:account_settings' %}" class="d-inline me-2">
-                                                  {% csrf_token %}
-                                                  <input type="hidden" name="toggle_trust" value="1">
-                                                  <input type="hidden" name="device_id" value="{{ device.id }}">
-                                                  <button type="submit" class="btn btn-outline-{% if device.is_trusted %}warning{% else %}success{% endif %} btn-sm">
-                                                      <i class="bi bi-shield{% if device.is_trusted %}-check{% endif %} me-1"></i>{% if device.is_trusted %}Untrust{% else %}Trust{% endif %}
-                                                  </button>
-                                              </form>
-                                              <form method="post" action="{% url 'users:account_settings' %}" class="d-inline">
-                                                  {% csrf_token %}
-                                                  <input type="hidden" name="revoke_device" value="1">
-                                                  <input type="hidden" name="device_id" value="{{ device.id }}">
-                                                  <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Are you sure you want to revoke access for this device?')">
-                                                      <i class="bi bi-x-circle me-1"></i>Revoke
-                                                  </button>
-                                              </form>
-                                          </td>
-                                      </tr>
-                                      {% endfor %}
-                                  </tbody>
                               </table>
+                              <div style="max-height: 400px; overflow-y: auto;">
+                                  <table class="table table-hover mb-0">
+                                      <tbody>
+                                          {% for device in user_data.devices %}
+                                          <tr>
+                                              <td>
+                                                  {{ device.device_name|default:"Unknown Device" }}
+                                                  {% if device.session_key == user_data.current_session_key %}
+                                                      <span class="badge bg-primary ms-2">Current Device</span>
+                                                  {% endif %}
+                                              </td>
+                                              <td>{{ device.device_type|default:"Unknown" }}</td>
+                                              <td>{{ device.os|default:"Unknown" }} {{ device.os_version|default:"" }}</td>
+                                              <td>{{ device.browser|default:"Unknown" }} {{ device.browser_version|default:"" }}</td>
+                                              <td>{{ device.ip_address|default:"Unknown" }}</td>
+                                              <td>{{ device.last_seen|date:'M d, Y H:i' }}</td>
+                                              <td>
+                                                  {% if device.is_trusted %}
+                                                      <span class="badge bg-success">Trusted</span>
+                                                  {% else %}
+                                                      <span class="badge bg-secondary">Not Trusted</span>
+                                                  {% endif %}
+                                              </td>
+                                              <td>
+                                                  <form method="post" action="{% url 'users:account_settings' %}" class="d-inline me-2">
+                                                      {% csrf_token %}
+                                                      <input type="hidden" name="toggle_trust" value="1">
+                                                      <input type="hidden" name="device_id" value="{{ device.id }}">
+                                                      <button type="submit" class="btn btn-outline-{% if device.is_trusted %}warning{% else %}success{% endif %} btn-sm">
+                                                          <i class="bi bi-shield{% if device.is_trusted %}-check{% endif %} me-1"></i>{% if device.is_trusted %}Untrust{% else %}Trust{% endif %}
+                                                      </button>
+                                                  </form>
+                                                  {% if device.session_key != user_data.current_session_key %}
+                                                  <form method="post" action="{% url 'users:account_settings' %}" class="d-inline">
+                                                      {% csrf_token %}
+                                                      <input type="hidden" name="revoke_device" value="1">
+                                                      <input type="hidden" name="device_id" value="{{ device.id }}">
+                                                      <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Are you sure you want to revoke access for this device?')">
+                                                          <i class="bi bi-x-circle me-1"></i>Revoke
+                                                      </button>
+                                                  </form>
+                                                  {% endif %}
+                                              </td>
+                                          </tr>
+                                          {% endfor %}
+                                      </tbody>
+                                  </table>
+                              </div>
                           </div>
                           {% else %}
                           <div class="text-center py-5">

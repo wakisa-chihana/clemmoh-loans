@@ -266,7 +266,7 @@ CSRF_TRUSTED_ORIGINS = [
 
 # PayChangu Payment Gateway Settings
 PAYCHANGU_PUBLIC_KEY = os.getenv('PAYCHANGU_PUBLIC_KEY', 'pub-test-Z2fK1oH31qEvBjtf7FnBhp6CtMZ0vpMW').strip()
-PAYCHANGU_SECRET_KEY = os.getenv('PAYCHANGU_SECRET_KEY', 'sec-test-your-secret-key-here').strip()
+PAYCHANGU_SECRET_KEY = os.getenv('PAYCHANGU_SECRET_KEY', '').strip()
 
 # Payment Processing Settings
 PAYMENT_VERIFICATION_TIMEOUT = int(os.getenv('PAYMENT_VERIFICATION_TIMEOUT', '15'))  # seconds
@@ -274,7 +274,7 @@ PAYMENT_MAX_RETRIES = int(os.getenv('PAYMENT_MAX_RETRIES', '3'))  # reduced from
 
 # External URL Configuration for Dev Tunnels
 USE_HTTPS = os.getenv('USE_HTTPS', 'true').lower() == 'true'
-EXTERNAL_DOMAIN = os.getenv('EXTERNAL_DOMAIN', 'x2plcn2m-8000.euw.devtunnels.ms').strip()
+EXTERNAL_DOMAIN = os.getenv('EXTERNAL_DOMAIN', '').strip()
 
 # Force HTTPS in development when using tunnels
 if USE_HTTPS and EXTERNAL_DOMAIN:

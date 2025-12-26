@@ -2,6 +2,7 @@ from django.utils import timezone
 from users.models import Device
 import hashlib
 from user_agents import parse
+from django.conf import settings
 
 
 class SecurityHeadersMiddleware:
@@ -15,6 +16,9 @@ class SecurityHeadersMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
 
+        # Check if this is a payment-related page
+        is_payment_page = request.path.startswith('/payments/')
+
         # Add security headers
         response['X-Content-Type-Options'] = 'nosniff'
         response['X-Frame-Options'] = 'DENY'
@@ -22,13 +26,24 @@ class SecurityHeadersMiddleware:
         response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
         response['Permissions-Policy'] = 'geolocation=(), microphone=(), camera=()'
 
-        # Additional security headers
+        # Additional security headers - relax for payment pages
         response['X-Permitted-Cross-Domain-Policies'] = 'none'
-        response['Cross-Origin-Embedder-Policy'] = 'require-corp'
-        response['Cross-Origin-Opener-Policy'] = 'same-origin'
-        response['Cross-Origin-Resource-Policy'] = 'same-origin'
+        
+        if is_payment_page:
+            # Relax cross-origin policies for payment integration
+            response['Cross-Origin-Embedder-Policy'] = 'unsafe-none'
+            response['Cross-Origin-Opener-Policy'] = 'unsafe-none'
+            response['Cross-Origin-Resource-Policy'] = 'cross-origin'
+        else:
+            response['Cross-Origin-Embedder-Policy'] = 'require-corp'
+            response['Cross-Origin-Opener-Policy'] = 'same-origin'
+            response['Cross-Origin-Resource-Policy'] = 'same-origin'
 
-        # Content Security Policy for lock screen and auth pages
+        # Skip CSP in DEBUG mode
+        if settings.DEBUG:
+            return response
+
+        # Content Security Policy
         if request.path.startswith('/lock-screen/') or request.path.startswith('/login/') or request.path.startswith('/2fa-verify/'):
             csp = (
                 "default-src 'self'; "
@@ -39,6 +54,22 @@ class SecurityHeadersMiddleware:
                 "connect-src 'self'; "
                 "frame-ancestors 'none'; "
                 "form-action 'self';"
+            )
+            response['Content-Security-Policy'] = csp
+        elif is_payment_page:
+            # Relaxed CSP for payment pages to allow PayChangu integration
+            csp = (
+                "default-src 'self'; "
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://in.paychangu.com; "
+                "font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com; "
+                "script-src 'self' 'unsafe-inline' https://in.paychangu.com https://code.jquery.com; "
+                "img-src 'self' data: https: https://in.paychangu.com; "
+                "connect-src 'self' https://in.paychangu.com https://api.paychangu.com; "
+                "frame-src 'self' https://in.paychangu.com; "
+                "frame-ancestors 'none'; "
+                "form-action 'self' https://in.paychangu.com; "
+                "object-src 'none'; "
+                "base-uri 'self';"
             )
             response['Content-Security-Policy'] = csp
         else:
@@ -85,8 +116,9 @@ class DeviceTrackingMiddleware:
         user = request.user
         user_agent = request.META.get('HTTP_USER_AGENT', '')
         ip_address = self._get_client_ip(request)
+        session_key = request.session.session_key
 
-        if not user_agent or not ip_address:
+        if not user_agent or not ip_address or not session_key:
             return
 
         # Create a unique identifier for this device/browser combination
@@ -104,6 +136,7 @@ class DeviceTrackingMiddleware:
             device_hash=device_hash,
             defaults={
                 'user': user,
+                'session_key': session_key,
                 'device_name': self._extract_device_name(ua) if ua else 'Unknown Device',
                 'device_type': self._extract_device_type(ua) if ua else 'Unknown',
                 'os': ua.os.family if ua else 'Unknown',
@@ -120,6 +153,7 @@ class DeviceTrackingMiddleware:
             # Update last seen and potentially device info if it was incomplete
             device.last_seen = timezone.now()
             device.ip_address = ip_address  # Update IP in case it changed
+            device.session_key = session_key  # Update session key
             
             # Update device info if it was previously unknown
             if ua and (device.device_name == 'Unknown Device' or device.os == 'Unknown'):
@@ -129,9 +163,9 @@ class DeviceTrackingMiddleware:
                 device.os_version = ua.os.version_string
                 device.browser = ua.browser.family
                 device.browser_version = ua.browser.version_string
-                device.save(update_fields=['last_seen', 'ip_address', 'device_name', 'device_type', 'os', 'os_version', 'browser', 'browser_version'])
+                device.save(update_fields=['last_seen', 'ip_address', 'session_key', 'device_name', 'device_type', 'os', 'os_version', 'browser', 'browser_version'])
             else:
-                device.save(update_fields=['last_seen', 'ip_address'])
+                device.save(update_fields=['last_seen', 'ip_address', 'session_key'])
 
     def _get_client_ip(self, request):
         """Get the client's real IP address."""

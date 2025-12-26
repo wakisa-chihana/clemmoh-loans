@@ -249,6 +249,7 @@ class Device(models.Model):
 	id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False, db_column='device_id')
 	user = models.ForeignKey('User', on_delete=models.CASCADE, related_name='devices')
 	device_hash = models.CharField(max_length=32, unique=True, editable=False, default='')  # MD5 hash for uniqueness
+	session_key = models.CharField(max_length=40, null=True, blank=True)  # Django session key
 	device_name = models.CharField(max_length=150, null=True, blank=True)
 	device_type = models.CharField(max_length=50, null=True, blank=True)
 	os = models.CharField(max_length=100, null=True, blank=True)
@@ -267,6 +268,7 @@ class Device(models.Model):
 			models.Index(fields=['user']),
 			models.Index(fields=['last_seen']),
 			models.Index(fields=['device_hash']),
+			models.Index(fields=['session_key']),
 		]
 
 	def __str__(self):

@@ -417,3 +417,55 @@ class StatusConsumer(AsyncWebsocketConsumer):
         else:
             self.user.last_seen = timezone.now()
         self.user.save(update_fields=['is_online', 'last_seen'])
+
+
+class PaymentConsumer(AsyncWebsocketConsumer):
+    """WebSocket consumer for real-time payment notifications."""
+
+    async def connect(self):
+        """Handle WebSocket connection."""
+        self.user = self.scope['user']
+        
+        if not self.user.is_authenticated:
+            await self.close()
+            return
+
+        self.room_group_name = f'payments_{self.user.id}'
+
+        # Join room group
+        await self.channel_layer.group_add(
+            self.room_group_name,
+            self.channel_name
+        )
+
+        await self.accept()
+        logger.info(f'User {self.user.id} connected to payment notifications')
+
+    async def disconnect(self, close_code):
+        """Handle WebSocket disconnection."""
+        # Leave room group
+        await self.channel_layer.group_discard(
+            self.room_group_name,
+            self.channel_name
+        )
+        logger.info(f'User {self.user.id} disconnected from payment notifications')
+
+    async def receive(self, text_data):
+        """Handle incoming messages (if needed)."""
+        pass
+
+    async def payment_status_update(self, event):
+        """Send payment status update to WebSocket."""
+        await self.send(text_data=json.dumps({
+            'type': 'payment_status_update',
+            'loan_id': event['loan_id'],
+            'status': event['status'],
+            'message': event.get('message', '')
+        }))
+
+    async def notification(self, event):
+        """Send general notification to WebSocket."""
+        await self.send(text_data=json.dumps({
+            'type': 'notification',
+            'message': event['message']
+        }))
