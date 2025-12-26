@@ -999,7 +999,7 @@ def user_dashboard(request):
 
 	# Notifications
 	notifications = Notification.objects.filter(user=user).order_by('-created_at')[:5]
-	notifications_list = [{'id': n.pk, 'title': getattr(n, 'type', 'Notice'), 'message': n.message, 'time': n.created_at} for n in notifications]
+	notifications_list = [{'id': n.pk, 'title': getattr(n, 'type', 'Notice').replace('_', ' ').title(), 'message': n.message, 'time': n.created_at} for n in notifications]
 
 	context = {
 		'now': timezone.now(),
