@@ -6,6 +6,7 @@ from django.db.models import Max, Q, Sum, Avg, Count
 from django.db.models.functions import TruncMonth
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from .models import Loan, LoanSchedule
 from loans.services.loan_calculator import LoanCalculator
 from datetime import timedelta
@@ -555,12 +556,60 @@ def my_loans(request):
 	
 	user = request.user
 	
-	# Get user's loans with related data
-	loans = Loan.objects.filter(user=user).select_related('branch').prefetch_related('schedules', 'penalties')
+	# Get base queryset
+	base_loans = Loan.objects.filter(user=user).select_related('branch').prefetch_related('schedules', 'penalties')
 	
-	# Build loans data
+	# Apply search filter
+	search_query = request.GET.get('search', '').strip()
+	if search_query:
+		base_loans = base_loans.filter(
+			Q(id__icontains=search_query) |
+			Q(branch__branch_name__icontains=search_query) |
+			Q(status__icontains=search_query) |
+			Q(amount__icontains=search_query)
+		)
+	
+	# Apply status filter
+	status_filter = request.GET.get('status', 'all')
+	if status_filter != 'all':
+		base_loans = base_loans.filter(status=status_filter)
+	
+	# Apply sorting
+	sort_by = request.GET.get('sort', '-applied_at')
+	sort_order = request.GET.get('order', 'desc')
+	
+	# Map sort fields to actual model fields
+	sort_field_map = {
+		'loan_id': 'id',
+		'amount': 'amount',
+		'status': 'status',
+		'branch': 'branch__branch_name',
+		'next_payment': 'next_payment_date',
+		'progress': 'amount_paid',  # Sort by amount paid as proxy for progress
+	}
+	
+	actual_sort_field = sort_field_map.get(sort_by, 'applied_at')
+	if sort_order == 'desc':
+		actual_sort_field = f'-{actual_sort_field}'
+	
+	# Apply sorting with status ordering (paid loans last)
+	from django.db.models import Case, When, Value, IntegerField
+	loans = base_loans.annotate(
+		status_order=Case(
+			When(status='paid', then=Value(0)),  # Paid loans get lowest priority (come last)
+			default=Value(1),  # Other loans get higher priority (come first)
+			output_field=IntegerField(),
+		)
+	).order_by('-status_order', actual_sort_field)
+	
+	# Pagination
+	page_number = request.GET.get('page', 1)
+	paginator = Paginator(loans, 10)  # Show 10 loans per page
+	page_obj = paginator.get_page(page_number)
+	
+	# Build loans data from paginated results
 	loans_data = []
-	for loan in loans:
+	for loan in page_obj:
 		schedules = loan.schedules.all().order_by('due_date')
 		penalties = loan.penalties.all()
 		
@@ -616,7 +665,7 @@ def my_loans(request):
 		}
 		loans_data.append(loan_data)
 	
-	# Calculate statistics
+	# Calculate statistics using full queryset (not paginated)
 	total_loans = loans.count()
 	active_loans = loans.filter(status='active').count()
 	pending_loans = loans.filter(status='pending').count()
@@ -652,7 +701,7 @@ def my_loans(request):
 		} for payment in monthly_payments
 	]
 	
-	# Loan performance data
+	# Loan performance data (using full queryset for charts)
 	loan_performance = [
 		{
 			"loan": f"Loan #{loan.id}",
@@ -772,8 +821,44 @@ def my_loans(request):
 			}
 		},
 		"payment_history": payment_history_data,
-		"upcoming_payments": upcoming_payments
+		"upcoming_payments": upcoming_payments,
+		"pagination": {
+			"is_paginated": page_obj.has_other_pages(),
+			"page_number": page_obj.number,
+			"num_pages": paginator.num_pages,
+			"has_previous": page_obj.has_previous(),
+			"has_next": page_obj.has_next(),
+			"previous_page_number": page_obj.previous_page_number() if page_obj.has_previous() else None,
+			"next_page_number": page_obj.next_page_number() if page_obj.has_next() else None,
+			"page_range": list(paginator.page_range),
+		}
 	}
+	
+	# Check if this is an AJAX request for partial data
+	if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+		# Return only loans data and pagination for AJAX requests
+		return JsonResponse({
+			'loans': loans_data,
+			'pagination': {
+				'is_paginated': page_obj.has_other_pages(),
+				'page_number': page_obj.number,
+				'num_pages': paginator.num_pages,
+				'has_previous': page_obj.has_previous(),
+				'has_next': page_obj.has_next(),
+				'previous_page_number': page_obj.previous_page_number() if page_obj.has_previous() else None,
+				'next_page_number': page_obj.next_page_number() if page_obj.has_next() else None,
+				'page_range': list(paginator.page_range),
+			},
+			'statistics': {
+				'summary': {
+					'total_loans': total_loans,
+					'active_loans': active_loans,
+					'pending_loans': pending_loans,
+					'completed_loans': completed_loans,
+					'overdue_loans': overdue_loans,
+				}
+			}
+		})
 	
 	return render(request, 'systems_users/my_loans.html', {'user_data': user_data})
 

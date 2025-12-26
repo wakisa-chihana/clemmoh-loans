@@ -67,83 +67,62 @@
         </div>
     </div>
 
-    <!-- Financial Metrics - Admin Dashboard Style -->
+    <!-- Financial Metrics - Clean Design -->
     <div class="row g-3 mb-4">
-        <div class="col-md-6 col-xxl-3">
-            <div class="card h-md-100">
-                <div class="card-header pb-0">
-                    <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Total Applied</h6>
-                </div>
-                <div class="card-body d-flex flex-column justify-content-end">
-                    <div class="row justify-content-between">
-                        <div class="col-auto align-self-end">
-                            <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;">{{ user_data.statistics.summary.total_applied_loans }}</div>
-                            <button class="btn btn-primary btn-sm rounded-pill" onclick="applyForLoan()" id="applyLoanBtn" style="font-size: 0.65rem;">
-                                <span class="fas fa-plus me-1"></span> Apply Now
-                            </button>
-                        </div>
-                        <div class="col-auto ps-0 mt-n4">
-                            <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[20,40,100,120,90,150,130]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
-                        </div>
+        <div class="col-12">
+            <div class="card h-md-100 shadow-sm" style="border: 1px solid #e9ecef; border-radius: 0.5rem;">
+                <div class="card-header pb-0" style="background: transparent; border-bottom: 1px solid #e9ecef;">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <h6 class="mb-0 mt-2" style="font-size: 14px; font-weight: 600; color: #495057;">
+                            <i class="fas fa-chart-line me-2" style="color: #6c757d;"></i>
+                            Account Overview
+                        </h6>
+                        <span class="badge badge-subtle-secondary rounded-pill" style="font-size: 11px; font-weight: 500;">Stats</span>
                     </div>
                 </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-xxl-3">
-            <div class="card h-md-100">
-                <div class="card-header pb-0">
-                    <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Credit Score</h6>
-                </div>
-                <div class="card-body d-flex flex-column justify-content-end">
-                    <div class="row justify-content-between">
-                        <div class="col-auto align-self-end">
-                            <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;">{{ user_data.statistics.summary.avg_credit_score|floatformat:0 }}</div>
-                            <span class="badge rounded-pill badge-subtle-success" style="font-size: 0.65rem;">
-                                <span class="fas fa-caret-up"></span> Rating
-                            </span>
+                <div class="card-body" style="padding: 1.25rem;">
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3">
+                            <div class="text-center p-3 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; height: 140px;">
+                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.statistics.summary.total_applied_loans }}</div>
+                                <div class="text-muted mb-2" style="font-size: 12px; font-weight: 500;">Total Applied</div>
+                                <button class="btn btn-primary btn-sm rounded-pill px-3 py-2" onclick="applyForLoan()" id="applyLoanBtn" style="font-size: 11px; font-weight: 500;">
+                                    <span class="fas fa-plus me-1"></span> Apply Now
+                                </button>
+                            </div>
                         </div>
-                        <div class="col-auto ps-0 mt-n4">
-                            <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[10,30,70,90,95,100,95]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-center p-3 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; height: 140px;">
+                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.statistics.summary.avg_credit_score|floatformat:0 }}</div>
+                                <div class="text-muted mb-2" style="font-size: 12px; font-weight: 500;">Credit Score</div>
+                                <div class="d-flex justify-content-center">
+                                    <span class="badge badge-subtle-secondary rounded-pill px-2 py-1" style="font-size: 11px; font-weight: 500;">
+                                        <i class="fas fa-star me-1"></i> Rating
+                                    </span>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-xxl-3">
-            <div class="card h-md-100">
-                <div class="card-header pb-0">
-                    <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Interest Rate</h6>
-                </div>
-                <div class="card-body d-flex flex-column justify-content-end">
-                    <div class="row justify-content-between">
-                        <div class="col-auto align-self-end">
-                            <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;">{{ user_data.statistics.summary.avg_interest_rate|floatformat:1 }}%</div>
-                            <span class="badge rounded-pill badge-subtle-warning" style="font-size: 0.65rem;">
-                                <span class="fas fa-percent"></span> Avg Rate
-                            </span>
+                        <div class="col-6 col-md-3">
+                            <div class="text-center p-3 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; height: 140px;">
+                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.statistics.summary.avg_interest_rate|floatformat:1 }}<span style="font-size: 16px;">%</span></div>
+                                <div class="text-muted mb-2" style="font-size: 12px; font-weight: 500;">Interest Rate</div>
+                                <div class="d-flex justify-content-center">
+                                    <span class="badge badge-subtle-secondary rounded-pill px-2 py-1" style="font-size: 11px; font-weight: 500;">
+                                        <i class="fas fa-percent me-1"></i> Avg Rate
+                                    </span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-auto ps-0 mt-n4">
-                            <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[15,14,13,12,11,10,10]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6 col-xxl-3">
-            <div class="card h-md-100">
-                <div class="card-header pb-0">
-                    <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Upcoming Payments</h6>
-                </div>
-                <div class="card-body d-flex flex-column justify-content-end">
-                    <div class="row justify-content-between">
-                        <div class="col-auto align-self-end">
-                            <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;">{{ user_data.upcoming_payments|length }}</div>
-                            <span class="badge rounded-pill badge-subtle-info" style="font-size: 0.65rem;">
-                                <span class="fas fa-bell"></span> Due Soon
-                            </span>
-                        </div>
-                        <div class="col-auto ps-0 mt-n4">
-                            <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[5,8,12,8,5,3,2]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-center p-3 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; height: 140px;">
+                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.upcoming_payments|length }}</div>
+                                <div class="text-muted mb-2" style="font-size: 12px; font-weight: 500;">Upcoming Payments</div>
+                                <div class="d-flex justify-content-center">
+                                    <span class="badge badge-subtle-secondary rounded-pill px-2 py-1" style="font-size: 11px; font-weight: 500;">
+                                        <i class="fas fa-bell me-1"></i> Due Soon
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -158,7 +137,7 @@
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
                 <div class="card-body position-relative">
                     <h6 class="mb-3 d-flex align-items-center fw-semi-bold">
-                        <i class="fas fa-chart-line text-primary me-2"></i>
+                        <i class="fas fa-chart-line text-info me-2"></i>
                         Monthly Payment Trends
                     </h6>
                     <div style="height:220px" class="position-relative chart-container">
@@ -174,7 +153,7 @@
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
                 <div class="card-body position-relative">
                     <h6 class="mb-3 d-flex align-items-center fw-semi-bold">
-                        <i class="fas fa-chart-bar text-primary me-2"></i>
+                        <i class="fas fa-chart-bar text-success me-2"></i>
                         Loan Progress
                     </h6>
                     <div style="height:220px" class="position-relative chart-container">
@@ -197,139 +176,191 @@
                     </div>
                 </div>
                 <div class="d-flex gap-1 flex-wrap" style="font-size: 0.7rem;">
-                    <button class="btn btn-outline-primary btn-sm rounded-pill px-2 py-1 active" data-filter="all" style="font-size: 0.7rem;">All ({{ user_data.loans|length }})</button>
-                    <button class="btn btn-outline-warning btn-sm rounded-pill px-2 py-1" data-filter="pending" style="font-size: 0.7rem;">Pending ({{ user_data.statistics.summary.pending_loans }})</button>
-                    <button class="btn btn-outline-success btn-sm rounded-pill px-2 py-1" data-filter="active" style="font-size: 0.7rem;">Active ({{ user_data.statistics.summary.active_loans }})</button>
-                    <button class="btn btn-outline-info btn-sm rounded-pill px-2 py-1" data-filter="paid" style="font-size: 0.7rem;">Paid ({{ user_data.statistics.summary.completed_loans }})</button>
-                    <button class="btn btn-outline-danger btn-sm rounded-pill px-2 py-1" data-filter="overdue" style="font-size: 0.7rem;">Overdue ({{ user_data.statistics.summary.overdue_loans }})</button>
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-1 active" data-filter="all" style="font-size: 0.7rem;">All ({{ user_data.loans|length }})</button>
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-1" data-filter="pending" style="font-size: 0.7rem;">Pending ({{ user_data.statistics.summary.pending_loans }})</button>
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-1" data-filter="active" style="font-size: 0.7rem;">Active ({{ user_data.statistics.summary.active_loans }})</button>
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-1" data-filter="paid" style="font-size: 0.7rem;">Paid ({{ user_data.statistics.summary.completed_loans }})</button>
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-1" data-filter="overdue" style="font-size: 0.7rem;">Overdue ({{ user_data.statistics.summary.overdue_loans }})</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Enhanced Loans List -->
-    <div class="row g-3" id="loansContainer">
-        {% if user_data.loans %}
-            {% for loan in user_data.loans %}
-                {% cycle 'stagger-1' 'stagger-2' 'stagger-3' 'stagger-4' as stagger_class silent %}
-                <div class="col-12 loan-card {{ stagger_class }}" data-status="{{ loan.status|default:'unknown'|lower }}" data-id="{{ loan.loan_id }}" data-branch="{{ loan.branch|default:'' }}" data-amount="{{ loan.amount|default:0 }}">
-                    <div class="card border-0 shadow-sm hover-lift hover-bg-100 status-{{ loan.status|default:'unknown'|lower }}">
-                        <div class="card-body p-1">
-                            <!-- Ultra-Compact Header -->
-                            <div class="d-flex align-items-center justify-content-between mb-1">
-                                <div class="d-flex align-items-center">
-                                    <div class="avatar avatar-xs me-2">
-                                        <div class="avatar-name rounded-circle bg-primary text-white fw-bold">
-                                            <span class="fas fa-credit-card fs-10"></span>
+    <!-- Enhanced Loans Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-light border-bottom-0">
+            <div class="d-flex align-items-center justify-content-between">
+                <h6 class="mb-0 fw-semi-bold">
+                    <i class="fas fa-list me-2 text-primary"></i>
+                    My Loans
+                </h6>
+                <span class="badge badge-subtle-primary rounded-pill">{{ user_data.loans|length }} loans</span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if user_data.loans %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="border-0 fw-semi-bold text-900 py-3 ps-4 sortable" data-sort="loan_id">
+                                    Loan ID <i class="fas fa-sort sort-icon"></i>
+                                </th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable d-none d-md-table-cell" data-sort="branch">
+                                    Branch <i class="fas fa-sort sort-icon"></i>
+                                </th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="amount">
+                                    Amount <i class="fas fa-sort sort-icon"></i>
+                                </th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="status">
+                                    Status <i class="fas fa-sort sort-icon"></i>
+                                </th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable d-none d-lg-table-cell" data-sort="progress">
+                                    Progress <i class="fas fa-sort sort-icon"></i>
+                                </th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable d-none d-lg-table-cell" data-sort="next_payment">
+                                    Next Payment <i class="fas fa-sort sort-icon"></i>
+                                </th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 pe-4">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for loan in user_data.loans %}
+                                <tr class="loan-row" data-status="{{ loan.status|default:'unknown'|lower }}" data-id="{{ loan.loan_id }}" data-branch="{{ loan.branch|default:'' }}" data-amount="{{ loan.amount|default:0 }}" data-progress="{{ loan.progress|default:0 }}" {% if loan.next_payment_date %}data-next-payment="{{ loan.next_payment_date|date:'Y-m-d' }}"{% endif %} onclick="viewLoanDetails({{ loan.loan_id }})" style="cursor: pointer;">
+                                    <td class="py-3 ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar avatar-sm me-3">
+                                                <div class="avatar-name rounded-circle bg-primary text-white fw-bold">
+                                                    <span class="fas fa-credit-card fs-11"></span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-900">#{{ loan.loan_id }}</div>
+                                                <div class="text-600 small">{{ loan.applied_at|date:"M d, Y" }}</div>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div class="flex-1">
-                                        <h6 class="mb-0 fs-9 fw-semi-bold">Loan #{{ loan.loan_id }}</h6>
-                                        <p class="text-600 fs-8 mb-0"><i class="fas fa-map-marker-alt me-1"></i>{{ loan.branch|default:'Main Branch' }} • <i class="fas fa-calendar me-1"></i>{{ loan.applied_at|date:"M d, Y" }}</p>
-                                    </div>
-                                </div>
-                                <div class="d-flex flex-column align-items-end">
-                                    <span class="badge fw-semi-bold rounded-pill fs-8 {% if loan.status|default:''|lower == 'pending' %}badge-subtle-warning{% elif loan.status|default:''|lower == 'approved' %}badge-subtle-info{% elif loan.status|default:''|lower == 'active' %}badge-subtle-success{% elif loan.status|default:''|lower == 'paid' %}badge-subtle-primary{% else %}badge-subtle-danger{% endif %} mb-1">
-                                        <i class="fas {% if loan.status|default:''|lower == 'approved' %}fa-check-circle{% elif loan.status|default:''|lower == 'pending' %}fa-clock{% elif loan.status|default:''|lower == 'active' %}fa-play-circle{% elif loan.status|default:''|lower == 'paid' %}fa-check-circle{% else %}fa-exclamation-triangle{% endif %} me-1 fs-9"></i>
-                                        {{ loan.status|default:'Unknown'|title }}
-                                    </span>
-                                    {% if loan.next_payment_date %}
-                                        <span class="badge badge-subtle-secondary rounded-pill fs-8">
-                                            <i class="fas fa-calendar-check me-1"></i>Due {{ loan.next_payment_date|date:"M d" }}
+                                    </td>
+                                    <td class="py-3 d-none d-md-table-cell">
+                                        <div class="fw-semi-bold text-900">{{ loan.branch|default:'Main Branch' }}</div>
+                                        <div class="text-600 small">{{ loan.duration_weeks }} weeks</div>
+                                    </td>
+                                    <td class="py-3">
+                                        <div class="fw-bold text-900">MK {{ loan.amount|floatformat:0 }}</div>
+                                        <div class="text-600 small">{{ loan.interest_rate|floatformat:1 }}% interest</div>
+                                    </td>
+                                    <td class="py-3">
+                                        <span class="badge fw-semi-bold rounded-pill {% if loan.status|default:''|lower == 'pending' %}badge-subtle-warning{% elif loan.status|default:''|lower == 'approved' %}badge-subtle-info{% elif loan.status|default:''|lower == 'active' %}badge-subtle-success{% elif loan.status|default:''|lower == 'paid' %}badge-subtle-primary{% else %}badge-subtle-danger{% endif %}">
+                                            <i class="fas {% if loan.status|default:''|lower == 'approved' %}fa-check-circle{% elif loan.status|default:''|lower == 'pending' %}fa-clock{% elif loan.status|default:''|lower == 'active' %}fa-play-circle{% elif loan.status|default:''|lower == 'paid' %}fa-check-circle{% else %}fa-exclamation-triangle{% endif %} me-1"></i>
+                                            {{ loan.status|default:'Unknown'|title }}
                                         </span>
-                                    {% endif %}
-                                </div>
-                            </div>
+                                    </td>
+                                    <td class="py-3 d-none d-lg-table-cell">
+                                        {% if loan.status|default:''|lower == 'approved' or loan.status|default:''|lower == 'active' or loan.status|default:''|lower == 'overdue' %}
+                                            <div class="d-flex align-items-center">
+                                                <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                                    <div class="progress-bar {% if loan.progress|default:0 >= 80 %}bg-success{% elif loan.progress|default:0 >= 50 %}bg-warning{% else %}bg-danger{% endif %}" role="progressbar" style="width: {{ loan.progress|default:0 }}%;" aria-valuenow="{{ loan.progress|default:0 }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                                </div>
+                                                <span class="fw-bold text-900 small">{{ loan.progress|default:0 }}%</span>
+                                            </div>
+                                            <div class="text-600 small mt-1">
+                                                MK {{ loan.total_paid|default:0|floatformat:0 }} paid
+                                            </div>
+                                        {% else %}
+                                            <span class="text-600 small">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 d-none d-lg-table-cell">
+                                        {% if loan.next_payment_date %}
+                                            <div class="fw-semi-bold text-900">{{ loan.next_payment_date|date:"M d" }}</div>
+                                            <div class="text-600 small">MK {{ loan.monthly_payment|default:0|floatformat:0 }}</div>
+                                        {% else %}
+                                            <span class="text-600 small">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 pe-4">
+                                        <div class="d-flex gap-1 flex-wrap">
+                                            {% if loan.status|default:''|lower == 'pending' %}
+                                                <button class="btn btn-outline-danger rounded-pill px-1 py-0" onclick="event.stopPropagation(); unsubmitLoan({{ loan.loan_id }})" data-bs-toggle="tooltip" data-bs-placement="top" title="Unsubmit Loan" style="font-size: 0.7rem;">
+                                                    <i class="fas fa-trash fs-10"></i> <span class="d-none d-sm-inline">Unsubmit</span>
+                                                </button>
+                                            {% endif %}
 
-                            <!-- Compact Progress Section -->
-                            {% if loan.status|default:''|lower == 'approved' or loan.status|default:''|lower == 'active' or loan.status|default:''|lower == 'overdue' %}
-                                <div class="mb-1">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="fs-8 text-600 fw-semi-bold">Progress</span>
-                                        <span class="fs-8 fw-bold text-700">{{ loan.progress|default:0 }}%</span>
-                                    </div>
-                                    <div class="progress" style="height: 4px;">
-                                        <div class="progress-bar bg-gradient-success" role="progressbar" style="width: {{ loan.progress|default:0 }}%;" aria-valuenow="{{ loan.progress|default:0 }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                    </div>
-                                </div>
+                                            {% if loan.status|default:''|lower == 'approved' or loan.status|default:''|lower == 'active' or loan.status|default:''|lower == 'overdue' %}
+                                                <button class="btn btn-primary rounded-pill px-1 py-0" onclick="event.stopPropagation(); makePayment({{ loan.loan_id }})" data-bs-toggle="tooltip" data-bs-placement="top" title="Make Payment" style="font-size: 0.7rem;">
+                                                    <i class="fas fa-credit-card fs-10"></i> <span class="d-none d-sm-inline">Pay</span>
+                                                </button>
+                                            {% endif %}
+
+                                            <button class="btn btn-outline-success rounded-pill px-1 py-0" onclick="event.stopPropagation(); downloadReceipt({{ loan.loan_id }})" data-bs-toggle="tooltip" data-bs-placement="top" title="Download Receipt" style="font-size: 0.7rem;">
+                                                <i class="fas fa-download fs-10"></i> <span class="d-none d-sm-inline">Receipt</span>
+                                            </button>
+
+                                            <button class="btn btn-outline-info rounded-pill px-1 py-0" onclick="event.stopPropagation(); viewLoanDetails({{ loan.loan_id }})" data-bs-toggle="tooltip" data-bs-placement="top" title="View Details" style="font-size: 0.7rem;">
+                                                <i class="fas fa-eye fs-10"></i> <span class="d-none d-sm-inline">Details</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-file-earmark-x text-muted" style="font-size: 3rem;"></i>
+                    <h5 class="mt-3 text-muted">No loans found</h5>
+                    <p class="text-muted">Try adjusting your search or filter criteria.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Pagination -->
+        {% if user_data.pagination.num_pages > 1 %}
+            <div class="d-flex justify-content-center mt-4">
+                <nav aria-label="Loans pagination">
+                    <ul class="pagination pagination-sm">
+                        {% if user_data.pagination.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
+                                    <span aria-hidden="true">&laquo;&laquo;</span>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ user_data.pagination.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                                    <span aria-hidden="true">&laquo;</span>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% for num in user_data.pagination.page_range %}
+                            {% if user_data.pagination.page_number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% elif num > user_data.pagination.page_number|add:'-3' and num < user_data.pagination.page_number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                                </li>
                             {% endif %}
+                        {% endfor %}
 
-                            <!-- Ultra-Compact Key Metrics -->
-                            <div class="row g-1 mb-1">
-                                <div class="col-6">
-                                    <div class="border rounded p-1 text-center bg-light">
-                                        <div class="fs-8 text-600 mb-1">Amount</div>
-                                        <div class="fw-bold text-900 fs-9">MK {{ loan.amount|floatformat:0 }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="border rounded p-1 text-center bg-light">
-                                        <div class="fs-8 text-600 mb-1">Monthly</div>
-                                        <div class="fw-bold text-900 fs-9">MK {{ loan.monthly_payment|default:0|floatformat:0 }}</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Streamlined Financial Summary -->
-                            <div class="row g-1 mb-1">
-                                <div class="col-4">
-                                    <div class="text-center">
-                                        <i class="fas fa-check-circle text-success mb-1 fs-9"></i>
-                                        <div class="fs-8 text-600 mb-1">Paid</div>
-                                        <div class="fw-bold text-900 fs-8">MK {{ loan.total_paid|default:0|floatformat:0 }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-4">
-                                    <div class="text-center">
-                                        <i class="fas fa-hourglass-half text-warning mb-1 fs-9"></i>
-                                        <div class="fs-8 text-600 mb-1">Remaining</div>
-                                        <div class="fw-bold text-900 fs-8">MK {{ loan.remaining_balance|default:0|floatformat:0 }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-4">
-                                    <div class="text-center">
-                                        <i class="fas fa-percentage text-info mb-1 fs-9"></i>
-                                        <div class="fs-8 text-600 mb-1">Interest</div>
-                                        <div class="fw-bold text-900 fs-8">MK {{ loan.total_interest_paid|default:0|floatformat:0 }}</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Minimal Action Buttons -->
-                            <div class="d-flex flex-wrap gap-1 justify-content-end">
-                                {% if loan.status|default:''|lower == 'pending' %}
-                                    <button class="btn btn-outline-danger btn-xs rounded-pill px-2 py-1 fs-8" onclick="unsubmitLoan({{ loan.loan_id }})">
-                                        <i class="fas fa-trash me-1"></i>Unsubmit
-                                    </button>
-                                {% endif %}
-
-                                {% if loan.status|default:''|lower == 'approved' or loan.status|default:''|lower == 'active' or loan.status|default:''|lower == 'overdue' %}
-                                    <button class="btn btn-primary btn-xs rounded-pill px-2 py-1 fs-8" onclick="makePayment({{ loan.loan_id }})">
-                                        <i class="fas fa-credit-card me-1"></i>Pay
-                                    </button>
-                                {% endif %}
-
-                                <button class="btn btn-outline-secondary btn-xs rounded-pill px-2 py-1 fs-8" onclick="downloadReceipt({{ loan.loan_id }})">
-                                    <i class="fas fa-download me-1"></i>Receipt
-                                </button>
-
-                                <button class="btn btn-outline-primary btn-xs rounded-pill px-2 py-1 fs-8" onclick="viewLoanDetails({{ loan.loan_id }})">
-                                    <i class="fas fa-eye me-1"></i>Details
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
-        {% else %}
-            <div class="col-12">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body text-center py-5">
-                        <i class="bi bi-file-earmark-x text-muted" style="font-size: 3rem;"></i>
-                        <h5 class="mt-3 text-muted">No loans found</h5>
-                        <p class="text-muted">Try adjusting your search or filter criteria.</p>
-                    </div>
-                </div>
+                        {% if user_data.pagination.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ user_data.pagination.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                                    <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ user_data.pagination.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
+                                    <span aria-hidden="true">&raquo;&raquo;</span>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            <div class="text-center mt-2 text-muted small">
+                Page {{ user_data.pagination.page_number }} of {{ user_data.pagination.num_pages }} • Showing {{ user_data.loans|length }} of {{ user_data.statistics.summary.total_loans }} loans
             </div>
         {% endif %}
     </div>
@@ -595,6 +626,344 @@
                                 .hover-bg-100:hover {
                                     background-color: rgba(248, 249, 250, 0.3) !important;
                                 }
+
+                                /* Table sorting styles */
+                                .sortable {
+                                    cursor: pointer;
+                                    user-select: none;
+                                    position: relative;
+                                }
+                                .sortable:hover {
+                                    background-color: rgba(0,123,255,0.1);
+                                }
+                                .sort-icon {
+                                    margin-left: 5px;
+                                    opacity: 0.5;
+                                    transition: opacity 0.2s;
+                                }
+                                .sortable:hover .sort-icon {
+                                    opacity: 1;
+                                }
+                                .sort-asc .sort-icon:before {
+                                    content: "\f145"; /* fa-sort-up */
+                                }
+                                .sort-desc .sort-icon:before {
+                                    content: "\f144"; /* fa-sort-down */
+                                }
+
+                                /* Enhanced table row hover */
+                                .table-hover tbody tr:hover {
+                                    background-color: rgba(0,123,255,0.05);
+                                    transform: scale(1.01);
+                                    transition: all 0.2s ease;
+                                }
+
+                                /* Mobile responsive styles for search and filter */
+                                @media (max-width: 767.98px) {
+                                    .search-filter-card .d-flex.align-items-center.gap-3 {
+                                        flex-direction: column;
+                                        gap: 1rem !important;
+                                        align-items: stretch !important;
+                                    }
+
+                                    .search-filter-card .flex-grow-1 {
+                                        width: 100%;
+                                    }
+
+                                    .search-filter-card .d-flex.gap-1.flex-wrap {
+                                        justify-content: center;
+                                        gap: 0.5rem !important;
+                                    }
+
+                                    .search-filter-card .btn {
+                                        flex: 1;
+                                        min-width: 0;
+                                        font-size: 0.65rem !important;
+                                        padding: 0.375rem 0.5rem !important;
+                                    }
+
+                                    .search-filter-card .form-control {
+                                        font-size: 0.8rem !important;
+                                        height: 2.2rem !important;
+                                    }
+                                }
+
+                                /* Comprehensive mobile responsive styles */
+                                @media (max-width: 767.98px) {
+                                    /* Container and spacing */
+                                    .container-fluid {
+                                        padding-left: 0.75rem !important;
+                                        padding-right: 0.75rem !important;
+                                    }
+
+                                    /* Metrics cards - better mobile layout */
+                                    .row.g-3.mb-4 .col-12.col-sm-6.col-lg-3 {
+                                        margin-bottom: 1rem;
+                                    }
+
+                                    .row.g-3.mb-4 .card {
+                                        min-width: auto !important;
+                                        margin-bottom: 0.5rem;
+                                    }
+
+                                    .row.g-3.mb-4 .card .card-body {
+                                        padding: 0.75rem !important;
+                                    }
+
+                                    .row.g-3.mb-4 .card h6 {
+                                        font-size: 0.65rem !important;
+                                        margin-bottom: 0.25rem !important;
+                                    }
+
+                                    .row.g-3.mb-4 .card .mb-2 {
+                                        font-size: 1rem !important;
+                                        margin-bottom: 0.25rem !important;
+                                    }
+
+                                    .row.g-3.mb-4 .card a {
+                                        font-size: 0.6rem !important;
+                                    }
+
+                                    /* Account overview cards - stack vertically */
+                                    .row.g-3.mb-4 .col-6 {
+                                        margin-bottom: 1rem;
+                                    }
+
+                                    .row.g-3.mb-4 .col-6 .text-center {
+                                        height: 120px !important;
+                                        padding: 0.75rem !important;
+                                    }
+
+                                    .row.g-3.mb-4 .col-6 .fw-bold {
+                                        font-size: 20px !important;
+                                    }
+
+                                    .row.g-3.mb-4 .col-6 .text-muted {
+                                        font-size: 10px !important;
+                                    }
+
+                                    .row.g-3.mb-4 .col-6 .btn {
+                                        font-size: 10px !important;
+                                        padding: 0.25rem 0.5rem !important;
+                                    }
+
+                                    /* Charts - responsive height and touch-friendly */
+                                    .row.g-3.mb-4 .col-12.col-lg-6 .card {
+                                        margin-bottom: 1rem;
+                                    }
+
+                                    .chart-container {
+                                        height: 180px !important;
+                                        padding: 0.25rem !important;
+                                    }
+
+                                    .row.g-3.mb-4 .card h6.d-flex {
+                                        font-size: 0.75rem !important;
+                                        margin-bottom: 0.5rem !important;
+                                    }
+
+                                    /* Table - mobile optimization */
+                                    .table-responsive {
+                                        border-radius: 0.5rem;
+                                        overflow-x: auto;
+                                        -webkit-overflow-scrolling: touch;
+                                    }
+
+                                    .table th {
+                                        font-size: 0.7rem !important;
+                                        padding: 0.5rem !important;
+                                        white-space: nowrap;
+                                    }
+
+                                    .table td {
+                                        font-size: 0.75rem !important;
+                                        padding: 0.75rem 0.5rem !important;
+                                    }
+
+                                    /* Hide less critical columns on mobile */
+                                    .d-none.d-md-table-cell,
+                                    .d-none.d-lg-table-cell {
+                                        display: none !important;
+                                    }
+
+                                    /* Make table rows more touch-friendly */
+                                    .table-hover tbody tr {
+                                        cursor: pointer;
+                                        min-height: 60px;
+                                    }
+
+                                    .table-hover tbody tr:hover {
+                                        transform: none !important;
+                                        background-color: rgba(0,123,255,0.03) !important;
+                                    }
+
+                                    /* Mobile table card-like appearance */
+                                    .table-responsive .table {
+                                        margin-bottom: 0;
+                                    }
+
+                                    .table-responsive .table thead th {
+                                        border-bottom: 2px solid #e9ecef;
+                                        background-color: #f8f9fa;
+                                        position: sticky;
+                                        top: 0;
+                                        z-index: 10;
+                                    }
+
+                                    /* Essential info visible on mobile */
+                                    .table td:first-child {
+                                        min-width: 120px;
+                                    }
+
+                                    .table td:nth-child(2) {
+                                        min-width: 80px;
+                                    }
+
+                                    .table td:nth-child(3) {
+                                        min-width: 100px;
+                                    }
+
+                                    /* Action buttons - stack and optimize for mobile */
+                                    .d-flex.gap-1.flex-wrap {
+                                        gap: 0.25rem !important;
+                                        justify-content: flex-start;
+                                        flex-wrap: wrap;
+                                    }
+
+                                    .d-flex.gap-1.flex-wrap .btn {
+                                        padding: 0.3rem 0.5rem !important;
+                                        font-size: 0.65rem !important;
+                                        min-width: 2rem !important;
+                                        height: 2rem !important;
+                                        display: inline-flex !important;
+                                        align-items: center !important;
+                                        justify-content: center !important;
+                                    }
+
+                                    .d-flex.gap-1.flex-wrap .btn span {
+                                        display: none !important; /* Hide text on mobile */
+                                    }
+
+                                    .d-flex.gap-1.flex-wrap .btn i {
+                                        font-size: 0.75rem !important;
+                                    }
+
+                                    /* Show text for unsubmit button on mobile as it's destructive */
+                                    .d-flex.gap-1.flex-wrap .btn-outline-danger span {
+                                        display: inline !important;
+                                        font-size: 0.6rem !important;
+                                    }
+
+                                    .d-flex.gap-1.flex-wrap .btn-outline-danger {
+                                        min-width: 3rem !important;
+                                    }
+
+                                    /* Card headers and footers */
+                                    .card-header {
+                                        padding: 0.75rem 1rem !important;
+                                    }
+
+                                    .card-header h6 {
+                                        font-size: 0.8rem !important;
+                                    }
+
+                                    .card-body {
+                                        padding: 1rem !important;
+                                    }
+
+                                    /* Footer */
+                                    footer {
+                                        padding-top: 1.5rem !important;
+                                        font-size: 0.75rem !important;
+                                    }
+
+                                    /* Messages */
+                                    .messages {
+                                        margin-bottom: 1rem !important;
+                                    }
+
+                                    .alert {
+                                        font-size: 0.8rem !important;
+                                        padding: 0.5rem 0.75rem !important;
+                                    }
+
+                                    /* Progress bars in table */
+                                    .progress {
+                                        height: 4px !important;
+                                        margin-bottom: 0.25rem;
+                                    }
+
+                                    /* Avatar adjustments */
+                                    .avatar-sm {
+                                        width: 1.5rem !important;
+                                        height: 1.5rem !important;
+                                    }
+
+                                    .avatar-sm .avatar-name {
+                                        font-size: 0.8rem !important;
+                                    }
+
+                                    /* Badge adjustments */
+                                    .badge {
+                                        font-size: 0.6rem !important;
+                                        padding: 0.2rem 0.4rem !important;
+                                    }
+
+                                    /* Modal adjustments for mobile */
+                                    .modal-dialog {
+                                        margin: 0.5rem !important;
+                                    }
+
+                                    .modal-content {
+                                        border-radius: 0.5rem !important;
+                                    }
+
+                                    /* Touch-friendly button sizes */
+                                    .btn {
+                                        min-height: 2.2rem !important;
+                                        min-width: 2.2rem !important;
+                                    }
+
+                                    /* Improve readability on small screens */
+                                    body {
+                                        font-size: 0.9rem !important;
+                                        line-height: 1.4 !important;
+                                    }
+
+                                    /* Reduce motion for better mobile performance */
+                                    .card, .btn, .table-hover tbody tr {
+                                        transition: none !important;
+                                    }
+                                }
+
+                                /* Extra small screens */
+                                @media (max-width: 480px) {
+                                    .container-fluid {
+                                        padding-left: 0.5rem !important;
+                                        padding-right: 0.5rem !important;
+                                    }
+
+                                    .row.g-3.mb-4 .col-6 .text-center {
+                                        height: 100px !important;
+                                        padding: 0.5rem !important;
+                                    }
+
+                                    .row.g-3.mb-4 .col-6 .fw-bold {
+                                        font-size: 18px !important;
+                                    }
+
+                                    .chart-container {
+                                        height: 150px !important;
+                                    }
+
+                                    .table td {
+                                        padding: 0.5rem 0.25rem !important;
+                                    }
+
+                                    .card-body {
+                                        padding: 0.75rem !important;
+                                    }
+                                }
                                 </style>
 
                                 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -725,36 +1094,208 @@
                     console.warn('Tooltip init skipped:', e);
                 }
 
-                // Search and Filter Functionality
+                // AJAX Search and Filter Functionality
+                let searchTimeout = null;
                 const searchInput = document.getElementById('loanSearch');
                 const filterButtons = document.querySelectorAll('[data-filter]');
-                const loanCards = document.querySelectorAll('.loan-card');
+                const loansTableBody = document.querySelector('.table tbody');
+                const paginationContainer = document.querySelector('.d-flex.justify-content-center.mt-4');
+                const loadingSpinner = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>';
 
-                function filterLoans() {
-                    const searchTerm = (searchInput?.value || '').toLowerCase();
-                    const activeFilter = document.querySelector('[data-filter].active')?.getAttribute('data-filter') || 'all';
+                function updateLoansTable(data) {
+                    // Update table content
+                    if (data.loans && data.loans.length > 0) {
+                        const rows = data.loans.map(loan => `
+                            <tr class="loan-row" data-status="${loan.status}" data-id="${loan.loan_id}" data-branch="${loan.branch || ''}" data-amount="${loan.amount}" onclick="viewLoanDetails(${loan.loan_id})" style="cursor: pointer;">
+                                <td class="py-3 ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar avatar-sm me-3">
+                                            <div class="avatar-name rounded-circle bg-primary text-white fw-bold">
+                                                <span class="fas fa-credit-card fs-11"></span>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-900">#${loan.loan_id}</div>
+                                            <div class="text-600 small">${new Date(loan.applied_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-3 d-none d-md-table-cell">
+                                    <div class="fw-semi-bold text-900">${loan.branch || 'Main Branch'}</div>
+                                    <div class="text-600 small">${loan.duration_weeks} weeks</div>
+                                </td>
+                                <td class="py-3">
+                                    <div class="fw-bold text-900">MK ${loan.amount.toLocaleString()}</div>
+                                    <div class="text-600 small">${loan.interest_rate.toFixed(1)}% interest</div>
+                                </td>
+                                <td class="py-3">
+                                    <span class="badge fw-semi-bold rounded-pill ${loan.status === 'pending' ? 'badge-subtle-warning' : loan.status === 'approved' ? 'badge-subtle-info' : loan.status === 'active' ? 'badge-subtle-success' : loan.status === 'paid' ? 'badge-subtle-primary' : 'badge-subtle-danger'}">
+                                        <i class="fas ${loan.status === 'approved' ? 'fa-check-circle' : loan.status === 'pending' ? 'fa-clock' : loan.status === 'active' ? 'fa-play-circle' : loan.status === 'paid' ? 'fa-check-circle' : 'fa-exclamation-triangle'} me-1"></i>
+                                        ${loan.status.charAt(0).toUpperCase() + loan.status.slice(1)}
+                                    </span>
+                                </td>
+                                <td class="py-3 d-none d-lg-table-cell">
+                                    ${loan.status === 'approved' || loan.status === 'active' || loan.status === 'overdue' ? `
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                                <div class="progress-bar ${loan.progress >= 80 ? 'bg-success' : loan.progress >= 50 ? 'bg-warning' : 'bg-danger'}" role="progressbar" style="width: ${loan.progress}%;" aria-valuenow="${loan.progress}" aria-valuemin="0" aria-valuemax="100"></div>
+                                            </div>
+                                            <span class="fw-bold text-900 small">${loan.progress}%</span>
+                                        </div>
+                                        <div class="text-600 small mt-1">
+                                            MK ${loan.total_paid.toLocaleString()} paid
+                                        </div>
+                                    ` : '<span class="text-600 small">-</span>'}
+                                </td>
+                                <td class="py-3 d-none d-lg-table-cell">
+                                    ${loan.next_payment_date ? `
+                                        <div class="fw-semi-bold text-900">${new Date(loan.next_payment_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
+                                        <div class="text-600 small">MK ${loan.monthly_payment.toLocaleString()}</div>
+                                    ` : '<span class="text-600 small">-</span>'}
+                                </td>
+                                <td class="py-3 pe-4">
+                                    <div class="d-flex gap-1 flex-wrap">
+                                        ${loan.status === 'pending' ? `
+                                            <button class="btn btn-outline-danger rounded-pill px-1 py-0" onclick="event.stopPropagation(); unsubmitLoan(${loan.loan_id})" data-bs-toggle="tooltip" data-bs-placement="top" title="Unsubmit Loan" style="font-size: 0.7rem;">
+                                                <i class="fas fa-trash fs-10"></i> <span class="d-none d-sm-inline">Unsubmit</span>
+                                            </button>
+                                        ` : ''}
+                                        ${loan.status === 'approved' || loan.status === 'active' || loan.status === 'overdue' ? `
+                                            <button class="btn btn-primary rounded-pill px-1 py-0" onclick="event.stopPropagation(); makePayment(${loan.loan_id})" data-bs-toggle="tooltip" data-bs-placement="top" title="Make Payment" style="font-size: 0.7rem;">
+                                                <i class="fas fa-credit-card fs-10"></i> <span class="d-none d-sm-inline">Pay</span>
+                                            </button>
+                                        ` : ''}
+                                        <button class="btn btn-outline-success rounded-pill px-1 py-0" onclick="event.stopPropagation(); downloadReceipt(${loan.loan_id})" data-bs-toggle="tooltip" data-bs-placement="top" title="Download Receipt" style="font-size: 0.7rem;">
+                                            <i class="fas fa-download fs-10"></i> <span class="d-none d-sm-inline">Receipt</span>
+                                        </button>
+                                        <button class="btn btn-outline-info rounded-pill px-1 py-0" onclick="event.stopPropagation(); viewLoanDetails(${loan.loan_id})" data-bs-toggle="tooltip" data-bs-placement="top" title="View Details" style="font-size: 0.7rem;">
+                                            <i class="fas fa-eye fs-10"></i> <span class="d-none d-sm-inline">Details</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('');
+                        loansTableBody.innerHTML = rows;
+                    } else {
+                        loansTableBody.innerHTML = `
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <i class="bi bi-file-earmark-x text-muted" style="font-size: 3rem;"></i>
+                                    <h5 class="mt-3 text-muted">No loans found</h5>
+                                    <p class="text-muted">Try adjusting your search or filter criteria.</p>
+                                </td>
+                            </tr>
+                        `;
+                    }
 
-                    loanCards.forEach(card => {
-                        const status = card.getAttribute('data-status');
-                        const id = card.getAttribute('data-id');
-                        const branch = card.getAttribute('data-branch').toLowerCase();
-                        const amount = card.getAttribute('data-amount');
+                    // Update pagination
+                    if (data.pagination && data.pagination.num_pages > 1) {
+                        const paginationHtml = `
+                            <nav aria-label="Loans pagination">
+                                <ul class="pagination pagination-sm">
+                                    ${data.pagination.has_previous ? `<li class="page-item"><a class="page-link" href="#" data-page="${data.pagination.previous_page_number}">Previous</a></li>` : ''}
+                                    ${data.pagination.page_range.map(pageNum => `
+                                        <li class="page-item ${pageNum === data.pagination.page_number ? 'active' : ''}">
+                                            <a class="page-link" href="#" data-page="${pageNum}">${pageNum}</a>
+                                        </li>
+                                    `).join('')}
+                                    ${data.pagination.has_next ? `<li class="page-item"><a class="page-link" href="#" data-page="${data.pagination.next_page_number}">Next</a></li>` : ''}
+                                </ul>
+                            </nav>
+                            <div class="text-center mt-2 text-muted small">
+                                Page ${data.pagination.page_number} of ${data.pagination.num_pages} • Showing ${data.loans.length} of ${data.statistics.summary.total_loans} loans
+                            </div>
+                        `;
+                        paginationContainer.innerHTML = paginationHtml;
+                        paginationContainer.style.display = 'block';
+                    } else {
+                        paginationContainer.style.display = 'none';
+                    }
 
-                        const matchesSearch = !searchTerm ||
-                            id.includes(searchTerm) ||
-                            branch.includes(searchTerm) ||
-                            status.includes(searchTerm) ||
-                            amount.includes(searchTerm);
+                    // Update filter button counts
+                    if (data.statistics && data.statistics.summary) {
+                        const counts = {
+                            all: data.statistics.summary.total_loans,
+                            pending: data.statistics.summary.pending_loans,
+                            active: data.statistics.summary.active_loans,
+                            paid: data.statistics.summary.completed_loans,
+                            overdue: data.statistics.summary.overdue_loans
+                        };
 
-                        const matchesFilter = activeFilter === 'all' || status === activeFilter;
+                        Object.keys(counts).forEach(status => {
+                            const button = document.querySelector(`[data-filter="${status}"]`);
+                            if (button) {
+                                const text = status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1);
+                                button.innerHTML = `${text} (${counts[status] || 0})`;
+                            }
+                        });
+                    }
 
-                        card.style.display = matchesSearch && matchesFilter ? 'block' : 'none';
+                    // Re-initialize tooltips for new elements
+                    try {
+                        if (typeof bootstrap !== 'undefined') {
+                            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+                            tooltipTriggerList.map(function (tooltipTriggerEl) {
+                                return new bootstrap.Tooltip(tooltipTriggerEl);
+                            });
+                        }
+                    } catch (e) {
+                        console.warn('Tooltip re-init skipped:', e);
+                    }
+                }
+
+                function fetchLoans(params = {}) {
+                    // Show loading state
+                    loansTableBody.innerHTML = loadingSpinner;
+
+                    // Get current URL parameters
+                    const urlParams = new URLSearchParams(window.location.search);
+
+                    // Update with new parameters
+                    Object.keys(params).forEach(key => {
+                        if (params[key]) {
+                            urlParams.set(key, params[key]);
+                        } else {
+                            urlParams.delete(key);
+                        }
+                    });
+
+                    // Make AJAX request
+                    fetch(`${window.location.pathname}?${urlParams.toString()}`, {
+                        method: 'GET',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRFToken': getCsrfToken()
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        updateLoansTable(data);
+                        // Update URL without page reload
+                        window.history.replaceState({}, '', `${window.location.pathname}?${urlParams.toString()}`);
+                    })
+                    .catch(error => {
+                        console.error('Error fetching loans:', error);
+                        loansTableBody.innerHTML = `
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                                    <h5 class="mt-3 text-danger">Error loading loans</h5>
+                                    <p class="text-muted">Please try again later.</p>
+                                </td>
+                            </tr>
+                        `;
                     });
                 }
 
-                // Search functionality (guard if input missing)
+                // Search functionality with debouncing
                 if (searchInput) {
-                    searchInput.addEventListener('input', filterLoans);
+                    searchInput.addEventListener('input', function() {
+                        clearTimeout(searchTimeout);
+                        searchTimeout = setTimeout(() => {
+                            fetchLoans({ search: this.value, page: 1 });
+                        }, 300); // 300ms debounce
+                    });
                 }
 
                 // Filter functionality
@@ -763,10 +1304,73 @@
                         button.addEventListener('click', function() {
                             filterButtons.forEach(btn => btn.classList.remove('active'));
                             this.classList.add('active');
-                            filterLoans();
+                            const status = this.getAttribute('data-filter');
+                            fetchLoans({ status: status, page: 1 });
                         });
                     });
                 }
+
+                // Initialize search input and filter buttons from URL parameters
+                document.addEventListener('DOMContentLoaded', function() {
+                    const urlParams = new URLSearchParams(window.location.search);
+
+                    // Set search input value
+                    const searchParam = urlParams.get('search');
+                    if (searchParam && searchInput) {
+                        searchInput.value = searchParam;
+                    }
+
+                    // Set active filter button
+                    const statusParam = urlParams.get('status') || 'all';
+                    const activeButton = document.querySelector(`[data-filter="${statusParam}"]`);
+                    if (activeButton) {
+                        filterButtons.forEach(btn => btn.classList.remove('active'));
+                        activeButton.classList.add('active');
+                    }
+
+                    // Set sorting state
+                    const sortParam = urlParams.get('sort');
+                    const orderParam = urlParams.get('order');
+                    if (sortParam) {
+                        currentSort.field = sortParam;
+                        currentSort.order = orderParam || 'asc';
+                        const sortHeader = document.querySelector(`[data-sort="${sortParam}"]`);
+                        if (sortHeader) {
+                            sortHeader.classList.add(currentSort.order === 'asc' ? 'sort-asc' : 'sort-desc');
+                        }
+                    }
+                });
+
+                // Table Sorting Functionality with AJAX
+                let currentSort = {};
+                const sortableHeaders = document.querySelectorAll('.sortable');
+
+                sortableHeaders.forEach(header => {
+                    header.addEventListener('click', function() {
+                        const sortKey = this.getAttribute('data-sort');
+
+                        // Toggle sort direction
+                        if (currentSort.field === sortKey) {
+                            currentSort.order = currentSort.order === 'asc' ? 'desc' : 'asc';
+                        } else {
+                            currentSort.field = sortKey;
+                            currentSort.order = 'asc';
+                        }
+
+                        // Remove sort classes from all headers
+                        sortableHeaders.forEach(h => h.classList.remove('sort-asc', 'sort-desc'));
+
+                        // Add sort class to current header
+                        this.classList.add(currentSort.order === 'asc' ? 'sort-asc' : 'sort-desc');
+
+                        // Fetch sorted data
+                        fetchLoans({
+                            sort: currentSort.field,
+                            order: currentSort.order,
+                            page: 1
+                        });
+                    });
+                });
                 </script>
 
                 <!-- Confirmation Modals -->

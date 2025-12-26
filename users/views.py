@@ -959,7 +959,7 @@ def user_dashboard(request):
 			'amountPaid': float(loan.amount_paid or 0),
 			'remainingBalance': float(loan.remaining_balance or 0),
 			'durationWeeks': int(loan.original_duration_weeks or 0),
-			'startDate': loan.applied_at.date() if loan.applied_at else None,
+			'startDate': loan.approved_at.date() if loan.approved_at else None,
 			'nextPaymentDue': loan.due_date,
 		})
 
