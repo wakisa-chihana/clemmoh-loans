@@ -10,66 +10,53 @@
 
           {% include "systems_users/includes/script.html" %}
 
-          <!-- Modern Profile Cover + Header (inspired by X / Facebook) -->
-          <div class="card mb-3 overflow-hidden">
-            <div class="profile-cover position-relative" style="height: 220px; background: linear-gradient(90deg,#0d6efd22,#6f42c122), url('{% static "assets/img/cover/cover-default.jpg" %}') center/cover;">
-              <div class="cover-overlay" style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.08),rgba(0,0,0,0.18));"></div>
-            </div>
-            <div class="card-body pt-0">
-              <div class="row align-items-center">
-                <div class="col-auto" style="margin-top: -48px;">
-                  <div class="avatar avatar-6xl border border-white" style="width:96px;height:96px;overflow:hidden;">
-                    {% if user_data.user.profile_picture_url %}
-                      <img class="rounded-circle" src="{{ user_data.user.profile_picture_url }}" alt="Profile Picture" style="width:100%;height:100%;object-fit:cover;" />
-                    {% else %}
-                      <img class="rounded-circle" src="{% static 'assets/img/team/avatar.png' %}" alt="User Avatar" style="width:100%;height:100%;object-fit:cover;" />
-                    {% endif %}
-                  </div>
-                </div>
-                <div class="col">
-                  <div class="d-flex align-items-start justify-content-between">
-                    <div>
-                      <h3 class="mb-0">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</h3>
-                      <h5 class="fs-9 fw-normal">Loan User</h5>
-                      <p class="text-500">Malawi</p>
-                      <div class="mt-2 d-flex gap-2">
-                        {% if user_data.user.is_verified %}
-                          <span class="badge bg-success">Verified</span>
-                        {% else %}
-                          <span class="badge bg-warning text-dark">Pending verification</span>
-                        {% endif %}
-                        <span class="badge bg-primary">{{ user_data.user.credit_score }} Credit Score</span>
-                        <span class="badge bg-info text-dark">{{ user_data.user.gamification_points }} Points</span>
-                      </div>
-                    </div>
-                    <div class="text-end">
-                      <button class="btn btn-falcon-primary btn-sm px-3" type="button">Loans</button>
-                      <button class="btn btn-falcon-default btn-sm px-3 ms-2" type="button">Message</button>
-                      <div class="border-bottom border-dashed my-4 d-lg-none"></div>
-                      <div class="mt-2 small text-muted">See loans ({{ user_data.stats.total_loans }})</div>
-                    </div>
-                  </div>
-                </div>
+          <!-- Modern Profile Cover + Header (inspired by Falcon) -->
+          <div class="card mb-3">
+            <div class="card-header position-relative min-vh-25 mb-7">
+              <div class="bg-holder rounded-3 rounded-bottom-0" style="background-image:url('{% static "assets/img/generic/4.jpg" %}');"></div><!--/.bg-holder-->
+              <div class="avatar avatar-5xl avatar-profile">
+                {% if user_data.user.profile_picture_url %}
+                  <img class="rounded-circle img-thumbnail shadow-sm" src="{{ user_data.user.profile_picture_url }}" width="200" alt="" />
+                {% else %}
+                  <img class="rounded-circle img-thumbnail shadow-sm" src="{% static 'assets/img/team/2.jpg' %}" width="200" alt="" />
+                {% endif %}
               </div>
-              <!-- Social / actions (inspired by social profile) -->
-              <div class="d-flex align-items-center justify-content-between mt-3">
-                <div class="d-flex gap-3">
-                  <a class="text-decoration-none text-muted" href="https://x.com/" target="_blank" rel="noopener"><i class="fab fa-x twitter me-1"></i> X</a>
-                  <a class="text-decoration-none text-muted" href="https://facebook.com/" target="_blank" rel="noopener"><i class="fab fa-facebook me-1"></i> Facebook</a>
+            </div>
+            <div class="card-body">
+              <div class="row">
+                <div class="col-lg-8">
+                  <h4 class="mb-1">{{ user_data.user.first_name }} {{ user_data.user.last_name }}{% if user_data.user.is_verified %}<span data-bs-toggle="tooltip" data-bs-placement="right" title="Verified"><small class="fa fa-check-circle text-primary" data-fa-transform="shrink-4 down-2"></small></span>{% endif %}</h4>
+                  <h5 class="fs-9 fw-normal">Loan User</h5>
+                  <p class="text-500">Malawi</p>
+                  <button class="btn btn-falcon-primary btn-sm px-3" type="button">Loans</button>
+                  <button class="btn btn-falcon-default btn-sm px-3 ms-2" type="button">Message</button>
+                  <div class="border-bottom border-dashed my-4 d-lg-none"></div>
                 </div>
-                <div class="d-flex gap-3">
-                  <div class="text-center">
-                    <div class="h5 mb-0">{{ user_data.stats.total_loans }}</div>
-                    <div class="small text-muted">Loans</div>
-                  </div>
-                  <div class="text-center">
-                    <div class="h5 mb-0">MK {{ user_data.stats.total_borrowed|floatformat:0 }}</div>
-                    <div class="small text-muted">Borrowed</div>
-                  </div>
-                  <div class="text-center">
-                    <div class="h5 mb-0">MK {{ user_data.stats.total_paid|floatformat:0 }}</div>
-                    <div class="small text-muted">Paid</div>
-                  </div>
+                <div class="col ps-2 ps-lg-3">
+                  <a class="d-flex align-items-center mb-2" href="#">
+                    <span class="fas fa-file-invoice-dollar fs-6 me-2 text-700" data-fa-transform="grow-2"></span>
+                    <div class="flex-1">
+                      <h6 class="mb-0">See loans ({{ user_data.stats.total_loans }})</h6>
+                    </div>
+                  </a>
+                  <a class="d-flex align-items-center mb-2" href="#">
+                    <span class="fas fa-building fs-6 me-2 text-700" data-fa-transform="grow-2"></span>
+                    <div class="flex-1">
+                      <h6 class="mb-0">Clemmoh Loans</h6>
+                    </div>
+                  </a>
+                  <a class="d-flex align-items-center mb-2" href="#">
+                    <span class="fas fa-credit-card fs-6 me-2 text-700" data-fa-transform="grow-2"></span>
+                    <div class="flex-1">
+                      <h6 class="mb-0">Borrowed MK {{ user_data.stats.total_borrowed|floatformat:0 }}</h6>
+                    </div>
+                  </a>
+                  <a class="d-flex align-items-center mb-2" href="#">
+                    <span class="fas fa-check-circle fs-6 me-2 text-700" data-fa-transform="grow-2"></span>
+                    <div class="flex-1">
+                      <h6 class="mb-0">Paid MK {{ user_data.stats.total_paid|floatformat:0 }}</h6>
+                    </div>
+                  </a>
                 </div>
               </div>
             </div>

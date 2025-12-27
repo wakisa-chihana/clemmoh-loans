@@ -31,6 +31,62 @@
     position: relative;
     z-index: 1100;
 }
+
+/* Cover image and avatar styles */
+.cover-image {
+    position: relative;
+    height: 200px;
+    background-size: cover;
+    background-position: center;
+    border-radius: 0.375rem 0.375rem 0 0;
+}
+
+.cover-image-file-input {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: rgba(0, 0, 0, 0.5);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.cover-image:hover .cover-image-file-input {
+    opacity: 1;
+}
+
+.avatar-profile {
+    position: absolute;
+    bottom: -60px;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 4px solid white;
+}
+
+.overlay-icon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    cursor: pointer;
+}
+
+.avatar-profile:hover .overlay-icon {
+    opacity: 1;
+}
+
+.sticky-sidebar {
+    position: sticky;
+    top: 20px;
+}
 </style>
 {% block content %}
 
@@ -50,57 +106,30 @@
               </div>
           {% endif %}
 
-          <!-- Account Overview -->
-          <div class="row g-3 mt-3">
-              <div class="col-12 col-lg-4">
-                  <div class="card h-100 card-improved stagger-1">
-                      <div class="card-body">
-                          <div class="d-flex align-items-center">
-                              <div class="me-3">
-                                  <div class="dash-icon bg-soft primary"><i class="bi bi-person-fill"></i></div>
-                              </div>
-                              <div>
-                                  <h6 class="mb-1">Account Status</h6>
-                                  <div class="h6 mb-0">
-                                      {% if user_data.user.is_verified %}
-                                          <span class="badge bg-success">Verified</span>
-                                      {% else %}
-                                          <span class="badge bg-warning">Unverified</span>
-                                      {% endif %}
-                                  </div>
-                                  <small class="small-muted">Member since {{ user_data.user.date_joined|date:'M Y' }}</small>
-                              </div>
+          <!-- Cover Photo and Avatar Section -->
+          <div class="row">
+              <div class="col-12">
+                  <div class="card mb-3 btn-reveal-trigger">
+                      <div class="card-header position-relative min-vh-25 mb-8">
+                          <div class="cover-image">
+                              <div class="bg-holder rounded-3 rounded-bottom-0" style="background-image:url({% static 'apps/assets/img/generic/4.jpg' %});"></div>
+                              <input class="d-none" id="upload-cover-image" type="file" />
+                              <label class="cover-image-file-input" for="upload-cover-image">
+                                  <span class="fas fa-camera me-2"></span>
+                                  <span>Change cover photo</span>
+                              </label>
                           </div>
-                      </div>
-                  </div>
-              </div>
-              <div class="col-12 col-lg-4">
-                  <div class="card h-100 card-improved stagger-2">
-                      <div class="card-body">
-                          <div class="d-flex align-items-center">
-                              <div class="me-3">
-                                  <div class="dash-icon bg-soft success"><i class="bi bi-shield-check"></i></div>
-                              </div>
-                              <div>
-                                  <h6 class="mb-1">Security</h6>
-                                  <div class="h6 mb-0">{{ user_data.devices|length }} Device{{ user_data.devices|pluralize }}</div>
-                                  <small class="small-muted">Active sessions</small>
-                              </div>
-                          </div>
-                      </div>
-                  </div>
-              </div>
-              <div class="col-12 col-lg-4">
-                  <div class="card h-100 card-improved stagger-3">
-                      <div class="card-body">
-                          <div class="d-flex align-items-center">
-                              <div class="me-3">
-                                  <div class="dash-icon bg-soft info"><i class="bi bi-envelope"></i></div>
-                              </div>
-                              <div>
-                                  <h6 class="mb-1">Email Changes</h6>
-                                  <div class="h6 mb-0">{{ user_data.pending_email_changes|length }} Pending</div>
-                                  <small class="small-muted">Email updates</small>
+                          <div class="avatar avatar-5xl avatar-profile shadow-sm img-thumbnail rounded-circle">
+                              <div class="h-100 w-100 rounded-circle overflow-hidden position-relative">
+                                  <img src="{% static 'apps/assets/img/team/2.jpg' %}" width="200" alt="" data-dz-thumbnail="data-dz-thumbnail" />
+                                  <input class="d-none" id="profile-image" type="file" />
+                                  <label class="mb-0 overlay-icon d-flex flex-center" for="profile-image">
+                                      <span class="bg-holder overlay overlay-0"></span>
+                                      <span class="z-1 text-white dark__text-white text-center fs-10">
+                                          <span class="fas fa-camera"></span>
+                                          <span class="d-block">Update</span>
+                                      </span>
+                                  </label>
                               </div>
                           </div>
                       </div>
@@ -108,119 +137,103 @@
               </div>
           </div>
 
-          <!-- Change Password Section -->
-          <div class="row g-3 mb-4 mt-4">
-              <div class="col-12 col-lg-6">
-                  <div class="card h-100 border-0 shadow-sm stack-top">
-                      <div class="card-header bg-white">
-                          <h5 class="mb-0"><i class="bi bi-key me-2"></i>Change Password</h5>
+          <!-- Main Content -->
+          <div class="row g-0">
+              <div class="col-lg-8 pe-lg-2">
+                  <!-- Profile Settings -->
+                  <div class="card mb-3">
+                      <div class="card-header">
+                          <h5 class="mb-0">Profile Settings</h5>
                       </div>
-                      <div class="card-body">
+                      <div class="card-body bg-body-tertiary">
                           <form method="post" action="{% url 'users:account_settings' %}">
                               {% csrf_token %}
-                              <input type="hidden" name="change_password" value="1">
-                              <div class="mb-3">
-                                  <label for="current_password" class="form-label">Current Password</label>
-                                  <input type="password" class="form-control" id="current_password" name="current_password" required>
+                              <input type="hidden" name="update_profile" value="1">
+                              <div class="row g-3">
+                                  <div class="col-lg-6">
+                                      <label class="form-label" for="first_name">First Name</label>
+                                      <input class="form-control" id="first_name" name="first_name" type="text" value="{{ user_data.user.first_name|default:'' }}" />
+                                  </div>
+                                  <div class="col-lg-6">
+                                      <label class="form-label" for="last_name">Last Name</label>
+                                      <input class="form-control" id="last_name" name="last_name" type="text" value="{{ user_data.user.last_name|default:'' }}" />
+                                  </div>
+                                  <div class="col-lg-6">
+                                      <label class="form-label" for="email">Email</label>
+                                      <input class="form-control" id="email" name="email" type="email" value="{{ user_data.user.email }}" readonly />
+                                  </div>
+                                  <div class="col-lg-6">
+                                      <label class="form-label" for="phone">Phone</label>
+                                      <input class="form-control" id="phone" name="phone" type="text" value="{{ user_data.user.phone_number|default:'' }}" />
+                                  </div>
+                                  <div class="col-lg-12">
+                                      <label class="form-label" for="intro">Intro</label>
+                                      <textarea class="form-control" id="intro" name="intro" cols="30" rows="13">{{ user_data.user.bio|default:'' }}</textarea>
+                                  </div>
+                                  <div class="col-12 d-flex justify-content-end">
+                                      <button class="btn btn-primary" type="submit">Update</button>
+                                  </div>
                               </div>
-                              <div class="mb-3">
-                                  <label for="new_password" class="form-label">New Password</label>
-                                  <input type="password" class="form-control" id="new_password" name="new_password" required minlength="8">
-                                  <div class="form-text">Password must be at least 8 characters long.</div>
-                              </div>
-                              <div class="mb-3">
-                                  <label for="confirm_password" class="form-label">Confirm New Password</label>
-                                  <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="8">
-                              </div>
-                              <button type="submit" class="btn btn-primary">Change Password</button>
                           </form>
                       </div>
                   </div>
-              </div>
 
-              <!-- Change Email Section -->
-              <div class="col-12 col-lg-6">
-                  <div class="card h-100 border-0 shadow-sm stack-top">
-                      <div class="card-header bg-white">
-                          <h5 class="mb-0"><i class="bi bi-envelope me-2"></i>Change Email Address</h5>
+                  <!-- Change Password Section -->
+                  <div class="card mb-3">
+                      <div class="card-header">
+                          <h5 class="mb-0">Change Password</h5>
                       </div>
-                      <div class="card-body">
-                          <div class="mb-3">
-                              <label for="email" class="form-label">Email Address</label>
-                              <div class="input-group">
-                                  <input type="email" class="form-control" id="email" value="{{ user_data.user.email }}" readonly>
-                                  <button class="btn btn-outline-primary" type="button" onclick="openEmailChangeModal()">
-                                      <i class="bi bi-pencil me-1"></i>Change
-                                  </button>
-                              </div>
-                          </div>
-                          {% comment %} Check for pending email change {% endcomment %}
-                          {% for verification in user_data.pending_email_changes %}
-                              {% if verification.metadata.new_email %}
-                              <div class="alert alert-info">
-                                  <small>
-                                      <i class="bi bi-info-circle me-1"></i>
-                                      Verification email sent to {{ verification.metadata.new_email }}.
-                                      Please check your email to complete the change.
-                                  </small>
-                              </div>
-                              {% endif %}
-                          {% endfor %}
-
-                          <!-- Two-Factor Authentication Toggle -->
-                          <div class="mt-5 pt-3 border-top">
-                              <form method="post" action="{% url 'users:account_settings' %}">
-                                  {% csrf_token %}
-                                  <input type="hidden" name="toggle_2fa" value="1">
-                                  <div class="d-flex align-items-center justify-content-between">
-                                      <label for="2faToggle" class="form-check-label mb-0"><i class="bi bi-shield-lock me-2"></i>Two-Factor Authentication</label>
-                                      <div class="form-check form-switch mb-0">
-                                          <input class="form-check-input" type="checkbox" id="2faToggle" {% if user_data.user.two_factor_enabled %}checked{% endif %} onchange="update2FA(this)">
-                                      </div>
+                      <div class="card-body bg-body-tertiary">
+                          <form method="post" action="{% url 'users:account_settings' %}">
+                              {% csrf_token %}
+                              <input type="hidden" name="change_password" value="1">
+                              <div class="row g-3">
+                                  <div class="col-12">
+                                      <label for="current_password" class="form-label">Old Password</label>
+                                      <input type="password" class="form-control" id="current_password" name="current_password" required>
                                   </div>
-                              </form>
-                          </div>
+                                  <div class="col-12">
+                                      <label for="new_password" class="form-label">New Password</label>
+                                      <input type="password" class="form-control" id="new_password" name="new_password" required minlength="8">
+                                      <div class="form-text">Password must be at least 8 characters long.</div>
+                                  </div>
+                                  <div class="col-12">
+                                      <label for="confirm_password" class="form-label">Confirm Password</label>
+                                      <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="8">
+                                  </div>
+                                  <div class="col-12 d-flex justify-content-end">
+                                      <button type="submit" class="btn btn-primary">Update Password</button>
+                                  </div>
+                              </div>
+                          </form>
                       </div>
                   </div>
-              </div>
-          </div>
 
-          <!-- Device Management Section -->
-          <div class="row g-3 mb-4">
-              <div class="col-12">
-                  <div class="card h-100 border-0 shadow-sm">
-                      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                          <h5 class="mb-0"><i class="bi bi-device-desktop me-2"></i>Device Management</h5>
-                          <small class="text-muted">Manage devices that have accessed your account</small>
+                  <!-- Device Management Section -->
+                  <div class="card mb-3">
+                      <div class="card-header">
+                          <h5 class="mb-0">Device Management</h5>
                       </div>
-                      <div class="card-body">
+                      <div class="card-body bg-body-tertiary">
                           {% if user_data.devices %}
-                          <div class="table-responsive">
-                              <table class="table table-hover">
-                                  <thead class="table-light">
-                                      <tr>
-                                          <th>Device Name</th>
-                                          <th>Type</th>
-                                          <th>Operating System</th>
-                                          <th>Browser</th>
-                                          <th>IP Address</th>
-                                          <th>Last Seen</th>
-                                          <th>Status</th>
-                                          <th>Actions</th>
-                                      </tr>
-                                  </thead>
-                              </table>
-                              <div style="max-height: 400px; overflow-y: auto;">
-                                  <table class="table table-hover mb-0">
+                              <div class="table-responsive">
+                                  <table class="table table-hover">
+                                      <thead class="table-light">
+                                          <tr>
+                                              <th>Device Name</th>
+                                              <th>Type</th>
+                                              <th>Operating System</th>
+                                              <th>Browser</th>
+                                              <th>IP Address</th>
+                                              <th>Last Seen</th>
+                                              <th>Status</th>
+                                              <th>Actions</th>
+                                          </tr>
+                                      </thead>
                                       <tbody>
                                           {% for device in user_data.devices %}
                                           <tr>
-                                              <td>
-                                                  {{ device.device_name|default:"Unknown Device" }}
-                                                  {% if device.session_key == user_data.current_session_key %}
-                                                      <span class="badge bg-primary ms-2">Current Device</span>
-                                                  {% endif %}
-                                              </td>
+                                              <td>{{ device.device_name|default:"Unknown Device" }}</td>
                                               <td>{{ device.device_type|default:"Unknown" }}</td>
                                               <td>{{ device.os|default:"Unknown" }} {{ device.os_version|default:"" }}</td>
                                               <td>{{ device.browser|default:"Unknown" }} {{ device.browser_version|default:"" }}</td>
@@ -258,61 +271,150 @@
                                       </tbody>
                                   </table>
                               </div>
-                          </div>
                           {% else %}
-                          <div class="text-center py-5">
-                              <i class="bi bi-device-desktop text-muted" style="font-size: 3rem;"></i>
-                              <h6 class="text-muted mt-3">No devices found</h6>
-                              <p class="text-muted">Your device activity will appear here.</p>
-                          </div>
+                              <div class="text-center py-5">
+                                  <i class="bi bi-device-desktop text-muted" style="font-size: 3rem;"></i>
+                                  <h6 class="text-muted mt-3">No devices found</h6>
+                                  <p class="text-muted">Your device activity will appear here.</p>
+                              </div>
                           {% endif %}
                       </div>
                   </div>
               </div>
-          </div>
 
-          <!-- Security Tips Section -->
-          <div class="row g-3 mb-4">
-              <div class="col-12">
-                  <div class="card h-100 border-0 shadow-sm">
-                      <div class="card-header bg-white">
-                          <h5 class="mb-0"><i class="bi bi-shield-check me-2"></i>Security Tips</h5>
+              <div class="col-lg-4 ps-lg-2">
+                  <div class="sticky-sidebar">
+                      <!-- Account Overview -->
+                      <div class="card mb-3 overflow-hidden">
+                          <div class="card-header">
+                              <h5 class="mb-0">Account Overview</h5>
+                          </div>
+                          <div class="card-body bg-body-tertiary">
+                              <div class="d-flex align-items-center mb-3">
+                                  <div class="me-3">
+                                      <div class="dash-icon bg-soft primary"><i class="bi bi-person-fill"></i></div>
+                                  </div>
+                                  <div>
+                                      <h6 class="mb-1">Account Status</h6>
+                                      <div class="h6 mb-0">
+                                          {% if user_data.user.is_verified %}
+                                              <span class="badge bg-success">Verified</span>
+                                          {% else %}
+                                              <span class="badge bg-warning">Unverified</span>
+                                          {% endif %}
+                                      </div>
+                                      <small class="small-muted">Member since {{ user_data.user.date_joined|date:'M Y' }}</small>
+                                  </div>
+                              </div>
+                              <div class="d-flex align-items-center mb-3">
+                                  <div class="me-3">
+                                      <div class="dash-icon bg-soft success"><i class="bi bi-shield-check"></i></div>
+                                  </div>
+                                  <div>
+                                      <h6 class="mb-1">Security</h6>
+                                      <div class="h6 mb-0">{{ user_data.devices|length }} Device{{ user_data.devices|pluralize }}</div>
+                                      <small class="small-muted">Active sessions</small>
+                                  </div>
+                              </div>
+                              <div class="d-flex align-items-center">
+                                  <div class="me-3">
+                                      <div class="dash-icon bg-soft info"><i class="bi bi-envelope"></i></div>
+                                  </div>
+                                  <div>
+                                      <h6 class="mb-1">Email Changes</h6>
+                                      <div class="h6 mb-0">{{ user_data.pending_email_changes|length }} Pending</div>
+                                      <small class="small-muted">Email updates</small>
+                                  </div>
+                              </div>
+                          </div>
                       </div>
-                      <div class="card-body">
-                          <div class="row g-3">
-                              <div class="col-12 col-md-6">
-                                  <div class="d-flex">
-                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
-                                      <div>
-                                          <h6>Use a strong password</h6>
-                                          <p class="text-muted small mb-0">Combine uppercase, lowercase, numbers, and symbols. Avoid using the same password across multiple sites.</p>
-                                      </div>
+
+                      <!-- Change Email Section -->
+                      <div class="card mb-3">
+                          <div class="card-header">
+                              <h5 class="mb-0">Change Email Address</h5>
+                          </div>
+                          <div class="card-body bg-body-tertiary">
+                              <div class="mb-3">
+                                  <label for="email" class="form-label">Email Address</label>
+                                  <div class="input-group">
+                                      <input type="email" class="form-control" id="email" value="{{ user_data.user.email }}" readonly>
+                                      <button class="btn btn-outline-primary" type="button" onclick="openEmailChangeModal()">
+                                          <i class="bi bi-pencil me-1"></i>Change
+                                      </button>
                                   </div>
                               </div>
-                              <div class="col-12 col-md-6">
-                                  <div class="d-flex">
-                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
-                                      <div>
-                                          <h6>Monitor your devices</h6>
-                                          <p class="text-muted small mb-0">Regularly check the devices that have accessed your account and revoke access for unknown devices.</p>
+                              {% for verification in user_data.pending_email_changes %}
+                                  {% if verification.metadata.new_email %}
+                                  <div class="alert alert-info">
+                                      <small>
+                                          <i class="bi bi-info-circle me-1"></i>
+                                          Verification email sent to {{ verification.metadata.new_email }}.
+                                          Please check your email to complete the change.
+                                      </small>
+                                  </div>
+                                  {% endif %}
+                              {% endfor %}
+
+                              <!-- Two-Factor Authentication Toggle -->
+                              <div class="mt-3 pt-3 border-top">
+                                  <form method="post" action="{% url 'users:account_settings' %}">
+                                      {% csrf_token %}
+                                      <input type="hidden" name="toggle_2fa" value="1">
+                                      <div class="d-flex align-items-center justify-content-between">
+                                          <label for="2faToggle" class="form-check-label mb-0">
+                                              <i class="bi bi-shield-lock me-2"></i>Two-Factor Authentication
+                                          </label>
+                                          <div class="form-check form-switch mb-0">
+                                              <input class="form-check-input" type="checkbox" id="2faToggle" {% if user_data.user.two_factor_enabled %}checked{% endif %} onchange="update2FA(this)">
+                                          </div>
+                                      </div>
+                                  </form>
+                              </div>
+                          </div>
+                      </div>
+
+                      <!-- Security Tips Section -->
+                      <div class="card mb-3">
+                          <div class="card-header">
+                              <h5 class="mb-0">Security Tips</h5>
+                          </div>
+                          <div class="card-body bg-body-tertiary">
+                              <div class="row g-3">
+                                  <div class="col-12">
+                                      <div class="d-flex">
+                                          <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                          <div>
+                                              <h6>Use a strong password</h6>
+                                              <p class="text-muted small mb-0">Combine uppercase, lowercase, numbers, and symbols. Avoid using the same password across multiple sites.</p>
+                                          </div>
                                       </div>
                                   </div>
-                              </div>
-                              <div class="col-12 col-md-6">
-                                  <div class="d-flex">
-                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
-                                      <div>
-                                          <h6>Keep your email secure</h6>
-                                          <p class="text-muted small mb-0">Use a strong password for your email account and enable two-factor authentication if available.</p>
+                                  <div class="col-12">
+                                      <div class="d-flex">
+                                          <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                          <div>
+                                              <h6>Monitor your devices</h6>
+                                              <p class="text-muted small mb-0">Regularly check the devices that have accessed your account and revoke access for unknown devices.</p>
+                                          </div>
                                       </div>
                                   </div>
-                              </div>
-                              <div class="col-12 col-md-6">
-                                  <div class="d-flex">
-                                      <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
-                                      <div>
-                                          <h6>Log out when using public devices</h6>
-                                          <p class="text-muted small mb-0">Always log out of your account when using shared or public computers.</p>
+                                  <div class="col-12">
+                                      <div class="d-flex">
+                                          <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                          <div>
+                                              <h6>Keep your email secure</h6>
+                                              <p class="text-muted small mb-0">Use a strong password for your email account and enable two-factor authentication if available.</p>
+                                          </div>
+                                      </div>
+                                  </div>
+                                  <div class="col-12">
+                                      <div class="d-flex">
+                                          <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
+                                          <div>
+                                              <h6>Log out when using public devices</h6>
+                                              <p class="text-muted small mb-0">Always log out of your account when using shared or public computers.</p>
+                                          </div>
                                       </div>
                                   </div>
                               </div>

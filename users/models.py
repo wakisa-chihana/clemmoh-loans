@@ -71,6 +71,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 	# AbstractBaseUser provides `password` field; keep naming compatible with schema
 	password_hash = models.TextField(db_column='password_hash', blank=True)
 	profile_picture = models.BinaryField(null=True, blank=True)
+	bio = models.TextField(blank=True, null=True)
 	is_active = models.BooleanField(default=True)
 	is_verified = models.BooleanField(default=False)
 	failed_logins = models.IntegerField(default=0)

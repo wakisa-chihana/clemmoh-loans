@@ -9,3 +9,16 @@
 python manage.py makemigrations; python manage.py migrate
 
 python.analysis.typeCheckingMode
+
+
+improve mobile view and the buttons should be possioned just like in pc view to achieve this use small fonts 
+
+
+
+use proper icons on See loans (9)
+Generic placeholder image
+Clemmoh Loans
+Generic placeholder image
+Borrowed MK 1912000
+Generic placeholder image
+Paid MK 708785

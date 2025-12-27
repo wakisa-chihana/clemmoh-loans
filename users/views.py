@@ -1661,6 +1661,24 @@ def account_settings(request):
 	user = request.user
 
 	if request.method == 'POST':
+		# Handle profile update
+		if 'update_profile' in request.POST:
+			first_name = request.POST.get('first_name', '').strip()
+			last_name = request.POST.get('last_name', '').strip()
+			phone = request.POST.get('phone', '').strip()
+			intro = request.POST.get('intro', '').strip()
+			
+			if not all([first_name, last_name]):
+				messages.error(request, 'First name and last name are required.')
+			else:
+				user.first_name = first_name
+				user.last_name = last_name
+				user.phone = phone
+				user.bio = intro
+				user.save()
+				messages.success(request, 'Profile updated successfully.')
+				return redirect('users:account_settings')
+		
 		# Handle password change
 		if 'change_password' in request.POST:
 			current_password = request.POST.get('current_password')
@@ -1782,6 +1800,7 @@ def account_settings(request):
 				'email': user.email,
 				'phone': user.phone,
 				'id_number': user.id_number,
+				'bio': user.bio,
 				'is_verified': user.is_verified,
 				'two_factor_enabled': user.two_factor_enabled,
 				'date_joined': user.created_at.date() if user.created_at else None,
