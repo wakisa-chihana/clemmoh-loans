@@ -372,6 +372,35 @@
                                     .transaction-item, .loan-item, .notification-item {
                                         font-size: 0.7rem !important;
                                     }
+                                    /* Remove min-width from summary cards to prevent overflow */
+                                    .col-6.col-md-3 .card {
+                                        min-width: auto !important;
+                                    }
+                                    /* Improve button touch targets on mobile */
+                                    .btn-sm {
+                                        padding: 0.5rem 0.75rem !important;
+                                        font-size: 0.75rem !important;
+                                        min-height: 2.5rem !important;
+                                    }
+                                    /* Adjust welcome alert for mobile */
+                                    .alert {
+                                        font-size: 0.85rem !important;
+                                        padding: 0.75rem 1rem !important;
+                                    }
+                                    /* Better spacing for list items on mobile */
+                                    .loan-item, .transaction-item, .notification-item {
+                                        padding: 1rem !important;
+                                        margin-bottom: 0.75rem !important;
+                                    }
+                                    /* Adjust summary card body for better fit */
+                                    .card-body {
+                                        padding: 1rem !important;
+                                    }
+                                    /* Make footer more prominent on mobile */
+                                    footer {
+                                        font-size: 0.7rem !important;
+                                        padding-top: 1.5rem !important;
+                                    }
                                 }
 
                                 /* General scroll on hover for other elements */
