@@ -124,6 +124,24 @@ input[type="number"] {
   border-color: #6366f1;
 }
 
+/* Disabled select styling */
+select:disabled {
+  background-color: #f9fafb !important;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Loading animation for select */
+@keyframes loadingPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+select option[value="Loading durations..."] {
+  animation: loadingPulse 1.5s ease-in-out infinite;
+  color: #6b7280;
+}
+
 /* Success modal */
 .modal-backdrop {
   position: fixed;
@@ -172,39 +190,241 @@ input[type="number"] {
 
 /* Toast notifications */
 .toast-notification {
-  background: #dc2626;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
   color: white;
   border-radius: 0.375rem;
   padding: 0.5rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 15px -3px rgba(220, 38, 38, 0.2), 0 4px 6px -2px rgba(220, 38, 38, 0.1);
   display: flex;
   align-items: start;
   gap: 0.5rem;
   max-width: 28rem;
   margin: 0.5rem auto;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
 }
 
 .toast-notification.success {
-  background: #16a34a;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  border-color: rgba(187, 247, 208, 0.3);
+  box-shadow: 0 10px 15px -3px rgba(22, 163, 74, 0.2), 0 4px 6px -2px rgba(22, 163, 74, 0.1);
+}
+
+.toast-notification.warning {
+  background: linear-gradient(135deg, #d97706 0%, #c2410c 100%);
+  border-color: rgba(254, 215, 170, 0.3);
+  box-shadow: 0 10px 15px -3px rgba(217, 119, 6, 0.2), 0 4px 6px -2px rgba(217, 119, 6, 0.1);
 }
 
 .toast-notification.info {
-  background: #2563eb;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: rgba(191, 219, 254, 0.3);
+  box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2), 0 4px 6px -2px rgba(37, 99, 235, 0.1);
 }
 
-/* Watermark for authenticity */
-.watermark {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-image: url("{% static 'web_files/img/clemo-loans-logo.png' %}");
-  background-repeat: repeat;
-  background-size: 150px 150px;
-  opacity: 0.05;
-  pointer-events: none;
-  z-index: 0;
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .min-h-screen {
+    min-height: auto;
+  }
+  
+  /* Reduce container padding for better space utilization while preserving margins */
+  .flex-grow.p-2.p-md-6.lg\:p-8 {
+    padding: 0 !important;
+  }
+  
+  /* Increase main container width to 98% for better space utilization on mobile */
+  .max-w-7xl.mx-auto {
+    width: 98% !important;
+    max-width: none !important;
+  } 
+  
+ 
+  .step-indicator {
+    padding: 0.25rem 0.5rem;
+  }
+  
+  .step-circle {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  
+  .step-circle svg {
+    width: 10px;
+    height: 10px;
+  }
+  
+  .step-indicator span {
+    font-size: 0.65rem;
+  }
+  
+  /* Adjust header for mobile */
+  header {
+    margin-bottom: 1rem !important;
+  }
+  
+  /* Reduce form step padding for more content space while maintaining readability */
+  .form-step {
+    padding: 1rem 0.25rem !important;
+  }
+  
+  /* Adjust card spacing */
+  .card {
+    margin-bottom: 1rem !important;
+  }
+  
+  /* Smaller font sizes for mobile */
+  .form-select, .form-control {
+    font-size: 0.8rem !important;
+    padding: 0.625rem 0.875rem !important;
+  }
+  
+  /* Make cards more compact on mobile */
+  .d-flex.align-items-center.gap-3.p-3 {
+    padding: 0.75rem !important;
+    gap: 0.75rem !important;
+  }
+  
+  /* Adjust modal for mobile */
+  .modal-content {
+    margin: 0.5rem !important;
+    max-width: none !important;
+  }
+}
+
+@media (max-width: 576px) {
+  /* Extra small screens */
+  .step-indicator span {
+    display: none; /* Hide text on very small screens */
+  }
+  
+  .step-indicator {
+    padding: 0.25rem;
+    min-width: 2rem;
+    justify-content: center;
+  }
+  
+  /* Stack header content */
+  .col-12.col-md-8, .col-12.col-md-4 {
+    padding: 1rem 0.25rem !important;
+  }
+  
+  /* Adjust toast positioning */
+  .fixed.inset-x-0.top-2 {
+    top: max(1rem, env(safe-area-inset-top, 1rem)) !important;
+    left: 1rem !important;
+    right: 1rem !important;
+  }
+  
+  /* Mobile toast enhancements */
+  .toast-notification {
+    max-width: none !important;
+    margin: 0.25rem !important;
+    padding: 0.75rem !important;
+    border-radius: 0.5rem !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.1) !important;
+    backdrop-filter: blur(12px) !important;
+  }
+  
+  .toast-notification .flex {
+    gap: 0.75rem !important;
+  }
+  
+  .toast-notification p:first-child {
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    margin-bottom: 0.125rem !important;
+  }
+  
+  .toast-notification p:last-child {
+    font-size: 0.8125rem !important;
+    line-height: 1.4 !important;
+  }
+  
+  .toast-notification button {
+    padding: 0.375rem !important;
+    margin: -0.25rem !important;
+    border-radius: 0.25rem !important;
+    min-width: 2rem !important;
+    min-height: 2rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: background-color 0.2s ease !important;
+  }
+  
+  .toast-notification button:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+  }
+  
+  .toast-notification svg {
+    flex-shrink: 0 !important;
+  }
+  
+  /* Toast slide-in animation for mobile */
+  .toast-notification {
+    animation: slideInFromTop 0.4s ease-out !important;
+  }
+  
+  @keyframes slideInFromTop {
+    from {
+      opacity: 0;
+      transform: translateY(-1rem) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  
+  /* Improve touch targets */
+  .toast-notification button svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+  
+  /* Better mobile text handling */
+  .toast-notification p:last-child {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto !important;
+  }
+  
+  /* Enhanced mobile animations */
+  .toast-notification {
+    transform-origin: top center !important;
+  }
+  
+  /* Prevent text selection on mobile */
+  .toast-notification * {
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+    user-select: none !important;
+  }
+  
+  .toast-notification button {
+    -webkit-user-select: auto !important;
+    -moz-user-select: auto !important;
+    -ms-user-select: auto !important;
+    user-select: auto !important;
+  }
+  
+  /* Even more compact cards on very small screens */
+  .d-flex.align-items-center.gap-3.p-3 {
+    padding: 0.5rem !important;
+    gap: 0.5rem !important;
+  }
+  
+  .flex-shrink-0.bg-primary.rounded.p-2 {
+    padding: 0.25rem !important;
+  }
+  
+  .flex-shrink-0.bg-primary.rounded.p-2 svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
 }
 </style>
 
@@ -244,17 +464,8 @@ input[type="number"] {
 <div id="toastContainer" style="position: fixed; top: 0.5rem; left: 0; right: 0; z-index: 9999; pointer-events: none;"></div>
 
 <div class="min-h-screen flex flex-col">
-  <div class="flex-grow p-3 md:p-6 lg:p-8">
+  <div class="flex-grow p-2 p-md-6 lg:p-8">
     <div class="max-w-7xl mx-auto">
-      <!-- Back Button -->
-      <div style="margin-bottom: 1rem;">
-        <a href="{% url 'loans:my_loans' %}" style="display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; background: linear-gradient(to bottom right, rgba(255,255,255,0.95), rgba(255,255,255,0.9), rgba(255,255,255,0.85)); backdrop-filter: blur(8px); border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid rgba(255, 255, 255, 0.3); color: #6366f1; transition: all 0.3s; text-decoration: none;" title="Go Back">
-          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
-          </svg>
-        </a>
-      </div>
-
       <!-- Network Status (if offline) -->
       <div id="networkStatus" class="network-status" style="display: none; margin-bottom: 1rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
@@ -269,10 +480,9 @@ input[type="number"] {
 
       <!-- Professional Header -->
       <header style="margin-bottom: 1rem;">
-        <div style="border-radius: 0.5rem; overflow: hidden; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb;">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0;">
-            <!-- Left: Hero -->
-            <div style="background: linear-gradient(to right, #6366f1, #3b82f6, #06b6d4); color: white; padding: 1rem 1.5rem;">
+        <div class="row g-0" style="border-radius: 0.5rem; overflow: hidden; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb;">
+          <!-- Left: Hero -->
+          <div class="col-12 col-md-8" style="background: linear-gradient(to right, #6366f1, #3b82f6, #06b6d4); color: white; padding: 1rem 1.5rem;">
               <div style="display: flex; align-items: start; gap: 0.75rem;">
                 <div style="flex-shrink: 0; background: rgba(255,255,255,0.1); border-radius: 0.375rem; padding: 0.5rem;">
                   <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
@@ -293,30 +503,30 @@ input[type="number"] {
               </div>
             </div>
 
-            <!-- Right: Quick Summary Card -->
-            <div style="padding: 1.5rem 2rem; display: flex; flex-direction: column; justify-content: center;">
+          <!-- Right: Quick Summary Card -->
+          <div class="col-12 col-md-4" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: center;">
               <div style="background: #f9fafb; border-radius: 0.5rem; border: 1px solid #e5e7eb; padding: 1rem; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
-                  <div>
-                    <p style="font-size: 0.75rem; color: #6b7280;">Estimated weekly payment</p>
-                    <p style="font-size: 1.125rem; font-weight: 600; color: #111827;">MWK <span id="estimatedPayment">3,600</span></p>
-                  </div>
-                  <div style="text-align: right;">
-                    <p style="font-size: 0.75rem; color: #6b7280;">Interest rate</p>
-                    <p style="font-size: 0.875rem; font-weight: 500; color: #374151;">18% p.a.</p>
-                  </div>
+              <div class="d-flex justify-content-between mb-3">
+                <div>
+                  <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">Estimated weekly payment</p>
+                  <p style="font-size: 1rem; font-weight: 600; color: #111827; margin: 0;">MWK <span id="estimatedPayment">3,600</span></p>
                 </div>
+                <div class="text-end">
+                  <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">Interest rate</p>
+                  <p style="font-size: 0.8rem; font-weight: 500; color: #374151; margin: 0;">18% p.a.</p>
+                </div>
+              </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; font-size: 0.75rem; color: #6b7280;">
-                  <div>
-                    <p style="font-weight: 500; color: #111827;">Min Amount</p>
-                    <p>MWK 50,000</p>
-                  </div>
-                  <div>
-                    <p style="font-weight: 500; color: #111827;">Max Amount</p>
-                    <p>MWK 1,000,000</p>
-                  </div>
+              <div class="row g-2 text-center" style="font-size: 0.7rem; color: #6b7280;">
+                <div class="col-6">
+                  <p style="font-weight: 500; color: #111827; margin-bottom: 0.25rem;">Min Amount</p>
+                  <p style="margin: 0;">MWK 50,000</p>
                 </div>
+                <div class="col-6">
+                  <p style="font-weight: 500; color: #111827; margin-bottom: 0.25rem;">Max Amount</p>
+                  <p style="margin: 0;">MWK 1,000,000</p>
+                </div>
+              </div>
 
                 
               </div>
@@ -328,53 +538,53 @@ input[type="number"] {
       <!-- Ultra Compact Pill Stepper -->
       <div style="margin-bottom: 1rem;">
         <div style="background: #fef3c7; border-radius: 9999px; padding: 0.5rem; border: 1px solid #fbbf24;">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.25rem;">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-1">
             <div id="step1-indicator" class="step-indicator" style="background: #6366f1; color: white;">
               <div class="step-circle">
                 <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
                   <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                 </svg>
               </div>
-              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Personal Info</span>
+              <span style="font-size: 0.7rem; font-weight: 500; white-space: nowrap;">Personal Info</span>
             </div>
-            <div style="height: 0.25rem; width: 1rem; border-radius: 9999px; background: #fbbf24;"></div>
+            <div style="height: 0.125rem; flex: 1; min-width: 0.5rem; border-radius: 9999px; background: #fbbf24;"></div>
             <div id="step2-indicator" class="step-indicator" style="background: white; color: #6b7280;">
               <div class="step-circle">
                 <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
                   <path d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4z"/>
                 </svg>
               </div>
-              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Loan Details</span>
+              <span style="font-size: 0.7rem; font-weight: 500; white-space: nowrap;">Loan Details</span>
             </div>
-            <div style="height: 0.25rem; width: 1rem; border-radius: 9999px; background: #e5e7eb;"></div>
+            <div style="height: 0.125rem; flex: 1; min-width: 0.5rem; border-radius: 9999px; background: #e5e7eb;"></div>
             <div id="step3-indicator" class="step-indicator" style="background: white; color: #6b7280;">
               <div class="step-circle">
                 <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
                   <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586 11.293 8.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
                 </svg>
               </div>
-              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Documents</span>
+              <span style="font-size: 0.7rem; font-weight: 500; white-space: nowrap;">Documents</span>
             </div>
-            <div style="height: 0.25rem; width: 1rem; border-radius: 9999px; background: #e5e7eb;"></div>
+            <div style="height: 0.125rem; flex: 1; min-width: 0.5rem; border-radius: 9999px; background: #e5e7eb;"></div>
             <div id="step4-indicator" class="step-indicator" style="background: white; color: #6b7280;">
               <div class="step-circle">
                 <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
                   <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                 </svg>
               </div>
-              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Review</span>
+              <span style="font-size: 0.7rem; font-weight: 500; white-space: nowrap;">Review</span>
             </div>
-            <div style="height: 0.25rem; width: 1rem; border-radius: 9999px; background: #e5e7eb;"></div>
+            <div style="height: 0.125rem; flex: 1; min-width: 0.5rem; border-radius: 9999px; background: #e5e7eb;"></div>
             <div id="step5-indicator" class="step-indicator" style="background: white; color: #6b7280;">
               <div class="step-circle">
                 <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
                   <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
                 </svg>
               </div>
-              <span style="font-size: 0.75rem; font-weight: 500; white-space: nowrap;">Receipt</span>
+              <span style="font-size: 0.7rem; font-weight: 500; white-space: nowrap;">Receipt</span>
             </div>
           </div>
-          
+
           <!-- Progress indicator -->
           <div style="margin-top: 0.5rem; height: 0.25rem; background: #fef3c7; border-radius: 9999px; overflow: hidden;">
             <div id="progressBar" class="progress-bar" style="width: 20%;"></div>
@@ -402,69 +612,77 @@ input[type="number"] {
 
           <div style="background: #f9fafb; border-radius: 0.75rem; padding: 1.5rem; border: 1px solid #e5e7eb;">
             <h3 style="font-size: 0.875rem; font-weight: 600; color: #1f2937; margin-bottom: 1rem;">Your Information</h3>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
-              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
-                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
-                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
-                  </svg>
-                </div>
-                <div style="flex: 1;">
-                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">First Name</p>
-                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.first_name }}</p>
+            <div class="row g-2">
+              <div class="col-12 col-sm-6">
+                <div class="d-flex align-items-center gap-3 p-3 bg-white rounded border">
+                  <div class="flex-shrink-0 bg-primary rounded p-2">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="white">
+                      <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                    </svg>
+                  </div>
+                  <div class="flex-grow-1">
+                    <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">First Name</p>
+                    <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937; margin: 0;">{{ user.first_name }}</p>
+                  </div>
                 </div>
               </div>
 
-              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
-                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
-                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
-                  </svg>
-                </div>
-                <div style="flex: 1;">
-                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">Last Name</p>
-                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.last_name }}</p>
-                </div>
-              </div>
-            </div>
-
-            <div style="margin-top: 1rem;">
-              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
-                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
-                    <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
-                    <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
-                  </svg>
-                </div>
-                <div style="flex: 1;">
-                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">Email Address</p>
-                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.email }}</p>
+              <div class="col-12 col-sm-6">
+                <div class="d-flex align-items-center gap-3 p-3 bg-white rounded border">
+                  <div class="flex-shrink-0 bg-primary rounded p-2">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="white">
+                      <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                    </svg>
+                  </div>
+                  <div class="flex-grow-1">
+                    <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">Last Name</p>
+                    <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937; margin: 0;">{{ user.last_name }}</p>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1rem;">
-              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
-                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
-                    <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"/>
-                  </svg>
-                </div>
-                <div style="flex: 1;">
-                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">Phone Number</p>
-                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.phone }}</p>
+            <div class="row g-2 mt-3">
+              <div class="col-12 col-sm-6">
+                <div class="d-flex align-items-center gap-3 p-3 bg-white rounded border">
+                  <div class="flex-shrink-0 bg-primary rounded p-2">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="white">
+                      <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/>
+                      <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/>
+                    </svg>
+                  </div>
+                  <div class="flex-grow-1">
+                    <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">Email Address</p>
+                    <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937; margin: 0;">{{ user.email }}</p>
+                  </div>
                 </div>
               </div>
 
-              <div style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: white; border-radius: 0.5rem; border: 1px solid #e5e7eb;">
-                <div style="width: 2rem; height: 2rem; background: #6366f1; border-radius: 9999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                  <svg width="12" height="12" viewBox="0 0 20 20" fill="white">
-                    <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                  </svg>
+              <div class="col-12 col-sm-6">
+                <div class="d-flex align-items-center gap-3 p-3 bg-white rounded border">
+                  <div class="flex-shrink-0 bg-primary rounded p-2">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="white">
+                      <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"/>
+                    </svg>
+                  </div>
+                  <div class="flex-grow-1">
+                    <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">Phone Number</p>
+                    <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937; margin: 0;">{{ user.phone }}</p>
+                  </div>
                 </div>
-                <div style="flex: 1;">
-                  <p style="font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem;">ID Number</p>
-                  <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937;">{{ user.id_number }}</p>
+              </div>
+
+              <div class="col-12">
+                <div class="d-flex align-items-center gap-3 p-3 bg-white rounded border">
+                  <div class="flex-shrink-0 bg-primary rounded p-2">
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="white">
+                      <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                  </div>
+                  <div class="flex-grow-1">
+                    <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">ID Number</p>
+                    <p style="font-size: 0.875rem; font-weight: 600; color: #1f2937; margin: 0;">{{ user.id_number }}</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -510,50 +728,61 @@ input[type="number"] {
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
-            <div style="position: relative;">
-              <select
-                id="branch"
-                name="branch"
-                required
-                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; color: #374151;"
-              >
-                <option value="" style="color: #6b7280;">Select Branch</option>
-                {% for branch in branches %}
-                <option value="{{ branch.id }}">{{ branch.branch_name }}</option>
-                {% endfor %}
-              </select>
-              <label for="branch" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Branch *</label>
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <div style="position: relative;">
+                <select
+                  id="branch"
+                  name="branch"
+                  required
+                  class="form-select"
+                  style="border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; color: #374151;"
+                >
+                  <option value="" style="color: #6b7280;">Select Branch</option>
+                  {% for branch in branches %}
+                  <option value="{{ branch.id }}">{{ branch.branch_name }}</option>
+                  {% endfor %}
+                </select>
+                <label for="branch" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Branch *</label>
+              </div>
             </div>
 
-            <div style="position: relative;">
-              <select
-                id="duration"
-                name="duration"
-                required
-                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; color: #374151;"
-              >
-                <option value="" style="color: #6b7280;">Select Duration</option>
-                {% for week, label in duration_options %}
-                <option value="{{ week }}">{{ label }}</option>
-                {% endfor %}
-              </select>
-              <label for="duration" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Duration *</label>
+            <div class="col-12">
+              <div style="position: relative;">
+                <input
+                  id="loanAmount"
+                  name="loanAmount"
+                  type="number"
+                  min="1000"
+                  max="10000000"
+                  required
+                  class="form-control"
+                  style="border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white;"
+                  placeholder="Enter loan amount"
+                />
+                <label for="loanAmount" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Loan Amount (MWK) *</label>
+                <p style="margin-top: 0.25rem; font-size: 0.75rem; color: #6b7280;">Amount will be validated against configured categories</p>
+              </div>
             </div>
 
-            <div style="position: relative;">
-              <input
-                id="loanAmount"
-                name="loanAmount"
-                type="number"
-                min="1000"
-                max="10000000"
-                required
-                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white;"
-                placeholder="Enter loan amount"
-              />
-              <label for="loanAmount" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Loan Amount (MWK) *</label>
-              <p style="margin-top: 0.25rem; font-size: 0.75rem; color: #6b7280;">Amount will be validated against configured categories</p>
+            <div class="col-12 col-md-6">
+              <div style="position: relative;">
+                <select
+                  id="duration"
+                  name="duration"
+                  required
+                  disabled
+                  class="form-select"
+                  style="border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; color: #374151;"
+                >
+                  <option value="" style="color: #6b7280;">Select Duration</option>
+                  {% for week, label in duration_options %}
+                  <option value="{{ week }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <label for="duration" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Duration *</label>
+                <p style="margin-top: 0.25rem; font-size: 0.75rem; color: #6b7280;">Select loan amount first to see available durations</p>
+              </div>
             </div>
           </div>
 
@@ -569,35 +798,41 @@ input[type="number"] {
             <label for="loanPurpose" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Loan Purpose *</label>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
-            <div style="position: relative;">
-              <select
-                id="employmentStatus"
-                name="employmentStatus"
-                required
-                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; color: #374151;"
-              >
-                <option value="" style="color: #6b7280;">Select Employment Status</option>
-                <option value="employed">Employed</option>
-                <option value="self-employed">Self-Employed</option>
-                <option value="student">Student</option>
-                <option value="unemployed">Unemployed</option>
-              </select>
-              <label for="employmentStatus" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Employment Status *</label>
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <div style="position: relative;">
+                <select
+                  id="employmentStatus"
+                  name="employmentStatus"
+                  required
+                  class="form-select"
+                  style="border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white; color: #374151;"
+                >
+                  <option value="" style="color: #6b7280;">Select Employment Status</option>
+                  <option value="employed">Employed</option>
+                  <option value="self-employed">Self-Employed</option>
+                  <option value="student">Student</option>
+                  <option value="unemployed">Unemployed</option>
+                </select>
+                <label for="employmentStatus" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Employment Status *</label>
+              </div>
             </div>
 
-            <div style="position: relative;">
-              <input
-                id="monthlyIncome"
-                name="monthlyIncome"
-                type="number"
-                min="10000"
-                required
-                style="width: 100%; border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white;"
-                placeholder="Enter monthly income (e.g., 350000)"
-              />
-              <label for="monthlyIncome" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Monthly Income (MWK) *</label>
-              <p style="margin-top: 0.25rem; font-size: 0.75rem; color: #6b7280;">Used to calculate affordable weekly payments</p>
+            <div class="col-12 col-md-6">
+              <div style="position: relative;">
+                <input
+                  id="monthlyIncome"
+                  name="monthlyIncome"
+                  type="number"
+                  min="10000"
+                  required
+                  class="form-control"
+                  style="border-radius: 0.5rem; border: 1px solid #d1d5db; padding: 0.75rem 1rem; font-size: 0.875rem; transition: all 0.2s; background: white;"
+                  placeholder="Enter monthly income (e.g., 350000)"
+                />
+                <label for="monthlyIncome" style="position: absolute; top: -0.625rem; left: 0.75rem; background: white; padding: 0 0.25rem; font-size: 0.75rem; font-weight: 500; color: #374151;">Monthly Income (MWK) *</label>
+                <p style="margin-top: 0.25rem; font-size: 0.75rem; color: #6b7280;">Used to calculate affordable weekly payments</p>
+              </div>
             </div>
           </div>
 
@@ -647,21 +882,21 @@ input[type="number"] {
             <p style="font-size: 0.875rem; color: #6b7280; text-align: center;">Please upload the required documents</p>
           </div>
 
-          <!-- Qualletural Documents Upload -->
+          <!-- Collateral Documents Upload -->
           <div style="margin-bottom: 1.5rem;">
             <div style="display: flex; align-items: center; margin-bottom: 0.75rem;">
               <svg width="16" height="16" viewBox="0 0 20 20" fill="#6366f1" style="margin-right: 0.75rem;">
                 <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
               </svg>
               <div>
-                <h3 style="font-size: 1rem; font-weight: 600; color: #111827;">Qualletural Documents</h3>
-                <p style="font-size: 0.75rem; color: #6b7280;">Qualletural image or PDF document</p>
+                <h3 style="font-size: 1rem; font-weight: 600; color: #111827;">Collateral Documents</h3>
+                <p style="font-size: 0.75rem; color: #6b7280;">Collateral image or PDF document</p>
               </div>
             </div>
 
-            <div class="file-upload-area" id="qualleturalUpload">
-              <input type="file" id="qualleturalDocuments" name="qualleturalDocuments" accept=".pdf,image/*" style="display: none;">
-              <label for="qualleturalDocuments" style="cursor: pointer;">
+            <div class="file-upload-area" id="collateralUpload">
+              <input type="file" id="collateralDocuments" name="collateralDocuments" accept=".pdf,image/*" style="display: none;">
+              <label for="collateralDocuments" style="cursor: pointer;">
                 <svg width="40" height="40" viewBox="0 0 20 20" fill="#6b7280" style="margin: 0 auto 1rem; display: block;">
                   <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586 11.293 8.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
                 </svg>
@@ -670,14 +905,14 @@ input[type="number"] {
               </label>
             </div>
 
-            <div id="qualleturalPreview" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 0.5rem; padding: 1rem; margin-top: 0.75rem; display: none;">
+            <div id="collateralPreview" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 0.5rem; padding: 1rem; margin-top: 0.75rem; display: none;">
               <div style="display: flex; align-items: center;">
                 <svg width="16" height="16" viewBox="0 0 20 20" fill="#16a34a" style="margin-right: 0.75rem;">
                   <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"/>
                 </svg>
                 <div>
-                  <p style="font-size: 0.75rem; font-weight: 500; color: #166534;" id="qualleturalFileName"></p>
-                  <p style="font-size: 0.75rem; color: #16a34a;" id="qualleturalFileSize"></p>
+                  <p style="font-size: 0.75rem; font-weight: 500; color: #166534;" id="collateralFileName"></p>
+                  <p style="font-size: 0.75rem; color: #16a34a;" id="collateralFileSize"></p>
                 </div>
               </div>
             </div>
@@ -1031,31 +1266,101 @@ function showToast(message, type = 'info', duration = 5000) {
   const toastContainer = document.getElementById('toastContainer');
   const toast = document.createElement('div');
   toast.className = `toast-notification ${type}`;
+  
+  // Check if on mobile
+  const isMobile = window.innerWidth <= 768;
+  
   toast.innerHTML = `
-    <div style="display: flex; align-items: start; gap: 0.5rem;">
-      <div style="flex-shrink: 0;">
+    <div style="display: flex; align-items: start; gap: ${isMobile ? '0.75rem' : '0.5rem'};">
+      <div style="flex-shrink: 0; margin-top: 0.125rem;">
         ${type === 'error' ? 
           '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>' :
+          type === 'warning' ?
+          '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>' :
           '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>'
         }
       </div>
-      <div style="flex-1;">
-        <p style="font-weight: 500; margin: 0;">${type === 'error' ? 'Error' : type === 'success' ? 'Success' : 'Notice'}</p>
-        <p style="margin: 0.125rem 0 0 0; font-size: 0.75rem;">${message}</p>
+      <div style="flex-1; min-width: 0;">
+        <p style="font-weight: 500; margin: 0; font-size: ${isMobile ? '0.875rem' : '0.875rem'};">${type === 'error' ? 'Error' : type === 'success' ? 'Success' : type === 'warning' ? 'Warning' : 'Notice'}</p>
+        <p style="margin: 0.125rem 0 0 0; font-size: ${isMobile ? '0.8125rem' : '0.75rem'}; line-height: 1.4;">${message}</p>
       </div>
-      <button onclick="this.parentElement.parentElement.remove()" style="flex-shrink: 0; background: none; border: none; color: inherit; cursor: pointer; padding: 0.25rem;">
-        <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor">
+      <button onclick="this.parentElement.parentElement.remove()" style="flex-shrink: 0; background: none; border: none; color: inherit; cursor: pointer; padding: ${isMobile ? '0.375rem' : '0.25rem'}; margin: -0.25rem; border-radius: 0.25rem; min-width: ${isMobile ? '2rem' : '1.5rem'}; min-height: ${isMobile ? '2rem' : '1.5rem'}; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s ease;" onmouseover="this.style.backgroundColor='rgba(255,255,255,0.1)'" onmouseout="this.style.backgroundColor='transparent'">
+        <svg width="${isMobile ? '14' : '12'}" height="${isMobile ? '14' : '12'}" viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
         </svg>
       </button>
     </div>
   `;
+  
   toastContainer.appendChild(toast);
-  setTimeout(() => {
+  
+  // Add swipe-to-dismiss for mobile
+  if (isMobile) {
+    let startX = 0;
+    let startY = 0;
+    let isSwiping = false;
+    
+    toast.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      isSwiping = false;
+    });
+    
+    toast.addEventListener('touchmove', (e) => {
+      if (!startX || !startY) return;
+      
+      const deltaX = e.touches[0].clientX - startX;
+      const deltaY = e.touches[0].clientY - startY;
+      
+      // Only consider horizontal swipes
+      if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
+        isSwiping = true;
+        toast.style.transform = `translateX(${deltaX}px)`;
+        toast.style.opacity = Math.max(0, 1 - Math.abs(deltaX) / 200);
+      }
+    });
+    
+    toast.addEventListener('touchend', (e) => {
+      if (isSwiping) {
+        const deltaX = e.changedTouches[0].clientX - startX;
+        if (Math.abs(deltaX) > 100) {
+          toast.style.transition = 'all 0.3s ease';
+          toast.style.transform = `translateX(${deltaX > 0 ? 400 : -400}px)`;
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        } else {
+          toast.style.transition = 'all 0.3s ease';
+          toast.style.transform = 'translateX(0)';
+          toast.style.opacity = '1';
+        }
+      }
+      startX = startY = 0;
+      isSwiping = false;
+    });
+  }
+  
+  // Auto-dismiss with fade out animation
+  const dismissTimer = setTimeout(() => {
     if (toast.parentElement) {
-      toast.remove();
+      toast.style.transition = 'all 0.3s ease';
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(-0.5rem) scale(0.95)';
+      setTimeout(() => toast.remove(), 300);
     }
   }, duration);
+  
+  // Clear timer on hover/touch for better UX
+  toast.addEventListener('mouseenter', () => clearTimeout(dismissTimer));
+  toast.addEventListener('mouseleave', () => {
+    setTimeout(() => {
+      if (toast.parentElement) {
+        toast.style.transition = 'all 0.3s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-0.5rem) scale(0.95)';
+        setTimeout(() => toast.remove(), 300);
+      }
+    }, 1000);
+  });
 }
 
 // Step navigation
@@ -1107,6 +1412,12 @@ function validateStep(step) {
   let invalidFields = [];
   
   requiredFields.forEach(field => {
+    // Skip validation for disabled fields (like duration when no amount is entered)
+    if (field.disabled) {
+      field.style.borderColor = '#d1d5db'; // Reset border color
+      return;
+    }
+    
     const value = field.value.trim();
     console.log(`Field ${field.id || field.name}: value="${value}", trimmed="${value}", isEmpty=${!value}`);
     if (!value) {
@@ -1127,20 +1438,32 @@ function validateStep(step) {
     return false;
   }
   
+  // Special validation for step 2: ensure duration is selected if amount is entered
+  if (step === 2) {
+    const loanAmountEl = document.getElementById('loanAmount');
+    const durationEl = document.getElementById('duration');
+    
+    if (loanAmountEl && loanAmountEl.value && durationEl && !durationEl.value) {
+      showToast('Please select a loan duration for the entered amount.', 'error');
+      durationEl.focus();
+      return false;
+    }
+  }
+  
   // Special validation for step 3 (documents)
   if (step === 3) {
-    let qualleturalDocs = false;
+    let collateralDocs = false;
     let signedForm = false;
     try {
-      const qEl = document.getElementById('qualleturalDocuments');
+      const qEl = document.getElementById('collateralDocuments');
       const sEl = document.getElementById('signedApplicationForm');
-      qualleturalDocs = !!(qEl && qEl.files && qEl.files.length > 0);
+      collateralDocs = !!(qEl && qEl.files && qEl.files.length > 0);
       signedForm = !!(sEl && sEl.files && sEl.files.length > 0);
     } catch (e) {
       console.error('Error checking file inputs for step 3:', e);
     }
-    console.log('Step 3 validation:', { qualleturalDocs, signedForm });
-    if (!qualleturalDocs && !signedForm) {
+    console.log('Step 3 validation:', { collateralDocs, signedForm });
+    if (!collateralDocs && !signedForm) {
       alert('Please upload at least one document before proceeding. Click the upload area or drag-and-drop a file.');
       showToast('Please upload at least one document before proceeding.', 'error');
       return false;
@@ -1276,56 +1599,154 @@ function updateReview() {
   }
 }
 
-// Update durations based on amount
+// Production-ready duration loading with debouncing, caching, and error handling
+let durationCache = new Map(); // Cache for API responses
+let durationAbortController = null; // For canceling previous requests
+let durationDebounceTimer = null; // For debouncing input
+
+function debounceUpdateDurations() {
+  // Clear previous timer
+  if (durationDebounceTimer) {
+    clearTimeout(durationDebounceTimer);
+  }
+  
+  // Cancel any ongoing request
+  if (durationAbortController) {
+    durationAbortController.abort();
+  }
+  
+  // Set new timer for 300ms delay
+  durationDebounceTimer = setTimeout(() => {
+    updateDurations();
+  }, 300);
+}
+
+// Update durations based on amount with production optimizations
 function updateDurations() {
   const amount = parseFloat(document.getElementById('loanAmount').value) || 0;
   const durationSelect = document.getElementById('duration');
-  const prevValue = durationSelect ? durationSelect.value : '';
+  const durationHelpText = durationSelect.parentElement.querySelector('p');
+  
+  // Clear any pending debounce timer
+  if (durationDebounceTimer) {
+    clearTimeout(durationDebounceTimer);
+    durationDebounceTimer = null;
+  }
+  
+  // Cancel any ongoing request
+  if (durationAbortController) {
+    durationAbortController.abort();
+  }
   
   if (amount > 0) {
-    fetch(`${getDurationsUrl}?amount=${amount}`)
-    .then(response => response.json())
+    // Check cache first
+    const cacheKey = Math.floor(amount / 1000) * 1000; // Cache by thousand ranges for better hit rate
+    if (durationCache.has(cacheKey)) {
+      const cachedData = durationCache.get(cacheKey);
+      updateDurationSelect(cachedData.durations, durationSelect, durationHelpText);
+      return;
+    }
+    
+    // Enable duration field and show loading state
+    durationSelect.disabled = false;
+    durationSelect.style.opacity = '1';
+    if (durationHelpText) {
+      durationHelpText.textContent = 'Loading available durations...';
+      durationHelpText.style.color = '#6b7280';
+    }
+    
+    // Add loading option
+    durationSelect.innerHTML = '<option value="">Loading durations...</option>';
+    
+    // Create new abort controller for this request
+    durationAbortController = new AbortController();
+    
+    fetch(`${getDurationsUrl}?amount=${amount}`, {
+      signal: durationAbortController.signal,
+      headers: {
+        'Cache-Control': 'no-cache'
+      }
+    })
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      return response.json();
+    })
     .then(data => {
       if (data.success) {
-        // Clear existing options except the first
-        durationSelect.innerHTML = '<option value="">Select Duration</option>';
+        // Cache the result
+        durationCache.set(cacheKey, data);
         
-        // Add new options
-        data.durations.forEach(dur => {
-          const option = document.createElement('option');
-          option.value = dur.value;
-          option.textContent = dur.label;
-          durationSelect.appendChild(option);
-        });
+        // Update the select with new options
+        updateDurationSelect(data.durations, durationSelect, durationHelpText);
         
-        // Preserve previous selection if still valid, otherwise reset
-        const hasPrev = Array.from(durationSelect.options).some(opt => opt.value == prevValue);
-        durationSelect.value = hasPrev ? prevValue : '';
-        if (!hasPrev && prevValue) {
-          showToast('Selected duration is not available for this amount. Please choose a valid term.', 'info');
-        }
-        
-        // Hide calculator since duration needs to be reselected
-        document.getElementById('loanCalculator').style.display = 'none';
-
         // If both amount and a valid duration are present, recalc
         if (durationSelect.value) {
           calculateLoan();
         }
       } else {
-        console.error('Error fetching durations:', data.error);
-        showToast('Error loading available durations.', 'error');
+        throw new Error(data.error || 'Unknown error occurred');
       }
     })
     .catch(error => {
-      console.error('Error:', error);
-      showToast('Error loading available durations.', 'error');
+      if (error.name === 'AbortError') {
+        // Request was canceled, ignore
+        return;
+      }
+      
+      console.error('Error fetching durations:', error);
+      
+      // Show error state
+      durationSelect.innerHTML = '<option value="">Error loading durations</option>';
+      if (durationHelpText) {
+        durationHelpText.textContent = 'Failed to load durations. Please try again.';
+        durationHelpText.style.color = '#dc2626';
+      }
+      
+      // Show toast notification
+      showToast('Failed to load available durations. Please check your connection and try again.', 'error');
+      
+      // Re-enable field for retry
+      durationSelect.disabled = false;
+      durationSelect.style.opacity = '1';
+    })
+    .finally(() => {
+      durationAbortController = null;
     });
   } else {
+    // Disable duration field when no amount is entered
+    durationSelect.disabled = true;
+    durationSelect.style.opacity = '0.6';
+    if (durationHelpText) {
+      durationHelpText.textContent = 'Select loan amount first to see available durations';
+      durationHelpText.style.color = '#6b7280';
+    }
+    
     // Reset to default if no amount
     durationSelect.innerHTML = '<option value="">Select Duration</option>';
     durationSelect.value = '';
     document.getElementById('loanCalculator').style.display = 'none';
+  }
+}
+
+// Helper function to update duration select options
+function updateDurationSelect(durations, durationSelect, durationHelpText) {
+  // Clear existing options except the first
+  durationSelect.innerHTML = '<option value="">Select Duration</option>';
+  
+  // Add new options
+  durations.forEach(dur => {
+    const option = document.createElement('option');
+    option.value = dur.value;
+    option.textContent = dur.label;
+    durationSelect.appendChild(option);
+  });
+  
+  // Update help text
+  if (durationHelpText) {
+    durationHelpText.textContent = 'Available durations for the selected amount';
+    durationHelpText.style.color = '#6b7280';
   }
 }
 
@@ -1494,16 +1915,26 @@ document.getElementById('prevBtn').addEventListener('click', () => {
   showStep(currentStep);
 });
 
-document.getElementById('loanAmount').addEventListener('input', updateDurations);
+document.getElementById('loanAmount').addEventListener('input', debounceUpdateDurations);
 document.getElementById('duration').addEventListener('change', calculateLoan);
 
 // File upload event listeners
-handleFileUpload('qualleturalDocuments', 'qualleturalPreview', 'qualleturalFileName', 'qualleturalFileSize', 'qualleturalUpload');
+handleFileUpload('collateralDocuments', 'collateralPreview', 'collateralFileName', 'collateralFileSize', 'collateralUpload');
 handleFileUpload('signedApplicationForm', 'signedFormPreview', 'signedFormFileName', 'signedFormFileSize', 'signedFormUpload');
 
-// Submit button logging
-document.getElementById('submitBtn').addEventListener('click', () => {
-  console.log('Submit button clicked');
+// Cleanup on page unload
+window.addEventListener('beforeunload', () => {
+  if (durationAbortController) {
+    durationAbortController.abort();
+  }
+  if (durationDebounceTimer) {
+    clearTimeout(durationDebounceTimer);
+  }
+});
+
+// Initialize duration field state on page load
+document.addEventListener('DOMContentLoaded', () => {
+  updateDurations(); // Set initial state
 });
 
 // Intercept form submit to POST via fetch and show success modal + download option

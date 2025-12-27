@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang='en'>
+<head>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width,initial-scale=1'>
+    <title>Loan Application Received</title>
+    <style>
+        body { margin: 0; padding: 0; background: white; font-family: Arial, sans-serif; color: black; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .logo { text-align: center; margin-bottom: 20px; }
+        .logo img { max-width: 200px; }
+        .content { line-height: 1.6; }
+        .footer { margin-top: 40px; font-size: 12px; color: #666; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class='container'>
+        <div class='logo'>
+            <img src='https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2' alt='Company Logo'>
+        </div>
+        <div class='content'>
+            <h2>Application Submitted Successfully</h2>
+            <p>Thank you for choosing Clemmoh Loans. Your application is now under review.</p>
+            <h3>Application Details</h3>
+            <p><strong>Application ID:</strong> {{ application_id }}</p>
+            <p><strong>Full Name:</strong> {{ first_name }} {{ last_name }}</p>
+            <p><strong>Email:</strong> {{ email }}</p>
+            <p><strong>Phone:</strong> {{ phone|default:"Not provided" }}</p>
+            <p><strong>Branch:</strong> {{ branch_name }}</p>
+            <p><strong>Loan Amount:</strong> MWK {{ amount|floatformat:2 }}</p>
+            <p><strong>Duration:</strong> {{ duration_weeks }} week{{ duration_weeks|pluralize }}</p>
+            <p><strong>Weekly Payment:</strong> MWK {{ weekly_payment|floatformat:2 }}</p>
+            <p><strong>Total Amount:</strong> MWK {{ total_amount|floatformat:2 }}</p>
+            <p><strong>Status:</strong> Under Review</p>
+            <h3>What Happens Next?</h3>
+            <ul>
+                <li>Our team will review your application within 1-2 business days</li>
+                <li>You will receive an email notification once a decision is made</li>
+                <li>If approved, you can proceed with the loan agreement</li>
+                <li>If additional information is needed, we will contact you</li>
+            </ul>
+            <p>
+                Questions about your application? Contact us at support@clemmohloans.com or call us at +265 123 456 789
+            </p>
+        </div>
+        <div class='footer'>
+            <p>© {{ current_year }} Clemmoh Loans. All rights reserved.</p>
+            <p>This is an automated message. Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html></content>
+<parameter name="filePath">c:\Users\Clyven Wakisa\My-Projects\clemmoh-loans\templates\emails\loan_application_confirmation.html

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang='en'>
+<head>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width,initial-scale=1'>
+    <title>New Loan Application</title>
+    <style>
+        body { margin: 0; padding: 0; background: white; font-family: Arial, sans-serif; color: black; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .logo { text-align: center; margin-bottom: 20px; }
+        .logo img { max-width: 200px; }
+        .content { line-height: 1.6; }
+        .footer { margin-top: 40px; font-size: 12px; color: #666; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class='container'>
+        <div class='logo'>
+            <img src='https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2' alt='Company Logo'>
+        </div>
+        <div class='content'>
+            <h2>New Loan Application Submitted</h2>
+            <p>Please review the application details below and take appropriate action.</p>
+            <h3>Application Details</h3>
+            <p><strong>Application ID:</strong> {{ application_id }}</p>
+            <p><strong>Applicant:</strong> {{ first_name }} {{ last_name }}</p>
+            <p><strong>Email:</strong> {{ email }}</p>
+            <p><strong>Phone:</strong> {{ phone|default:"Not provided" }}</p>
+            <p><strong>ID Number:</strong> {{ id_number|default:"Not provided" }}</p>
+            <p><strong>Branch:</strong> {{ branch_name }}</p>
+            <p><strong>Loan Amount:</strong> MWK {{ amount|floatformat:2 }}</p>
+            <p><strong>Duration:</strong> {{ duration_weeks }} week{{ duration_weeks|pluralize }}</p>
+            <p><strong>Weekly Payment:</strong> MWK {{ weekly_payment|floatformat:2 }}</p>
+            <p><strong>Total Amount:</strong> MWK {{ total_amount|floatformat:2 }}</p>
+            <p><strong>Monthly Income:</strong> MWK {{ monthly_income|floatformat:2 }}</p>
+            <p><strong>Loan Purpose:</strong> {{ loan_purpose|truncatechars:50 }}</p>
+            <p><strong>Submitted:</strong> {{ submitted_at|date:"M d, Y \a\t H:i" }}</p>
+            <p><strong>Status:</strong> Pending Review</p>
+            <h3>Action Required</h3>
+            <ul>
+                <li>Review the applicant's information and documents</li>
+                <li>Verify the applicant's eligibility and creditworthiness</li>
+                <li>Approve or reject the application within 1-2 business days</li>
+                <li>Communicate the decision to the applicant</li>
+            </ul>
+            <p style='text-align:center'>
+                <a href='{{ admin_url }}'>View in Admin Panel</a>
+            </p>
+            <p style='text-align:center'>
+                <a href='mailto:{{ email }}'>Contact Applicant</a>
+            </p>
+            <p>
+                This notification was sent to all administrators of {{ branch_name }} branch.
+            </p>
+        </div>
+        <div class='footer'>
+            <p>© {{ current_year }} Clemmoh Loans. All rights reserved.</p>
+            <p>This is an automated notification. Please do not reply to this email.</p>
+        </div>
+    </div>
+</body>
+</html></content>
+<parameter name="filePath">c:\Users\Clyven Wakisa\My-Projects\clemmoh-loans\templates\emails\loan_application_admin_notification.html

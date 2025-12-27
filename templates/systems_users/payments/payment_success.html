@@ -870,6 +870,70 @@ document.addEventListener('DOMContentLoaded', function() {
       const { wrapper: pdfWrapper, clone: pdfClone } = createSafeClone(receiptContent);
       await new Promise(resolve => setTimeout(resolve, 150));
 
+      // Apply desktop-forcing styles to ensure consistent layout
+      const desktopStyle = document.createElement('style');
+      desktopStyle.textContent = `
+        /* Force desktop layout regardless of device - override all responsive styles */
+        @media (max-width: 768px), (max-width: 576px), (max-width: 480px) {
+          .header-grid {
+            grid-template-columns: 1fr 1fr !important;
+          }
+          .header-right {
+            border-top: none !important;
+          }
+          /* Force all grid layouts to desktop version */
+          #receipt-content > div:nth-child(3) {
+            grid-template-columns: 1fr 1fr !important;
+          }
+          #receipt-content > div:nth-child(4) > div:last-child {
+            grid-template-columns: repeat(3, 1fr) !important;
+          }
+          /* Ensure proper spacing and layout */
+          .info-card, .summary-card {
+            margin-bottom: 1rem !important;
+          }
+        }
+
+        #receipt-content {
+          background: white !important;
+          color: black !important;
+          -webkit-print-color-adjust: exact !important;
+          color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          position: relative !important;
+          width: 100% !important;
+          max-width: 800px !important; /* Force desktop width */
+          margin: 0 auto !important;
+          padding: 2rem !important;
+          box-shadow: none !important;
+          border: none !important;
+          border-radius: 0 !important;
+          font-size: 14px !important; /* Desktop font size */
+        }
+
+        .info-card {
+          background: #fafafa !important;
+          border-radius: 0.75rem !important;
+          padding: 1.25rem !important;
+          border: 1px solid #e5e7eb !important;
+          -webkit-print-color-adjust: exact !important;
+          color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+        .summary-card:first-child {
+          background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+          color: white !important;
+        }
+
+        .summary-card:not(:first-child) {
+          background: white !important;
+          border: 1px solid #e5e7eb !important;
+          color: #111827 !important;
+        }
+      `;
+      pdfClone.appendChild(desktopStyle);
+
       const canvas = await html2canvas(pdfClone, {
         backgroundColor: '#ffffff',
         scale: 2, // Reduced scale for better fit
@@ -940,6 +1004,70 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const { wrapper: pngWrapper, clone: pngClone } = createSafeClone(receiptContent);
         await new Promise(resolve => setTimeout(resolve, 100));
+
+        // Apply desktop-forcing styles to PNG clone as well
+        const pngDesktopStyle = document.createElement('style');
+        pngDesktopStyle.textContent = `
+          /* Force desktop layout regardless of device - override all responsive styles */
+          @media (max-width: 768px), (max-width: 576px), (max-width: 480px) {
+            .header-grid {
+              grid-template-columns: 1fr 1fr !important;
+            }
+            .header-right {
+              border-top: none !important;
+            }
+            /* Force all grid layouts to desktop version */
+            #receipt-content > div:nth-child(3) {
+              grid-template-columns: 1fr 1fr !important;
+            }
+            #receipt-content > div:nth-child(4) > div:last-child {
+              grid-template-columns: repeat(3, 1fr) !important;
+            }
+            /* Ensure proper spacing and layout */
+            .info-card, .summary-card {
+              margin-bottom: 1rem !important;
+            }
+          }
+
+          #receipt-content {
+            background: white !important;
+            color: black !important;
+            -webkit-print-color-adjust: exact !important;
+            color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            position: relative !important;
+            width: 100% !important;
+            max-width: 800px !important; /* Force desktop width */
+            margin: 0 auto !important;
+            padding: 2rem !important;
+            box-shadow: none !important;
+            border: none !important;
+            border-radius: 0 !important;
+            font-size: 14px !important; /* Desktop font size */
+          }
+
+          .info-card {
+            background: #fafafa !important;
+            border-radius: 0.75rem !important;
+            padding: 1.25rem !important;
+            border: 1px solid #e5e7eb !important;
+            -webkit-print-color-adjust: exact !important;
+            color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          .summary-card:first-child {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+            color: white !important;
+          }
+
+          .summary-card:not(:first-child) {
+            background: white !important;
+            border: 1px solid #e5e7eb !important;
+            color: #111827 !important;
+          }
+        `;
+        pngClone.appendChild(pngDesktopStyle);
 
         const canvas = await html2canvas(pngClone, {
           backgroundColor: '#ffffff',

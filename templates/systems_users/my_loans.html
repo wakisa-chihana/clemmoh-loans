@@ -25,40 +25,40 @@
     {% endif %}
     <!-- Enhanced Metrics Cards - Admin Dashboard Style -->
     <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-lg-3">
+        <div class="col-6 col-sm-6 col-lg-3">
             <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
-                <div class="card-body position-relative">
+                <div class="card-body position-relative" style="height: 120px;">
                     <h6 class="mb-1" style="font-size: 0.7rem;">Total Borrowed<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;">MWK</span></h6>
                     <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;">{{ user_data.statistics.summary.total_borrowed|floatformat:0 }}</div>
                     <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#loans">Avg: MK {{ user_data.statistics.summary.average_loan_amount|floatformat:0 }}<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-lg-3">
+        <div class="col-6 col-sm-6 col-lg-3">
             <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
-                <div class="card-body position-relative">
+                <div class="card-body position-relative" style="height: 120px;">
                     <h6 class="mb-1" style="font-size: 0.7rem;">Total Paid<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">{{ user_data.statistics.summary.payment_completion_rate }}%</span></h6>
                     <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;">{{ user_data.statistics.summary.total_paid|floatformat:0 }}</div>
                     <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#loans">Completion rate<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-lg-3">
+        <div class="col-6 col-sm-6 col-lg-3">
             <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
-                <div class="card-body position-relative">
+                <div class="card-body position-relative" style="height: 120px;">
                     <h6 class="mb-1" style="font-size: 0.7rem;">Outstanding Balance<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">Due</span></h6>
                     <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;">{{ user_data.statistics.summary.total_outstanding|floatformat:0 }}</div>
                     <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#loans">Interest: MK {{ user_data.statistics.summary.total_interest_paid|floatformat:0 }}<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-lg-3">
+        <div class="col-6 col-sm-6 col-lg-3">
             <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
-                <div class="card-body position-relative">
+                <div class="card-body position-relative" style="height: 120px;">
                     <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;">{{ user_data.statistics.summary.active_loan_percentage }}%</span></h6>
                     <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;">{{ user_data.statistics.summary.total_loans }}</div>
                     <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#loans">Active loans<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>

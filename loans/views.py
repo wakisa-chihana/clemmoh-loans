@@ -19,6 +19,8 @@ import os, json
 from logs.utils import log_activity  # Assuming log_activity is in logs.utils
 from messaging.services.messaging_service import MessagingService
 from messaging.models import LoanRejectionReason
+from users.email_utils import send_loan_application_confirmation_email, send_loan_application_admin_notification_email
+from users.models import AdminProfile
 
 
 def loan_details(request, loan_id):
@@ -364,7 +366,7 @@ def apply_loan(request):
 			# Handle file uploads (save directly to database)
 			# Expected upload field names from the front-end
 			files_to_save = [
-				('qualleturalDocuments', 'collateral_documents'),
+				('collateralDocuments', 'collateral_documents'),
 				('signedApplicationForm', 'signed_application_form'),
 			]
 			for field_name, doc_type in files_to_save:
@@ -396,6 +398,34 @@ def apply_loan(request):
 				description=f'Loan application submitted for MWK {loan_amount}',
 				ip=request.META.get('REMOTE_ADDR'),
 			)
+			
+			# Send confirmation email to applicant
+			try:
+				send_loan_application_confirmation_email(loan, request, async_send=True)
+			except Exception as e:
+				# Log email failure but don't fail the application
+				print(f"Failed to send confirmation email: {e}")
+			
+			# Send notification emails to branch administrators
+			if branch:
+				try:
+					# Get all active administrators for this branch
+					admin_profiles = AdminProfile.objects.filter(
+						branch=branch,
+						user__is_active=True
+					).select_related('user')
+					
+					for admin_profile in admin_profiles:
+						try:
+							send_loan_application_admin_notification_email(
+								loan, admin_profile.user, request, async_send=True
+							)
+						except Exception as e:
+							# Log individual admin email failure but continue
+							print(f"Failed to send admin notification email to {admin_profile.user.email}: {e}")
+				except Exception as e:
+					# Log general admin email failure
+					print(f"Failed to send admin notification emails: {e}")
 			
 			# Show success page with receipt
 			application_data = {
@@ -454,7 +484,7 @@ def loan_calculator(request):
 def api_get_durations(request):
 	"""
 	API endpoint to get available loan durations for a given amount.
-	
+
 	Returns the durations that have configured rates for the category matching the amount.
 	"""
 	try:
@@ -473,12 +503,22 @@ def api_get_durations(request):
 		from decimal import Decimal
 		from loans.models import InterestRateConfig
 		from django.utils import timezone
+		from django.core.cache import cache
 
 		category = InterestRateConfig.get_category_for_amount(Decimal(str(amount)))
 		if not category:
 			return JsonResponse({'success': False, 'error': 'No category found for this amount'}, status=400)
 
+		# Create cache key based on category and current date
 		as_of_date = timezone.now().date()
+		cache_key = f'durations_{category.id}_{as_of_date.isoformat()}'
+
+		# Try to get from cache first
+		cached_durations = cache.get(cache_key)
+		if cached_durations is not None:
+			return JsonResponse({'success': True, 'durations': cached_durations})
+
+		# If not in cache, query database
 		durations = InterestRateConfig.objects.filter(
 			category=category,
 			effective_from__lte=as_of_date,
@@ -491,6 +531,9 @@ def api_get_durations(request):
 		for dur in durations:
 			label = f"{dur} Week{'s' if dur != 1 else ''}"
 			duration_options.append({'value': dur, 'label': label})
+
+		# Cache the result for 1 hour (3600 seconds)
+		cache.set(cache_key, duration_options, 3600)
 
 		return JsonResponse({'success': True, 'durations': duration_options})
 	except Exception as e:

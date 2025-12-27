@@ -2,6 +2,7 @@
 {% load static %}
 <!-- Dashboard styles (static) -->
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" rel="stylesheet">
 <link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
 {% block content %}
 
@@ -29,7 +30,8 @@
                   <div class="d-flex align-items-start justify-content-between">
                     <div>
                       <h3 class="mb-0">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</h3>
-                      <div class="text-muted small">@{{ user_data.user.username }} • Member since {{ user_data.user.date_joined|date:"M Y" }}</div>
+                      <h5 class="fs-9 fw-normal">Loan User</h5>
+                      <p class="text-500">Malawi</p>
                       <div class="mt-2 d-flex gap-2">
                         {% if user_data.user.is_verified %}
                           <span class="badge bg-success">Verified</span>
@@ -41,13 +43,10 @@
                       </div>
                     </div>
                     <div class="text-end">
-                      <div class="d-flex gap-2">
-                        <a href="#" class="btn btn-outline-secondary btn-sm">Message</a>
-                        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
-                          <i class="fas fa-upload me-1"></i> Upload
-                        </button>
-                      </div>
-                      <div class="mt-2 small text-muted">ID: {{ user_data.user.id_number }}</div>
+                      <button class="btn btn-falcon-primary btn-sm px-3" type="button">Loans</button>
+                      <button class="btn btn-falcon-default btn-sm px-3 ms-2" type="button">Message</button>
+                      <div class="border-bottom border-dashed my-4 d-lg-none"></div>
+                      <div class="mt-2 small text-muted">See loans ({{ user_data.stats.total_loans }})</div>
                     </div>
                   </div>
                 </div>
@@ -92,225 +91,135 @@
               </div>
           {% endif %}
 
-          <!-- User Statistics Overview -->
-          <div class="card mb-3">
-            <div class="card-header">
-              <div class="row flex-between-end">
-                <div class="col-auto">
-                  <h6 class="mb-0">Account Overview</h6>
-                </div>
-              </div>
-            </div>
-            <div class="card-body">
-              <div class="row g-0">
-                <div class="col-6 col-md-3 border-200 border-bottom border-end pb-4 pe-3">
-                  <div class="d-flex align-items-center">
-                    <span class="fas fa-user text-primary me-2"></span>
-                    <h6 class="pb-1 text-700 mb-0">Profile</h6>
-                  </div>
-                  <p class="font-sans-serif lh-1 mb-1 fs-2">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</p>
-                  <div class="d-flex align-items-center">
-                    <h6 class="fs--1 text-500 mb-0">{{ user_data.user.gamification_points }} Points</h6>
-                  </div>
-                </div>
-                <div class="col-6 col-md-3 border-200 border-bottom border-end pb-4 ps-3 pe-md-3">
-                  <div class="d-flex align-items-center">
-                    <span class="fas fa-chart-line text-success me-2"></span>
-                    <h6 class="pb-1 text-700 mb-0">Credit Score</h6>
-                  </div>
-                  <p class="font-sans-serif lh-1 mb-1 fs-2">{{ user_data.user.credit_score }}</p>
-                  <div class="d-flex align-items-center">
-                    <h6 class="fs--1 text-500 mb-0">Higher is better</h6>
-                  </div>
-                </div>
-                <div class="col-6 col-md-3 border-200 border-bottom border-md-bottom-0 border-end pt-4 pt-md-0 pb-md-4 pe-3">
-                  <div class="d-flex align-items-center">
-                    <span class="fas fa-file-alt text-warning me-2"></span>
-                    <h6 class="pb-1 text-700 mb-0">Total Loans</h6>
-                  </div>
-                  <p class="font-sans-serif lh-1 mb-1 fs-2">{{ user_data.stats.total_loans }}</p>
-                  <div class="d-flex align-items-center">
-                    <h6 class="fs--1 text-500 mb-0">Applications</h6>
-                  </div>
-                </div>
-                <div class="col-6 col-md-3 border-200 pt-4 pt-md-0 ps-3">
-                  <div class="d-flex align-items-center">
-                    <span class="fas fa-wallet text-info me-2"></span>
-                    <h6 class="pb-1 text-700 mb-0">Total Borrowed</h6>
-                  </div>
-                  <p class="font-sans-serif lh-1 mb-1 fs--1">MK {{ user_data.stats.total_borrowed|floatformat:0 }}</p>
-                  <div class="d-flex align-items-center">
-                    <h6 class="fs--1 text-500 mb-0">Paid: MK {{ user_data.stats.total_paid|floatformat:0 }}</h6>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
 
-          <!-- Main Content Row -->
+          <!-- Profile Sections -->
           <div class="row g-0">
             <div class="col-lg-8 pe-lg-2">
-              <!-- Document Management Section -->
+              <!-- Intro Section -->
               <div class="card mb-3">
-                <div class="card-header">
-                  <div class="row flex-between-end">
-                    <div class="col-auto">
-                      <h6 class="mb-0">Document Management</h6>
-                    </div>
-                    <div class="col-auto">
-                      <button class="btn btn-falcon-default btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
-                        <span class="fas fa-plus me-1" data-fa-transform="shrink-3"></span>Upload Document
-                      </button>
-                    </div>
+                <div class="card-header bg-body-tertiary">
+                  <h5 class="mb-0">Intro</h5>
+                </div>
+                <div class="card-body text-justify">
+                  <p class="mb-0 text-1000">Dedicated loan user with {{ user_data.stats.total_loans }} loans and excellent credit score of {{ user_data.user.credit_score }}.</p>
+                  <div class="collapse show" id="profile-intro">
+                    <p class="mt-3 text-1000">Member since {{ user_data.user.date_joined|date:"M Y" }}, with total borrowed MK {{ user_data.stats.total_borrowed|floatformat:0 }} and paid MK {{ user_data.stats.total_paid|floatformat:0 }}.</p>
                   </div>
                 </div>
-                <div class="card-body">
-                  {% for document in user_data.documents %}
-                  <div class="d-flex border-bottom border-200 pb-3 mb-3">
-                    <div class="ms-1 me-3 fa-2x">
-                      {% if document.status == 'approved' %}
-                        <span class="fas fa-file-check text-success"></span>
-                      {% elif document.status == 'rejected' %}
-                        <span class="fas fa-file-times text-danger"></span>
-                      {% else %}
-                        <span class="fas fa-file-clock text-warning"></span>
-                      {% endif %}
-                    </div>
-                    <div class="flex-1">
-                      <h6 class="mb-1">{{ document.document_name }}</h6>
-                      <p class="fs--1 mb-1">{{ document.document_type }} • {{ document.uploaded_at|date:'M d, Y' }}</p>
-                      <div class="d-flex align-items-center">
-                        <span class="badge badge-subtle-{{ document.status|yesno:'success,danger,warning' }} me-2">
-                          {{ document.status|title }}
-                        </span>
-                        {% if document.file_size %}
-                          <span class="fs--2 text-500">{{ document.file_size|filesizeformat }}</span>
-                        {% endif %}
+                <div class="card-footer bg-body-tertiary p-0 border-top">
+                  <button class="btn btn-link d-block w-100 btn-intro-collapse" type="button" data-bs-toggle="collapse" data-bs-target="#profile-intro" aria-expanded="true" aria-controls="profile-intro">
+                    Show <span class="less">less</span><span class="full">full</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Documents Section -->
+              <div class="card mb-3">
+                <div class="card-header bg-body-tertiary d-flex justify-content-between">
+                  <h5 class="mb-0">Documents</h5>
+                  <button class="btn btn-falcon-default btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+                    <span class="fas fa-plus me-1" data-fa-transform="shrink-3"></span>Upload
+                  </button>
+                </div>
+                <div class="card-body fs-10 pb-0">
+                  <div class="row">
+                    {% for document in user_data.documents %}
+                    <div class="col-sm-6 mb-3">
+                      <div class="d-flex position-relative align-items-center mb-2">
+                        <div class="avatar avatar-2xl me-2">
+                          {% if document.status == 'approved' %}
+                            <span class="fas fa-file-check text-success"></span>
+                          {% elif document.status == 'rejected' %}
+                            <span class="fas fa-file-times text-danger"></span>
+                          {% else %}
+                            <span class="fas fa-file-clock text-warning"></span>
+                          {% endif %}
+                        </div>
+                        <div class="flex-1">
+                          <h6 class="fs-9 mb-0">{{ document.document_name }}</h6>
+                          <p class="mb-1">{{ document.document_type }} • {{ document.uploaded_at|date:'M d, Y' }}</p>
+                        </div>
                       </div>
-                      {% if document.rejection_reason %}
-                        <p class="fs--2 text-danger mt-1 mb-0">{{ document.rejection_reason }}</p>
-                      {% endif %}
                     </div>
-                    {% if document.file_url %}
-                    <div class="ms-auto">
-                      <button type="button" class="btn btn-outline-primary btn-sm" 
-                          data-url="{{ document.file_url }}" 
-                          data-name="{{ document.document_name }}" 
-                          data-type="{{ document.document_type }}"
-                          data-mime="{{ document.content_type }}"
-                          onclick="openDocumentPreview(this)">
-                        <span class="fas fa-eye"></span>
-                      </button>
+                    {% empty %}
+                    <div class="col-12">
+                      <div class="text-center py-4">
+                        <span class="fas fa-file-upload fa-3x text-300 mb-3"></span>
+                        <h6 class="text-700">No documents uploaded yet</h6>
+                        <p class="fs--1 text-500 mb-3">Upload your ID documents and proof of income to complete your profile.</p>
+                        <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+                          <span class="fas fa-upload me-1"></span>Upload Your First Document
+                        </button>
+                      </div>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Activity log Section -->
+              <div class="card mb-3">
+                <div class="card-header bg-body-tertiary d-flex justify-content-between">
+                  <h5 class="mb-0">Activity log</h5>
+                </div>
+                <div class="card-body fs-10 p-0">
+                  <div class="text-center py-4">
+                    <span class="fas fa-history fa-3x text-300 mb-3"></span>
+                    <h6 class="text-700">Loan activities</h6>
+                    <p class="fs--1 text-500">Recent loan applications and payments will appear here.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Photos Section -->
+              <div class="card mb-3 mb-lg-0">
+                <div class="card-header bg-body-tertiary">
+                  <h5 class="mb-0">Photos</h5>
+                </div>
+                <div class="card-body overflow-hidden">
+                  <div class="row g-0">
+                    {% for document in user_data.documents %}
+                    {% if document.file_url and document.content_type|slice:":5" == 'image' %}
+                    <div class="col-6 p-1">
+                      <a class="glightbox" href="{{ document.file_url }}" data-gallery="gallery1" data-glightbox="data-glightbox">
+                        <img class="img-fluid rounded" src="{{ document.file_url }}" alt="{{ document.document_name }}" />
+                      </a>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% if not user_data.documents or not user_data.documents|length %}
+                    <div class="col-12 text-center py-4">
+                      <span class="fas fa-images fa-3x text-300 mb-3"></span>
+                      <h6 class="text-700">No photos available</h6>
+                      <p class="fs--1 text-500">Upload document images to see them here.</p>
                     </div>
                     {% endif %}
                   </div>
-                  {% empty %}
-                  <div class="text-center py-4">
-                    <span class="fas fa-file-upload fa-3x text-300 mb-3"></span>
-                    <h6 class="text-700">No documents uploaded yet</h6>
-                    <p class="fs--1 text-500 mb-3">Upload your ID documents and proof of income to complete your profile.</p>
-                    <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
-                      <span class="fas fa-upload me-1"></span>Upload Your First Document
-                    </button>
-                  </div>
-                  {% endfor %}
-                </div>
-              </div>
-
-              <!-- Personal Information Form -->
-              <div class="card">
-                <div class="card-header">
-                  <h6 class="mb-0">Personal Information</h6>
-                </div>
-                <div class="card-body bg-light">
-                  <!-- Profile Picture Upload Section -->
-                  <div class="mb-4">
-                    <h6 class="mb-3">Profile Picture</h6>
-                    <div class="d-flex align-items-center gap-3">
-                      <div class="avatar avatar-lg">
-                        {% if user_data.user.profile_picture_url %}
-                          <img class="rounded-circle" src="{{ user_data.user.profile_picture_url }}" alt="Profile Picture" />
-                        {% else %}
-                          <img class="rounded-circle" src="{% static 'assets/img/team/avatar.png' %}" alt="Default Avatar" />
-                        {% endif %}
-                      </div>
-                      <div class="flex-1">
-                        <form method="POST" enctype="multipart/form-data" class="d-inline">
-                          {% csrf_token %}
-                          <input type="hidden" name="upload_profile_picture" value="1">
-                          <div class="input-group" style="max-width: 300px;">
-                            <input type="file" class="form-control" name="profile_picture" accept="image/*" id="profilePictureInput" style="font-size: 0.8rem;" required>
-                            <button type="submit" class="btn btn-falcon-primary" style="font-size: 0.8rem;">
-                              <i class="fas fa-upload me-1"></i>Upload
-                            </button>
-                          </div>
-                        </form>
-                        <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">Max 2MB. JPEG, PNG, or GIF only.</small>
-                      </div>
-                    </div>
-                  </div>
-                  <hr>
-                  
-                  <form method="post" action="{% url 'users:personal_detail' %}">
-                    {% csrf_token %}
-                    <div class="row g-3">
-                      <div class="col-lg-6">
-                        <label for="first_name" class="form-label">First Name</label>
-                        <input type="text" class="form-control" id="first_name" name="first_name" value="{{ user_data.user.first_name }}" required>
-                      </div>
-                      <div class="col-lg-6">
-                        <label for="last_name" class="form-label">Last Name</label>
-                        <input type="text" class="form-control" id="last_name" name="last_name" value="{{ user_data.user.last_name }}" required>
-                      </div>
-                      <div class="col-lg-6">
-                        <label for="email" class="form-label">Email Address</label>
-                        <div class="input-group">
-                          <input type="email" class="form-control" id="email" value="{{ user_data.user.email }}" readonly>
-                          <button class="btn btn-outline-secondary" type="button" onclick="openEmailChangeModal()">
-                            <span class="fas fa-edit"></span>
-                          </button>
-                        </div>
-                        {% for verification in user_data.pending_email_changes %}
-                          {% if verification.metadata.new_email %}
-                            <div class="text-warning fs--2 mt-1">
-                              <span class="fas fa-clock me-1"></span>
-                              Verification email sent to {{ verification.metadata.new_email }}. 
-                              Please check your email to complete the change.
-                            </div>
-                          {% endif %}
-                        {% endfor %}
-                      </div>
-                      <div class="col-lg-6">
-                        <label for="phone" class="form-label">Phone Number</label>
-                        <input type="tel" class="form-control" id="phone" name="phone" value="{{ user_data.user.phone }}" required>
-                      </div>
-                      <div class="col-lg-6">
-                        <label for="id_number" class="form-label">ID Number</label>
-                        <input type="text" class="form-control" id="id_number" name="id_number" value="{{ user_data.user.id_number }}" readonly>
-                        <div class="form-text">ID number cannot be changed</div>
-                      </div>
-                      <div class="col-lg-6">
-                        <label for="date_joined" class="form-label">Member Since</label>
-                        <input type="text" class="form-control" id="date_joined" value="{{ user_data.user.date_joined|date:'M d, Y' }}" readonly>
-                      </div>
-                    </div>
-                    <div class="mt-4">
-                      <button type="submit" class="btn btn-primary">
-                        <span class="fas fa-save me-1"></span>Update Profile
-                      </button>
-                    </div>
-                  </form>
                 </div>
               </div>
             </div>
 
             <div class="col-lg-4 ps-lg-2">
-              <!-- Account Status -->
+              <!-- Loan History Section -->
               <div class="card mb-3">
-                <div class="card-header">
-                  <h6 class="mb-0">Account Status</h6>
+                <div class="card-header bg-body-tertiary">
+                  <h5 class="mb-0">Loan History</h5>
                 </div>
-                <div class="card-body">
+                <div class="card-body fs-10">
+                  <div class="text-center py-4">
+                    <span class="fas fa-file-invoice-dollar fa-3x text-300 mb-3"></span>
+                    <h6 class="text-700">Loan History</h6>
+                    <p class="fs--1 text-500">Your loan applications and history will be displayed here.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Account Status Section -->
+              <div class="card mb-3">
+                <div class="card-header bg-body-tertiary">
+                  <h5 class="mb-0">Account Status</h5>
+                </div>
+                <div class="card-body fs-10">
                   <div class="d-flex align-items-center mb-3">
                     <div class="me-3">
                       {% if user_data.user.is_verified %}
@@ -351,12 +260,12 @@
                 </div>
               </div>
 
-              <!-- Support & FAQ -->
-              <div class="card">
-                <div class="card-header">
-                  <h6 class="mb-0">Support & Help</h6>
+              <!-- Support Section -->
+              <div class="card mb-3 mb-lg-0">
+                <div class="card-header bg-body-tertiary">
+                  <h5 class="mb-0">Support</h5>
                 </div>
-                <div class="card-body">
+                <div class="card-body fs-10">
                   <div class="d-flex align-items-center mb-3">
                     <span class="fas fa-envelope fa-lg text-primary me-2"></span>
                     <div>
@@ -375,37 +284,6 @@
                     <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#contactSupportModal">
                       <span class="fas fa-headset me-1"></span>Contact Support
                     </button>
-                  </div>
-                  
-                  <!-- Quick FAQ -->
-                  <div class="mt-4">
-                    <h6 class="fs--1 mb-2">Quick Help</h6>
-                    <div class="accordion accordion-flush" id="quickFAQ">
-                      <div class="accordion-item">
-                        <h2 class="accordion-header">
-                          <button class="accordion-button collapsed fs--1 py-2" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
-                            How to apply for a loan?
-                          </button>
-                        </h2>
-                        <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#quickFAQ">
-                          <div class="accordion-body fs--1 py-2">
-                            Ensure your documents are approved, then click "Apply for Loan" on your dashboard.
-                          </div>
-                        </div>
-                      </div>
-                      <div class="accordion-item">
-                        <h2 class="accordion-header">
-                          <button class="accordion-button collapsed fs--1 py-2" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
-                            How to make payments?
-                          </button>
-                        </h2>
-                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#quickFAQ">
-                          <div class="accordion-body fs--1 py-2">
-                            Use mobile money or bank transfer through your dashboard's "Make Payment" option.
-                          </div>
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -449,6 +327,7 @@
                                 </style>
 
                                 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                                <script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script>
                 <script>
 document.addEventListener('DOMContentLoaded', function () {
     // Add loaded class to trigger CSS entrance transitions
@@ -465,6 +344,9 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }).catch(console.error);
     {% endif %}
+
+    // Initialize GLightbox
+    const lightbox = GLightbox();
 });
                 </script><!-- Email Change Modal -->
 <div class="modal fade" id="emailChangeModal" tabindex="-1" aria-labelledby="emailChangeModalLabel" aria-hidden="true">
