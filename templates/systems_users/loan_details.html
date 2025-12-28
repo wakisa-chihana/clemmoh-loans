@@ -97,7 +97,7 @@
                         <!-- Right: Quick Actions -->
                         <div class="d-flex flex-wrap gap-2">
                             {% if loan.status == 'active' %}
-                                <button class="btn btn-outline-success btn-sm quick-action-btn" onclick="makePayment()">
+                                <button class="btn btn-outline-success btn-sm quick-action-btn" onclick="window.location.href='{% url 'payments:payments_page' %}?loan_id={{ loan.id }}'">
                                     <i class="bi bi-credit-card me-1"></i>Make Payment
                                 </button>
                             {% endif %}

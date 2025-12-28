@@ -1681,8 +1681,8 @@
                 }
 
                 function makePayment(loanId) {
-                    // Redirect to payments page
-                    window.location.href = '/payments/';
+                    // Redirect to payments page with loan pre-selected
+                    window.location.href = `/payments/?loan_id=${loanId}`;
                 }
 
                 function downloadReceipt(loanId) {

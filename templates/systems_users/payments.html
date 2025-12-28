@@ -12,6 +12,11 @@
 <!-- PayChangu Payment Script -->
 <script src="https://in.paychangu.com/js/popup.js"></script>
 
+<!-- Preselected loan data from Django context -->
+<script>
+    const preselectedLoan = {{ preselected_loan|default:"null"|safe }};
+</script>
+
 <div class="alert alert-primary border-0 d-flex align-items-center mt-4" role="alert">
     <small class="mb-0 flex-1" style="font-size: 0.7rem;">Make payments for your active loans using <b>PayChangu</b>. All transactions are secure and processed instantly.</small>
 </div> 
@@ -1014,8 +1019,9 @@ body > .paychangu-overlay {
 let selectedLoan = null;
 let userLoans = [];
 let filteredLoans = [];
-let currentStep = parseInt(localStorage.getItem('paymentCurrentStep')) || 1;
-let paymentAmount = parseFloat(localStorage.getItem('paymentAmount')) || 0;
+let currentStep = 1;
+let paymentAmount = 0;
+let isAutoSelecting = false; // Flag to prevent reset during auto-selection
 
 // Dedicated function to reset payment flow to initial state
 function resetPaymentFlow(reason = 'unknown') {
@@ -1027,32 +1033,43 @@ function resetPaymentFlow(reason = 'unknown') {
     
     window.paymentFlowResetting = true;
     
-    console.log(`Resetting payment flow to Step 1. Reason: ${reason}`);
+    console.log(`Resetting payment flow. Reason: ${reason}`);
     
     try {
-        // Reset all payment-related variables
-        currentStep = 1;
-        selectedLoan = null;
+        // Reset payment amount
         paymentAmount = 0;
         
-        // Clear all payment-related localStorage items
-        localStorage.setItem('paymentCurrentStep', '1');
-        localStorage.removeItem('selectedLoanId');
-        localStorage.removeItem('paymentAmount');
-        localStorage.removeItem('paymentLastActivity'); // Clear activity timestamp
-        
-        // Reset form inputs
+        // Clear form inputs
         const amountInput = document.getElementById('payment-amount');
         if (amountInput) {
             amountInput.value = '';
         }
         
-        // Clear any selected loan visual indicators
+        // If a loan was selected, keep it selected and move to step 2, otherwise reset to step 1
+        if (selectedLoan) {
+            // selectedLoan will be updated with fresh data when loadUserLoans is called
+            currentStep = 2; // Move to step 2 since loan is selected
+            console.log('Keeping selected loan and moving to step 2');
+        } else {
+            currentStep = 1;
+            // Clear localStorage since no loan is selected
+            try {
+                localStorage.removeItem('selectedLoanId');
+            } catch (e) {
+                console.warn('Failed to clear selected loan from localStorage:', e);
+            }
+        }
+        
+        isAutoSelecting = false; // Reset auto-selection flag
+        
+        // Clear any selected loan visual indicators and re-apply if still selected
         document.querySelectorAll('.loan-card').forEach(card => {
             card.classList.remove('selected');
         });
         
-        // Update UI to show Step 1
+        // Visual selection will be re-applied in loadUserLoans after renderLoans
+        
+        // Update UI to show current step
         updateStepDisplay();
         
         // Refresh loans list to show updated balances
@@ -1080,7 +1097,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (amountInput) {
         amountInput.addEventListener('input', function() {
             paymentAmount = parseFloat(this.value) || 0;
-            localStorage.setItem('paymentAmount', paymentAmount);
             updatePaymentSummary();
         });
     }
@@ -1094,6 +1110,68 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize WebSocket for real-time notifications
     initializeWebSocket();
     
+    // Auto-select preselected loan if provided
+    if (preselectedLoan) {
+        console.log('Preselected loan detected:', preselectedLoan);
+        isAutoSelecting = true; // Prevent reset during auto-selection
+        // Wait for loans to load, then auto-select
+        const checkForPreselectedLoan = setInterval(() => {
+            if (userLoans.length > 0) {
+                clearInterval(checkForPreselectedLoan);
+                const loanIndex = filteredLoans.findIndex(loan => loan.id == preselectedLoan.id);
+                if (loanIndex >= 0) {
+                    console.log('Auto-selecting preselected loan at index:', loanIndex);
+                    selectLoan(loanIndex);
+                    // Move to step 2 since loan is pre-selected
+                    currentStep = 2;
+                    updateStepDisplay();
+                    isAutoSelecting = false; // Auto-selection complete
+                } else {
+                    console.warn('Preselected loan not found in filtered loans list');
+                    isAutoSelecting = false; // Auto-selection failed
+                }
+            }
+        }, 100); // Check every 100ms
+        
+        // Timeout after 5 seconds
+        setTimeout(() => {
+            clearInterval(checkForPreselectedLoan);
+            isAutoSelecting = false; // Ensure flag is cleared
+        }, 5000);
+    } else {
+        // No preselected loan, try to restore from localStorage
+        try {
+            const savedLoanId = localStorage.getItem('selectedLoanId');
+            if (savedLoanId) {
+                console.log('Restoring selected loan from localStorage:', savedLoanId);
+                // Wait for loans to load, then restore selection
+                const checkForSavedLoan = setInterval(() => {
+                    if (userLoans.length > 0) {
+                        clearInterval(checkForSavedLoan);
+                        const loanIndex = filteredLoans.findIndex(loan => loan.id == savedLoanId);
+                        if (loanIndex >= 0) {
+                            console.log('Restoring selected loan at index:', loanIndex);
+                            selectLoan(loanIndex);
+                            // Move to step 2 since loan was previously selected
+                            currentStep = 2;
+                            updateStepDisplay();
+                        } else {
+                            console.log('Saved loan not found, clearing localStorage');
+                            localStorage.removeItem('selectedLoanId');
+                        }
+                    }
+                }, 100);
+                
+                // Timeout after 5 seconds
+                setTimeout(() => {
+                    clearInterval(checkForSavedLoan);
+                }, 5000);
+            }
+        } catch (e) {
+            console.warn('Failed to restore selected loan from localStorage:', e);
+        }
+    }
+    
     // Auto-verify pending payments after a short delay (but don't trigger PayChangu)
     setTimeout(() => {
         console.log('Auto-checking for pending payment verifications...');
@@ -1103,57 +1181,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Production-ready reset triggers
     
-    // Reset payment flow when user returns to tab (visibility change)
-    document.addEventListener('visibilitychange', function() {
-        if (!document.hidden && currentStep > 1) {
-            // Check if payment session is still valid when user returns
-            const lastActivity = localStorage.getItem('paymentLastActivity');
-            if (lastActivity) {
-                const timeSinceActivity = Date.now() - parseInt(lastActivity);
-                const maxInactiveTime = 30 * 60 * 1000; // 30 minutes
-                
-                if (timeSinceActivity > maxInactiveTime) {
-                    resetPaymentFlow('session_timeout_on_visibility_change');
-                    showInfo('Payment session expired due to inactivity. Please start again.');
-                    return;
-                }
-            }
-            
-            // Validate current step data integrity
-            if ((currentStep === 2 && !selectedLoan) || (currentStep === 3 && (!selectedLoan || !paymentAmount))) {
-                resetPaymentFlow('data_integrity_check_on_visibility_change');
-            }
-        }
-    });
-    
-    // Update last activity timestamp periodically
-    setInterval(() => {
-        if (currentStep > 1) {
-            localStorage.setItem('paymentLastActivity', Date.now().toString());
-        }
-    }, 30000); // Every 30 seconds
-    
-    // Reset on page unload (user navigates away)
-    window.addEventListener('beforeunload', function() {
-        // Clear activity timestamp on page unload
-        localStorage.removeItem('paymentLastActivity');
-    });
-    
-    // Periodic session validation (every 5 minutes)
-    setInterval(() => {
-        if (currentStep > 1) {
-            const lastActivity = localStorage.getItem('paymentLastActivity');
-            if (lastActivity) {
-                const timeSinceActivity = Date.now() - parseInt(lastActivity);
-                const sessionTimeout = 60 * 60 * 1000; // 1 hour
-                
-                if (timeSinceActivity > sessionTimeout) {
-                    resetPaymentFlow('periodic_session_check_timeout');
-                    showInfo('Payment session has expired. Please start a new payment.');
-                }
-            }
-        }
-    }, 300000); // Every 5 minutes
+    // (Removed localStorage-based session management)
 });
 
 async function loadUserLoans() {
@@ -1184,40 +1212,45 @@ async function loadUserLoans() {
             userLoans = data.loans;
             filteredLoans = [...userLoans];
             console.log('Loans loaded:', userLoans.length);
-            renderLoans(filteredLoans);
             
-            // Restore selected loan if persisted
-            const savedLoanId = localStorage.getItem('selectedLoanId');
-            if (savedLoanId) {
-                const loan = userLoans.find(l => l.id == savedLoanId);
-                if (loan) {
-                    selectedLoan = loan;
-                    // Find the index in filteredLoans
-                    const index = filteredLoans.indexOf(loan);
-                    if (index >= 0) {
-                        selectLoan(index);
-                    } else {
-                        // If not in filtered, still set it
-                        selectedLoan = loan;
-                        updateLoanInfoForStep2();
+            // Update selectedLoan with fresh data if it exists
+            if (selectedLoan) {
+                const updatedLoan = userLoans.find(loan => loan.id === selectedLoan.id);
+                if (updatedLoan) {
+                    selectedLoan = updatedLoan;
+                    console.log('Updated selected loan with fresh data');
+                } else {
+                    console.log('Selected loan no longer available, clearing selection');
+                    selectedLoan = null;
+                    if (currentStep > 1) {
+                        currentStep = 1;
+                    }
+                    // Clear localStorage
+                    try {
+                        localStorage.removeItem('selectedLoanId');
+                    } catch (e) {
+                        console.warn('Failed to clear selected loan from localStorage:', e);
                     }
                 }
             }
-
-            // Restore payment amount if persisted
-            const savedPaymentAmount = localStorage.getItem('paymentAmount');
-            if (savedPaymentAmount) {
-                paymentAmount = parseFloat(savedPaymentAmount);
-                if (currentStep == 2) {
-                    document.getElementById('payment-amount').value = paymentAmount;
+            
+            renderLoans(filteredLoans);
+            
+            // Re-select the loan visually if one is selected
+            if (selectedLoan) {
+                const loanIndex = userLoans.findIndex(loan => loan.id === selectedLoan.id);
+                if (loanIndex >= 0) {
+                    document.querySelectorAll('.loan-card')[loanIndex]?.classList.add('selected');
                 }
             }
 
-            // Validate that we have required data for current step
-            if (currentStep == 2 && !selectedLoan) {
-                resetPaymentFlow('step2_missing_loan');
-            } else if (currentStep == 3 && (!selectedLoan || !paymentAmount)) {
-                resetPaymentFlow('step3_missing_data');
+            // Validate that we have required data for current step (skip during auto-selection)
+            if (!isAutoSelecting) {
+                if (currentStep == 2 && !selectedLoan) {
+                    resetPaymentFlow('step2_missing_loan');
+                } else if (currentStep == 3 && (!selectedLoan || !paymentAmount)) {
+                    resetPaymentFlow('step3_missing_data');
+                }
             }
             
             // Update step display after loading
@@ -1323,8 +1356,15 @@ function selectLoan(index) {
         loanCards[index].classList.add('selected');
     }
     
-    selectedLoan = userLoans[index];
-    localStorage.setItem('selectedLoanId', selectedLoan.id);
+    selectedLoan = filteredLoans[index];
+    
+    // Persist the selected loan ID
+    try {
+        localStorage.setItem('selectedLoanId', selectedLoan.id);
+    } catch (e) {
+        console.warn('Failed to save selected loan to localStorage:', e);
+    }
+    
     updateLoanInfoForStep2();
 }
 
@@ -1356,7 +1396,6 @@ function nextStep() {
         if (!userLoans.find(loan => loan.id === selectedLoan.id)) {
             showError('Selected loan is no longer available. Please select a different loan.');
             selectedLoan = null;
-            localStorage.removeItem('selectedLoanId');
             return;
         }
         currentStep = 2;
@@ -1373,21 +1412,19 @@ function nextStep() {
         currentStep = 3;
         updateReviewStep();
     }
-    localStorage.setItem('paymentCurrentStep', currentStep);
     updateStepDisplay();
 }
 
 function previousStep() {
     if (currentStep > 1) {
         currentStep--;
-        localStorage.setItem('paymentCurrentStep', currentStep);
         updateStepDisplay();
     }
 }
 
 function updateStepDisplay() {
-    // If step >1 but no loan selected, reset to 1
-    if (currentStep > 1 && !selectedLoan) {
+    // If step >1 but no loan selected, reset to 1 (but not during auto-selection)
+    if (currentStep > 1 && !selectedLoan && !isAutoSelecting) {
         resetPaymentFlow('step_display_validation');
         return; // Exit early since resetPaymentFlow calls updateStepDisplay
     }
@@ -1444,7 +1481,6 @@ function setWeeklyPayment() {
     if (!selectedLoan) return;
     document.getElementById('payment-amount').value = selectedLoan.weekly_payment;
     paymentAmount = selectedLoan.weekly_payment;
-    localStorage.setItem('paymentAmount', paymentAmount);
     updatePaymentSummary();
 }
 
@@ -1452,7 +1488,6 @@ function setFullBalance() {
     if (!selectedLoan) return;
     document.getElementById('payment-amount').value = selectedLoan.remaining_balance;
     paymentAmount = selectedLoan.remaining_balance;
-    localStorage.setItem('paymentAmount', paymentAmount);
     updatePaymentSummary();
 }
 
@@ -1744,11 +1779,11 @@ function checkPaymentStatus(tx_ref) {
             console.log('Payment verification successful:', data);
             if (data.payment_processed) {
                 showSuccess('Payment verified and processed successfully!');
-                // Reset payment flow for new transaction
+                // Reset payment flow to preserve loan selection
                 resetPaymentFlow('payment_successfully_processed');
             } else if (data.already_processed) {
                 showSuccess('Payment has already been processed.');
-                // Reset flow since payment was already completed
+                // Reset flow to preserve loan selection
                 resetPaymentFlow('payment_already_processed');
             } else {
                 showInfo('Payment verification in progress. Please check again later.');
@@ -1816,6 +1851,7 @@ function verifyPendingPayments() {
             
             // Reset payment flow if any payments were successfully verified
             if (data.results.successful > 0) {
+                // Reset payment flow to preserve loan selection
                 resetPaymentFlow('bulk_verification_success');
             } else {
                 // Just refresh loans list if no payments were processed
@@ -1976,7 +2012,7 @@ async function triggerBackgroundVerification() {
             
             if (results.verified > 0) {
                 showSuccess(message);
-                // Reset payment flow and refresh data instead of full page reload
+                // Reset payment flow to preserve loan selection
                 setTimeout(() => resetPaymentFlow('background_verification_success'), 1000);
             } else if (results.total_checked === 0) {
                 showInfo('No pending payments found to verify');
@@ -2061,7 +2097,7 @@ function initializeWebSocket() {
 function handlePaymentStatusUpdate(data) {
     if (data.status === 'verified') {
         showSuccess(`Payment for ${data.loan_id} has been verified and processed!`);
-        // Reset payment flow for new transactions
+        // Reset payment flow to preserve loan selection
         resetPaymentFlow('websocket_payment_verified');
     } else if (data.status === 'failed') {
         showError(`Payment verification failed for ${data.loan_id}: ${data.message}`);

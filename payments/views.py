@@ -41,7 +41,40 @@ def payments_page(request):
     """Render the payments page where users can select loans to pay."""
     if request.user.is_staff or request.user.is_superuser:
         return redirect('/system-admin/payments/')
-    return render(request, 'systems_users/payments.html')
+    
+    # Check if a specific loan_id is provided to pre-select
+    preselected_loan = None
+    loan_id = request.GET.get('loan_id')
+    
+    if loan_id:
+        try:
+            # Validate that the loan exists and belongs to the user
+            loan = Loan.objects.get(
+                id=loan_id, 
+                user=request.user,
+                status__in=['approved', 'active', 'overdue']  # Allow payment for approved, active, or overdue loans
+            )
+            preselected_loan = {
+                'id': loan.id,  # type: ignore[attr-defined]
+                'application_id': loan.application_id or f'LOAN-{loan.id}',  # type: ignore[attr-defined]
+                'amount': float(loan.amount),
+                'remaining_balance': float(loan.remaining_balance),
+                'weekly_payment': float(loan.weekly_payment) if loan.weekly_payment else 0,
+                'status': loan.status,
+                'due_date': loan.due_date.isoformat() if loan.due_date else None,
+                'applied_at': loan.applied_at.isoformat() if loan.applied_at else None,
+                'branch_name': loan.branch.branch_name if loan.branch else 'Not Assigned',
+                'loan_purpose': loan.loan_purpose or 'General',
+            }
+        except (Loan.DoesNotExist, ValueError):
+            # Invalid loan_id, just ignore and show normal page
+            pass
+    
+    context = {
+        'preselected_loan': preselected_loan,
+    }
+    
+    return render(request, 'systems_users/payments.html', context)
 
 
 @login_required
@@ -143,10 +176,10 @@ def api_initiate_payment(request):
         # Validate loan
         loan = get_object_or_404(Loan, id=loan_id, user=request.user)
         
-        if loan.status not in ['approved']:
+        if loan.status not in ['approved', 'active', 'overdue']:
             return JsonResponse({
                 'success': False,
-                'error': 'Only approved loans can be paid. This loan is not in a payable state.'
+                'error': 'Only approved, active, or overdue loans can be paid. This loan is not in a payable state.'
             }, status=400)
         
         if amount <= 0:
