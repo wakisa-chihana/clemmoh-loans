@@ -1,7 +1,8 @@
 {% extends "systems_users/base.html" %}
 {% load static %}
-<!-- Dashboard styles (static) -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Performance optimizations -->
+<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
 <link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
 {% block content %}
 
@@ -93,7 +94,7 @@
                         </div>
                         <div class="col-6 col-md-3">
                             <div class="text-center p-3 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; height: 140px;">
-                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.statistics.summary.avg_credit_score|floatformat:0 }}</div>
+                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.statistics.summary.credit_score|floatformat:0 }}</div>
                                 <div class="text-muted mb-2" style="font-size: 12px; font-weight: 500;">Credit Score</div>
                                 <div class="d-flex justify-content-center">
                                     <span class="badge badge-subtle-secondary rounded-pill px-2 py-1" style="font-size: 11px; font-weight: 500;">
@@ -369,10 +370,7 @@
                     </div>
                     </div>
 
-    <!-- Footer -->
-    <footer class="mt-4 text-center small text-muted" style="border-top: 1px solid #e9ecef; padding-top: 1rem;">
-        Clemmoh Loans © {{ now.year }}
-    </footer>
+    
 
                                 <!-- Charts: Chart.js CDN + inline sample data (front-end only) -->
                                 <style>
@@ -386,7 +384,6 @@
                                         opacity: 0;
                                         transform: translateY(8px);
                                         border-radius: 0.75rem;
-                                        backdrop-filter: blur(10px);
                                         background: rgba(255, 255, 255, 0.95) !important;
                                         border: 1px solid rgba(255, 255, 255, 0.3);
                                         font-size: 0.9rem;
@@ -510,7 +507,6 @@
                                 .chart-container {
                                     background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(248,249,250,0.9));
                                     border-radius: 0.75rem;
-                                    backdrop-filter: blur(10px);
                                     border: 1px solid rgba(255,255,255,0.3);
                                     padding: 0.5rem;
                                 }
@@ -532,7 +528,6 @@
                                 /* Search and Filter Card Styles */
                                 .search-filter-card {
                                     background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(248,249,250,0.9));
-                                    backdrop-filter: blur(12px);
                                     border: 1px solid rgba(0,123,255,0.1) !important;
                                     border-radius: 1rem;
                                     box-shadow: 0 8px 32px rgba(0,123,255,0.1);
@@ -770,13 +765,13 @@
                                     }
 
                                     .table th {
-                                        font-size: 0.7rem !important;
+                                        font-size: 0.8rem !important;
                                         padding: 0.5rem !important;
                                         white-space: nowrap;
                                     }
 
                                     .table td {
-                                        font-size: 0.75rem !important;
+                                        font-size: 0.85rem !important;
                                         padding: 0.75rem 0.5rem !important;
                                     }
 
@@ -964,6 +959,79 @@
                                         padding: 0.75rem !important;
                                     }
                                 }
+
+                                /* Skeleton loading styles */
+                                .skeleton {
+                                    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+                                    background-size: 200% 100%;
+                                    animation: skeleton-loading 1.5s infinite;
+                                    border-radius: 4px;
+                                }
+
+                                @keyframes skeleton-loading {
+                                    0% {
+                                        background-position: 200% 0;
+                                    }
+                                    100% {
+                                        background-position: -200% 0;
+                                    }
+                                }
+
+                                .skeleton-avatar {
+                                    width: 2rem;
+                                    height: 2rem;
+                                    border-radius: 50%;
+                                }
+
+                                .skeleton-text {
+                                    height: 1rem;
+                                    margin-bottom: 0.5rem;
+                                }
+
+                                .skeleton-text-short {
+                                    width: 60%;
+                                }
+
+                                .skeleton-text-shorter {
+                                    width: 40%;
+                                }
+
+                                .skeleton-text-medium {
+                                    width: 80%;
+                                }
+
+                                .skeleton-badge {
+                                    width: 3rem;
+                                    height: 1.5rem;
+                                    border-radius: 0.25rem;
+                                }
+
+                                .skeleton-progress {
+                                    width: 4rem;
+                                    height: 0.5rem;
+                                    border-radius: 0.25rem;
+                                }
+
+                                .skeleton-button {
+                                    width: 2rem;
+                                    height: 1.5rem;
+                                    border-radius: 0.25rem;
+                                    display: inline-block;
+                                    margin-right: 0.25rem;
+                                }
+
+                                .skeleton-row {
+                                    animation: skeleton-fade 1.5s ease-in-out infinite;
+                                }
+
+                                @keyframes skeleton-fade {
+                                    0%, 100% {
+                                        opacity: 1;
+                                    }
+                                    50% {
+                                        opacity: 0.7;
+                                    }
+                                }
                                 </style>
 
                                 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -1096,15 +1164,146 @@
 
                 // AJAX Search and Filter Functionality
                 let searchTimeout = null;
+                let currentAbortController = null; // For aborting previous requests
+                const requestCache = new Map(); // Cache for avoiding duplicate requests
                 const searchInput = document.getElementById('loanSearch');
                 const filterButtons = document.querySelectorAll('[data-filter]');
                 const loansTableBody = document.querySelector('.table tbody');
                 const paginationContainer = document.querySelector('.d-flex.justify-content-center.mt-4');
-                const loadingSpinner = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+                const loadingSpinner = `
+                    <tr class="skeleton-row">
+                        <td class="py-3 ps-4">
+                            <div class="d-flex align-items-center">
+                                <div class="skeleton skeleton-avatar me-3"></div>
+                                <div>
+                                    <div class="skeleton skeleton-text skeleton-text-short mb-1"></div>
+                                    <div class="skeleton skeleton-text skeleton-text-shorter"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 d-none d-md-table-cell">
+                            <div class="skeleton skeleton-text skeleton-text-medium"></div>
+                            <div class="skeleton skeleton-text skeleton-text-short"></div>
+                        </td>
+                        <td class="py-3">
+                            <div class="skeleton skeleton-text skeleton-text-medium mb-1"></div>
+                            <div class="skeleton skeleton-text skeleton-text-short"></div>
+                        </td>
+                        <td class="py-3">
+                            <div class="skeleton skeleton-badge"></div>
+                        </td>
+                        <td class="py-3 d-none d-lg-table-cell">
+                            <div class="skeleton skeleton-progress"></div>
+                        </td>
+                        <td class="py-3 d-none d-lg-table-cell">
+                            <div class="skeleton skeleton-text skeleton-text-short"></div>
+                        </td>
+                        <td class="py-3 pe-4">
+                            <div class="skeleton skeleton-button me-1"></div>
+                            <div class="skeleton skeleton-button"></div>
+                        </td>
+                    </tr>
+                    <tr class="skeleton-row">
+                        <td class="py-3 ps-4">
+                            <div class="d-flex align-items-center">
+                                <div class="skeleton skeleton-avatar me-3"></div>
+                                <div>
+                                    <div class="skeleton skeleton-text skeleton-text-short mb-1"></div>
+                                    <div class="skeleton skeleton-text skeleton-text-shorter"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 d-none d-md-table-cell">
+                            <div class="skeleton skeleton-text skeleton-text-medium"></div>
+                            <div class="skeleton skeleton-text skeleton-text-short"></div>
+                        </td>
+                        <td class="py-3">
+                            <div class="skeleton skeleton-text skeleton-text-medium mb-1"></div>
+                            <div class="skeleton skeleton-text skeleton-text-short"></div>
+                        </td>
+                        <td class="py-3">
+                            <div class="skeleton skeleton-badge"></div>
+                        </td>
+                        <td class="py-3 d-none d-lg-table-cell">
+                            <div class="skeleton skeleton-progress"></div>
+                        </td>
+                        <td class="py-3 d-none d-lg-table-cell">
+                            <div class="skeleton skeleton-text skeleton-text-short"></div>
+                        </td>
+                        <td class="py-3 pe-4">
+                            <div class="skeleton skeleton-button me-1"></div>
+                            <div class="skeleton skeleton-button"></div>
+                        </td>
+                    </tr>
+                    <tr class="skeleton-row">
+                        <td class="py-3 ps-4">
+                            <div class="d-flex align-items-center">
+                                <div class="skeleton skeleton-avatar me-3"></div>
+                                <div>
+                                    <div class="skeleton skeleton-text skeleton-text-short mb-1"></div>
+                                    <div class="skeleton skeleton-text skeleton-text-shorter"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 d-none d-md-table-cell">
+                            <div class="skeleton skeleton-text skeleton-text-medium"></div>
+                            <div class="skeleton skeleton-text skeleton-text-short"></div>
+                        </td>
+                        <td class="py-3">
+                            <div class="skeleton skeleton-text skeleton-text-medium mb-1"></div>
+                            <div class="skeleton skeleton-text skeleton-text-short"></div>
+                        </td>
+                        <td class="py-3">
+                            <div class="skeleton skeleton-badge"></div>
+                        </td>
+                        <td class="py-3 d-none d-lg-table-cell">
+                            <div class="skeleton skeleton-progress"></div>
+                        </td>
+                        <td class="py-3 d-none d-lg-table-cell">
+                            <div class="skeleton skeleton-text skeleton-text-short"></div>
+                        </td>
+                        <td class="py-3 pe-4">
+                            <div class="skeleton skeleton-button me-1"></div>
+                            <div class="skeleton skeleton-button"></div>
+                        </td>
+                    </tr>
+                `;
 
                 function updateLoansTable(data) {
+                    if (!loansTableBody) {
+                        console.error('loansTableBody not found');
+                        return;
+                    }
+
+                    if (!data || typeof data !== 'object') {
+                        console.error('Invalid data received:', data);
+                        loansTableBody.innerHTML = `
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                                    <h5 class="mt-3 text-danger">Invalid response</h5>
+                                    <p class="text-muted">Received invalid data from server.</p>
+                                </td>
+                            </tr>
+                        `;
+                        return;
+                    }
+
                     // Update table content
-                    if (data.loans && data.loans.length > 0) {
+                    if (data.error) {
+                        loansTableBody.innerHTML = `
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                                    <h5 class="mt-3 text-danger">Server Error</h5>
+                                    <p class="text-muted">${data.error}</p>
+                                </td>
+                            </tr>
+                        `;
+                        return;
+                    }
+
+                    if (data.loans && Array.isArray(data.loans) && data.loans.length > 0) {
                         const rows = data.loans.map(loan => `
                             <tr class="loan-row" data-status="${loan.status}" data-id="${loan.loan_id}" data-branch="${loan.branch || ''}" data-amount="${loan.amount}" onclick="viewLoanDetails(${loan.loan_id})" style="cursor: pointer;">
                                 <td class="py-3 ps-4">
@@ -1206,10 +1405,14 @@
                                 Page ${data.pagination.page_number} of ${data.pagination.num_pages} • Showing ${data.loans.length} of ${data.statistics.summary.total_loans} loans
                             </div>
                         `;
-                        paginationContainer.innerHTML = paginationHtml;
-                        paginationContainer.style.display = 'block';
+                        if (paginationContainer) {
+                            paginationContainer.innerHTML = paginationHtml;
+                            paginationContainer.style.display = 'block';
+                        }
                     } else {
-                        paginationContainer.style.display = 'none';
+                        if (paginationContainer) {
+                            paginationContainer.style.display = 'none';
+                        }
                     }
 
                     // Update filter button counts
@@ -1245,8 +1448,11 @@
                 }
 
                 function fetchLoans(params = {}) {
-                    // Show loading state
-                    loansTableBody.innerHTML = loadingSpinner;
+                    // Abort previous request if still pending
+                    if (currentAbortController) {
+                        currentAbortController.abort();
+                    }
+                    currentAbortController = new AbortController();
 
                     // Get current URL parameters
                     const urlParams = new URLSearchParams(window.location.search);
@@ -1260,31 +1466,67 @@
                         }
                     });
 
+                    const cacheKey = urlParams.toString();
+
+                    // Check cache first
+                    if (requestCache.has(cacheKey)) {
+                        const cachedData = requestCache.get(cacheKey);
+                        updateLoansTable(cachedData);
+                        window.history.replaceState({}, '', `${window.location.pathname}?${cacheKey}`);
+                        return;
+                    }
+
+                    // Show loading state
+                    if (loansTableBody) {
+                        loansTableBody.innerHTML = loadingSpinner;
+                    }
+
                     // Make AJAX request
                     fetch(`${window.location.pathname}?${urlParams.toString()}`, {
                         method: 'GET',
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest',
                             'X-CSRFToken': getCsrfToken()
-                        }
+                        },
+                        signal: currentAbortController.signal
                     })
-                    .then(response => response.json())
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                        }
+                        return response.json();
+                    })
                     .then(data => {
+                        // Cache the response
+                        requestCache.set(cacheKey, data);
+
+                        // Limit cache size to prevent memory issues
+                        if (requestCache.size > 20) {
+                            const firstKey = requestCache.keys().next().value;
+                            requestCache.delete(firstKey);
+                        }
+
                         updateLoansTable(data);
                         // Update URL without page reload
                         window.history.replaceState({}, '', `${window.location.pathname}?${urlParams.toString()}`);
                     })
                     .catch(error => {
+                        // Ignore abort errors (they're expected when user types quickly)
+                        if (error.name === 'AbortError') {
+                            return;
+                        }
                         console.error('Error fetching loans:', error);
-                        loansTableBody.innerHTML = `
-                            <tr>
-                                <td colspan="7" class="text-center py-5">
-                                    <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
-                                    <h5 class="mt-3 text-danger">Error loading loans</h5>
-                                    <p class="text-muted">Please try again later.</p>
-                                </td>
-                            </tr>
-                        `;
+                        if (loansTableBody) {
+                            loansTableBody.innerHTML = `
+                                <tr>
+                                    <td colspan="7" class="text-center py-5">
+                                        <i class="bi bi-exclamation-triangle text-danger" style="font-size: 3rem;"></i>
+                                        <h5 class="mt-3 text-danger">Error loading loans</h5>
+                                        <p class="text-muted">Please try again later.</p>
+                                    </td>
+                                </tr>
+                            `;
+                        }
                     });
                 }
 
@@ -1294,7 +1536,7 @@
                         clearTimeout(searchTimeout);
                         searchTimeout = setTimeout(() => {
                             fetchLoans({ search: this.value, page: 1 });
-                        }, 300); // 300ms debounce
+                        }, 500); // 500ms debounce for better performance
                     });
                 }
 

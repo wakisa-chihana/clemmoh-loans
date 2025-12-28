@@ -73,7 +73,6 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
     opacity: 0;
     transition: opacity 0.3s ease;
     cursor: pointer;
@@ -86,6 +85,40 @@
 .sticky-sidebar {
     position: sticky;
     top: 20px;
+}
+
+/* Device Management Table Styles */
+.device-management-table {
+    font-size: 0.7rem;
+}
+
+.device-management-table th {
+    font-weight: 600;
+    color: #495057;
+    font-size: 0.65rem;
+}
+
+@media (max-width: 768px) {
+    .device-management-table {
+        font-size: 0.65rem;
+    }
+    .device-management-table th,
+    .device-management-table td {
+        padding: 0.15rem 0.3rem;
+    }
+    .device-management-table .btn-sm {
+        font-size: 0.6rem;
+        padding: 0.1rem 0.2rem;
+    }
+}
+
+.device-management-header {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.device-management-body {
+    padding: 0.5rem;
 }
 </style>
 {% block content %}
@@ -127,7 +160,11 @@
                                   <i class="fas fa-user fa-4x text-muted"></i>
                                 </div>
                               {% endif %}
-                              <input class="d-none" id="profile-image" type="file" />
+                              <form method="post" action="{% url 'users:account_settings' %}" enctype="multipart/form-data" style="display: none;" id="profilePictureForm">
+                                {% csrf_token %}
+                                <input type="hidden" name="upload_profile_picture" value="1">
+                                <input class="d-none" id="profile-image" name="profile_picture" type="file" accept="image/*" onchange="document.getElementById('profilePictureForm').submit();">
+                              </form>
                               <label class="mb-0 overlay-icon d-flex flex-center" for="profile-image">
                                   <span class="bg-holder overlay overlay-0"></span>
                                   <span class="z-1 text-white dark__text-white text-center fs-10">
@@ -214,24 +251,24 @@
                   </div>
 
                   <!-- Device Management Section -->
-                  <div class="card mb-3">
-                      <div class="card-header">
-                          <h5 class="mb-0">Device Management</h5>
+                  <div class="card mb-2">
+                      <div class="card-header py-2">
+                          <h5 class="mb-0 device-management-header">Device Management</h5>
                       </div>
-                      <div class="card-body bg-body-tertiary">
+                      <div class="card-body bg-body-tertiary device-management-body">
                           {% if user_data.devices %}
                               <div class="table-responsive">
-                                  <table class="table table-hover">
+                                  <table class="table table-hover table-sm table-striped table-borderless device-management-table">
                                       <thead class="table-light">
                                           <tr>
-                                              <th>Device Name</th>
-                                              <th>Type</th>
-                                              <th>Operating System</th>
-                                              <th>Browser</th>
-                                              <th>IP Address</th>
-                                              <th>Last Seen</th>
-                                              <th>Status</th>
-                                              <th>Actions</th>
+                                              <th><i class="bi bi-device-desktop me-1"></i>Device Name</th>
+                                              <th><i class="bi bi-tag me-1"></i>Type</th>
+                                              <th class="d-none d-md-table-cell"><i class="bi bi-cpu me-1"></i>Operating System</th>
+                                              <th class="d-none d-md-table-cell"><i class="bi bi-browser-chrome me-1"></i>Browser</th>
+                                              <th><i class="bi bi-globe me-1"></i>IP Address</th>
+                                              <th><i class="bi bi-clock me-1"></i>Last Seen</th>
+                                              <th><i class="bi bi-shield me-1"></i>Status</th>
+                                              <th><i class="bi bi-gear me-1"></i>Actions</th>
                                           </tr>
                                       </thead>
                                       <tbody>
@@ -239,15 +276,15 @@
                                           <tr>
                                               <td>{{ device.device_name|default:"Unknown Device" }}</td>
                                               <td>{{ device.device_type|default:"Unknown" }}</td>
-                                              <td>{{ device.os|default:"Unknown" }} {{ device.os_version|default:"" }}</td>
-                                              <td>{{ device.browser|default:"Unknown" }} {{ device.browser_version|default:"" }}</td>
+                                              <td class="d-none d-md-table-cell">{{ device.os|default:"Unknown" }} {{ device.os_version|default:"" }}</td>
+                                              <td class="d-none d-md-table-cell">{{ device.browser|default:"Unknown" }} {{ device.browser_version|default:"" }}</td>
                                               <td>{{ device.ip_address|default:"Unknown" }}</td>
                                               <td>{{ device.last_seen|date:'M d, Y H:i' }}</td>
                                               <td>
                                                   {% if device.is_trusted %}
-                                                      <span class="badge bg-success">Trusted</span>
+                                                      <span class="badge bg-success"><i class="bi bi-shield-check me-1"></i>Trusted</span>
                                                   {% else %}
-                                                      <span class="badge bg-secondary">Not Trusted</span>
+                                                      <span class="badge bg-secondary"><i class="bi bi-shield-x me-1"></i>Not Trusted</span>
                                                   {% endif %}
                                               </td>
                                               <td>

@@ -10,48 +10,48 @@
 {% include "systems_users/includes/script.html" %}
 
           <!-- Notification Statistics Cards - Dashboard Style -->
-          <div class="row g-3 mt-3">
+          <div class="row g-1 mt-3">
               <!-- Total Notifications -->
-              <div class="col-sm-6 col-md-4">
-                  <div class="card h-100 overflow-hidden" style="min-width: 12rem">
+              <div class="col-4 col-md-4">
+                  <div class="card overflow-hidden" style="min-width: 4rem; height: 110px;">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
                       <div class="card-body position-relative">
-                          <h6 class="mb-1" style="font-size: 0.7rem;">Total Notifications<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;">All</span></h6>
-                          <div class="mb-2 fw-normal font-sans-serif text-primary" style="font-size: 1.2rem;">
+                          <h6 class="mb-1 notification-header">Total Notifications<span class="badge badge-subtle-primary rounded-pill ms-2 notification-badge">All</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-primary notification-number">
                               <div class="skeleton skeleton-text medium" id="total-skeleton" style="display: none;"></div>
                               <span id="total-notifications">0</span>
                           </div>
-                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#notifications-list">View all<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                          <a class="fw-semi-bold text-nowrap notification-link" href="#notifications-list">View all<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                       </div>
                   </div>
               </div>
 
               <!-- Unread Notifications -->
-              <div class="col-sm-6 col-md-4">
-                  <div class="card h-100 overflow-hidden" style="min-width: 12rem">
+              <div class="col-4 col-md-4">
+                  <div class="card overflow-hidden" style="min-width: 4rem; height: 110px;">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
                       <div class="card-body position-relative">
-                          <h6 class="mb-1" style="font-size: 0.7rem;">Unread<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;">Pending</span></h6>
-                          <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;">
+                          <h6 class="mb-1 notification-header">Unread<span class="badge badge-subtle-warning rounded-pill ms-2 notification-badge">Pending</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-warning notification-number">
                               <div class="skeleton skeleton-text medium" id="unread-skeleton" style="display: none;"></div>
                               <span id="unread-notifications">0</span>
                           </div>
-                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#" onclick="filterNotifications('unread')">Check now<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                          <a class="fw-semi-bold text-nowrap notification-link" href="#" onclick="filterNotifications('unread')">Check now<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                       </div>
                   </div>
               </div>
 
               <!-- Read Notifications -->
-              <div class="col-sm-6 col-md-4">
-                  <div class="card h-100 overflow-hidden" style="min-width: 12rem">
+              <div class="col-4 col-md-4">
+                  <div class="card overflow-hidden" style="min-width: 4rem; height: 110px;">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
                       <div class="card-body position-relative">
-                          <h6 class="mb-1" style="font-size: 0.7rem;">Read<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Done</span></h6>
-                          <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;">
+                          <h6 class="mb-1 notification-header">Read<span class="badge badge-subtle-success rounded-pill ms-2 notification-badge">Done</span></h6>
+                          <div class="mb-2 fw-normal font-sans-serif text-success notification-number">
                               <div class="skeleton skeleton-text medium" id="read-skeleton" style="display: none;"></div>
                               <span id="read-notifications">0</span>
                           </div>
-                          <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="#" onclick="filterNotifications('read')">View history<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                          <a class="fw-semi-bold text-nowrap notification-link" href="#" onclick="filterNotifications('read')">View history<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
                       </div>
                   </div>
               </div>
@@ -62,15 +62,12 @@
   <div class="col-12">
     <div class="card">
       <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
-        <h6 class="mb-0" style="font-size: 0.8rem;">
+        <h6 class="mb-0" style="font-size: 0.75rem;">
           <i class="fas fa-list me-2"></i>Your Notifications
         </h6>
         <div class="d-flex align-items-center gap-2">
           <button class="btn btn-info btn-sm" onclick="markAllAsRead()" style="font-size: 0.7rem;">
             <i class="fas fa-check-double me-1"></i>Mark All Read
-          </button>
-          <button class="btn btn-outline-secondary btn-sm" onclick="refreshNotifications()" style="font-size: 0.7rem;">
-            <i class="fas fa-sync-alt me-1"></i>Refresh
           </button>
         </div>
       </div>
@@ -78,7 +75,7 @@
         <!-- Filters and Search -->
         <div class="p-3 border-bottom bg-light">
           <div class="row g-2 align-items-center">
-            <div class="col-lg-6">
+            <div class="col-12 col-md-6">
               <div class="input-group input-group-sm">
                 <span class="input-group-text">
                   <i class="fas fa-search" style="font-size: 0.7rem;"></i>
@@ -86,28 +83,28 @@
                 <input type="text" class="form-control" placeholder="Search notifications..." id="notification-search" style="font-size: 0.7rem;">
               </div>
             </div>
-            <div class="col-lg-3">
+            <div class="col-6 col-md-3">
               <select class="form-select form-select-sm" id="status-filter" style="font-size: 0.7rem;">
                 <option value="all">All Status</option>
                 <option value="unread">Unread Only</option>
                 <option value="read">Read Only</option>
               </select>
             </div>
-            <div class="col-lg-3">
-              <select class="form-select form-select-sm" id="type-filter" style="font-size: 0.7rem;">
-                <option value="all">All Types</option>
-                <option value="general">General</option>
-                <option value="loan">Loan Related</option>
-                <option value="payment">Payment Related</option>
-                <option value="system">System</option>
-                <option value="urgent">Urgent</option>
+            <div class="col-6 col-md-3">
+              <select class="form-select form-select-sm" id="actions-dropdown" style="font-size: 0.7rem;">
+                <option value="">Selections and Actions</option>
+                <option value="select_all"><i class="fas fa-check-square me-1"></i>Select All</option>
+                <option value="deselect_all"><i class="fas fa-square me-1"></i>Deselect All</option>
+                <option value="delete_selected"><i class="fas fa-trash me-1"></i>Delete Selected</option>
+                <option value="delete_all"><i class="fas fa-trash-alt me-1"></i>Delete All</option>
+                <option value="mark_read_selected"><i class="fas fa-check me-1"></i>Mark Selected as Read</option>
               </select>
             </div>
           </div>
         </div>
 
         <!-- Notifications List -->
-        <div class="notifications-container" style="max-height: 600px; overflow-y: auto;">
+        <div class="notifications-container" style="max-height: 400px; overflow-y: auto;">
           <!-- Skeleton loading -->
           <div id="notifications-skeleton" style="display: none;">
             <div class="p-3">
@@ -154,15 +151,19 @@
 
         <!-- Pagination -->
         <div class="p-3 border-top bg-light">
-          <div class="d-flex justify-content-between align-items-center">
-            <small class="text-muted" id="pagination-info" style="font-size: 0.7rem;">
-              Showing 0 of 0 notifications
-            </small>
-            <nav>
-              <ul class="pagination pagination-sm mb-0" id="pagination-controls">
-                <!-- Pagination will be generated here -->
-              </ul>
-            </nav>
+          <div class="row align-items-center">
+            <div class="col-12 col-md-6">
+              <small class="text-muted" id="pagination-info" style="font-size: 0.7rem;">
+                Showing 0 of 0 notifications
+              </small>
+            </div>
+            <div class="col-12 col-md-6">
+              <nav>
+                <ul class="pagination pagination-sm mb-0 justify-content-end" id="pagination-controls">
+                  <!-- Pagination will be generated here -->
+                </ul>
+              </nav>
+            </div>
           </div>
         </div>
       </div>
@@ -193,13 +194,13 @@
   </div>
 </div>
 
-<!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+<!-- Delete All Confirmation Modal -->
+<div class="modal fade" id="deleteAllConfirmModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header bg-danger text-white">
         <h5 class="modal-title">
-          <i class="fas fa-exclamation-triangle me-2"></i>Confirm Deletion
+          <i class="fas fa-exclamation-triangle me-2"></i>Delete All Notifications
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
@@ -207,52 +208,52 @@
         <div class="text-center mb-3">
           <i class="fas fa-trash-alt text-danger" style="font-size: 3rem;"></i>
         </div>
-        <p class="mb-2" id="delete-confirm-message">
-          Are you sure you want to delete the selected notification(s)?
+        <p class="mb-2">
+          Are you sure you want to delete all your notifications?
         </p>
         <p class="text-muted small mb-0">
-          This action cannot be undone.
+          This action cannot be undone. All notifications will be permanently removed.
         </p>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
           <i class="fas fa-times me-1"></i>Cancel
         </button>
-        <button type="button" class="btn btn-danger" id="confirm-delete-btn">
-          <i class="fas fa-trash me-1"></i>Delete
+        <button type="button" class="btn btn-danger" id="confirm-delete-all-btn">
+          <i class="fas fa-trash me-1"></i>Delete All
         </button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Mark All Read Confirmation Modal -->
-<div class="modal fade" id="markAllReadConfirmModal" tabindex="-1" aria-hidden="true">
+<!-- Mark Selected Confirmation Modal -->
+<div class="modal fade" id="markSelectedConfirmModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header bg-success text-white">
+      <div class="modal-header bg-info text-white">
         <h5 class="modal-title">
-          <i class="fas fa-check-double me-2"></i>Mark All as Read
+          <i class="fas fa-check-double me-2"></i>Confirm Action
         </h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
         <div class="text-center mb-3">
-          <i class="fas fa-envelope-open text-success" style="font-size: 3rem;"></i>
+          <i class="fas fa-question-circle text-info" style="font-size: 3rem;"></i>
         </div>
-        <p class="mb-2">
-          Are you sure you want to mark all your notifications as read?
+        <p class="mb-2" id="mark-selected-confirm-message">
+          Are you sure you want to perform this action on the selected notifications?
         </p>
         <p class="text-muted small mb-0">
-          This will mark all unread notifications as read.
+          This action will affect all selected notifications.
         </p>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
           <i class="fas fa-times me-1"></i>Cancel
         </button>
-        <button type="button" class="btn btn-success" id="confirm-mark-all-read-btn">
-          <i class="fas fa-check-double me-1"></i>Mark All Read
+        <button type="button" class="btn btn-info" id="confirm-mark-selected-btn">
+          <i class="fas fa-check me-1"></i>Confirm
         </button>
       </div>
     </div>
@@ -267,12 +268,14 @@
   let notificationsToDelete = []; // Track notifications pending deletion
   let lastNotificationId = 0; // Track the last notification ID received
   let longPollingActive = true; // Control long polling
+  let selectedNotifications = new Set(); // Track selected notification IDs
+  let pendingBulkAction = null; // Track pending bulk action
 
   // Initialize page
   document.addEventListener('DOMContentLoaded', function() {
     loadNotifications();
     setupEventListeners();
-    startLongPolling();
+    // startLongPolling(); // Disabled for now
   });
 
   function setupEventListeners() {
@@ -288,16 +291,70 @@
       loadNotifications();
     });
 
-    document.getElementById('type-filter').addEventListener('change', function() {
-      currentPage = 1;
-      loadNotifications();
+    document.getElementById('actions-dropdown').addEventListener('change', function() {
+      handleBulkAction(this.value);
+      this.value = ''; // Reset dropdown
+    });
+
+    // Handle checkbox changes
+    document.addEventListener('change', function(e) {
+      if (e.target.classList.contains('notification-checkbox')) {
+        const notificationId = parseInt(e.target.value);
+        if (e.target.checked) {
+          selectedNotifications.add(notificationId);
+        } else {
+          selectedNotifications.delete(notificationId);
+        }
+      }
     });
 
     // Delete confirmation
     document.getElementById('confirm-delete-btn').addEventListener('click', confirmDeleteNotifications);
     
+    // Delete all confirmation
+    document.getElementById('confirm-delete-all-btn').addEventListener('click', confirmDeleteAllNotifications);
+    
     // Mark all read confirmation
     document.getElementById('confirm-mark-all-read-btn').addEventListener('click', confirmMarkAllAsRead);
+    
+    // Mark selected confirmation
+    document.getElementById('confirm-mark-selected-btn').addEventListener('click', confirmMarkSelected);
+  }
+
+  function handleBulkAction(action) {
+    const checkboxes = document.querySelectorAll('.notification-checkbox:checked');
+    const selectedIds = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+    switch (action) {
+      case 'select_all':
+        document.querySelectorAll('.notification-checkbox').forEach(cb => {
+          cb.checked = true;
+          selectedNotifications.add(parseInt(cb.value));
+        });
+        break;
+      case 'deselect_all':
+        document.querySelectorAll('.notification-checkbox').forEach(cb => cb.checked = false);
+        selectedNotifications.clear();
+        break;
+      case 'delete_selected':
+        if (selectedIds.length === 0) {
+          showAlert('Please select notifications to delete', 'warning');
+          return;
+        }
+        deleteNotifications(selectedIds);
+        break;
+      case 'delete_all':
+        showDeleteAllConfirmModal();
+        break;
+      case 'mark_read_selected':
+        if (selectedIds.length === 0) {
+          showAlert('Please select notifications to mark as read', 'warning');
+          return;
+        }
+        pendingBulkAction = { type: 'mark_read', ids: selectedIds };
+        showMarkSelectedConfirmModal('mark as read');
+        break;
+    }
   }
 
   async function loadNotifications() {
@@ -306,7 +363,6 @@
       
       const search = document.getElementById('notification-search').value;
       const status = document.getElementById('status-filter').value;
-      const type = document.getElementById('type-filter').value;
       
       const params = new URLSearchParams({
         page: currentPage,
@@ -320,6 +376,9 @@
       
       const data = await response.json();
       notifications = data.notifications;
+      
+      // Clear selected notifications when loading new data
+      selectedNotifications.clear();
       
       // Update last notification ID for long polling
       if (notifications.length > 0) {
@@ -468,14 +527,18 @@
       
       return `
         <div class="notification-item p-3 border-bottom ${!notification.is_read ? 'bg-light' : ''}" 
-             data-id="${notification.id}" onclick="showNotificationDetails(${notification.id})" style="cursor: pointer;">
+             data-id="${notification.id}">
           <div class="d-flex align-items-start">
+            <div class="me-2">
+              <input type="checkbox" class="notification-checkbox form-check-input" 
+                     value="${notification.id}" style="margin-top: 0.25rem;">
+            </div>
             <div class="me-3">
               <div class="avatar-sm bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm">
                 <i class="${typeIcon}" style="font-size: 0.9rem;"></i>
               </div>
             </div>
-            <div class="flex-grow-1">
+            <div class="flex-grow-1" onclick="showNotificationDetails(${notification.id})" style="cursor: pointer;">
               <div class="d-flex justify-content-between align-items-start mb-1">
                 <div>
                   <span class="badge bg-${getTypeBadgeColor(notification.type)}" style="font-size: 0.65rem;">
@@ -487,7 +550,7 @@
                   ${notification.time_ago}
                 </small>
               </div>
-              <p class="mb-1" style="font-size: 0.85rem; line-height: 1.4; font-weight: ${!notification.is_read ? '600' : 'normal'};">
+              <p class="mb-1" style="font-size: 0.75rem; line-height: 1.4; font-weight: ${!notification.is_read ? '600' : 'normal'};">
                 ${notification.message.length > 120 ? notification.message.substring(0, 120) + '...' : notification.message}
               </p>
               <div class="d-flex justify-content-between align-items-center">
@@ -665,6 +728,31 @@
     }
   }
 
+  async function markAsUnread(notificationIds) {
+    try {
+      const response = await fetch('/notifications/api/mark-unread/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+          notification_ids: notificationIds
+        })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        loadNotifications();
+        showAlert(data.message, 'success');
+      } else {
+        showAlert(data.error, 'error');
+      }
+    } catch (error) {
+      showAlert('Failed to mark notifications as unread', 'error');
+    }
+  }
+
   async function markAllAsRead() {
     // Show confirmation modal
     const modal = new bootstrap.Modal(document.getElementById('markAllReadConfirmModal'));
@@ -693,6 +781,32 @@
       }
     } catch (error) {
       showAlert('Failed to mark all notifications as read', 'error');
+    }
+  }
+
+  function showMarkSelectedConfirmModal(actionText) {
+    document.getElementById('mark-selected-confirm-message').textContent = 
+      `Are you sure you want to ${actionText} the selected notifications?`;
+    const modal = new bootstrap.Modal(document.getElementById('markSelectedConfirmModal'));
+    modal.show();
+  }
+
+  async function confirmMarkSelected() {
+    if (!pendingBulkAction) return;
+
+    const { type, ids } = pendingBulkAction;
+    try {
+      if (type === 'mark_read') {
+        await markAsRead(ids);
+      } else if (type === 'mark_unread') {
+        await markAsUnread(ids);
+      }
+      
+      // Hide modal
+      bootstrap.Modal.getInstance(document.getElementById('markSelectedConfirmModal')).hide();
+      pendingBulkAction = null;
+    } catch (error) {
+      showAlert('Failed to perform the action', 'error');
     }
   }
 
@@ -745,6 +859,36 @@
     }
   }
 
+  function showDeleteAllConfirmModal() {
+    const modal = new bootstrap.Modal(document.getElementById('deleteAllConfirmModal'));
+    modal.show();
+  }
+
+  async function confirmDeleteAllNotifications() {
+    try {
+      const response = await fetch('/notifications/api/delete-all/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        }
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        loadNotifications();
+        showAlert(data.message, 'success');
+        
+        // Hide modal
+        bootstrap.Modal.getInstance(document.getElementById('deleteAllConfirmModal')).hide();
+      } else {
+        showAlert(data.error, 'error');
+      }
+    } catch (error) {
+      showAlert('Failed to delete all notifications', 'error');
+    }
+  }
+
   // Utility functions
   function formatDateTime(dateString) {
     const date = new Date(dateString);
@@ -781,7 +925,7 @@
   function showAlert(message, type = 'info') {
     const alertDiv = document.createElement('div');
     alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
-    alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; max-width: 400px;';
+    alertDiv.style.cssText = 'top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; max-width: 400px;';
     alertDiv.innerHTML = `
       ${message}
       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -836,14 +980,50 @@
     opacity: 0.7;
   }
 
-  /* Notification item styling */
-  .notification-item {
-    transition: all 0.2s ease;
+  /* Enhanced card styling for modern look */
+  .card {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border-radius: 0.75rem;
+    border: none;
+    overflow: hidden;
+  }
+  .card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    transform: translateY(-4px);
   }
 
-  .notification-item:hover {
-    background-color: rgba(13, 110, 253, 0.05) !important;
-    transform: translateX(2px);
+  /* Improved filters section */
+  .border-bottom.bg-light {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important;
+    border-bottom: 2px solid #dee2e6 !important;
+  }
+
+  /* Better pagination styling */
+  .pagination .page-link {
+    border-radius: 0.5rem;
+    margin: 0 2px;
+    border: 1px solid #dee2e6;
+  }
+  .pagination .page-item.active .page-link {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+  }
+
+  /* Enhanced modal styling */
+  .modal-content {
+    border-radius: 0.75rem;
+    border: none;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Button improvements */
+  .btn {
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+  }
+  .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   }
 
   .notification-item:hover .notification-actions {
@@ -851,8 +1031,62 @@
   }
 
   .notification-actions {
-    opacity: 0;
+    opacity: 1;
     transition: opacity 0.2s ease;
+  }
+
+  @media (min-width: 768px) {
+    .notification-actions {
+      opacity: 0;
+    }
+  }
+
+  /* Responsive font sizes for notification cards - larger on PC */
+  .notification-header {
+    font-size: 0.5rem;
+  }
+
+  .notification-badge {
+    font-size: 0.5rem;
+  }
+
+  .notification-number {
+    font-size: 0.9rem;
+  }
+
+  .notification-link {
+    font-size: 0.5rem;
+  }
+
+  /* Large screens (PC) - increase font sizes */
+  @media (min-width: 992px) {
+    .notification-header {
+      font-size: 0.7rem;
+    }
+
+    .notification-badge {
+      font-size: 0.6rem;
+    }
+
+    .notification-number {
+      font-size: 1.2rem;
+    }
+
+    .notification-link {
+      font-size: 0.6rem;
+    }
+  }
+
+  /* Mobile adjustments */
+  @media (max-width: 767.98px) {
+    .notification-item p {
+      font-size: 0.7rem !important;
+    }
+    #notificationModal .modal-dialog {
+      width: 100%;
+      margin: 0;
+      max-width: none;
+    }
   }
 
   /* Avatar styling */

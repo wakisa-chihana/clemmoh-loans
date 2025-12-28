@@ -595,6 +595,8 @@ def api_calculate_loan(request):
 def my_loans(request):
 	"""Render the user's loans dashboard with real database data."""
 	if not request.user.is_authenticated:
+		if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+			return JsonResponse({'error': 'Authentication required'}, status=401)
 		return redirect('users:login')
 	
 	user = request.user
@@ -708,20 +710,77 @@ def my_loans(request):
 		}
 		loans_data.append(loan_data)
 	
-	# Calculate statistics using full queryset (not paginated)
-	total_loans = loans.count()
-	active_loans = loans.filter(status='active').count()
-	pending_loans = loans.filter(status='pending').count()
-	completed_loans = loans.filter(status__in=['paid', 'cancelled']).count()
-	overdue_loans = loans.filter(status='overdue').count()
+	# Check if this is an AJAX request for partial data
+	is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
 	
-	total_borrowed = loans.aggregate(total=Sum('amount'))['total'] or 0
-	total_paid = loans.aggregate(total=Sum('amount_paid'))['total'] or 0
-	total_outstanding = loans.aggregate(total=Sum('remaining_balance'))['total'] or 0
-	total_penalties = loans.aggregate(total=Sum('total_penalties'))['total'] or 0
+	if is_ajax:
+		# For AJAX, only calculate basic stats needed for filtering using single query
+		status_counts = loans.aggregate(
+			total_loans=Count('id'),
+			active_loans=Count('id', filter=Q(status='active')),
+			pending_loans=Count('id', filter=Q(status='pending')),
+			completed_loans=Count('id', filter=Q(status__in=['paid', 'cancelled'])),
+			overdue_loans=Count('id', filter=Q(status='overdue'))
+		)
+		
+		try:
+			return JsonResponse({
+				'loans': loans_data,
+				'pagination': {
+					'is_paginated': page_obj.has_other_pages(),
+					'page_number': page_obj.number,
+					'num_pages': paginator.num_pages,
+					'has_previous': page_obj.has_previous(),
+					'has_next': page_obj.has_next(),
+					'previous_page_number': page_obj.previous_page_number() if page_obj.has_previous() else None,
+					'next_page_number': page_obj.next_page_number() if page_obj.has_next() else None,
+					'page_range': list(paginator.page_range),
+				},
+				'statistics': {
+					'summary': status_counts
+				}
+			})
+		except Exception as e:
+			return JsonResponse({'error': f'Internal server error: {str(e)}'}, status=500)
 	
-	avg_interest_rate = loans.aggregate(avg=Avg('current_interest_rate'))['avg'] or 0
-	avg_credit_score = loans.aggregate(avg=Avg('credit_score'))['avg'] or 0
+	# Calculate statistics using full queryset (not paginated) - optimized with single queries
+	status_counts = loans.aggregate(
+		total_loans=Count('id'),
+		active_loans=Count('id', filter=Q(status='active')),
+		pending_loans=Count('id', filter=Q(status='pending')),
+		completed_loans=Count('id', filter=Q(status__in=['paid', 'cancelled'])),
+		overdue_loans=Count('id', filter=Q(status='overdue')),
+		total_borrowed=Sum('amount'),
+		total_paid=Sum('amount_paid'),
+		total_outstanding=Sum('remaining_balance'),
+		total_penalties=Sum('total_penalties'),
+		avg_interest_rate=Avg('current_interest_rate'),
+		avg_credit_score=Avg('credit_score')
+	)
+	
+	total_loans = status_counts['total_loans'] or 0
+	active_loans = status_counts['active_loans'] or 0
+	pending_loans = status_counts['pending_loans'] or 0
+	completed_loans = status_counts['completed_loans'] or 0
+	overdue_loans = status_counts['overdue_loans'] or 0
+	total_borrowed = status_counts['total_borrowed'] or 0
+	total_paid = status_counts['total_paid'] or 0
+	total_outstanding = status_counts['total_outstanding'] or 0
+	total_penalties = status_counts['total_penalties'] or 0
+	avg_interest_rate = status_counts['avg_interest_rate'] or 0
+	avg_credit_score = status_counts['avg_credit_score'] or 0
+	
+	# Calculate current credit score based on loan history
+	base_score = 300  # Starting credit score
+	loans_for_trend = loans.order_by('applied_at')[:6]
+	last_loan = loans.order_by('applied_at').last()
+	current_credit_score = base_score
+	if last_loan:
+		if last_loan.amount_paid and last_loan.amount:
+			repayment_ratio = last_loan.amount_paid / last_loan.amount
+			current_credit_score += int(repayment_ratio * 200)
+		current_credit_score += (len(loans_for_trend) - 1) * 50
+		current_credit_score = min(max(current_credit_score, 300), 850)
 	
 	# Monthly trends - payments by month
 	from django.db.models.functions import TruncMonth
@@ -849,7 +908,7 @@ def my_loans(request):
 				"total_outstanding": float(total_outstanding),
 				"total_penalties": float(total_penalties),
 				"avg_interest_rate": float(avg_interest_rate),
-				"avg_credit_score": float(avg_credit_score)
+				"credit_score": current_credit_score
 			},
 			"charts": {
 				"monthly_trends": monthly_trends,
@@ -879,29 +938,32 @@ def my_loans(request):
 	
 	# Check if this is an AJAX request for partial data
 	if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-		# Return only loans data and pagination for AJAX requests
-		return JsonResponse({
-			'loans': loans_data,
-			'pagination': {
-				'is_paginated': page_obj.has_other_pages(),
-				'page_number': page_obj.number,
-				'num_pages': paginator.num_pages,
-				'has_previous': page_obj.has_previous(),
-				'has_next': page_obj.has_next(),
-				'previous_page_number': page_obj.previous_page_number() if page_obj.has_previous() else None,
-				'next_page_number': page_obj.next_page_number() if page_obj.has_next() else None,
-				'page_range': list(paginator.page_range),
-			},
-			'statistics': {
-				'summary': {
-					'total_loans': total_loans,
-					'active_loans': active_loans,
-					'pending_loans': pending_loans,
-					'completed_loans': completed_loans,
-					'overdue_loans': overdue_loans,
+		try:
+			# Return only loans data and pagination for AJAX requests
+			return JsonResponse({
+				'loans': loans_data,
+				'pagination': {
+					'is_paginated': page_obj.has_other_pages(),
+					'page_number': page_obj.number,
+					'num_pages': paginator.num_pages,
+					'has_previous': page_obj.has_previous(),
+					'has_next': page_obj.has_next(),
+					'previous_page_number': page_obj.previous_page_number() if page_obj.has_previous() else None,
+					'next_page_number': page_obj.next_page_number() if page_obj.has_next() else None,
+					'page_range': list(paginator.page_range),
+				},
+				'statistics': {
+					'summary': {
+						'total_loans': total_loans,
+						'active_loans': active_loans,
+						'pending_loans': pending_loans,
+						'completed_loans': completed_loans,
+						'overdue_loans': overdue_loans,
+					}
 				}
-			}
-		})
+			})
+		except Exception as e:
+			return JsonResponse({'error': f'Internal server error: {str(e)}'}, status=500)
 	
 	return render(request, 'systems_users/my_loans.html', {'user_data': user_data})
 

@@ -9,6 +9,7 @@ from django.db import transaction
 from loans.models import Loan
 from .models import Payment, PaymentWebhook
 from .services import paychangu_service
+from .tasks import verify_payment_task
 from decimal import Decimal
 import json
 import hashlib
@@ -17,6 +18,22 @@ import uuid
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+def log_payment_activity(user, action, payment=None, loan=None, details=None):
+    """Log payment-related activities for audit purposes."""
+    try:
+        log_data = {
+            'user_id': user.id if user else None,
+            'action': action,
+            'payment_id': payment.id if payment else None,
+            'loan_id': loan.id if loan else None,
+            'details': details or {},
+            'timestamp': timezone.now().isoformat()
+        }
+        logger.info(f"Payment activity: {log_data}")
+    except Exception as e:
+        logger.warning(f"Failed to log payment activity: {e}")
 
 
 @login_required
@@ -126,10 +143,10 @@ def api_initiate_payment(request):
         # Validate loan
         loan = get_object_or_404(Loan, id=loan_id, user=request.user)
         
-        if loan.status not in ['approved', 'active', 'overdue']:
+        if loan.status not in ['approved']:
             return JsonResponse({
                 'success': False,
-                'error': 'Loan is not in a payable state'
+                'error': 'Only approved loans can be paid. This loan is not in a payable state.'
             }, status=400)
         
         if amount <= 0:
@@ -188,11 +205,11 @@ def api_initiate_payment(request):
         try:
             from .tasks import verify_payment_task
             # Schedule first check after 30 seconds
-            verify_payment_task.apply_async(args=[tx_ref], countdown=30)
+            verify_payment_task.apply_async(args=[tx_ref], countdown=30)  # type: ignore
             # Schedule backup checks at 2, 5, and 10 minutes
-            verify_payment_task.apply_async(args=[tx_ref], countdown=120)
-            verify_payment_task.apply_async(args=[tx_ref], countdown=300)
-            verify_payment_task.apply_async(args=[tx_ref], countdown=600)
+            verify_payment_task.apply_async(args=[tx_ref], countdown=120)  # type: ignore
+            verify_payment_task.apply_async(args=[tx_ref], countdown=300)  # type: ignore
+            verify_payment_task.apply_async(args=[tx_ref], countdown=600)  # type: ignore
             logger.info(f"Scheduled automatic verification checks for {tx_ref}")
         except Exception as task_error:
             logger.warning(f"Could not schedule verification tasks: {task_error}")
@@ -232,13 +249,13 @@ def api_initiate_payment(request):
                 'last_name': request.user.last_name or 'User',
             },
             'customization': {
-                'title': f'Loan Payment - {loan.application_id or loan.id}',
-                'description': f'Payment for loan {loan.application_id or loan.id}',
+                'title': f'Loan Payment - {loan.application_id or loan.id}',  # type: ignore[attr-defined]
+                'description': f'Payment for loan {loan.application_id or loan.id}',  # type: ignore[attr-defined]
             },
             'meta': {
                 'loan_id': loan_id,
                 'user_id': request.user.id,
-                'webhook_id': webhook.id
+                'webhook_id': webhook.id  # type: ignore
             }
         }
         
@@ -366,7 +383,7 @@ def paychangu_webhook(request):
         if not webhook.loan and loan_id:
             try:
                 loan = Loan.objects.get(id=int(loan_id))
-                webhook.loan = loan
+                webhook.loan = loan  # type: ignore
                 logger.info(f"✓ Linked webhook to Loan #{loan_id}")
             except (ValueError, Loan.DoesNotExist) as e:
                 logger.error(f"❌ Could not link webhook to loan #{loan_id}: {e}")
@@ -419,7 +436,7 @@ def paychangu_webhook(request):
                         delay = retry_delays[min(webhook.verification_attempts, 4)]
                         
                         # Schedule automatic retry
-                        verify_payment_task.apply_async(args=[tx_ref], countdown=delay)
+                        verify_payment_task.apply_async(args=[tx_ref], countdown=delay)  # type: ignore
                         logger.info(f"🔄 AUTO-RETRY SCHEDULED: Attempt {webhook.verification_attempts + 1}/5 in {delay}s for {tx_ref}")
                         logger.info(f"   Reason: Loan uncleared, PayChangu payment needs verification")
                     except Exception as task_error:
@@ -875,7 +892,7 @@ def api_admin_payments(request):
 
             user = payment.loan.user if payment.loan else None
             payment_data = {
-                'id': payment.id,
+                'id': payment.id,  # type: ignore
                 'amount': float(payment.amount) if payment.amount is not None else 0,
                 'payment_date': payment.payment_date.isoformat() if payment.payment_date else None,
                 'payment_method': payment.payment_method or 'N/A',
@@ -1024,7 +1041,7 @@ def admin_payment_detail(request, payment_id):
         'payment': payment,
         'metadata': metadata,
         'verification_status_display': verification_status_display,
-        'page_title': f'Payment #{payment.id} Details',
+        'page_title': f'Payment #{payment.id} Details',  # type: ignore
     })
 
 
@@ -1049,7 +1066,7 @@ def download_payment_receipt(request, payment_id):
         'payment': payment,
         'metadata': metadata,
         'verification_status_display': verification_status_display,
-        'page_title': f'Payment #{payment.id} Receipt',
+        'page_title': f'Payment #{payment.id} Receipt',  # type: ignore
     })
 
 
@@ -1152,7 +1169,7 @@ def api_mark_payment_verified(request):
             
             if payment:
                 response_data['payment'] = {
-                    'id': payment.id,
+                    'id': payment.id,  # type: ignore[attr-defined]
                     'amount': float(payment.amount),
                     'status': payment.status,
                     'verification_status': payment.verification_status,
@@ -1191,7 +1208,8 @@ def api_mark_payment_verified(request):
             }, status=400)
         
     except Exception as e:
-        logger.error(f"Error in manual payment verification for {tx_ref if 'tx_ref' in locals() else 'unknown'}: {str(e)}")
+        tx_ref_value = locals().get('tx_ref', 'unknown')
+        logger.error(f"Error in manual payment verification for {tx_ref_value}: {str(e)}")
         import traceback
         logger.error(f"Traceback: {traceback.format_exc()}")
         message = f'Manual verification system error: {str(e)}'
@@ -1217,5 +1235,4 @@ def get_time_ago(datetime_obj):
     elif diff.seconds > 60:
         minutes = diff.seconds // 60
         return f"{minutes} minute{'s' if minutes > 1 else ''} ago"
-    else:
-        return "Just now"
+    else:

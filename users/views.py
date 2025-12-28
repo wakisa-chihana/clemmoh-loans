@@ -1679,6 +1679,27 @@ def account_settings(request):
 				messages.success(request, 'Profile updated successfully.')
 				return redirect('users:account_settings')
 		
+		# Handle profile picture upload
+		if 'upload_profile_picture' in request.POST and request.FILES.get('profile_picture'):
+			profile_picture = request.FILES['profile_picture']
+			
+			# Validate file type
+			allowed_types = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif']
+			if profile_picture.content_type not in allowed_types:
+				messages.error(request, 'Invalid file type. Only JPEG, PNG, and GIF images are allowed.')
+			elif profile_picture.size > 5 * 1024 * 1024:  # 5MB limit
+				messages.error(request, 'File too large. Maximum size is 5MB.')
+			else:
+				try:
+					# Read file content
+					file_content = profile_picture.read()
+					user.profile_picture = file_content
+					user.save()
+					messages.success(request, 'Profile picture updated successfully.')
+				except Exception as e:
+					messages.error(request, 'Failed to upload profile picture. Please try again.')
+			return redirect('users:account_settings')
+		
 		# Handle password change
 		if 'change_password' in request.POST:
 			current_password = request.POST.get('current_password')
@@ -1804,17 +1825,10 @@ def account_settings(request):
 				'is_verified': user.is_verified,
 				'two_factor_enabled': user.two_factor_enabled,
 				'date_joined': user.created_at.date() if user.created_at else None,
+				'profile_picture_url': reverse('users:profile_picture', args=[str(user.id)]) if user.profile_picture else None,
 			},
 			'devices': [{
-				'id': str(device.id),
-				'device_name': device.device_name or 'Unknown Device',
-				'device_type': device.device_type,
-				'os': device.os,
-				'browser': device.browser,
-				'ip_address': device.ip_address,
-				'last_seen': device.last_seen,
-				'is_trusted': device.is_trusted,
-				'session_key': device.session_key,
+
 			} for device in user_devices],
 			'current_session_key': request.session.session_key,
 			'pending_email_changes': [{

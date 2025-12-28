@@ -234,10 +234,36 @@ select option[value="Loading durations..."] {
     padding: 0 !important;
   }
   
-  /* Increase main container width to 98% for better space utilization on mobile */
+  /* Use standard container width like dashboard.html */
   .max-w-7xl.mx-auto {
-    width: 98% !important;
-    max-width: none !important;
+    max-width: 1140px !important; /* Bootstrap xl breakpoint */
+    width: 100% !important;
+  }
+  
+  /* Responsive width adjustments */
+  @media (max-width: 1199.98px) {
+    .max-w-7xl.mx-auto {
+      max-width: 960px !important; /* Bootstrap lg breakpoint */
+    }
+  }
+  
+  @media (max-width: 991.98px) {
+    .max-w-7xl.mx-auto {
+      max-width: 720px !important; /* Bootstrap md breakpoint */
+    }
+  }
+  
+  @media (max-width: 767.98px) {
+    .max-w-7xl.mx-auto {
+      max-width: 540px !important; /* Bootstrap sm breakpoint */
+    }
+  }
+  
+  @media (max-width: 575.98px) {
+    .max-w-7xl.mx-auto {
+      width: 98% !important;
+      max-width: none !important;
+    }
   } 
   
  
@@ -290,6 +316,17 @@ select option[value="Loading durations..."] {
   .modal-content {
     margin: 0.5rem !important;
     max-width: none !important;
+  }
+  
+  /* Mobile navigation buttons */
+  .btn {
+    font-size: 0.75rem !important;
+    padding: 0.5rem 0.75rem !important;
+  }
+  
+  .btn svg {
+    width: 10px !important;
+    height: 10px !important;
   }
 }
 

@@ -931,33 +931,38 @@ body > .paychangu-overlay {
         </div>
 
         <!-- Navigation Buttons -->
-        <div class="card-footer bg-body-tertiary py-3">
-            <div class="d-flex justify-content-between">
-                <button type="button" 
-                        id="btn-prev" 
-                        class="btn btn-outline-secondary" 
-                        onclick="previousStep()"
-                        style="font-size: 0.75rem; display: none;">
-                    <i class="fas fa-chevron-left me-1"></i>Previous
-                </button>
-                
-                <div class="ms-auto">
-                    <button type="button" 
-                            id="btn-next" 
-                            class="btn btn-primary" 
-                            onclick="nextStep()"
-                            style="font-size: 0.75rem;">
-                        Next Step <i class="fas fa-chevron-right ms-1"></i>
-                    </button>
-                    <button type="button" 
-                            id="btn-pay" 
-                            class="btn btn-primary" 
-                            onclick="initiatePayment()"
-                            style="font-size: 0.75rem; display: none;">
-                        <i class="fas fa-credit-card me-1"></i>Complete Payment
-                    </button>
-                </div>
-            </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
+            <button type="button"
+                    id="btn-prev"
+                    class="btn btn-outline-primary"
+                    onclick="previousStep()"
+                    disabled>
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.25rem;">
+                    <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 011.414-1.414L11.293 10 7.707 6.707a1 1 0 011.414-1.414l4 4z" clip-rule="evenodd"/>
+                </svg>
+                Previous
+            </button>
+
+            <button type="button"
+                    id="btn-next"
+                    class="btn btn-primary"
+                    onclick="nextStep()">
+                Next
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-left: 0.25rem;">
+                    <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 01-1.414 1.414L8.707 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4z" clip-rule="evenodd"/>
+                </svg>
+            </button>
+
+            <button type="button"
+                    id="btn-pay"
+                    class="btn btn-success"
+                    onclick="initiatePayment()"
+                    style="display: none;">
+                <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.25rem;">
+                    <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h4a2 2 0 110 4H8a2 2 0 01-2-2z" clip-rule="evenodd"/>
+                </svg>
+                Complete Payment
+            </button>
         </div>
     </div>
 </div>
@@ -1414,9 +1419,9 @@ function updateStepDisplay() {
     progressLine.style.width = `${((currentStep - 1) / 2) * 100}%`;
     
     // Update button visibility
-    document.getElementById('btn-prev').style.display = currentStep > 1 ? 'block' : 'none';
-    document.getElementById('btn-next').style.display = currentStep < 3 ? 'block' : 'none';
-    document.getElementById('btn-pay').style.display = currentStep === 3 ? 'block' : 'none';
+    document.getElementById('btn-prev').disabled = currentStep === 1;
+    document.getElementById('btn-next').style.display = currentStep === 3 ? 'none' : 'flex';
+    document.getElementById('btn-pay').style.display = currentStep === 3 ? 'flex' : 'none';
     
     // If step 3, update review
     if (currentStep === 3) {

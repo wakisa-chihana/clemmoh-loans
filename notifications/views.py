@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.core.paginator import Paginator
@@ -136,6 +136,41 @@ def api_mark_notification_read(request):
             'success': True,
             'updated_count': updated_count,
             'message': f'{updated_count} notification(s) marked as read'
+        })
+    
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
+
+
+@login_required
+@require_POST
+def api_mark_notification_unread(request):
+    """API endpoint to mark notifications as unread"""
+    try:
+        data = json.loads(request.body)
+        notification_ids = data.get('notification_ids', [])
+        
+        if not notification_ids:
+            return JsonResponse({
+                'success': False,
+                'error': 'No notification IDs provided'
+            }, status=400)
+        
+        # Build query based on user permissions
+        if request.user.is_staff:
+            notifications = Notification.objects.filter(id__in=notification_ids)
+        else:
+            notifications = Notification.objects.filter(id__in=notification_ids, user=request.user)
+        
+        updated_count = notifications.update(is_read=False)
+        
+        return JsonResponse({
+            'success': True,
+            'updated_count': updated_count,
+            'message': f'{updated_count} notification(s) marked as unread'
         })
     
     except Exception as e:

@@ -622,10 +622,14 @@ class PayChanguService:
                 )
             elif total_paid > Decimal('0') and total_paid < total_to_repay:
                 # PARTIALLY PAID - Some amount paid, still has balance
-                loan.status = 'active'
+                # Only change status to 'active' if current status is 'approved'
+                if old_status == 'approved':
+                    loan.status = 'active'
+                    logger.info(f"💰 Loan {loan.id} status changed from APPROVED to ACTIVE (Partially paid)")
+                else:
+                    logger.info(f"💰 Loan {loan.id} status remains {old_status} (Partially paid, status not changed)")
                 loan.payment_status = 'partial'
                 paid_percentage = (total_paid / total_to_repay * 100) if total_to_repay > 0 else 0
-                logger.info(f"💰 Loan {loan.id} marked as ACTIVE (Partially paid)")
                 logger.info(f"   Paid: MWK {total_paid:,.2f} / MWK {total_to_repay:,.2f} ({paid_percentage:.1f}%)")
                 logger.info(f"   Remaining balance: MWK {loan.remaining_balance:,.2f}")
             elif total_paid == Decimal('0'):
