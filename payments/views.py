@@ -205,11 +205,11 @@ def api_initiate_payment(request):
         try:
             from .tasks import verify_payment_task
             # Schedule first check after 30 seconds
-            verify_payment_task.apply_async(args=[tx_ref], countdown=30)  # type: ignore
+            verify_payment_task.apply_async(args=[tx_ref], countdown=30)  # type: ignore[attr-defined]
             # Schedule backup checks at 2, 5, and 10 minutes
-            verify_payment_task.apply_async(args=[tx_ref], countdown=120)  # type: ignore
-            verify_payment_task.apply_async(args=[tx_ref], countdown=300)  # type: ignore
-            verify_payment_task.apply_async(args=[tx_ref], countdown=600)  # type: ignore
+            verify_payment_task.apply_async(args=[tx_ref], countdown=120)  # type: ignore[attr-defined]
+            verify_payment_task.apply_async(args=[tx_ref], countdown=300)  # type: ignore[attr-defined]
+            verify_payment_task.apply_async(args=[tx_ref], countdown=600)  # type: ignore[attr-defined]
             logger.info(f"Scheduled automatic verification checks for {tx_ref}")
         except Exception as task_error:
             logger.warning(f"Could not schedule verification tasks: {task_error}")
@@ -255,7 +255,7 @@ def api_initiate_payment(request):
             'meta': {
                 'loan_id': loan_id,
                 'user_id': request.user.id,
-                'webhook_id': webhook.id  # type: ignore
+                'webhook_id': webhook.id  # type: ignore[attr-defined]
             }
         }
         
@@ -383,7 +383,7 @@ def paychangu_webhook(request):
         if not webhook.loan and loan_id:
             try:
                 loan = Loan.objects.get(id=int(loan_id))
-                webhook.loan = loan  # type: ignore
+                webhook.loan = loan  # type: ignore[attr-defined]
                 logger.info(f"✓ Linked webhook to Loan #{loan_id}")
             except (ValueError, Loan.DoesNotExist) as e:
                 logger.error(f"❌ Could not link webhook to loan #{loan_id}: {e}")
@@ -436,7 +436,7 @@ def paychangu_webhook(request):
                         delay = retry_delays[min(webhook.verification_attempts, 4)]
                         
                         # Schedule automatic retry
-                        verify_payment_task.apply_async(args=[tx_ref], countdown=delay)  # type: ignore
+                        verify_payment_task.apply_async(args=[tx_ref], countdown=delay)  # type: ignore[attr-defined]
                         logger.info(f"🔄 AUTO-RETRY SCHEDULED: Attempt {webhook.verification_attempts + 1}/5 in {delay}s for {tx_ref}")
                         logger.info(f"   Reason: Loan uncleared, PayChangu payment needs verification")
                     except Exception as task_error:
@@ -892,7 +892,7 @@ def api_admin_payments(request):
 
             user = payment.loan.user if payment.loan else None
             payment_data = {
-                'id': payment.id,  # type: ignore
+                'id': payment.id,  # type: ignore[attr-defined]
                 'amount': float(payment.amount) if payment.amount is not None else 0,
                 'payment_date': payment.payment_date.isoformat() if payment.payment_date else None,
                 'payment_method': payment.payment_method or 'N/A',
@@ -1041,7 +1041,7 @@ def admin_payment_detail(request, payment_id):
         'payment': payment,
         'metadata': metadata,
         'verification_status_display': verification_status_display,
-        'page_title': f'Payment #{payment.id} Details',  # type: ignore
+        'page_title': f'Payment #{payment.id} Details',  # type: ignore[attr-defined]
     })
 
 
@@ -1066,7 +1066,7 @@ def download_payment_receipt(request, payment_id):
         'payment': payment,
         'metadata': metadata,
         'verification_status_display': verification_status_display,
-        'page_title': f'Payment #{payment.id} Receipt',  # type: ignore
+        'page_title': f'Payment #{payment.id} Receipt',  # type: ignore[attr-defined]
     })
 
 
@@ -1235,4 +1235,5 @@ def get_time_ago(datetime_obj):
     elif diff.seconds > 60:
         minutes = diff.seconds // 60
         return f"{minutes} minute{'s' if minutes > 1 else ''} ago"
-    else:
+    else:
+        return "Just now"
