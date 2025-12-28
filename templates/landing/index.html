@@ -55,6 +55,43 @@
       transition: all 0.3s ease;
       background-color: #0056b3 !important;
     }
+    .navmenu .dropdown ul {
+      position: fixed !important;
+      z-index: 2147483647 !important;
+      background-color: white !important;
+      border: 1px solid #ddd !important;
+      border-radius: 4px !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+      min-width: 200px !important;
+      display: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      will-change: transform, opacity, left, top;
+    }
+    .navmenu .dropdown:hover ul {
+      display: block !important;
+    }
+    .navmenu .listing-dropdown ul {
+      position: fixed !important;
+      z-index: 2147483647 !important;
+      background-color: white !important;
+      border: 1px solid #ddd !important;
+      border-radius: 4px !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+      min-width: 200px !important;
+      display: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      will-change: transform, opacity, left, top;
+    }
+    .navmenu .listing-dropdown:hover ul {
+      display: block !important;
+    }
+    .index-page.scrolled .header {
+      --background-color: rgba(255, 255, 255, 0.6) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+    }
   </style>
 
   <!-- =======================================================
@@ -1467,6 +1504,130 @@
     }
     window.addEventListener('load', onScroll);
     window.addEventListener('scroll', onScroll, {passive:true});
+  })();
+  </script>
+
+  <!-- Script: ensure dropdowns are detached to body and positioned fixed so they overlay everything -->
+  <script>
+  (function(){
+    function setupDropdowns(){
+      var header = document.getElementById('header');
+      if(header) header.style.zIndex = '2147483646';
+      var dropdownItems = document.querySelectorAll('.navmenu li.dropdown, .navmenu li.listing-dropdown');
+      var openMenus = new Set();
+
+      function hideAll(){
+        openMenus.forEach(function(m){ m.style.display = 'none'; });
+        openMenus.clear();
+      }
+
+      dropdownItems.forEach(function(li){
+        var trigger = li.querySelector(':scope > a');
+        var menu = li.querySelector(':scope > ul');
+        if(!trigger || !menu) return;
+
+        // detach menu into body to escape stacking contexts/filters
+        if (!menu.__detached) {
+          menu.__placeholder = document.createComment('dropdown-placeholder');
+          menu.__originalParent = menu.parentNode;
+          menu.__originalParent.replaceChild(menu.__placeholder, menu);
+          document.body.appendChild(menu);
+          menu.__detached = true;
+        }
+
+        // base fixed styles
+        menu.style.position = 'fixed';
+        menu.style.zIndex = '2147483647';
+        menu.style.backdropFilter = 'none';
+        menu.style.WebkitBackdropFilter = 'none';
+        menu.style.display = 'none';
+        menu.style.pointerEvents = 'auto';
+
+        function measureAndPosition(m){
+          // make visible off-screen to measure
+          m.style.visibility = 'hidden';
+          m.style.display = 'block';
+          var rect = trigger.getBoundingClientRect();
+          var left = rect.left;
+          var top = rect.bottom + 6;
+          var menuWidth = m.offsetWidth || 200;
+          if (left + menuWidth > window.innerWidth - 8) left = Math.max(8, window.innerWidth - menuWidth - 8);
+          // ensure top not off-screen vertically
+          if (top + m.offsetHeight > window.innerHeight - 8) top = Math.max(8, rect.top - m.offsetHeight - 6);
+          m.style.left = left + 'px';
+          m.style.top = top + 'px';
+          m.style.visibility = '';
+        }
+
+        function showMenu(){
+          measureAndPosition(menu);
+          menu.style.display = 'block';
+          openMenus.add(menu);
+        }
+        function hideMenu(){
+          menu.style.display = 'none';
+          openMenus.delete(menu);
+        }
+
+        li.addEventListener('mouseenter', showMenu);
+        li.addEventListener('mouseleave', hideMenu);
+        trigger.addEventListener('focus', showMenu);
+        trigger.addEventListener('blur', hideMenu);
+
+        // nested dropdowns handling (also detached)
+        var nested = menu.querySelectorAll('li.dropdown, li.listing-dropdown');
+        nested.forEach(function(nli){
+          var nTrigger = nli.querySelector(':scope > a');
+          var nMenu = nli.querySelector(':scope > ul');
+          if(!nTrigger || !nMenu) return;
+          if (!nMenu.__detached) {
+            nMenu.__placeholder = document.createComment('dropdown-placeholder');
+            nMenu.__originalParent = nMenu.parentNode;
+            nMenu.__originalParent.replaceChild(nMenu.__placeholder, nMenu);
+            document.body.appendChild(nMenu);
+            nMenu.__detached = true;
+          }
+          nMenu.style.position = 'fixed';
+          nMenu.style.zIndex = '2147483647';
+          nMenu.style.display = 'none';
+
+          function showNested(){
+            // measure and position next to trigger
+            nMenu.style.visibility = 'hidden';
+            nMenu.style.display = 'block';
+            var r = nTrigger.getBoundingClientRect();
+            var nx = r.right + 6;
+            var ny = r.top;
+            if (nx + nMenu.offsetWidth > window.innerWidth - 8) nx = Math.max(8, r.left - nMenu.offsetWidth - 6);
+            if (ny + nMenu.offsetHeight > window.innerHeight - 8) ny = Math.max(8, window.innerHeight - nMenu.offsetHeight - 8);
+            nMenu.style.left = nx + 'px';
+            nMenu.style.top = ny + 'px';
+            nMenu.style.visibility = '';
+            openMenus.add(nMenu);
+          }
+          function hideNested(){ nMenu.style.display = 'none'; openMenus.delete(nMenu); }
+          nli.addEventListener('mouseenter', showNested);
+          nli.addEventListener('mouseleave', hideNested);
+          nTrigger.addEventListener('focus', showNested);
+          nTrigger.addEventListener('blur', hideNested);
+        });
+      });
+
+      // hide when clicking outside or on resize/scroll
+      document.addEventListener('click', function(e){
+        // if click inside any open menu or on a trigger, ignore
+        for (var m of openMenus) {
+          if (m.contains(e.target)) return;
+        }
+        // also allow clicks on nav triggers
+        if (e.target.closest('.navmenu')) return;
+        hideAll();
+      }, {passive:true});
+      window.addEventListener('resize', hideAll, {passive:true});
+      window.addEventListener('scroll', hideAll, {passive:true});
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupDropdowns);
+    else setupDropdowns();
   })();
   </script>
 

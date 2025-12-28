@@ -182,75 +182,52 @@
   </div>
 </div>
 
-<!-- Loan Action Modal -->
-<div class="modal fade" id="actionModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content border-0 shadow-lg" style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%); border-radius: 16px; backdrop-filter: blur(20px);">
-      <div class="modal-header border-0" style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 50%); border-radius: 16px 16px 0 0; padding: 2rem 2rem 1.5rem;">
-        <div class="d-flex align-items-center w-100">
-          <div class="modal-icon me-4" id="modal-icon" style="min-width: 60px; min-height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.8); box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
-            <i class="fas fa-check-circle fa-2x text-success"></i>
-          </div>
-          <div class="flex-grow-1">
-            <h4 class="modal-title mb-1 fw-bold text-dark" id="actionModalTitle" style="font-size: 1.5rem;">Loan Action</h4>
-            <p class="text-muted mb-0 fw-medium" id="modal-subtitle" style="font-size: 0.95rem;">Review and confirm your action</p>
-          </div>
-        </div>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" style="filter: invert(1); opacity: 0.8;"></button>
+<!-- Action Confirmation Modal -->
+<div class="modal fade" id="actionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white" id="modal-header">
+        <h5 class="modal-title" id="actionModalTitle">
+          <i class="fas fa-question-circle me-2"></i>Confirm Action
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body px-4 pb-4" style="background: white;">
-        <div class="alert border-0 mb-4" id="action-confirmation" style="border-radius: 12px; background: linear-gradient(135deg, rgba(40,167,69,0.1) 0%, rgba(40,167,69,0.05) 100%); border-left: 4px solid #28a745;">
-          <div class="d-flex align-items-center">
-            <i class="fas fa-info-circle text-success me-3 fa-lg"></i>
-            <div>
-              <strong class="text-dark">Confirmation Required</strong>
-              <p class="mb-0 text-muted" style="font-size: 0.9rem;">Are you sure you want to <strong id="action-name" class="text-success">...</strong> this loan application?</p>
-            </div>
-          </div>
+      <div class="modal-body py-3">
+        <div class="d-flex align-items-center mb-3">
+          <i class="fas fa-info-circle text-primary me-3" id="modal-icon" style="font-size: 2rem;"></i>
+          <p class="mb-0" id="actionModalMessage">
+            Are you sure you want to perform this action?
+          </p>
         </div>
-
-        <div class="card border-0 shadow-sm mb-4" id="loan-details" style="border-radius: 12px; background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 50%);">
-          <div class="card-header bg-transparent border-0 pb-2" style="background: transparent;">
-            <h6 class="text-dark mb-0 fw-bold" style="font-size: 1rem;"><i class="fas fa-file-invoice-dollar text-primary me-2"></i>Loan Application Details</h6>
+        <div>
+          <div class="alert alert-info py-2 px-3 mb-3" id="loan-details-alert" style="font-size: 0.8rem;">
+            <strong>Loan Details:</strong><br>
+            <span id="loan-details-text">Loading...</span>
           </div>
-          <div class="card-body pt-0">
-            <!-- Loan details will be populated here -->
-          </div>
-        </div>
-
-        <!-- Reason for rejection -->
-        <div id="reason-container" class="mb-3" style="display: none;">
-          <div class="card border-0 shadow-sm" style="border-radius: 12px; background: linear-gradient(135deg, rgba(220,53,69,0.05) 0%, rgba(220,53,69,0.02) 100%); border-left: 4px solid #dc3545;">
-            <div class="card-header bg-transparent border-0 pb-2" style="background: transparent;">
-              <h6 class="text-danger mb-0 fw-bold" style="font-size: 1rem;"><i class="fas fa-exclamation-triangle text-danger me-2"></i>Rejection Reason Required</h6>
-            </div>
-            <div class="card-body">
-              <div class="mb-3">
-                <label for="rejection-reason-select" class="form-label fw-semibold text-dark" style="font-size: 0.9rem;">Select Reason</label>
-                <select id="rejection-reason-select" class="form-select border-0 shadow-sm" style="border-radius: 8px; background: white;">
-                  <option value="">-- Select a reason --</option>
-                  <!-- Predefined reasons will be populated here -->
-                  <option value="other">Other (please specify)</option>
-                </select>
-              </div>
-              <div class="mb-0">
-                <label for="action-reason" class="form-label fw-semibold text-dark" style="font-size: 0.9rem;">Additional Details</label>
-                <textarea id="action-reason" class="form-control border-0 shadow-sm" rows="3"
-                         placeholder="Please provide detailed reason for rejection..." style="border-radius: 8px; background: white; resize: vertical;"></textarea>
-                <div id="reason-validation-error" class="text-danger mt-2 fw-medium" style="display: none; font-size: 0.85rem;">
-                  <i class="fas fa-exclamation-circle me-1"></i>A reason is required for rejection.
-                </div>
-              </div>
+          <div id="reason-container" style="display: none;">
+            <div class="border rounded p-2 bg-light">
+              <label for="rejection-reason-select" class="form-label fw-bold mb-1" style="font-size: 0.8rem;">Rejection Reason:</label>
+              <select id="rejection-reason-select" class="form-select form-select-sm mb-2">
+                <option value="">Select reason...</option>
+                <option value="insufficient_credit">Insufficient Credit Score</option>
+                <option value="incomplete_docs">Incomplete Documentation</option>
+                <option value="high_risk">High Risk Assessment</option>
+                <option value="other">Other</option>
+              </select>
+              <textarea id="action-reason" class="form-control form-control-sm" rows="2" placeholder="Additional details..." style="display: none; font-size: 0.8rem;"></textarea>
             </div>
           </div>
+          <p class="text-muted small mb-0" id="action-warning">
+            This action will update the loan status.
+          </p>
         </div>
       </div>
-      <div class="modal-footer border-0" style="background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%); border-radius: 0 0 16px 16px; padding: 1.5rem 2rem;">
-        <button type="button" class="btn btn-light border-0 shadow-sm px-4 py-2" data-bs-dismiss="modal" style="border-radius: 8px; background: white; color: #6c757d;">
-          <i class="fas fa-times me-2"></i>Cancel
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
+          <i class="fas fa-times me-1"></i>Cancel
         </button>
-        <button type="button" class="btn shadow-sm px-4 py-2 fw-semibold" id="confirm-action-btn" style="border-radius: 8px; min-width: 120px;">
-          <i class="fas fa-check me-2"></i>Confirm
+        <button type="button" class="btn btn-primary btn-sm" id="confirm-action-btn">
+          <i class="fas fa-check me-1"></i>Confirm
         </button>
       </div>
     </div>
@@ -756,13 +733,28 @@ document.addEventListener('DOMContentLoaded', function() {
             rejectionReasons = await response.json();
         } catch (error) {
             console.error('Error loading rejection reasons:', error);
-            showToast(error.message, 'error');
-            // Add a default reason if loading fails
-            rejectionReasons = [{id: 'error', title: 'Could not load reasons', message_template: ''}];
+            // Provide fallback reasons
+            rejectionReasons = [
+                {id: 'insufficient_credit', title: 'Insufficient Credit Score', message_template: 'Your credit score does not meet our minimum requirements.'},
+                {id: 'incomplete_docs', title: 'Incomplete Documentation', message_template: 'Required documents are missing or incomplete.'},
+                {id: 'high_risk', title: 'High Risk Assessment', message_template: 'Based on our risk assessment, we are unable to approve this application.'},
+                {id: 'income_verification', title: 'Income Verification Failed', message_template: 'We were unable to verify your income information.'},
+                {id: 'debt_to_income', title: 'High Debt-to-Income Ratio', message_template: 'Your debt-to-income ratio exceeds our lending guidelines.'},
+                {id: 'employment_unstable', title: 'Unstable Employment', message_template: 'Your employment history does not meet our stability requirements.'},
+                {id: 'collateral_insufficient', title: 'Insufficient Collateral', message_template: 'The provided collateral does not meet our valuation requirements.'},
+                {id: 'loan_amount_exceeds', title: 'Loan Amount Exceeds Limit', message_template: 'The requested loan amount exceeds our maximum lending limit.'},
+                {id: 'fraud_suspicion', title: 'Fraud Suspected', message_template: 'Our fraud detection systems have flagged this application.'},
+                {id: 'policy_violation', title: 'Policy Violation', message_template: 'This application violates our lending policies.'},
+                {id: 'duplicate_application', title: 'Duplicate Application', message_template: 'A similar application is already being processed.'},
+                {id: 'other', title: 'Other', message_template: ''}
+            ];
         }
     }
 
     async function showActionModal(loanId, action) {
+        // Load rejection reasons if not already loaded
+        await loadRejectionReasons();
+
         const loan = currentData.find(l => l.loan_id === loanId);
         if (!loan) {
             showToast('Loan not found.', 'error');
@@ -776,125 +768,77 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const modalInstance = new bootstrap.Modal(modal);
-        const title = action === 'approve' ? 'Approve Loan Application' : 'Reject Loan Application';
-        const btnClass = action === 'approve' ? 'btn-success' : 'btn-danger';
-        const btnText = action === 'approve' ? 'Approve' : 'Reject';
-
-        const modalTitle = document.getElementById('actionModalTitle');
-        const confirmBtn = document.getElementById('confirm-action-btn');
-
-        if (modalTitle) modalTitle.textContent = title;
-        if (confirmBtn) {
-            confirmBtn.className = `btn ${btnClass}`;
-            confirmBtn.textContent = btnText;
-        }
-
-        // Update modal styling based on action
+        const modalHeader = document.getElementById('modal-header');
         const modalIcon = document.getElementById('modal-icon');
-        const modalSubtitle = document.getElementById('modal-subtitle');
-        const actionAlert = document.getElementById('action-confirmation');
-        const actionNameElement = document.getElementById('action-name');
+        const modalTitle = document.getElementById('actionModalTitle');
+        const modalMessage = document.getElementById('actionModalMessage');
+        const loanDetailsText = document.getElementById('loan-details-text');
+        const confirmBtn = document.getElementById('confirm-action-btn');
+        const actionWarning = document.getElementById('action-warning');
 
-        if (modalIcon && modalSubtitle && actionAlert && actionNameElement) {
-            if (action === 'approve') {
-                modalIcon.innerHTML = '<i class="fas fa-check-circle fa-2x text-success"></i>';
-                modalIcon.style.background = 'linear-gradient(135deg, rgba(40,167,69,0.1), rgba(40,167,69,0.2))';
-                modalSubtitle.textContent = 'Approve this loan application';
-                actionAlert.style.background = 'linear-gradient(135deg, rgba(40,167,69,0.1) 0%, rgba(40,167,69,0.05) 100%)';
-                actionAlert.style.borderLeftColor = '#28a745';
-                actionNameElement.textContent = 'approve';
-                actionNameElement.className = 'text-success fw-semibold';
-                const iconElement = actionAlert.querySelector('i');
-                if (iconElement) {
-                    iconElement.className = 'fas fa-info-circle text-success me-3 fa-lg';
-                }
-            } else {
-                modalIcon.innerHTML = '<i class="fas fa-times-circle fa-2x text-danger"></i>';
-                modalIcon.style.background = 'linear-gradient(135deg, rgba(220,53,69,0.1), rgba(220,53,69,0.2))';
-                modalSubtitle.textContent = 'Reject this loan application';
-                actionAlert.style.background = 'linear-gradient(135deg, rgba(220,53,69,0.1) 0%, rgba(220,53,69,0.05) 100%)';
-                actionAlert.style.borderLeftColor = '#dc3545';
-                actionNameElement.textContent = 'reject';
-                actionNameElement.className = 'text-danger fw-semibold';
-                const iconElement = actionAlert.querySelector('i');
-                if (iconElement) {
-                    iconElement.className = 'fas fa-exclamation-triangle text-danger me-3 fa-lg';
-                }
-            }
+        // Set modal styling and content based on action
+        if (action === 'approve') {
+            modalHeader.className = 'modal-header bg-success text-white';
+            modalIcon.className = 'fas fa-check-circle text-success';
+            modalTitle.innerHTML = '<i class="fas fa-check-circle me-2"></i>Approve Loan';
+            modalMessage.textContent = 'Are you sure you want to approve this loan application?';
+            confirmBtn.className = 'btn btn-success';
+            confirmBtn.innerHTML = '<i class="fas fa-check me-1"></i>Approve Loan';
+            actionWarning.textContent = 'This will approve the loan and notify the applicant.';
+        } else {
+            modalHeader.className = 'modal-header bg-danger text-white';
+            modalIcon.className = 'fas fa-times-circle text-danger';
+            modalTitle.innerHTML = '<i class="fas fa-times-circle me-2"></i>Reject Loan';
+            modalMessage.textContent = 'Are you sure you want to reject this loan application?';
+            confirmBtn.className = 'btn btn-danger';
+            confirmBtn.innerHTML = '<i class="fas fa-times me-1"></i>Reject Loan';
+            actionWarning.textContent = 'This will reject the loan and notify the applicant.';
         }
 
-        const loanDetails = document.getElementById('loan-details');
-        if (loanDetails) {
-            loanDetails.innerHTML = `
-                <div class="row g-3">
-                    <div class="col-12">
-                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-light">
-                            <span class="fw-semibold text-dark" style="font-size: 0.9rem;"><i class="fas fa-user text-primary me-2"></i>Applicant:</span>
-                            <span class="text-dark fw-medium">${loan.first_name} ${loan.last_name}</span>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-light">
-                            <span class="fw-semibold text-dark" style="font-size: 0.9rem;"><i class="fas fa-money-bill-wave text-success me-2"></i>Amount:</span>
-                            <span class="text-success fw-bold" style="font-size: 1rem;">MWK ${loan.amount.toLocaleString()}</span>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <div class="d-flex justify-content-between align-items-center py-2">
-                            <span class="fw-semibold text-dark" style="font-size: 0.9rem;"><i class="fas fa-info-circle text-info me-2"></i>Status:</span>
-                            <span class="badge px-3 py-1 fw-semibold" style="background: linear-gradient(135deg, ${getStatusColor(loan.status)} 0%, ${getStatusColor(loan.status)}dd 100%); color: white; border-radius: 20px; font-size: 0.8rem;">${capitalizeFirst(loan.status)}</span>
-                        </div>
-                    </div>
+        // Set loan details
+        loanDetailsText.innerHTML = `
+            <div class="row">
+                <div class="col-6">
+                    <strong>Applicant:</strong> ${loan.first_name} ${loan.last_name}<br>
+                    <strong>Amount:</strong> MWK ${loan.amount.toLocaleString()}
                 </div>
-            `;
-        }
+                <div class="col-6">
+                    <strong>Status:</strong> ${capitalizeFirst(loan.status)}<br>
+                    <strong>Applied:</strong> ${new Date(loan.applied_at).toLocaleDateString()}
+                </div>
+            </div>
+        `;
 
         const reasonContainer = document.getElementById('reason-container');
         const reasonSelect = document.getElementById('rejection-reason-select');
         const reasonTextarea = document.getElementById('action-reason');
-        const reasonValidationError = document.getElementById('reason-validation-error');
-
-        if (reasonValidationError) {
-            reasonValidationError.style.display = 'none'; // Hide validation error initially
-        }
 
         if (action === 'reject') {
             if (reasonContainer) reasonContainer.style.display = 'block';
-            if (reasonTextarea) {
-                reasonTextarea.style.display = 'none'; // Hide textarea initially
-                reasonTextarea.value = '';
-            }
-            if (reasonSelect) reasonSelect.value = '';
-
-            await loadRejectionReasons();
-
-            // Populate select options
+            if (reasonTextarea) reasonTextarea.style.display = 'none';
             if (reasonSelect) {
-                reasonSelect.innerHTML = '<option value="">-- Select a reason --</option>';
+                reasonSelect.value = '';
+                // Clear existing options except the first
+                reasonSelect.innerHTML = '<option value="">Select reason...</option>';
+                // Add loaded rejection reasons
                 rejectionReasons.forEach(reason => {
                     const option = document.createElement('option');
                     option.value = reason.id;
                     option.textContent = reason.title;
                     reasonSelect.appendChild(option);
                 });
-                reasonSelect.innerHTML += '<option value="other">Other (please specify)</option>';
 
-                reasonSelect.onchange = function() {
+                // Add event listener for reason select
+                reasonSelect.addEventListener('change', function() {
                     if (this.value === 'other') {
-                        if (reasonTextarea) {
-                            reasonTextarea.style.display = 'block';
-                            reasonTextarea.setAttribute('required', 'required');
-                            reasonTextarea.focus();
-                        }
+                        reasonTextarea.style.display = 'block';
+                        reasonTextarea.focus();
                     } else {
-                        if (reasonTextarea) {
-                            reasonTextarea.style.display = 'none';
-                            reasonTextarea.removeAttribute('required');
-                        }
+                        reasonTextarea.style.display = 'none';
+                        reasonTextarea.value = '';
                     }
-                };
+                });
             }
-
         } else {
             if (reasonContainer) reasonContainer.style.display = 'none';
         }
@@ -908,27 +852,19 @@ document.addEventListener('DOMContentLoaded', function() {
                     const selectedReasonId = reasonSelect ? reasonSelect.value : '';
                     if (!selectedReasonId) {
                         isValid = false;
-                        if (reasonValidationError) {
-                            reasonValidationError.textContent = 'Please select a reason.';
-                            reasonValidationError.style.display = 'block';
-                        }
+                        showToast('Please select a reason for rejection.', 'warning');
                     } else if (selectedReasonId === 'other') {
                         reason = reasonTextarea ? reasonTextarea.value.trim() : '';
                         if (!reason) {
                             isValid = false;
-                            if (reasonValidationError) {
-                                reasonValidationError.textContent = 'Please specify the reason.';
-                                reasonValidationError.style.display = 'block';
-                            }
+                            showToast('Please provide a reason for rejection.', 'warning');
                         }
                     } else {
-                        const selectedReason = rejectionReasons.find(r => r.id.toString() === selectedReasonId);
-                        reason = selectedReason ? selectedReason.message_template : 'Reason not found.';
+                        reason = selectedReasonId; // Use the selected reason ID
                     }
                 }
 
                 if (isValid) {
-                    if (reasonValidationError) reasonValidationError.style.display = 'none';
                     confirmLoanAction(loanId, action, reason);
                 }
             };
@@ -1067,79 +1003,38 @@ document.addEventListener('DOMContentLoaded', function() {
 .badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
 .badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; }
 
-/* Enhanced Modal Styles */
+/* Modal Styles */
 .modal-content {
-    border-radius: 1rem;
-    overflow: hidden;
+    border-radius: 0.5rem;
 }
 
-.modal-header.bg-gradient {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+.modal-lg {
+    max-width: 600px;
 }
 
-.modal-header.bg-gradient.bg-success {
-    background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+.modal-header {
+    background: #f8f9fa;
+    padding: 0.5rem 1rem;
 }
 
-.modal-header.bg-gradient.bg-danger {
-    background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+.modal-header.bg-success {
+    background-color: #28a745;
 }
 
-.modal-header.bg-gradient.bg-warning {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+.modal-header.bg-danger {
+    background-color: #dc3545;
 }
 
-.modal-header.bg-gradient.bg-primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+.modal-body {
+    padding: 0.75rem 1rem;
 }
 
-.modal-icon {
-    background: rgba(0, 0, 0, 0.1);
-    border-radius: 50%;
-    width: 60px;
-    height: 60px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    backdrop-filter: blur(10px);
-}
-
-.bg-light-info {
-    background-color: rgba(13, 202, 240, 0.1) !important;
-    border-left: 4px solid #0dcaf0;
-}
-
-.bg-light-warning {
-    background-color: rgba(255, 193, 7, 0.1) !important;
-    border-left: 4px solid #ffc107;
-}
-
-.bg-light-success {
-    background-color: rgba(25, 135, 84, 0.1) !important;
-    border-left: 4px solid #198754;
-}
-
-.bg-light-danger {
-    background-color: rgba(220, 53, 69, 0.1) !important;
-    border-left: 4px solid #dc3545;
-}
-
-.modal-body .card {
-    transition: all 0.3s ease;
-}
-
-.modal-body .card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-}
-
-.form-control:focus, .form-select:focus {
-    border-color: #667eea;
-    box-shadow: 0 0 0 0.25rem rgba(102, 126, 234, 0.25);
+.modal-footer {
+    padding: 0.5rem 1rem;
 }
 
 .btn-close-white {
-    filter: brightness(0) invert(1);
+    filter: invert(1);
 }
 
 @keyframes modalSlideIn {

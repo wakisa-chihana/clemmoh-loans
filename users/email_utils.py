@@ -731,3 +731,143 @@ def send_loan_application_admin_notification_email(loan, admin_user, request=Non
         # Send synchronously - exceptions will propagate to caller
         _send_email(subject, html_content, to_email, from_email)
         return True
+
+
+def send_loan_approval_email(loan, request=None, async_send=True):
+    """
+    Send loan approval notification email to the applicant.
+
+    Args:
+        loan: Loan instance
+        request: Django request object (optional)
+        async_send: If True, send in background thread; if False, send synchronously
+
+    Returns:
+        True if email was queued/sent successfully
+
+    Raises:
+        Exception: If async_send=False and email sending fails
+    """
+    # Build loan details URL if request is available
+    loan_details_url = None
+    if request is not None:
+        try:
+            from django.urls import reverse
+            loan_details_url = request.build_absolute_uri(
+                reverse('loan_details', args=[loan.application_id])
+            )
+        except Exception as e:
+            if settings.DEBUG:
+                print(f"Warning: Could not build loan details URL: {e}")
+            loan_details_url = None
+
+    try:
+        html_content = render_to_string('emails/loan_approval_notification.html', {
+            'first_name': loan.first_name,
+            'last_name': loan.last_name,
+            'email': loan.email,
+            'phone': getattr(loan, 'phone', None),
+            'branch_name': loan.branch.branch_name if loan.branch else 'N/A',
+            'application_id': loan.application_id,
+            'amount': float(loan.amount),
+            'duration_weeks': loan.original_duration_weeks,
+            'weekly_payment': float(loan.weekly_payment),
+            'total_amount': float(loan.total_amount_to_repay),
+            'approved_at': loan.approved_at or timezone.now(),
+            'due_date': loan.due_date,
+            'loan_details_url': loan_details_url or '#',
+            'current_year': timezone.now().year
+        })
+    except Exception as e:
+        if settings.DEBUG:
+            print(f"Error rendering loan approval email template: {e}")
+        raise
+
+    subject = f'Congratulations! Your Loan Application Has Been Approved - {loan.application_id}'
+    to_email = loan.email
+    from_email = settings.DEFAULT_FROM_EMAIL
+
+    if async_send:
+        def send_async():
+            try:
+                _send_email(subject, html_content, to_email, from_email)
+            except Exception as e:
+                if settings.DEBUG:
+                    print(f"Async loan approval email send failed: {e}")
+
+        thread = threading.Thread(target=send_async, daemon=True)
+        thread.start()
+        return True
+    else:
+        # Send synchronously - exceptions will propagate to caller
+        _send_email(subject, html_content, to_email, from_email)
+        return True
+
+
+def send_loan_rejection_email(loan, rejection_reason=None, request=None, async_send=True):
+    """
+    Send loan rejection notification email to the applicant.
+
+    Args:
+        loan: Loan instance
+        rejection_reason: Rejection reason text (optional)
+        request: Django request object (optional)
+        async_send: If True, send in background thread; if False, send synchronously
+
+    Returns:
+        True if email was queued/sent successfully
+
+    Raises:
+        Exception: If async_send=False and email sending fails
+    """
+    # Build apply again URL if request is available
+    apply_again_url = None
+    if request is not None:
+        try:
+            from django.urls import reverse
+            apply_again_url = request.build_absolute_uri(reverse('apply_loan'))
+        except Exception as e:
+            if settings.DEBUG:
+                print(f"Warning: Could not build apply again URL: {e}")
+            apply_again_url = None
+
+    try:
+        html_content = render_to_string('emails/loan_rejection_notification.html', {
+            'first_name': loan.first_name,
+            'last_name': loan.last_name,
+            'email': loan.email,
+            'phone': getattr(loan, 'phone', None),
+            'branch_name': loan.branch.branch_name if loan.branch else 'N/A',
+            'application_id': loan.application_id,
+            'amount': float(loan.amount),
+            'duration_weeks': loan.original_duration_weeks,
+            'rejected_at': loan.rejected_at or timezone.now(),
+            'due_date': loan.due_date,
+            'rejection_reason': rejection_reason,
+            'apply_again_url': apply_again_url or '#',
+            'current_year': timezone.now().year
+        })
+    except Exception as e:
+        if settings.DEBUG:
+            print(f"Error rendering loan rejection email template: {e}")
+        raise
+
+    subject = f'Loan Application Status Update - {loan.application_id}'
+    to_email = loan.email
+    from_email = settings.DEFAULT_FROM_EMAIL
+
+    if async_send:
+        def send_async():
+            try:
+                _send_email(subject, html_content, to_email, from_email)
+            except Exception as e:
+                if settings.DEBUG:
+                    print(f"Async loan rejection email send failed: {e}")
+
+        thread = threading.Thread(target=send_async, daemon=True)
+        thread.start()
+        return True
+    else:
+        # Send synchronously - exceptions will propagate to caller
+        _send_email(subject, html_content, to_email, from_email)
+        return True

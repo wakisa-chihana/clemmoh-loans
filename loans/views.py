@@ -19,7 +19,7 @@ import os, json
 from logs.utils import log_activity  # Assuming log_activity is in logs.utils
 from messaging.services.messaging_service import MessagingService
 from messaging.models import LoanRejectionReason
-from users.email_utils import send_loan_application_confirmation_email, send_loan_application_admin_notification_email
+from users.email_utils import send_loan_application_confirmation_email, send_loan_application_admin_notification_email, send_loan_approval_email, send_loan_rejection_email
 from users.models import AdminProfile
 
 
@@ -1398,6 +1398,13 @@ def api_admin_loan_action(request, loan_id):
 					ip=request.META.get('REMOTE_ADDR'),
 				)
 
+				# Send approval email notification
+				try:
+					send_loan_approval_email(loan, request)
+				except Exception as email_error:
+					# Log email failure but don't fail the approval
+					print(f"Warning: Failed to send approval email for loan {loan.application_id}: {email_error}")
+
 				return JsonResponse({
 					'success': True,
 					'message': 'Loan approved successfully.',
@@ -1411,13 +1418,22 @@ def api_admin_loan_action(request, loan_id):
 				loan.admin = user
 				loan.save()
 
-				# Send automatic rejection message if reason is from predefined reasons
+				# Get rejection reason text for email
+				rejection_reason_text = reason
 				try:
 					if reason and reason.isdigit():
 						rejection_reason_obj = LoanRejectionReason.objects.get(id=int(reason), is_active=True)
+						rejection_reason_text = rejection_reason_obj.message_template
 						MessagingService.send_loan_rejection_message(loan, rejection_reason_obj)
 				except (LoanRejectionReason.DoesNotExist, ValueError):
-					pass  # If not a predefined reason, don't send automated message
+					pass  # If not a predefined reason, use the reason as-is
+
+				# Send rejection email notification
+				try:
+					send_loan_rejection_email(loan, rejection_reason_text, request)
+				except Exception as email_error:
+					# Log email failure but don't fail the rejection
+					print(f"Warning: Failed to send rejection email for loan {loan.application_id}: {email_error}")
 
 				# Log the action
 				log_activity(

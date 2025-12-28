@@ -72,86 +72,43 @@
             </div>
           </div>
 
-          <!-- Financial Metrics -->
+          <!-- Financial Metrics (combined into a single card with four metric columns) -->
           <div class="row g-3 mb-4">
-            <div class="col-md-6 col-xxl-3">
-              <div class="card h-md-100">
-                <div class="card-header pb-0">
-                  <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Total Outstanding</h6>
-                </div>
-                <div class="card-body d-flex flex-column justify-content-end">
-                  <div class="row justify-content-between">
-                    <div class="col-auto align-self-end">
+            <div class="col-12">
+              <div class="card overflow-hidden" style="min-width: 12rem">
+                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
+                <div class="card-body">
+                  <div class="row g-3">
+                    <div class="col-md-3">
+                      <h6 class="mb-1" style="font-size: 0.7rem;">Total Outstanding</h6>
                       <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-outstanding">MWK 0</div>
                       <span class="badge rounded-pill badge-subtle-success" style="font-size: 0.65rem;" id="outstanding-change">
                         <span class="fas fa-caret-up"></span> Active
                       </span>
                     </div>
-                    <div class="col-auto ps-0 mt-n4">
-                      <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[20,40,100,120,90,150,130]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            <div class="col-md-6 col-xxl-3">
-              <div class="card h-md-100">
-                <div class="card-header pb-0">
-                  <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Total Repaid</h6>
-                </div>
-                <div class="card-body d-flex flex-column justify-content-end">
-                  <div class="row justify-content-between">
-                    <div class="col-auto align-self-end">
+                    <div class="col-md-3">
+                      <h6 class="mb-1" style="font-size: 0.7rem;">Total Repaid</h6>
                       <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-repaid">MWK 0</div>
                       <span class="badge rounded-pill badge-subtle-primary" style="font-size: 0.65rem;" id="repaid-change">
                         <span class="fas fa-check"></span> Collected
                       </span>
                     </div>
-                    <div class="col-auto ps-0 mt-n4">
-                      <div class="echart-default-total-sales" data-echarts='{"series":[{"type":"line","data":[50,80,60,100,140,90,110]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            <div class="col-md-6 col-xxl-3">
-              <div class="card h-md-100">
-                <div class="card-header pb-0">
-                  <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Collected Penalties</h6>
-                </div>
-                <div class="card-body d-flex flex-column justify-content-end">
-                  <div class="row justify-content-between">
-                    <div class="col-auto align-self-end">
+                    <div class="col-md-3">
+                      <h6 class="mb-1" style="font-size: 0.7rem;">Collected Penalties</h6>
                       <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-penalties">MWK 0</div>
                       <span class="badge rounded-pill badge-subtle-warning" style="font-size: 0.65rem;">
                         <span class="fas fa-info-circle"></span> Overdue
                       </span>
                     </div>
-                    <div class="col-auto ps-0 mt-n4">
-                      <div class="echart-default-total-order" data-echarts='{"series":[{"type":"line","data":[10,20,30,25,35,40,50]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            <div class="col-md-6 col-xxl-3">
-              <div class="card h-md-100">
-                <div class="card-header pb-0">
-                  <h6 class="mb-0 mt-2" style="font-size: 0.7rem;">Total Users</h6>
-                </div>
-                <div class="card-body d-flex flex-column justify-content-end">
-                  <div class="row justify-content-between">
-                    <div class="col-auto align-self-end">
+                    <div class="col-md-3">
+                      <h6 class="mb-1" style="font-size: 0.7rem;">Total Users</h6>
                       <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-users">0</div>
                       <span class="badge rounded-pill badge-subtle-info" style="font-size: 0.65rem;" id="users-change">
                         <span class="fas fa-users"></span> Active
                       </span>
-                    </div>
-                    <div class="col-auto ps-0 mt-n4">
-                      <div class="echart-default-total-sales" data-echarts='{"series":[{"type":"line","data":[100,150,170,200,250,270,300]}],"grid":{"bottom":"2%","top":"2%","right":"10px","left":"10px"}}'></div>
                     </div>
                   </div>
                 </div>
@@ -383,6 +340,27 @@
             </div>
           </div>
 
+          <!-- Top 5 Borrowers -->
+          <div class="row g-3 mt-3">
+            <div class="col-12">
+              <div class="card">
+                <div class="card-header bg-body-tertiary">
+                  <h6 class="mb-0" style="font-size: 0.7rem;">Top 5 Borrowers</h6>
+                </div>
+                <div class="card-body">
+                  <div class="row" id="top-borrowers-container">
+                    <div class="col-12 text-center py-3">
+                      <div class="d-flex align-items-center justify-content-center">
+                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                        <span class="text-muted" style="font-size: 0.8rem;">Loading top borrowers...</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
           <script>
             // Dashboard data fetching and rendering
@@ -434,6 +412,9 @@
                 
                 // Populate recent payments
                 populateRecentPayments(mockData.recent_payments);
+
+                // Populate top borrowers
+                populateTopBorrowers(mockData.top_borrowers);
 
                 // Render loan status chart
                 renderLoanStatusChart(mockData.loan_status_distribution);
@@ -512,6 +493,30 @@
                   <td>MWK ${parseFloat(payment.amount).toLocaleString()}</td>
                   <td><span class="badge badge-subtle-${getStatusColor(payment.status)}">${payment.status}</span></td>
                 </tr>
+              `).join('');
+            }
+
+            function populateTopBorrowers(borrowers) {
+              const container = document.getElementById('top-borrowers-container');
+              
+              if (!borrowers || borrowers.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center text-muted py-3">No top borrowers</div>';
+                return;
+              }
+
+              container.innerHTML = borrowers.map((borrower, index) => `
+                <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+                  <div class="card h-100 text-center">
+                    <div class="card-body">
+                      <div class="mb-2">
+                        <span class="badge badge-subtle-primary fs-5">${index + 1}</span>
+                      </div>
+                      <h6 class="card-title mb-1" style="font-size: 0.8rem;">${borrower.name}</h6>
+                      <p class="card-text text-muted mb-0" style="font-size: 0.7rem;">MWK ${parseFloat(borrower.total_borrowed).toLocaleString()}</p>
+                      <small class="text-muted" style="font-size: 0.6rem;">Total Borrowed</small>
+                    </div>
+                  </div>
+                </div>
               `).join('');
             }
 
