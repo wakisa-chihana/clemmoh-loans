@@ -2,6 +2,37 @@
 {% load static %}
 {% block content %}
 
+<style>
+/* Skeleton Loading Styles */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s infinite;
+  border-radius: 4px;
+}
+
+.skeleton-text {
+  border-radius: 4px;
+}
+
+.skeleton-circle {
+  border-radius: 50%;
+}
+
+.skeleton-pill {
+  border-radius: 12px;
+}
+
+@keyframes skeleton-loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+</style>
+
           {% include "systems_admins/includes/mobile_header.html" %}
 
           {% include "systems_admins/includes/script.html" %}
@@ -106,12 +137,67 @@
           </div>
         </div>
         <div class="card-body p-0">
-          <!-- Loading State -->
-          <div id="loading-state" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
-            </div>
-            <p class="mt-2 text-muted">Loading loan applications...</p>
+          <!-- Skeleton Loading State -->
+          <div id="skeleton-loading" style="display: none;">
+            <table class="table table-hover mb-0" style="font-size: 0.75rem;">
+              <thead class="table-light">
+                <tr style="border-bottom: 2px solid #dee2e6;">
+                  <th style="width: 80px; font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-hashtag me-1"></i>ID
+                  </th>
+                  <th style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-user me-1"></i>Applicant
+                  </th>
+                  <th class="text-end" style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-money-bill-wave me-1"></i>Amount
+                  </th>
+                  <th style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-phone me-1"></i>Phone
+                  </th>
+                  <th class="text-center" style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-star me-1"></i>Score
+                  </th>
+                  <th style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-calendar me-1"></i>Applied
+                  </th>
+                  <th style="font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">
+                    <i class="fas fa-flag me-1"></i>Status
+                  </th>
+                  <th style="width: 120px; font-size: 0.7rem; font-weight: 600; padding: 0.75rem 0.5rem;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for i in "xxxxxxxxxx" %}
+                <tr>
+                  <td style="padding: 0.75rem 0.5rem;">
+                    <div class="skeleton skeleton-text" style="width: 60px; height: 16px;"></div>
+                  </td>
+                  <td style="padding: 0.75rem 0.5rem;">
+                    <div class="skeleton skeleton-text" style="width: 120px; height: 16px; margin-bottom: 4px;"></div>
+                    <div class="skeleton skeleton-text" style="width: 80px; height: 14px;"></div>
+                  </td>
+                  <td class="text-end" style="padding: 0.75rem 0.5rem;">
+                    <div class="skeleton skeleton-text" style="width: 80px; height: 16px;"></div>
+                  </td>
+                  <td style="padding: 0.75rem 0.5rem;">
+                    <div class="skeleton skeleton-text" style="width: 100px; height: 16px;"></div>
+                  </td>
+                  <td class="text-center" style="padding: 0.75rem 0.5rem;">
+                    <div class="skeleton skeleton-circle" style="width: 32px; height: 32px;"></div>
+                  </td>
+                  <td style="padding: 0.75rem 0.5rem;">
+                    <div class="skeleton skeleton-text" style="width: 70px; height: 16px;"></div>
+                  </td>
+                  <td style="padding: 0.75rem 0.5rem;">
+                    <div class="skeleton skeleton-pill" style="width: 70px; height: 24px;"></div>
+                  </td>
+                  <td style="padding: 0.75rem 0.5rem;">
+                    <div class="skeleton skeleton-text" style="width: 80px; height: 16px;"></div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
           </div>
 
           <!-- Table -->
@@ -209,10 +295,7 @@
               <label for="rejection-reason-select" class="form-label fw-bold mb-1" style="font-size: 0.8rem;">Rejection Reason:</label>
               <select id="rejection-reason-select" class="form-select form-select-sm mb-2">
                 <option value="">Select reason...</option>
-                <option value="insufficient_credit">Insufficient Credit Score</option>
-                <option value="incomplete_docs">Incomplete Documentation</option>
-                <option value="high_risk">High Risk Assessment</option>
-                <option value="other">Other</option>
+                <!-- Options will be loaded dynamically -->
               </select>
               <textarea id="action-reason" class="form-control form-control-sm" rows="2" placeholder="Additional details..." style="display: none; font-size: 0.8rem;"></textarea>
             </div>
@@ -237,12 +320,19 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     let currentData = [];
-    let filteredData = [];
+
     let currentPage = 1;
-    let pageSize = 10;
-    let sortField = null;
-    let sortDirection = 'asc';
+    let totalPages = 1;
+    let pageSize = 25;
     let currentStatus = 'all';
+    let searchTimeout = null;
+    let isLoading = false;
+    
+    // Show skeleton loading immediately on page load
+    document.getElementById('skeleton-loading').style.display = 'block';
+    document.getElementById('table-container').style.display = 'none';
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('pagination-container').style.display = 'none';
     
     // Initialize
     loadLoans();
@@ -283,7 +373,7 @@ document.addEventListener('DOMContentLoaded', function() {
     window.exportData = function() {
         const csvContent = [
             ['ID', 'Applicant', 'Email', 'Phone', 'Amount', 'Status', 'Credit Score', 'Applied Date', 'Branch'].join(','),
-            ...filteredData.map(loan => [
+            ...currentData.map(loan => [
                 loan.loan_id,
                 `"${loan.first_name} ${loan.last_name}"`,
                 loan.email,
@@ -309,21 +399,44 @@ document.addEventListener('DOMContentLoaded', function() {
         showToast('Data exported successfully', 'success');
     };
 
-    async function loadLoans(isRefresh = false) {
+    async function loadLoans(isRefresh = false, page = 1) {
+        if (isLoading) return; // Prevent concurrent requests
+        isLoading = true;
+        
         if (isRefresh) {
             document.getElementById('refresh-icon').classList.add('fa-spin');
             document.getElementById('refresh-text').textContent = 'Refreshing...';
         } else {
-            document.getElementById('loading-state').style.display = 'block';
+            // Show skeleton loading for initial load
+            document.getElementById('skeleton-loading').style.display = 'block';
             document.getElementById('table-container').style.display = 'none';
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('pagination-container').style.display = 'none';
         }
 
         try {
-            // Load branches first if not loaded
-            // await loadBranches();
-            
+            // Build query parameters
+            const params = new URLSearchParams({
+                page: page,
+                page_size: pageSize,
+                sort_by: 'applied_at',
+                sort_order: 'desc'
+            });
+
+            // Add filters
+            // Use currentStatus from tabs, or the select filter
+            let statusToFilter = currentStatus !== 'all' ? currentStatus : document.getElementById('status-filter').value;
+            if (statusToFilter && statusToFilter !== 'all') {
+                params.append('status', statusToFilter);
+            }
+
+            const searchQuery = document.getElementById('search-input').value.trim();
+            if (searchQuery) {
+                params.append('search', searchQuery);
+            }
+
             // Fetch loans from the admin API endpoint
-            const response = await fetch('/system-admin/api/loans/', {
+            const response = await fetch(`/system-admin/api/loans/?${params}`, {
                 headers: {
                     'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
                     'Content-Type': 'application/json'
@@ -335,46 +448,47 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             
             const result = await response.json();
-            let data = result.loans || result.results || result || [];
             
-            // Process and normalize the data
-            currentData = data.map(loan => ({
-                loan_id: loan.id || loan.loan_id,
-                first_name: loan.first_name || '',
-                last_name: loan.last_name || '',
-                email: loan.email || '',
-                phone: loan.phone || '',
-                amount: parseFloat(loan.amount || 0),
-                status: loan.status || 'pending',
-                credit_score: loan.credit_score || 0,
-                loan_purpose: loan.loan_purpose || loan.purpose || 'General',
-                applied_at: loan.applied_at || new Date().toISOString(),
-                application_id: loan.application_id || `LOAN-${loan.id}`,
-                branch_name: loan.branch_name || 'Not Assigned',
-                branch_id: loan.branch_id || null
-            }));
-            
-            updateStatusCounts();
-            applyFilters();
-            
-            if (isRefresh) {
-                showToast('Data refreshed successfully', 'success');
+            if (result.success) {
+                currentData = result.loans || [];
+
+                currentPage = result.pagination.current_page;
+                totalPages = result.pagination.total_pages;
+                
+                // Update status counts
+                updateStatusCounts(result.status_counts || {});
+                
+                renderTable();
+                renderPagination(result.pagination);
+                updateResultsInfo(result.pagination);
+                
+                if (isRefresh) {
+                    showToast('Data refreshed successfully', 'success');
+                }
+            } else {
+                throw new Error(result.error || 'Failed to load loans');
             }
             
         } catch (error) {
             console.error('Error loading loans:', error);
             showToast(`Error loading loans: ${error.message}`, 'error');
             currentData = [];
-            updateStatusCounts();
-            applyFilters();
+
+            updateStatusCounts({});
+            renderTable();
+            renderPagination({current_page: 1, total_pages: 1, total_count: 0});
+            updateResultsInfo({total_count: 0});
             
         } finally {
+            isLoading = false;
             if (isRefresh) {
                 document.getElementById('refresh-icon').classList.remove('fa-spin');
                 document.getElementById('refresh-text').textContent = 'Refresh';
             } else {
-                document.getElementById('loading-state').style.display = 'none';
+                // Hide skeleton loading and show results
+                document.getElementById('skeleton-loading').style.display = 'none';
                 document.getElementById('table-container').style.display = 'block';
+                document.getElementById('pagination-container').style.display = 'block';
             }
         }
     }
@@ -383,64 +497,12 @@ document.addEventListener('DOMContentLoaded', function() {
         // Removed branch loading functionality
     }
 
-    function applyFilters() {
-        let filtered = [...currentData];
-        
-        // Apply status filter
-        if (currentStatus !== 'all') {
-            filtered = filtered.filter(loan => loan.status === currentStatus);
-        }
-        
-        // Apply branch filter
-        // Removed branch filtering as admins see loans based on their branch
-        
-        // Apply search filter
-        const searchTerm = document.getElementById('search-input').value.toLowerCase().trim();
-        if (searchTerm) {
-            filtered = filtered.filter(loan => 
-                loan.first_name.toLowerCase().includes(searchTerm) ||
-                loan.last_name.toLowerCase().includes(searchTerm) ||
-                loan.email.toLowerCase().includes(searchTerm) ||
-                loan.phone.includes(searchTerm) ||
-                loan.application_id.toLowerCase().includes(searchTerm) ||
-                loan.loan_id.toString().includes(searchTerm) ||
-                (loan.branch_name && loan.branch_name.toLowerCase().includes(searchTerm))
-            );
-        }
-        
-        // Apply sorting
-        if (sortField) {
-            filtered.sort((a, b) => {
-                let aVal = a[sortField];
-                let bVal = b[sortField];
-                
-                if (sortField === 'applicant') {
-                    aVal = `${a.first_name} ${a.last_name}`;
-                    bVal = `${b.first_name} ${b.last_name}`;
-                }
-                
-                if (typeof aVal === 'string') {
-                    return sortDirection === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
-                }
-                
-                return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
-            });
-        }
-        
-        filteredData = filtered;
-        currentPage = 1;
-        renderTable();
-        renderPagination();
-        updateResultsInfo();
-    }
+
 
     function renderTable() {
         const tbody = document.getElementById('loans-tbody');
-        const startIndex = (currentPage - 1) * pageSize;
-        const endIndex = Math.min(startIndex + pageSize, filteredData.length);
-        const pageData = filteredData.slice(startIndex, endIndex);
         
-        if (pageData.length === 0) {
+        if (currentData.length === 0) {
             document.getElementById('table-container').style.display = 'none';
             document.getElementById('empty-state').style.display = 'block';
             return;
@@ -449,7 +511,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('table-container').style.display = 'block';
         document.getElementById('empty-state').style.display = 'none';
         
-        tbody.innerHTML = pageData.map((loan, index) => `
+        tbody.innerHTML = currentData.map((loan, index) => `
             <tr data-loan-id="${loan.loan_id}" style="font-size: 0.75rem; border-bottom: 1px solid #dee2e6; cursor: pointer;" 
                 onclick="viewLoan(${loan.loan_id})" title="Click to view loan details">
                 <td style="padding: 0.75rem 0.5rem; vertical-align: middle;">
@@ -507,8 +569,8 @@ document.addEventListener('DOMContentLoaded', function() {
         `).join('');
     }
 
-    function renderPagination() {
-        const totalPages = Math.ceil(filteredData.length / pageSize);
+    function renderPagination(pagination = {}) {
+        const totalPages = pagination.total_pages || 1;
         const paginationNav = document.getElementById('pagination-nav');
         
         if (totalPages <= 1) {
@@ -543,32 +605,37 @@ document.addEventListener('DOMContentLoaded', function() {
         paginationNav.innerHTML = paginationHTML;
     }
 
-    function updateStatusCounts() {
-        const counts = {
-            all: currentData.length,
-            pending: currentData.filter(l => l.status === 'pending').length,
-            approved: currentData.filter(l => l.status === 'approved').length,
-            active: currentData.filter(l => l.status === 'active').length,
-            overdue: currentData.filter(l => l.status === 'overdue').length,
-            paid: currentData.filter(l => l.status === 'paid').length,
-            cancelled: currentData.filter(l => l.status === 'cancelled').length,
-            defaulted: currentData.filter(l => l.status === 'defaulted').length
+    function updateStatusCounts(statusCounts = {}) {
+        const defaultCounts = {
+            all: 0,
+            pending: 0,
+            approved: 0,
+            active: 0,
+            overdue: 0,
+            paid: 0,
+            cancelled: 0,
+            defaulted: 0
         };
+        
+        // Merge API counts with defaults
+        const counts = {...defaultCounts, ...statusCounts};
+        counts.all = Object.values(counts).reduce((sum, count) => sum + count, 0) - counts.all; // Calculate total from individual counts
         
         Object.keys(counts).forEach(status => {
             const badge = document.getElementById(`count-${status}`);
-            if (badge) badge.textContent = counts[status];
+            if (badge) badge.textContent = counts[status] || 0;
         });
     }
 
-    function updateResultsInfo() {
-        const info = `Showing ${filteredData.length} results`;
+    function updateResultsInfo(pagination = {}) {
+        const totalCount = pagination.total_count || 0;
+        const info = `Showing ${totalCount} results`;
         document.getElementById('results-info').textContent = info;
         
-        const startIndex = (currentPage - 1) * pageSize + 1;
-        const endIndex = Math.min(currentPage * pageSize, filteredData.length);
+        const startIndex = ((currentPage - 1) * pageSize) + 1;
+        const endIndex = Math.min(currentPage * pageSize, totalCount);
         document.getElementById('pagination-info').textContent = 
-            `Showing ${startIndex} to ${endIndex} of ${filteredData.length} entries`;
+            `Showing ${startIndex} to ${endIndex} of ${totalCount} entries`;
     }
 
     function handleTabChange(status) {
@@ -580,20 +647,24 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         document.querySelector(`[data-status="${status}"]`).classList.add('active');
         
-        applyFilters();
+        // Sync the status filter select
+        const statusSelect = document.getElementById('status-filter');
+        statusSelect.value = status === 'all' ? '' : status;
+        
+        loadLoans(false, 1);
     }
 
     function handleSearch() {
-        applyFilters();
+        loadLoans(false, 1);
     }
 
     function handleFilterChange() {
-        applyFilters();
+        loadLoans(false, 1);
     }
 
     function handlePageSizeChange() {
         pageSize = parseInt(document.getElementById('page-size').value);
-        applyFilters();
+        loadLoans(false, 1);
     }
 
     function handleSort(field) {
@@ -614,7 +685,7 @@ document.addEventListener('DOMContentLoaded', function() {
             header.className = `fas fa-sort-${sortDirection === 'asc' ? 'up' : 'down'} text-primary ms-1`;
         }
         
-        applyFilters();
+        loadLoans(false, 1);
     }
 
     function refreshLoans() {
@@ -733,20 +804,13 @@ document.addEventListener('DOMContentLoaded', function() {
             rejectionReasons = await response.json();
         } catch (error) {
             console.error('Error loading rejection reasons:', error);
-            // Provide fallback reasons
+            // Provide fallback reasons (should match database IDs)
             rejectionReasons = [
-                {id: 'insufficient_credit', title: 'Insufficient Credit Score', message_template: 'Your credit score does not meet our minimum requirements.'},
-                {id: 'incomplete_docs', title: 'Incomplete Documentation', message_template: 'Required documents are missing or incomplete.'},
-                {id: 'high_risk', title: 'High Risk Assessment', message_template: 'Based on our risk assessment, we are unable to approve this application.'},
-                {id: 'income_verification', title: 'Income Verification Failed', message_template: 'We were unable to verify your income information.'},
-                {id: 'debt_to_income', title: 'High Debt-to-Income Ratio', message_template: 'Your debt-to-income ratio exceeds our lending guidelines.'},
-                {id: 'employment_unstable', title: 'Unstable Employment', message_template: 'Your employment history does not meet our stability requirements.'},
-                {id: 'collateral_insufficient', title: 'Insufficient Collateral', message_template: 'The provided collateral does not meet our valuation requirements.'},
-                {id: 'loan_amount_exceeds', title: 'Loan Amount Exceeds Limit', message_template: 'The requested loan amount exceeds our maximum lending limit.'},
-                {id: 'fraud_suspicion', title: 'Fraud Suspected', message_template: 'Our fraud detection systems have flagged this application.'},
-                {id: 'policy_violation', title: 'Policy Violation', message_template: 'This application violates our lending policies.'},
-                {id: 'duplicate_application', title: 'Duplicate Application', message_template: 'A similar application is already being processed.'},
-                {id: 'other', title: 'Other', message_template: ''}
+                {id: 1, title: 'Insufficient Credit Score', message_template: 'Your credit score does not meet our minimum requirements.'},
+                {id: 2, title: 'Incomplete Documentation', message_template: 'Required documents are missing or incomplete.'},
+                {id: 3, title: 'High Risk Assessment', message_template: 'Based on our risk assessment, we are unable to approve this application.'},
+                {id: 4, title: 'Employment Verification Failed', message_template: 'We were unable to verify your employment details.'},
+                {id: 5, title: 'Loan Amount Exceeds Limit', message_template: 'The requested loan amount exceeds our maximum lending limit.'}
             ];
         }
     }
@@ -828,6 +892,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     reasonSelect.appendChild(option);
                 });
 
+                // Add "Other" option for custom reasons
+                const otherOption = document.createElement('option');
+                otherOption.value = 'other';
+                otherOption.textContent = 'Other (specify below)';
+                reasonSelect.appendChild(otherOption);
+
                 // Add event listener for reason select
                 reasonSelect.addEventListener('change', function() {
                     if (this.value === 'other') {
@@ -884,16 +954,17 @@ document.addEventListener('DOMContentLoaded', function() {
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
         
         try {
-            const response = await fetch(`/api/admin/loans/${loanId}/action/`, {
+            const formData = new URLSearchParams();
+            formData.append('action', action);
+            formData.append('reason', reason);
+            formData.append('csrfmiddlewaretoken', csrfToken);
+            
+            const response = await fetch(window.location.origin + `/system-admin/api/loans/${loanId}/action/`, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrfToken
+                    'Content-Type': 'application/x-www-form-urlencoded',
                 },
-                body: JSON.stringify({ 
-                    action: action,
-                    reason: reason // Send reason for rejection
-                })
+                body: formData
             });
             
             const result = await response.json();

@@ -90,6 +90,7 @@ urlpatterns = [
     path('system-admin/api/delete/', views.system_admin_delete_api, name='system_admin_delete_api'),
     path('system-admin/api/create/', views.system_admin_create_api, name='system_admin_create_api'),
     path('system-admin/api/search-users/', views.system_admin_search_users_api, name='system_admin_search_users_api'),
+    path('system-admin/api/borrower-details/', views.admin_borrower_details_api, name='system_admin_borrower_details_api'),
     path('system-admin/api/penalty-processing/', views.system_admin_penalty_processing_api, name='system_admin_penalty_processing_api'),
     path('system-admin/api/penalty-stats/', views.system_admin_penalty_stats_api, name='system_admin_penalty_stats_api'),
     path('system-admin/api/penalty-logs/', views.system_admin_penalty_logs_api, name='system_admin_penalty_logs_api'),
@@ -101,6 +102,7 @@ urlpatterns = [
     path('system-admin/api/loans/', views.system_admin_loans_api, name='system_admin_loans_api'),
     path('system-admin/api/loan-details/<int:loan_id>/', views.system_admin_loan_details_api, name='system_admin_loan_details_api'),
     path('system-admin/api/loans/<int:loan_id>/action/', views.system_admin_loan_action_api, name='system_admin_loan_action_api'),
+    path('system-admin/api/loan-rejection-reasons/', views.system_admin_loan_rejection_reasons_api, name='system_admin_loan_rejection_reasons_api'),
     path('system-admin/api/branches/', views.system_admin_branches_api, name='system_admin_branches_api'),
     
     # System Admin messaging API endpoints

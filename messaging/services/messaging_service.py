@@ -111,15 +111,16 @@ class MessagingService:
         """
         Render the rejection message template with loan data.
         """
-        template = Template(rejection_reason.message_template)
-        context = Context({
-            'loan_id': loan.application_id,
-            'reason': rejection_reason.title,
-            'user_name': f"{loan.first_name} {loan.last_name}",
-            'amount': loan.amount,
-            'branch': loan.branch.branch_name if loan.branch else 'N/A',
-        })
-        return template.render(context)
+        template = rejection_reason.message_template
+        return template.format(
+            loan_id=loan.application_id,
+            user_name=f"{loan.first_name} {loan.last_name}",
+            amount=loan.amount,
+            duration_weeks=loan.original_duration_weeks,
+            email=loan.email,
+            phone=loan.phone or 'N/A',
+            branch_name=loan.branch.branch_name if loan.branch else 'N/A'
+        )
 
     @staticmethod
     def send_loan_rejection_message(loan, rejection_reason):

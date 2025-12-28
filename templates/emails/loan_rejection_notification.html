@@ -6,12 +6,18 @@
     <title>Loan Application Status Update</title>
     <style>
         body { margin: 0; padding: 0; background: white; font-family: Arial, sans-serif; color: black; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .container { width: 100%; padding: 20px; }
         .logo { text-align: center; margin-bottom: 20px; }
         .logo img { max-width: 200px; }
         .content { line-height: 1.6; }
         .rejection-box { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; padding: 15px; border-radius: 5px; margin: 20px 0; }
         .footer { margin-top: 40px; font-size: 12px; color: #666; text-align: center; }
+        @media screen and (max-width: 600px) {
+            .container { padding: 10px; }
+            .logo img { max-width: 150px; }
+            .rejection-box { padding: 10px; margin: 15px 0; }
+            .footer { margin-top: 20px; font-size: 11px; }
+        }
     </style>
 </head>
 <body>
@@ -41,12 +47,7 @@
             <p>{{ rejection_reason }}</p>
             {% endif %}
             <h3>What You Can Do Next</h3>
-            <ul>
-                <li>Review the reason provided above</li>
-                <li>Address any issues mentioned in the decision</li>
-                <li>Apply again after 30 days if circumstances have changed</li>
-                <li>Contact us for guidance on improving your application</li>
-            </ul>
+            <p>{{ next_steps|default:"Please ensure your employment information is accurate and up-to-date. You may reapply once verification is complete." }}</p>
             <p>
                 We understand this may be disappointing. Our goal is to provide responsible lending solutions that work for both our customers and our institution.
             </p>

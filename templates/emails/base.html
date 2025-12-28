@@ -1,29 +1,160 @@
-<!doctype html>
-<html lang='en'>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <meta charset='utf-8'>
-    <meta name='viewport' content='width=device-width,initial-scale=1'>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Clemmoh Loans{% endblock %}</title>
     <style>
-        body,html{margin:0;padding:0;background:#f8fafc;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-        .container{max-width:600px;margin:40px auto;background:#ffffff;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.05);overflow:hidden}
-        .header{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);padding:40px 30px;text-align:center;color:white}
-        .content{padding:40px 30px;line-height:1.6;color:#374151}
-        .footer{text-align:center;padding:20px;color:#6b7280;font-size:12px;border-top:1px solid #e5e7eb}
-        .btn{display:inline-block;padding:12px 24px;background:#667eea;color:white;text-decoration:none;border-radius:6px;font-weight:600}
-        .btn:hover{background:#5a67d8}
-        table{width:100%;border-collapse:collapse;margin:20px 0}
-        td{padding:8px 0;border-bottom:1px solid #e5e7eb}
-        .highlight{background:#f0f9ff;padding:20px;border-radius:8px;border:1px solid #bae6fd;margin:20px 0}
+        body, html {
+            margin: 0;
+            padding: 0;
+            background: #f4f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 20px auto;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #0056b3 0%, #003d82 100%);
+            padding: 30px 20px;
+            text-align: center;
+            color: white;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        .content {
+            padding: 30px 20px;
+            color: #555;
+        }
+        .content h2 {
+            color: #0056b3;
+            font-size: 20px;
+            margin-top: 0;
+        }
+        .content h3 {
+            color: #333;
+            font-size: 18px;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #777;
+            font-size: 12px;
+            border-top: 1px solid #e0e0e0;
+            background: #f9f9f9;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #0056b3;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: 600;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .btn:hover {
+            background: #003d82;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        th {
+            background: #f4f7fa;
+            font-weight: 600;
+            color: #333;
+        }
+        .highlight {
+            background: #e8f4fd;
+            padding: 20px;
+            border-radius: 6px;
+            border-left: 4px solid #0056b3;
+            margin: 20px 0;
+        }
+        .logo {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .logo img {
+            max-width: 150px;
+            height: auto;
+        }
+        @media screen and (max-width: 600px) {
+            .container {
+                margin: 10px;
+                border-radius: 0;
+            }
+            .header {
+                padding: 20px 15px;
+            }
+            .header h1 {
+                font-size: 20px;
+            }
+            .content {
+                padding: 20px 15px;
+            }
+            .content h2 {
+                font-size: 18px;
+            }
+            .content h3 {
+                font-size: 16px;
+            }
+            .footer {
+                padding: 15px;
+                font-size: 11px;
+            }
+            .btn {
+                width: 100%;
+                box-sizing: border-box;
+            }
+            table {
+                font-size: 12px;
+            }
+            th, td {
+                padding: 8px 5px;
+            }
+            .highlight {
+                padding: 15px;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        {% block content %}{% endblock %}
+        <div class="header">
+            <div class="logo">
+                <img src="https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2" alt="Clemmoh Loans Logo">
+            </div>
+            <h1>{% block header_title %}Clemmoh Loans{% endblock %}</h1>
+        </div>
+        <div class="content">
+            {% block content %}{% endblock %}
+        </div>
     </div>
     <div class="footer">
         <p>&copy; {% now "Y" %} Clemmoh Loans. All rights reserved.</p>
         <p>This is an automated message. Please do not reply to this email.</p>
+        <p>For support, contact us at <a href="mailto:support@clemmohloans.com">support@clemmohloans.com</a> or call +265 123 456 789</p>
     </div>
 </body>
 </html>

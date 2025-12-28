@@ -39,6 +39,7 @@ ALLOWED_HOSTS = [
     '127.0.0.1',
     'x2plcn2m-8000.euw.devtunnels.ms',
     '*.devtunnels.ms',  # Allow any devtunnels subdomain
+    'testserver',  # For Django tests
 ]
 
 
@@ -103,6 +104,7 @@ SESSION_COOKIE_HTTPONLY = True  # Prevent JavaScript access to session cookies
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'clemmoh_loans.middleware.SecurityHeadersMiddleware',  # Security headers
+    'django.middleware.gzip.GZipMiddleware',  # GZip compression
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',

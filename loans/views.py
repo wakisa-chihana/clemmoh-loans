@@ -1077,10 +1077,20 @@ def download_document(request, loan_id, document_type):
 @login_required
 def api_admin_loans(request):
 	"""
-	API endpoint to get all loans for admin users.
+	API endpoint to get loans for admin users with pagination, filtering, and search.
 	
-	- If admin has a branch assigned, only returns loans for that branch
-	- If admin has no branch (super_admin), returns all loans
+	Query parameters:
+	- page: Page number (default: 1)
+	- page_size: Items per page (default: 25, max: 100)
+	- status: Filter by status (pending, approved, active, overdue, paid, cancelled, defaulted)
+	- search: Search in name, email, phone, application_id
+	- branch_id: Filter by branch ID
+	- date_from: Filter applications from date (YYYY-MM-DD)
+	- date_to: Filter applications to date (YYYY-MM-DD)
+	- amount_min: Minimum loan amount
+	- amount_max: Maximum loan amount
+	- sort_by: Sort field (applied_at, amount, status, first_name, email)
+	- sort_order: Sort order (asc, desc) - default desc
 	"""
 	user = request.user
 	
@@ -1090,24 +1100,126 @@ def api_admin_loans(request):
 	except AdminProfile.DoesNotExist:
 		return JsonResponse({'error': 'Access denied. Admin profile required.'}, status=403)
 	
-	# Base queryset with related data
-	loans_qs = Loan.objects.select_related('user', 'branch').order_by('-applied_at')
+	# Parse query parameters with defaults
+	page = max(1, int(request.GET.get('page', 1)))
+	page_size = min(100, max(10, int(request.GET.get('page_size', 25))))
+	status_filter = request.GET.get('status', '').strip()
+	search_query = request.GET.get('search', '').strip()
+	branch_id = request.GET.get('branch_id', '').strip()
+	date_from = request.GET.get('date_from', '').strip()
+	date_to = request.GET.get('date_to', '').strip()
+	amount_min = request.GET.get('amount_min', '').strip()
+	amount_max = request.GET.get('amount_max', '').strip()
+	sort_by = request.GET.get('sort_by', 'applied_at')
+	sort_order = request.GET.get('sort_order', 'desc').lower()
 	
-	# Filter by branch if admin is assigned to one
-	if admin_profile.branch:
+	# Validate sort parameters
+	valid_sort_fields = {
+		'applied_at': 'applied_at',
+		'amount': 'amount',
+		'status': 'status',
+		'first_name': 'first_name',
+		'last_name': 'last_name',
+		'email': 'email',
+		'phone': 'phone',
+		'credit_score': 'credit_score'
+	}
+	
+	if sort_by not in valid_sort_fields:
+		sort_by = 'applied_at'
+	
+	sort_field = valid_sort_fields[sort_by]
+	if sort_order not in ['asc', 'desc']:
+		sort_order = 'desc'
+	
+	ordering = f'-{sort_field}' if sort_order == 'desc' else sort_field
+	
+	# Base queryset with select_related for performance
+	loans_qs = Loan.objects.select_related('branch').only(
+		'id', 'application_id', 'first_name', 'last_name', 'email', 'phone', 
+		'amount', 'status', 'credit_score', 'loan_purpose', 'applied_at', 
+		'approved_at', 'branch__branch_name', 'branch__id',
+		'current_duration_weeks', 'current_interest_rate', 'weekly_payment',
+		'total_amount_to_repay', 'amount_paid', 'remaining_balance'
+	)
+	
+	# Filter by branch if admin is assigned to one (unless superuser)
+	if admin_profile.branch and not user.is_superuser:
 		loans_qs = loans_qs.filter(branch=admin_profile.branch)
+	elif branch_id and branch_id.isdigit():
+		# Allow filtering by specific branch for superusers
+		loans_qs = loans_qs.filter(branch_id=int(branch_id))
+	
+	# Apply status filter
+	if status_filter:
+		loans_qs = loans_qs.filter(status=status_filter)
+	
+	# Apply date range filters
+	if date_from:
+		try:
+			from datetime import datetime
+			date_from_obj = datetime.strptime(date_from, '%Y-%m-%d').date()
+			loans_qs = loans_qs.filter(applied_at__date__gte=date_from_obj)
+		except ValueError:
+			pass  # Invalid date format, ignore filter
+	
+	if date_to:
+		try:
+			from datetime import datetime
+			date_to_obj = datetime.strptime(date_to, '%Y-%m-%d').date()
+			loans_qs = loans_qs.filter(applied_at__date__lte=date_to_obj)
+		except ValueError:
+			pass  # Invalid date format, ignore filter
+	
+	# Apply amount filters
+	if amount_min:
+		try:
+			loans_qs = loans_qs.filter(amount__gte=float(amount_min))
+		except ValueError:
+			pass
+	
+	if amount_max:
+		try:
+			loans_qs = loans_qs.filter(amount__lte=float(amount_max))
+		except ValueError:
+			pass
+	
+	# Apply search filter
+	if search_query:
+		loans_qs = loans_qs.filter(
+			Q(first_name__icontains=search_query) |
+			Q(last_name__icontains=search_query) |
+			Q(email__icontains=search_query) |
+			Q(phone__icontains=search_query) |
+			Q(application_id__icontains=search_query) |
+			Q(id__icontains=search_query)
+		)
+	
+	# Apply ordering
+	loans_qs = loans_qs.order_by(ordering)
+	
+	# Get total count before pagination
+	total_count = loans_qs.count()
+	
+	# Apply pagination
+	paginator = Paginator(loans_qs, page_size)
+	try:
+		loans_page = paginator.page(page)
+	except (PageNotAnInteger, EmptyPage):
+		loans_page = paginator.page(1)
+		page = 1
 	
 	# Build response data
 	loans_data = []
-	for loan in loans_qs:
+	for loan in loans_page:
 		loans_data.append({
 			'id': loan.id,
 			'loan_id': loan.id,
 			'application_id': loan.application_id or f'LOAN-{loan.id}',
-			'first_name': loan.first_name or (loan.user.first_name if loan.user else ''),
-			'last_name': loan.last_name or (loan.user.last_name if loan.user else ''),
-			'email': loan.email or (loan.user.email if loan.user else ''),
-			'phone': loan.phone or (loan.user.phone if loan.user else ''),
+			'first_name': loan.first_name or '',
+			'last_name': loan.last_name or '',
+			'email': loan.email or '',
+			'phone': loan.phone or '',
 			'amount': float(loan.amount),
 			'status': loan.status,
 			'credit_score': loan.credit_score or 0,
@@ -1127,11 +1239,46 @@ def api_admin_loans(request):
 			'remaining_balance': float(loan.remaining_balance) if loan.remaining_balance else 0,
 		})
 	
-	return JsonResponse({
+	# Calculate status counts for badges
+	status_counts = {}
+	if not status_filter:  # Only calculate if not already filtered
+		base_qs = Loan.objects.all()
+		if admin_profile.branch and not user.is_superuser:
+			base_qs = base_qs.filter(branch=admin_profile.branch)
+		
+		status_counts = dict(base_qs.values('status').annotate(count=Count('id')).values_list('status', 'count'))
+	
+	# Pagination info
+	pagination_info = {
+		'current_page': loans_page.number,
+		'total_pages': paginator.num_pages,
+		'has_previous': loans_page.has_previous(),
+		'has_next': loans_page.has_next(),
+		'total_count': total_count,
+		'page_size': page_size,
+		'start_index': loans_page.start_index(),
+		'end_index': loans_page.end_index(),
+	}
+	
+	response_data = {
 		'success': True,
 		'loans': loans_data,
-		'total': len(loans_data)
-	})
+		'pagination': pagination_info,
+		'status_counts': status_counts,
+		'filters': {
+			'status': status_filter,
+			'search': search_query,
+			'branch_id': branch_id,
+			'date_from': date_from,
+			'date_to': date_to,
+			'amount_min': amount_min,
+			'amount_max': amount_max,
+			'sort_by': sort_by,
+			'sort_order': sort_order,
+		}
+	}
+	
+	return JsonResponse(response_data)
 
 
 @login_required
@@ -1160,7 +1307,7 @@ def api_admin_loan_details(request, loan_id):
 		return JsonResponse({'error': 'Loan not found.'}, status=404)
 	
 	# Check if admin has permission (must be same branch or super_admin)
-	if admin_profile.branch and loan.branch != admin_profile.branch:
+	if not user.is_superuser and admin_profile.branch and loan.branch and loan.branch != admin_profile.branch:
 		return JsonResponse({'error': 'You do not have permission to view this loan.'}, status=403)
 	
 	# Build comprehensive loan data
@@ -1337,7 +1484,7 @@ def api_admin_loan_action(request, loan_id):
 		return JsonResponse({'success': False, 'error': 'Loan not found.'}, status=404)
 	
 	# Check if admin has permission (must be same branch or super_admin)
-	if admin_profile.branch and loan.branch != admin_profile.branch:
+	if not user.is_superuser and admin_profile.branch and loan.branch and loan.branch != admin_profile.branch:
 		return JsonResponse({'success': False, 'error': 'You do not have permission to modify this loan.'}, status=403)
 	
 	# Parse request body. Support both JSON and form-encoded requests (some clients post form data).
@@ -1423,10 +1570,26 @@ def api_admin_loan_action(request, loan_id):
 				try:
 					if reason and reason.isdigit():
 						rejection_reason_obj = LoanRejectionReason.objects.get(id=int(reason), is_active=True)
-						rejection_reason_text = rejection_reason_obj.message_template
+						# Format the message template with loan data
+						template = rejection_reason_obj.message_template
+						rejection_reason_text = template.format(
+							loan_id=loan.application_id,
+							user_name=f"{loan.first_name} {loan.last_name}",
+							amount=loan.amount,
+							duration_weeks=loan.original_duration_weeks,
+							email=loan.email,
+							phone=loan.phone or 'N/A',
+							branch_name=loan.branch.branch_name if loan.branch else 'N/A'
+						)
 						MessagingService.send_loan_rejection_message(loan, rejection_reason_obj)
-				except (LoanRejectionReason.DoesNotExist, ValueError):
-					pass  # If not a predefined reason, use the reason as-is
+				except (LoanRejectionReason.DoesNotExist, ValueError, KeyError):
+					# If formatting fails, use the template as-is or fall back to reason
+					try:
+						if reason and reason.isdigit():
+							rejection_reason_obj = LoanRejectionReason.objects.get(id=int(reason), is_active=True)
+							rejection_reason_text = rejection_reason_obj.message_template
+					except:
+						pass
 
 				# Send rejection email notification
 				try:

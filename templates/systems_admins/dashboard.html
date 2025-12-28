@@ -6,14 +6,14 @@
 
           {% include "systems_admins/includes/script.html" %}
 
-          <div class="alert alert-primary border-0 d-flex align-items-center mt-4" role="alert">
+          <div class="alert alert-primary border-0 d-flex align-items-center mt-2" style="background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%); border-left: 4px solid #0d6efd; border-radius: 0.5rem;" role="alert">
             <small class="mb-0 flex-1" style="font-size: 0.7rem;">Welcome <b>{% if user.is_authenticated %} {{user.first_name}} {{user.last_name}} {% endif %}</b>.</small>
           </div> 
-          <hr/>  
+          <hr style="border: none; height: 3px; background: linear-gradient(90deg, #e9ecef 0%, #d1ecf1 50%, #e9ecef 100%); margin: 3rem 0; border-radius: 1.5px;"/>  
           {% if messages %}
               <div class="messages">
                   {% for message in messages %}
-                      <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-4" role="alert">
+                      <div class="alert alert-{{ message.tags }} alert-top-border alert-dismissible fade show border-0 d-flex align-items-center mt-2" role="alert">
                           <small class="mb-0 flex-1" style="font-size: 0.7rem;">{{ message }}</small>
                           <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
                       </div>
@@ -22,51 +22,87 @@
           {% endif %}
 
           <!-- Dashboard Statistics Cards -->
-          <div class="row g-3 mb-4">
+          <div class="row g-3 mb-2">
             <!-- Total Loans -->
-            <div class="col-sm-6 col-md-3">
-              <div class="card overflow-hidden" style="min-width: 12rem">
+            <div class="col-6 col-md-3">
+              <div class="card overflow-hidden position-relative" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
                 <div class="card-body position-relative">
-                  <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-loans-badge">...</span></h6>
-                  <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-loans-count" data-countup='{"endValue":0}'>0</div>
-                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/">View all loans<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  <!-- Skeleton Loading -->
+                  <div class="skeleton-loader">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="skeleton skeleton-number"></div>
+                    <div class="skeleton skeleton-text" style="width: 70%;"></div>
+                  </div>
+                  <!-- Real Content -->
+                  <div class="real-content">
+                    <h6 class="mb-1" style="font-size: 0.7rem;">Total Loans<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;" id="total-loans-badge">...</span></h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-warning" style="font-size: 1.2rem;" id="total-loans-count" data-countup='{"endValue":0}'>0</div>
+                    <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/">View all loans<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  </div>
                 </div>
               </div>
             </div>
 
             <!-- Pending Approvals -->
-            <div class="col-sm-6 col-md-3">
+            <div class="col-6 col-md-3">
               <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
                 <div class="card-body position-relative">
-                  <h6 class="mb-1" style="font-size: 0.7rem;">Pending Approvals<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="pending-badge">...</span></h6>
-                  <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="pending-count" data-countup='{"endValue":0}'>0</div>
-                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=pending">Review applications<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  <!-- Skeleton Loading -->
+                  <div class="skeleton-loader">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="skeleton skeleton-number"></div>
+                    <div class="skeleton skeleton-text" style="width: 70%;"></div>
+                  </div>
+                  <!-- Real Content -->
+                  <div class="real-content">
+                    <h6 class="mb-1" style="font-size: 0.7rem;">Pending Approvals<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;" id="pending-badge">...</span></h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-info" style="font-size: 1.2rem;" id="pending-count" data-countup='{"endValue":0}'>0</div>
+                    <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=pending">Review applications<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  </div>
                 </div>
               </div>
             </div>
 
             <!-- Active Loans -->
-            <div class="col-sm-6 col-md-3">
+            <div class="col-6 col-md-3">
               <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
                 <div class="card-body position-relative">
-                  <h6 class="mb-1" style="font-size: 0.7rem;">Active Loans<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="active-badge">...</span></h6>
-                  <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="active-count" data-countup='{"endValue":0}'>0</div>
-                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=active">Manage active<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  <!-- Skeleton Loading -->
+                  <div class="skeleton-loader">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="skeleton skeleton-number"></div>
+                    <div class="skeleton skeleton-text" style="width: 70%;"></div>
+                  </div>
+                  <!-- Real Content -->
+                  <div class="real-content">
+                    <h6 class="mb-1" style="font-size: 0.7rem;">Active Loans<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="active-badge">...</span></h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="active-count" data-countup='{"endValue":0}'>0</div>
+                    <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=active">Manage active<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  </div>
                 </div>
               </div>
             </div>
 
             <!-- Overdue Loans -->
-            <div class="col-sm-6 col-md-3">
+            <div class="col-6 col-md-3">
               <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
                 <div class="card-body position-relative">
-                  <h6 class="mb-1" style="font-size: 0.7rem;">Overdue Loans<span class="badge badge-subtle-danger rounded-pill ms-2" style="font-size: 0.65rem;" id="overdue-badge">...</span></h6>
-                  <div class="mb-2 fw-normal font-sans-serif text-danger" style="font-size: 1.2rem;" id="overdue-count" data-countup='{"endValue":0}'>0</div>
-                  <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=overdue">Review overdue<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  <!-- Skeleton Loading -->
+                  <div class="skeleton-loader">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="skeleton skeleton-number"></div>
+                    <div class="skeleton skeleton-text" style="width: 70%;"></div>
+                  </div>
+                  <!-- Real Content -->
+                  <div class="real-content">
+                    <h6 class="mb-1" style="font-size: 0.7rem;">Overdue Loans<span class="badge badge-subtle-danger rounded-pill ms-2" style="font-size: 0.65rem;" id="overdue-badge">...</span></h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-danger" style="font-size: 1.2rem;" id="overdue-count" data-countup='{"endValue":0}'>0</div>
+                    <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=overdue">Review overdue<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                  </div>
                 </div>
               </div>
             </div>
@@ -79,36 +115,80 @@
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
                 <div class="card-body">
                   <div class="row g-3">
-                    <div class="col-md-3">
-                      <h6 class="mb-1" style="font-size: 0.7rem;">Total Outstanding</h6>
-                      <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-outstanding">MWK 0</div>
-                      <span class="badge rounded-pill badge-subtle-success" style="font-size: 0.65rem;" id="outstanding-change">
-                        <span class="fas fa-caret-up"></span> Active
-                      </span>
+                    <div class="col-6 col-md-3">
+                      <div class="financial-metric-item">
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader">
+                          <div class="skeleton skeleton-text" style="width: 80%; margin-bottom: 0.5rem;"></div>
+                          <div class="skeleton skeleton-number" style="width: 60%;"></div>
+                          <div class="skeleton skeleton-text" style="width: 50%; height: 0.75rem;"></div>
+                        </div>
+                        <!-- Real Content -->
+                        <div class="real-content">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Total Outstanding</h6>
+                          <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-outstanding">MWK 0</div>
+                          <span class="badge rounded-pill badge-subtle-success" style="font-size: 0.65rem;" id="outstanding-change">
+                            <span class="fas fa-caret-up"></span> Active
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div class="col-md-3">
-                      <h6 class="mb-1" style="font-size: 0.7rem;">Total Repaid</h6>
-                      <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-repaid">MWK 0</div>
-                      <span class="badge rounded-pill badge-subtle-primary" style="font-size: 0.65rem;" id="repaid-change">
-                        <span class="fas fa-check"></span> Collected
-                      </span>
+                    <div class="col-6 col-md-3">
+                      <div class="financial-metric-item">
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader">
+                          <div class="skeleton skeleton-text" style="width: 80%; margin-bottom: 0.5rem;"></div>
+                          <div class="skeleton skeleton-number" style="width: 60%;"></div>
+                          <div class="skeleton skeleton-text" style="width: 50%; height: 0.75rem;"></div>
+                        </div>
+                        <!-- Real Content -->
+                        <div class="real-content">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Total Repaid</h6>
+                          <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-repaid">MWK 0</div>
+                          <span class="badge rounded-pill badge-subtle-primary" style="font-size: 0.65rem;" id="repaid-change">
+                            <span class="fas fa-check"></span> Collected
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div class="col-md-3">
-                      <h6 class="mb-1" style="font-size: 0.7rem;">Collected Penalties</h6>
-                      <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-penalties">MWK 0</div>
-                      <span class="badge rounded-pill badge-subtle-warning" style="font-size: 0.65rem;">
-                        <span class="fas fa-info-circle"></span> Overdue
-                      </span>
+                    <div class="col-6 col-md-3">
+                      <div class="financial-metric-item">
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader">
+                          <div class="skeleton skeleton-text" style="width: 80%; margin-bottom: 0.5rem;"></div>
+                          <div class="skeleton skeleton-number" style="width: 60%;"></div>
+                          <div class="skeleton skeleton-text" style="width: 50%; height: 0.75rem;"></div>
+                        </div>
+                        <!-- Real Content -->
+                        <div class="real-content">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Collected Penalties</h6>
+                          <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-penalties">MWK 0</div>
+                          <span class="badge rounded-pill badge-subtle-warning" style="font-size: 0.65rem;">
+                            <span class="fas fa-info-circle"></span> Overdue
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div class="col-md-3">
-                      <h6 class="mb-1" style="font-size: 0.7rem;">Total Users</h6>
-                      <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-users">0</div>
-                      <span class="badge rounded-pill badge-subtle-info" style="font-size: 0.65rem;" id="users-change">
-                        <span class="fas fa-users"></span> Active
-                      </span>
+                    <div class="col-6 col-md-3">
+                      <div class="financial-metric-item">
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader">
+                          <div class="skeleton skeleton-text" style="width: 80%; margin-bottom: 0.5rem;"></div>
+                          <div class="skeleton skeleton-number" style="width: 60%;"></div>
+                          <div class="skeleton skeleton-text" style="width: 50%; height: 0.75rem;"></div>
+                        </div>
+                        <!-- Real Content -->
+                        <div class="real-content">
+                          <h6 class="mb-1" style="font-size: 0.7rem;">Total Users</h6>
+                          <div class="fw-normal font-sans-serif text-700 lh-1 mb-1" style="font-size: 1rem;" id="total-users">0</div>
+                          <span class="badge rounded-pill badge-subtle-info" style="font-size: 0.65rem;" id="users-change">
+                            <span class="fas fa-users"></span> Active
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -117,41 +197,102 @@
           </div>
 
           <!-- Main Content Row -->
-          <div class="row g-3">
-            <!-- Recent Applications Table -->
-            <div class="col-lg-8">
-              <div class="card h-100">
+          <div class="row g-3 equal-height">
+            <!-- Recent Applications List -->
+            <div class="col-lg-8" id="recent-applications-container">
+              <div class="card" id="recent-applications-card">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
-                  <h6 class="mb-0" style="font-size: 0.7rem;">Recent Loan Applications</h6>
+                  <h6 class="mb-0" style="font-size: 0.75rem;">Recent Loan Applications<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;">Latest</span></h6>
                   <a class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;" href="/system-admin/loans/">
                     <span class="fas fa-external-link-alt me-1" style="font-size: 0.7rem;"></span>View all
                   </a>
                 </div>
-                <div class="card-body p-0">
-                  <div class="table-responsive scrollbar">
-                    <table class="table table-sm table-striped mb-0 overflow-hidden" style="font-size: 0.7rem;">
-                      <thead class="bg-200 text-900">
-                        <tr>
-                          <th style="font-size: 0.7rem;">ID</th>
-                          <th style="font-size: 0.7rem;">Applicant</th>
-                          <th style="font-size: 0.7rem;">Amount</th>
-                          <th style="font-size: 0.7rem;">Duration</th>
-                          <th style="font-size: 0.7rem;">Status</th>
-                          <th style="font-size: 0.7rem;">Applied</th>
-                          <th class="text-end" style="font-size: 0.7rem;">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody id="recent-applications-tbody">
-                        <tr>
-                          <td colspan="7" class="text-center py-4">
-                            <div class="d-flex align-items-center justify-content-center">
-                              <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                              <span class="text-muted" style="font-size: 0.8rem;">Loading recent applications...</span>
+                <div class="card-body">
+                  <div class="applications-list" role="list" aria-label="Recent loan applications">
+                    <!-- Skeleton Loading -->
+                    <div class="skeleton-loader">
+                      <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;">
+                        <div class="d-flex align-items-start gap-2">
+                          <div class="skeleton skeleton-avatar"></div>
+                          <div class="flex-1">
+                            <div class="skeleton skeleton-text medium"></div>
+                            <div class="skeleton skeleton-text short"></div>
+                          </div>
+                        </div>
+                        <div class="d-flex flex-column align-items-end gap-1">
+                          <div class="skeleton skeleton-text" style="width: 60px; height: 0.65rem;"></div>
+                          <div class="d-flex gap-1">
+                            <div class="skeleton skeleton-button" style="width: 50px; height: 20px;"></div>
+                            <div class="skeleton skeleton-button" style="width: 50px; height: 20px;"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;">
+                        <div class="d-flex align-items-start gap-2">
+                          <div class="skeleton skeleton-avatar"></div>
+                          <div class="flex-1">
+                            <div class="skeleton skeleton-text medium"></div>
+                            <div class="skeleton skeleton-text short"></div>
+                          </div>
+                        </div>
+                        <div class="d-flex flex-column align-items-end gap-1">
+                          <div class="skeleton skeleton-text" style="width: 60px; height: 0.65rem;"></div>
+                          <div class="d-flex gap-1">
+                            <div class="skeleton skeleton-button" style="width: 50px; height: 20px;"></div>
+                            <div class="skeleton skeleton-button" style="width: 50px; height: 20px;"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;">
+                        <div class="d-flex align-items-start gap-2">
+                          <div class="skeleton skeleton-avatar"></div>
+                          <div class="flex-1">
+                            <div class="skeleton skeleton-text medium"></div>
+                            <div class="skeleton skeleton-text short"></div>
+                          </div>
+                        </div>
+                        <div class="d-flex flex-column align-items-end gap-1">
+                          <div class="skeleton skeleton-text" style="width: 60px; height: 0.65rem;"></div>
+                          <div class="d-flex gap-1">
+                            <div class="skeleton skeleton-button" style="width: 50px; height: 20px;"></div>
+                            <div class="skeleton skeleton-button" style="width: 50px; height: 20px;"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- Real Content (server-side) -->
+                    <div class="real-content" {% if recent_applications %}style="display: block;"{% else %}style="display: none;"{% endif %}>
+                      {% if recent_applications %}
+                        {% for app in recent_applications %}
+                          <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;" role="listitem">
+                            <div class="d-flex align-items-start gap-2">
+                              <i class="fas fa-file-invoice-dollar text-primary mt-1" aria-hidden="true"></i>
+                              <div class="flex-1">
+                                <div class="fw-semi-bold d-flex align-items-center gap-2">
+                                  <span class="badge badge-subtle-{{ app.status|default:'secondary' }}">{{ app.status }}</span>
+                                  <span class="text-muted">#{{ app.id }} - {{ app.user_name }}</span>
+                                </div>
+                                <div class="text-muted mt-1" style="font-size: 0.7rem; line-height: 1.4;">
+                                  Amount: MWK {{ app.amount|floatformat:0 }} • Duration: {{ app.duration }} weeks
+                                </div>
+                              </div>
                             </div>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+                            <div class="d-flex flex-column align-items-end gap-1">
+                              <small class="text-muted" style="font-size: 0.65rem; white-space: nowrap;">{{ app.applied_date }}</small>
+                              <div class="d-flex gap-1">
+                                <a class="btn btn-sm btn-outline-success" style="font-size: 0.6rem; padding: 0.15rem 0.3rem;" href="/system-admin/loans/{{ app.id }}/" title="Approve"><i class="fas fa-check"></i></a>
+                                <a class="btn btn-sm btn-outline-danger" style="font-size: 0.6rem; padding: 0.15rem 0.3rem;" href="/system-admin/loans/{{ app.id }}/" title="Reject"><i class="fas fa-times"></i></a>
+                              </div>
+                            </div>
+                          </div>
+                        {% endfor %}
+                      {% else %}
+                        <div class="text-center text-muted py-3" style="font-size: 0.75rem;" role="status" aria-live="polite">
+                          <i class="fas fa-inbox fa-2x mb-2 text-muted"></i>
+                          <div>No recent applications available</div>
+                        </div>
+                      {% endif %}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -165,14 +306,71 @@
                   <h6 class="mb-0" style="font-size: 0.7rem;">Recent Activity</h6>
                 </div>
                 <div class="card-body p-0">
-                  <div class="scrollbar" style="max-height: 250px;">
+                  <div class="scrollbar">
                     <ul class="list-group list-group-flush" style="font-size: 0.7rem;" id="recent-activity-list">
-                      <li class="list-group-item list-group-item-action">
-                        <div class="d-flex align-items-center justify-content-center py-3">
-                          <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                          <span class="text-muted" style="font-size: 0.8rem;">Loading recent activity...</span>
+                      <!-- Skeleton Loading -->
+                      <li class="list-group-item list-group-item-action border-0 px-3 py-3 skeleton-loader">
+                        <div class="d-flex justify-content-between align-items-start">
+                          <div class="d-flex align-items-start gap-2">
+                            <div class="skeleton skeleton-avatar"></div>
+                            <div class="flex-1">
+                              <div class="skeleton skeleton-text medium"></div>
+                              <div class="skeleton skeleton-text short"></div>
+                            </div>
+                          </div>
+                          <div class="skeleton skeleton-text" style="width: 60px; height: 0.65rem;"></div>
                         </div>
                       </li>
+                      <li class="list-group-item list-group-item-action border-0 px-3 py-3 skeleton-loader">
+                        <div class="d-flex justify-content-between align-items-start">
+                          <div class="d-flex align-items-start gap-2">
+                            <div class="skeleton skeleton-avatar"></div>
+                            <div class="flex-1">
+                              <div class="skeleton skeleton-text medium"></div>
+                              <div class="skeleton skeleton-text short"></div>
+                            </div>
+                          </div>
+                          <div class="skeleton skeleton-text" style="width: 60px; height: 0.65rem;"></div>
+                        </div>
+                      </li>
+                      <li class="list-group-item list-group-item-action border-0 px-3 py-3 skeleton-loader">
+                        <div class="d-flex justify-content-between align-items-start">
+                          <div class="d-flex align-items-start gap-2">
+                            <div class="skeleton skeleton-avatar"></div>
+                            <div class="flex-1">
+                              <div class="skeleton skeleton-text medium"></div>
+                              <div class="skeleton skeleton-text short"></div>
+                            </div>
+                          </div>
+                          <div class="skeleton skeleton-text" style="width: 60px; height: 0.65rem;"></div>
+                        </div>
+                      </li>
+                      <!-- Real Content (server-side) -->
+                      {% if recent_activity %}
+                        {% for activity in recent_activity %}
+                          <li class="list-group-item list-group-item-action notification-item border-0 px-3 py-3" style="font-size: 0.75rem;">
+                            <div class="d-flex justify-content-between align-items-start">
+                              <div class="d-flex align-items-start gap-2">
+                                <i class="fas fa-{{ activity.icon }} text-{{ activity.color }} mt-1" aria-hidden="true"></i>
+                                <div class="flex-1">
+                                  <div class="fw-semi-bold d-flex align-items-center gap-2">
+                                    <span class="badge badge-subtle-{{ activity.color }}">{{ activity.type|default:'Activity' }}</span>
+                                  </div>
+                                  <div class="text-muted mt-1" style="font-size: 0.7rem; line-height: 1.4;">{{ activity.description }}</div>
+                                </div>
+                              </div>
+                              <small class="text-muted" style="font-size: 0.65rem; white-space: nowrap;">{{ activity.time }}</small>
+                            </div>
+                          </li>
+                        {% endfor %}
+                      {% else %}
+                        <li class="list-group-item text-center py-4">
+                          <div class="d-flex flex-column align-items-center">
+                            <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                            <span class="text-muted" style="font-size: 0.75rem;">No recent activity</span>
+                          </div>
+                        </li>
+                      {% endif %}
                     </ul>
                   </div>
                 </div>
@@ -182,115 +380,147 @@
                   </a>
                 </div>
               </div>
-
-              <!-- Quick Actions -->
-              <div class="card">
-                <div class="card-header bg-body-tertiary">
-                  <h6 class="mb-0" style="font-size: 0.7rem;">Quick Actions</h6>
-                </div>
-                <div class="card-body">
-                  <div class="d-grid gap-2">
-                    <a href="/system-admin/settings/rates/" class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;">
-                      <span class="fas fa-plus-circle me-1"></span>New Rate Config
-                    </a>
-                    <a href="/system-admin/loans/?status=pending" class="btn btn-falcon-primary btn-sm" style="font-size: 0.7rem;">
-                      <span class="fas fa-check-circle me-1"></span>Review Applications
-                    </a>
-                    <a href="/system-admin/users/" class="btn btn-falcon-info btn-sm" style="font-size: 0.7rem;">
-                      <span class="fas fa-users me-1"></span>Manage Users
-                    </a>
-                    <a href="/system-admin/documents/" class="btn btn-falcon-warning btn-sm" style="font-size: 0.7rem;">
-                      <span class="fas fa-file-alt me-1"></span>Review Documents
-                    </a>
-                    <button type="button" class="btn btn-falcon-danger btn-sm" style="font-size: 0.7rem;" onclick="exportOverdueLoans()">
-                      <span class="fas fa-download me-1"></span>Export Overdue
-                    </button>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
           <!-- Additional Statistics Row -->
           <div class="row g-3 mt-3">
-            <!-- Loan Status Distribution -->
+            <!-- Top 5 Borrowers (moved here) -->
             <div class="col-lg-6">
-              <div class="card h-100 chart-card">
-                <div class="card-header bg-gradient-primary text-white d-flex justify-content-between align-items-center">
-                  <div>
-                    <h6 class="mb-0 text-white" style="font-size: 0.8rem;">
-                      <i class="fas fa-chart-pie me-2"></i>Loan Status Distribution
-                    </h6>
-                    <small class="text-white-50" style="font-size: 0.65rem;">Real-time loan portfolio overview</small>
-                  </div>
-                  <div class="chart-actions">
-                    <button class="btn btn-sm btn-outline-light" onclick="refreshChart()" title="Refresh Chart">
-                      <i class="fas fa-sync-alt"></i>
-                    </button>
-                    <button class="btn btn-sm btn-outline-light ms-1" onclick="exportChart()" title="Export Chart">
-                      <i class="fas fa-download"></i>
-                    </button>
-                  </div>
+              <div class="card h-100">
+                <div class="card-header bg-body-tertiary">
+                  <h6 class="mb-0" style="font-size: 0.7rem;">Top 5 Borrowers</h6>
                 </div>
-                <div class="card-body chart-container">
-                  <div class="chart-wrapper">
-                    <canvas id="loan-status-chart"></canvas>
-                  </div>
-                  <div class="chart-summary mt-3">
-                    <div class="row text-center">
-                      <div class="col-4">
-                        <div class="metric-item">
-                          <div class="metric-value" id="active-percentage">0%</div>
-                          <div class="metric-label">Active Rate</div>
+                <div class="card-body p-0">
+                  <div class="table-responsive scrollbar">
+                    <table class="table table-sm mb-0 enhanced-table" style="font-size: 0.7rem;">
+                      <thead class="bg-200 text-900 enhanced-table-header">
+                        <tr>
+                          <th style="font-size: 0.7rem;">Rank</th>
+                          <th style="font-size: 0.7rem;">Borrower</th>
+                          <th style="font-size: 0.7rem;">Total Borrowed</th>
+                          <th class="text-end" style="font-size: 0.7rem;">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="top-borrowers-tbody">
+                        <!-- Skeleton Loading -->
+                        <tr class="skeleton-loader">
+                          <td><div class="skeleton skeleton-text" style="width: 30px; height: 20px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 120px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 100px;"></div></td>
+                          <td class="text-end"><div class="skeleton skeleton-button" style="width: 60px; height: 24px;"></div></td>
+                        </tr>
+                        <tr class="skeleton-loader">
+                          <td><div class="skeleton skeleton-text" style="width: 30px; height: 20px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 120px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 100px;"></div></td>
+                          <td class="text-end"><div class="skeleton skeleton-button" style="width: 60px; height: 24px;"></div></td>
+                        </tr>
+                        <tr class="skeleton-loader">
+                          <td><div class="skeleton skeleton-text" style="width: 30px; height: 20px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 120px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 100px;"></div></td>
+                          <td class="text-end"><div class="skeleton skeleton-button" style="width: 60px; height: 24px;"></div></td>
+                        </tr>
+                        <tr class="skeleton-loader">
+                          <td><div class="skeleton skeleton-text" style="width: 30px; height: 20px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 120px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 100px;"></div></td>
+                          <td class="text-end"><div class="skeleton skeleton-button" style="width: 60px; height: 24px;"></div></td>
+                        </tr>
+                        <tr class="skeleton-loader">
+                          <td><div class="skeleton skeleton-text" style="width: 30px; height: 20px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 120px;"></div></td>
+                          <td><div class="skeleton skeleton-text" style="width: 100px;"></div></td>
+                          <td class="text-end"><div class="skeleton skeleton-button" style="width: 60px; height: 24px;"></div></td>
+                        </tr>
+                        <!-- Real Content -->
+                        <div class="real-content" style="display: none;">
+                          <!-- Populated by JS -->
                         </div>
-                      </div>
-                      <div class="col-4">
-                        <div class="metric-item">
-                          <div class="metric-value" id="approval-rate">0%</div>
-                          <div class="metric-label">Approval Rate</div>
-                        </div>
-                      </div>
-                      <div class="col-4">
-                        <div class="metric-item">
-                          <div class="metric-value text-danger" id="overdue-rate">0%</div>
-                          <div class="metric-label">Overdue Rate</div>
-                        </div>
-                      </div>
-                    </div>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>
             </div>
-
             <!-- Payment Activity -->
             <div class="col-lg-6">
               <div class="card h-100">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between">
-                  <h6 class="mb-0" style="font-size: 0.7rem;">Recent Payments</h6>
+                  <h6 class="mb-0" style="font-size: 0.75rem;">Recent Payments<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">History</span></h6>
                   <a class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;" href="/system-admin/payments/">View all</a>
                 </div>
-                <div class="card-body p-0">
-                  <div class="table-responsive scrollbar" style="max-height: 300px;">
-                    <table class="table table-sm mb-0" style="font-size: 0.7rem;">
-                      <thead class="bg-200 text-900">
-                        <tr>
-                          <th style="font-size: 0.7rem;">Date</th>
-                          <th style="font-size: 0.7rem;">User</th>
-                          <th style="font-size: 0.7rem;">Amount</th>
-                          <th style="font-size: 0.7rem;">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody id="recent-payments-tbody">
-                        <tr>
-                          <td colspan="4" class="text-center py-4">
-                            <div class="d-flex align-items-center justify-content-center">
-                              <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                              <span class="text-muted" style="font-size: 0.8rem;">Loading recent payments...</span>
+                <div class="card-body">
+                  <div class="payment-list" role="list" aria-label="Recent payments">
+                    <!-- Skeleton Loading -->
+                    <div class="skeleton-loader">
+                      <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;">
+                        <div class="d-flex align-items-start gap-2">
+                          <div class="skeleton skeleton-avatar"></div>
+                          <div class="flex-1">
+                            <div class="skeleton skeleton-text medium"></div>
+                            <div class="skeleton skeleton-text short"></div>
+                          </div>
+                        </div>
+                        <div class="fw-bold" style="font-size: 0.9rem;">
+                          <div class="skeleton skeleton-text" style="width: 80px; height: 1rem;"></div>
+                        </div>
+                      </div>
+                      <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;">
+                        <div class="d-flex align-items-start gap-2">
+                          <div class="skeleton skeleton-avatar"></div>
+                          <div class="flex-1">
+                            <div class="skeleton skeleton-text medium"></div>
+                            <div class="skeleton skeleton-text short"></div>
+                          </div>
+                        </div>
+                        <div class="fw-bold" style="font-size: 0.9rem;">
+                          <div class="skeleton skeleton-text" style="width: 80px; height: 1rem;"></div>
+                        </div>
+                      </div>
+                      <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;">
+                        <div class="d-flex align-items-start gap-2">
+                          <div class="skeleton skeleton-avatar"></div>
+                          <div class="flex-1">
+                            <div class="skeleton skeleton-text medium"></div>
+                            <div class="skeleton skeleton-text short"></div>
+                          </div>
+                        </div>
+                        <div class="fw-bold" style="font-size: 0.9rem;">
+                          <div class="skeleton skeleton-text" style="width: 80px; height: 1rem;"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- Real Content (server-side) -->
+                    <div class="real-content" {% if recent_payments %}style="display: block;"{% else %}style="display: none;"{% endif %}>
+                      {% if recent_payments %}
+                        {% for payment in recent_payments %}
+                          <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;" role="listitem">
+                            <div class="d-flex align-items-start gap-2">
+                              <i class="fas fa-arrow-up text-success mt-1" aria-hidden="true"></i>
+                              <div class="flex-1">
+                                <div class="fw-semi-bold d-flex align-items-center gap-2">
+                                  <span class="badge badge-subtle-success">Payment</span>
+                                  <span class="text-muted">{{ payment.date }}</span>
+                                </div>
+                                <div class="text-muted mt-1" style="font-size: 0.7rem; line-height: 1.4;">
+                                  Payment received - MWK {{ payment.amount|floatformat:0 }}
+                                </div>
+                              </div>
                             </div>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+                            <div class="fw-bold" style="font-size: 0.9rem;">
+                              +MWK {{ payment.amount|floatformat:0 }}
+                            </div>
+                          </div>
+                        {% endfor %}
+                      {% else %}
+                        <div class="text-center text-muted py-3" style="font-size: 0.75rem;" role="status" aria-live="polite">
+                          <i class="fas fa-receipt fa-2x mb-2 text-muted"></i>
+                          <div>No recent payments available</div>
+                        </div>
+                      {% endif %}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -306,32 +536,60 @@
                 </div>
                 <div class="card-body">
                   <div class="row g-3">
-                    <div class="col-md-3">
-                      <div class="text-center">
+                    <div class="col-3">
+                      <div class="text-center system-overview-item">
                         <span class="fas fa-file-invoice text-primary mb-2" style="font-size: 1.5rem;"></span>
                         <div class="text-uppercase text-600 fw-semi-bold" style="font-size: 0.65rem;">Pending Documents</div>
-                        <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="pending-documents">0</div>
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader">
+                          <div class="skeleton skeleton-number" style="width: 50%; margin: 0 auto;"></div>
+                        </div>
+                        <!-- Real Content -->
+                        <div class="real-content">
+                          <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="pending-documents">0</div>
+                        </div>
                       </div>
                     </div>
-                    <div class="col-md-3">
-                      <div class="text-center">
+                    <div class="col-3">
+                      <div class="text-center system-overview-item">
                         <span class="fas fa-user-clock text-info mb-2" style="font-size: 1.5rem;"></span>
                         <div class="text-uppercase text-600 fw-semi-bold" style="font-size: 0.65rem;">New Registrations</div>
-                        <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="new-registrations">0</div>
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader">
+                          <div class="skeleton skeleton-number" style="width: 50%; margin: 0 auto;"></div>
+                        </div>
+                        <!-- Real Content -->
+                        <div class="real-content">
+                          <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="new-registrations">0</div>
+                        </div>
                       </div>
                     </div>
-                    <div class="col-md-3">
-                      <div class="text-center">
+                    <div class="col-3">
+                      <div class="text-center system-overview-item">
                         <span class="fas fa-bell text-warning mb-2" style="font-size: 1.5rem;"></span>
                         <div class="text-uppercase text-600 fw-semi-bold" style="font-size: 0.65rem;">Notifications Sent</div>
-                        <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="notifications-sent">0</div>
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader">
+                          <div class="skeleton skeleton-number" style="width: 50%; margin: 0 auto;"></div>
+                        </div>
+                        <!-- Real Content -->
+                        <div class="real-content">
+                          <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="notifications-sent">0</div>
+                        </div>
                       </div>
                     </div>
-                    <div class="col-md-3">
-                      <div class="text-center">
+                    <div class="col-3">
+                      <div class="text-center system-overview-item">
                         <span class="fas fa-chart-line text-success mb-2" style="font-size: 1.5rem;"></span>
                         <div class="text-uppercase text-600 fw-semi-bold" style="font-size: 0.65rem;">Avg Interest Rate</div>
-                        <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="avg-interest-rate">0%</div>
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader">
+                          <div class="skeleton skeleton-number" style="width: 50%; margin: 0 auto;"></div>
+                        </div>
+                        <!-- Real Content -->
+                        <div class="real-content">
+                          <div class="fw-medium text-dark" style="font-size: 1.1rem;" id="avg-interest-rate">0%</div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -340,191 +598,294 @@
             </div>
           </div>
 
-          <!-- Top 5 Borrowers -->
-          <div class="row g-3 mt-3">
-            <div class="col-12">
-              <div class="card">
-                <div class="card-header bg-body-tertiary">
-                  <h6 class="mb-0" style="font-size: 0.7rem;">Top 5 Borrowers</h6>
-                </div>
-                <div class="card-body">
-                  <div class="row" id="top-borrowers-container">
-                    <div class="col-12 text-center py-3">
-                      <div class="d-flex align-items-center justify-content-center">
-                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                        <span class="text-muted" style="font-size: 0.8rem;">Loading top borrowers...</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
 
-          <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+
+          <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js" defer></script>
           <script>
-            // Dashboard data fetching and rendering
-            let loanStatusChartInstance = null; // Chart instance variable
+            // Dashboard data fetching and rendering - optimized version
+            let loanStatusChartInstance = null;
+            let isLoading = false;
             
+            // Use requestAnimationFrame for better performance
             document.addEventListener('DOMContentLoaded', function() {
-              loadDashboardData();
-              setInterval(loadDashboardData, 60000); // Refresh every minute
+              requestAnimationFrame(() => {
+                loadDashboardData();
+                // Reduce refresh frequency to save bandwidth
+                setInterval(loadDashboardData, 600000); // Refresh every 10 minutes instead of 5
+              });
             });
 
             async function loadDashboardData() {
+              if (isLoading) return; // Prevent concurrent requests
+              isLoading = true;
+
               try {
-                // Fetch real data from Django API
-                const response = await fetch('/system-admin/api/dashboard-stats/');
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+                const response = await fetch('/system-admin/api/dashboard-stats/', {
+                  signal: controller.signal,
+                  headers: {
+                    'Cache-Control': 'max-age=300'
+                  }
+                });
+                clearTimeout(timeoutId);
+
                 if (!response.ok) {
                   throw new Error('Failed to fetch dashboard data');
                 }
-                const mockData = await response.json();
+                const data = await response.json();
 
-                // Update statistics cards
-                document.getElementById('total-loans-count').textContent = mockData.total_loans;
-                document.getElementById('total-loans-badge').textContent = mockData.total_loans;
-                document.getElementById('pending-count').textContent = mockData.pending_count;
-                document.getElementById('pending-badge').textContent = mockData.pending_count;
-                document.getElementById('active-count').textContent = mockData.active_count;
-                document.getElementById('active-badge').textContent = mockData.active_count;
-                document.getElementById('overdue-count').textContent = mockData.overdue_count;
-                document.getElementById('overdue-badge').textContent = mockData.overdue_count;
-
-                // Update financial metrics
-                document.getElementById('total-outstanding').textContent = 'MWK ' + parseFloat(mockData.total_outstanding).toLocaleString();
-                document.getElementById('total-repaid').textContent = 'MWK ' + parseFloat(mockData.total_repaid).toLocaleString();
-                document.getElementById('total-penalties').textContent = 'MWK ' + parseFloat(mockData.total_penalties).toLocaleString();
-                document.getElementById('total-users').textContent = mockData.total_users;
-
-                // Update system overview
-                document.getElementById('pending-documents').textContent = mockData.pending_documents;
-                document.getElementById('new-registrations').textContent = mockData.new_registrations;
-                document.getElementById('notifications-sent').textContent = mockData.notifications_sent;
-                // Format average interest rate to 2 decimal places
-                const avgRate = parseFloat(mockData.avg_interest_rate) || 0;
-                document.getElementById('avg-interest-rate').textContent = avgRate.toFixed(2) + '%';
-
-                // Populate recent applications table
-                populateRecentApplications(mockData.recent_applications);
-                
-                // Populate recent activity
-                populateRecentActivity(mockData.recent_activity);
-                
-                // Populate recent payments
-                populateRecentPayments(mockData.recent_payments);
-
-                // Populate top borrowers
-                populateTopBorrowers(mockData.top_borrowers);
-
-                // Render loan status chart
-                renderLoanStatusChart(mockData.loan_status_distribution);
-
-                // Update chart summary metrics
-                updateChartMetrics(mockData.loan_status_distribution);
+                requestAnimationFrame(() => {
+                  updateDashboard(data);
+                });
 
               } catch (error) {
                 console.error('Error loading dashboard data:', error);
+                // No debug/test fallback — use only real DB data. Show error state.
+                try { hideAllSkeletons(); } catch (e) { /* noop */ }
+                try { showToast('Failed to load dashboard data — check server or authentication', 'warning'); } catch (e) { /* noop */ }
+              } finally {
+                isLoading = false;
               }
             }
 
-            function populateRecentApplications(applications) {
-              const tbody = document.getElementById('recent-applications-tbody');
-              
-              if (!applications || applications.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">No recent applications</td></tr>';
-                return;
-              }
+            function updateDashboard(data) {
+              // Batch DOM updates for better performance
+              const updates = [
+                () => updateStatsCards(data),
+                () => updateFinancialMetrics(data),
+                () => updateSystemOverview(data),
+                () => populateRecentApplications(data.recent_applications),
+                () => populateRecentActivity(data.recent_activity),
+                () => populateRecentPayments(data.recent_payments),
+                () => populateTopBorrowers(data.top_borrowers),
+                () => renderLoanStatusChart(data.loan_status_distribution),
+                () => updateChartMetrics(data.loan_status_distribution)
+              ];
 
-              tbody.innerHTML = applications.map(app => `
-                <tr>
-                  <td><a href="/system-admin/loans/${app.id}/">#${app.id}</a></td>
-                  <td>${app.user_name}</td>
-                  <td>MWK ${parseFloat(app.amount).toLocaleString()}</td>
-                  <td>${app.duration} weeks</td>
-                  <td><span class="badge badge-subtle-${getStatusColor(app.status)}">${app.status}</span></td>
-                  <td>${app.applied_date}</td>
-                  <td class="text-end">
-                    <button class="btn btn-link btn-sm p-0" onclick="quickApprove(${app.id})">
-                      <span class="fas fa-check text-success"></span>
-                    </button>
-                    <button class="btn btn-link btn-sm p-0 ms-2" onclick="quickReject(${app.id})">
-                      <span class="fas fa-times text-danger"></span>
-                    </button>
-                  </td>
-                </tr>
-              `).join('');
+              // Execute updates in batches
+              let index = 0;
+              function executeNext() {
+                if (index < updates.length) {
+                  try {
+                    updates[index]();
+                  } catch (e) {
+                    console.error('Dashboard update step failed:', e);
+                  } finally {
+                    index++;
+                    requestAnimationFrame(executeNext);
+                  }
+                } else {
+                  // Hide all skeletons at once
+                  try { hideAllSkeletons(); } catch (e) { console.error(e); }
+                }
+              }
+              executeNext();
+            }
+
+            function updateStatsCards(data) {
+              document.getElementById('total-loans-count').textContent = data.total_loans;
+              document.getElementById('total-loans-badge').textContent = data.total_loans;
+              document.getElementById('pending-count').textContent = data.pending_count;
+              document.getElementById('pending-badge').textContent = data.pending_count;
+              document.getElementById('active-count').textContent = data.active_count;
+              document.getElementById('active-badge').textContent = data.active_count;
+              document.getElementById('overdue-count').textContent = data.overdue_count;
+              document.getElementById('overdue-badge').textContent = data.overdue_count;
+            }
+
+            function updateFinancialMetrics(data) {
+              document.getElementById('total-outstanding').textContent = 'MWK ' + parseFloat(data.total_outstanding).toLocaleString();
+              document.getElementById('total-repaid').textContent = 'MWK ' + parseFloat(data.total_repaid).toLocaleString();
+              document.getElementById('total-penalties').textContent = 'MWK ' + parseFloat(data.total_penalties).toLocaleString();
+              document.getElementById('total-users').textContent = data.total_users;
+            }
+
+            function updateSystemOverview(data) {
+              document.getElementById('pending-documents').textContent = data.pending_documents;
+              document.getElementById('new-registrations').textContent = data.new_registrations;
+              document.getElementById('notifications-sent').textContent = data.notifications_sent;
+              const avgRate = parseFloat(data.avg_interest_rate) || 0;
+              document.getElementById('avg-interest-rate').textContent = avgRate.toFixed(2) + '%';
+            }
+
+            function hideAllSkeletons() {
+              document.querySelectorAll('.skeleton-loader').forEach(el => el.style.display = 'none');
+              document.querySelectorAll('.real-content').forEach(el => el.style.display = 'block');
+            }
+            
+
+            function populateRecentApplications(applications) {
+              const container = document.querySelector('.applications-list');
+              const skeleton = container.querySelector('.skeleton-loader');
+              const real = container.querySelector('.real-content');
+              
+              let html = '';
+              if (!applications || applications.length === 0) {
+                html = `
+                  <div class="text-center text-muted py-3" style="font-size: 0.75rem;" role="status" aria-live="polite">
+                    <i class="fas fa-inbox fa-2x mb-2 text-muted"></i>
+                    <div>No recent applications available</div>
+                  </div>
+                `;
+              } else {
+                html = applications.map(app => `
+                  <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;" role="listitem">
+                    <div class="d-flex align-items-start gap-2">
+                      <i class="fas fa-file-invoice-dollar text-primary mt-1" aria-hidden="true"></i>
+                      <div class="flex-1">
+                        <div class="fw-semi-bold d-flex align-items-center gap-2">
+                          <span class="badge badge-subtle-${getStatusColor(app.status)}">${app.status}</span>
+                          <span class="text-muted">#${app.id} - ${app.user_name}</span>
+                        </div>
+                        <div class="text-muted mt-1" style="font-size: 0.7rem; line-height: 1.4;">
+                          Amount: MWK ${parseFloat(app.amount).toLocaleString()} • Duration: ${app.duration} weeks
+                        </div>
+                      </div>
+                    </div>
+                    <div class="d-flex flex-column align-items-end gap-1">
+                      <small class="text-muted" style="font-size: 0.65rem; white-space: nowrap;">${app.applied_date}</small>
+                      <div class="d-flex gap-1">
+                        <button class="btn btn-sm btn-outline-success" style="font-size: 0.6rem; padding: 0.15rem 0.3rem;" onclick="quickApprove(${app.id})" title="Approve">
+                          <i class="fas fa-check"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" style="font-size: 0.6rem; padding: 0.15rem 0.3rem;" onclick="quickReject(${app.id})" title="Reject">
+                          <i class="fas fa-times"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `).join('');
+              }
+              
+              real.innerHTML = html;
+              skeleton.style.display = 'none';
+              real.style.display = 'block';
             }
 
             function populateRecentActivity(activities) {
               const list = document.getElementById('recent-activity-list');
+              const skeletonItems = list.querySelectorAll('.skeleton-loader');
               
+              let html = '';
               if (!activities || activities.length === 0) {
-                list.innerHTML = '<li class="list-group-item text-center text-muted">No recent activity</li>';
-                return;
+                html = `
+                  <li class="list-group-item text-center py-4">
+                    <div class="d-flex flex-column align-items-center">
+                      <i class="fas fa-inbox fa-2x text-muted mb-2"></i>
+                      <span class="text-muted" style="font-size: 0.75rem;">No recent activity</span>
+                    </div>
+                  </li>
+                `;
+              } else {
+                html = activities.map(activity => `
+                  <li class="list-group-item list-group-item-action notification-item border-0 px-3 py-3" style="font-size: 0.75rem;">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div class="d-flex align-items-start gap-2">
+                        <i class="fas fa-${activity.icon} text-${activity.color} mt-1" aria-hidden="true"></i>
+                        <div class="flex-1">
+                          <div class="fw-semi-bold d-flex align-items-center gap-2">
+                            <span class="badge badge-subtle-${activity.color}">${activity.type || 'Activity'}</span>
+                          </div>
+                          <div class="text-muted mt-1" style="font-size: 0.7rem; line-height: 1.4;">${activity.description}</div>
+                        </div>
+                      </div>
+                      <small class="text-muted" style="font-size: 0.65rem; white-space: nowrap;">${activity.time}</small>
+                    </div>
+                  </li>
+                `).join('');
               }
-
-              list.innerHTML = activities.map(activity => `
-                <li class="list-group-item list-group-item-action">
-                  <div class="d-flex align-items-center">
-                    <div class="flex-shrink-0">
-                      <span class="fas fa-${activity.icon} text-${activity.color}"></span>
-                    </div>
-                    <div class="flex-grow-1 ms-3">
-                      <p class="mb-0 fs-10">${activity.description}</p>
-                      <small class="text-muted fs-11">${activity.time}</small>
-                    </div>
-                  </div>
-                </li>
-              `).join('');
+              
+              list.innerHTML = html;
+              // Hide skeleton items
+              skeletonItems.forEach(item => item.style.display = 'none');
             }
 
             function populateRecentPayments(payments) {
-              const tbody = document.getElementById('recent-payments-tbody');
+              const container = document.querySelector('.payment-list');
+              const skeleton = container.querySelector('.skeleton-loader');
+              const real = container.querySelector('.real-content');
               
+              let html = '';
               if (!payments || payments.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No recent payments</td></tr>';
-                return;
+                html = `
+                  <div class="text-center text-muted py-3" style="font-size: 0.75rem;" role="status" aria-live="polite">
+                    <i class="fas fa-receipt fa-2x mb-2 text-muted"></i>
+                    <div>No recent payments available</div>
+                  </div>
+                `;
+              } else {
+                html = payments.map(payment => `
+                  <div class="notification-item d-flex justify-content-between align-items-start" style="font-size: 0.75rem;" role="listitem">
+                    <div class="d-flex align-items-start gap-2">
+                      <i class="fas fa-arrow-up text-success mt-1" aria-hidden="true"></i>
+                      <div class="flex-1">
+                        <div class="fw-semi-bold d-flex align-items-center gap-2">
+                          <span class="badge badge-subtle-success">Payment</span>
+                          <span class="text-muted">${payment.date}</span>
+                        </div>
+                        <div class="text-muted mt-1" style="font-size: 0.7rem; line-height: 1.4;">
+                          Payment received - MWK ${parseFloat(payment.amount).toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="fw-bold" style="font-size: 0.9rem;">
+                      +MWK ${parseFloat(payment.amount).toLocaleString()}
+                    </div>
+                  </div>
+                `).join('');
               }
-
-              tbody.innerHTML = payments.map(payment => `
-                <tr>
-                  <td>${payment.date}</td>
-                  <td>${payment.user_name}</td>
-                  <td>MWK ${parseFloat(payment.amount).toLocaleString()}</td>
-                  <td><span class="badge badge-subtle-${getStatusColor(payment.status)}">${payment.status}</span></td>
-                </tr>
-              `).join('');
+              
+              real.innerHTML = html;
+              skeleton.style.display = 'none';
+              real.style.display = 'block';
             }
 
             function populateTopBorrowers(borrowers) {
-              const container = document.getElementById('top-borrowers-container');
+              const tbody = document.getElementById('top-borrowers-tbody');
+              const skeletonRows = tbody.querySelectorAll('.skeleton-loader');
               
+              let html = '';
               if (!borrowers || borrowers.length === 0) {
-                container.innerHTML = '<div class="col-12 text-center text-muted py-3">No top borrowers</div>';
-                return;
+                html = '<tr><td colspan="4" class="text-center text-muted py-3">No top borrowers</td></tr>';
+              } else {
+                html = borrowers.map((borrower, index) => `
+                  <tr style="cursor: pointer;" onclick="viewBorrowerDetails('${borrower.id}', '${borrower.name}', ${borrower.total_borrowed})" title="Click to view borrower details">
+                    <td>
+                      <span class="badge badge-subtle-primary rounded-pill" style="font-size: 0.7rem; min-width: 2rem;">${index + 1}</span>
+                    </td>
+                    <td>
+                      <div class="fw-semi-bold" style="font-size: 0.75rem;">${borrower.name}</div>
+                    </td>
+                    <td>
+                      <span class="fw-medium text-success" style="font-size: 0.75rem;">MWK ${parseFloat(borrower.total_borrowed).toLocaleString()}</span>
+                    </td>
+                    <td class="text-end">
+                      <button class="btn btn-sm btn-outline-primary" style="font-size: 0.6rem; padding: 0.15rem 0.3rem;" onclick="(function(e){ e = e || window.event; try{ if(e && e.stopPropagation) e.stopPropagation(); }catch(_){}; viewBorrowerDetails('${borrower.id}', '${borrower.name}', ${borrower.total_borrowed}); })(event)" title="View Details">
+                        <i class="fas fa-eye"></i>
+                      </button>
+                    </td>
+                  </tr>
+                `).join('');
               }
-
-              container.innerHTML = borrowers.map((borrower, index) => `
-                <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
-                  <div class="card h-100 text-center">
-                    <div class="card-body">
-                      <div class="mb-2">
-                        <span class="badge badge-subtle-primary fs-5">${index + 1}</span>
-                      </div>
-                      <h6 class="card-title mb-1" style="font-size: 0.8rem;">${borrower.name}</h6>
-                      <p class="card-text text-muted mb-0" style="font-size: 0.7rem;">MWK ${parseFloat(borrower.total_borrowed).toLocaleString()}</p>
-                      <small class="text-muted" style="font-size: 0.6rem;">Total Borrowed</small>
-                    </div>
-                  </div>
-                </div>
-              `).join('');
+              
+              tbody.innerHTML = html;
+              // Hide skeleton rows
+              skeletonRows.forEach(row => row.style.display = 'none');
             }
 
             function renderLoanStatusChart(distribution) {
               const ctx = document.getElementById('loan-status-chart');
-              
+
+              // If canvas is not present, skip chart rendering but don't break the update flow
+              if (!ctx) {
+                console.warn('Loan status chart canvas not found, skipping chart render');
+                return;
+              }
+
               if (loanStatusChartInstance) {
-                loanStatusChartInstance.destroy();
+                try { loanStatusChartInstance.destroy(); } catch(e) { console.warn('Error destroying previous chart:', e); }
               }
 
               const data = [
@@ -569,7 +930,7 @@
                 options: {
                   responsive: true,
                   maintainAspectRatio: false,
-                  cutout: '60%',
+                  cutout: '70%',
                   plugins: {
                     legend: {
                       position: 'right',
@@ -577,9 +938,9 @@
                       labels: {
                         usePointStyle: true,
                         pointStyle: 'circle',
-                        padding: 15,
+                        padding: 10,
                         font: {
-                          size: 11,
+                          size: 10,
                           family: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif"
                         },
                         generateLabels: function(chart) {
@@ -644,19 +1005,26 @@
                     ctx.textBaseline = 'middle';
                     
                     // Total loans count
-                    ctx.font = 'bold 18px Segoe UI';
+                    ctx.font = 'bold 14px Segoe UI';
                     ctx.fillStyle = '#2c3e50';
-                    ctx.fillText(total.toString(), centerX, centerY - 8);
+                    ctx.fillText(total.toString(), centerX, centerY - 6);
                     
                     // "Total Loans" label
-                    ctx.font = '12px Segoe UI';
+                    ctx.font = '10px Segoe UI';
                     ctx.fillStyle = '#7f8c8d';
-                    ctx.fillText('Total Loans', centerX, centerY + 12);
+                    ctx.fillText('Total Loans', centerX, centerY + 8);
                     
                     ctx.restore();
                   }
                 }]
               });
+              
+              // Hide skeleton and show chart
+              const wrapper = document.querySelector('.chart-wrapper');
+              const skeleton = wrapper.querySelector('.skeleton-loader');
+              const real = wrapper.querySelector('.real-content');
+              skeleton.style.display = 'none';
+              real.style.display = 'block';
             }
 
             function getStatusColor(status) {
@@ -696,20 +1064,31 @@
                 const approvalRate = (((distribution.approved || 0) + (distribution.active || 0)) / total * 100).toFixed(1);
                 const overdueRate = ((distribution.overdue || 0) / total * 100).toFixed(1);
                 
+                // Update text content
                 document.getElementById('active-percentage').textContent = activeRate + '%';
                 document.getElementById('approval-rate').textContent = approvalRate + '%';
                 document.getElementById('overdue-rate').textContent = overdueRate + '%';
+                
+                // Update circular progress bars
+                document.getElementById('active-path').setAttribute('stroke-dasharray', `${activeRate}, ${100 - activeRate}`);
+                document.getElementById('approval-path').setAttribute('stroke-dasharray', `${approvalRate}, ${100 - approvalRate}`);
+                document.getElementById('overdue-path').setAttribute('stroke-dasharray', `${overdueRate}, ${100 - overdueRate}`);
               }
             }
 
-            function refreshChart() {
+            function refreshChart(e) {
               loadDashboardData();
-              // Add visual feedback
-              const btn = event.target.closest('button');
-              btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-              setTimeout(() => {
-                btn.innerHTML = '<i class="fas fa-sync-alt"></i>';
-              }, 1000);
+              // Add visual feedback - accept event or fallback to window.event
+              const ev = e || window.event;
+              const btn = ev && ev.target ? ev.target.closest('button') : null;
+              if (btn) {
+                btn.classList.add('loading-placeholder');
+                btn.setAttribute('aria-busy', 'true');
+                setTimeout(() => {
+                  btn.classList.remove('loading-placeholder');
+                  btn.removeAttribute('aria-busy');
+                }, 1000);
+              }
             }
 
             function exportChart() {
@@ -719,6 +1098,150 @@
               link.download = 'loan-status-distribution.png';
               link.href = url;
               link.click();
+            }
+
+            // Borrower Details Modal Functions
+            let currentBorrowerName = '';
+            let currentBorrowerId = null;
+
+            async function viewBorrowerDetails(borrowerId, borrowerName, totalBorrowed) {
+              currentBorrowerId = borrowerId;
+              currentBorrowerName = borrowerName;
+              
+              // Show modal and loading state
+              const modal = new bootstrap.Modal(document.getElementById('borrowerDetailsModal'));
+              document.getElementById('borrower-details-loading').style.display = 'block';
+              document.getElementById('borrower-details-content').style.display = 'none';
+              modal.show();
+              
+              try {
+                // Fetch borrower details from API
+                const response = await fetch(`/system-admin/api/borrower-details/?id=${borrowerId}`);
+                if (!response.ok) {
+                  throw new Error('Failed to fetch borrower details');
+                }
+                const borrowerData = await response.json();
+                
+                populateBorrowerDetails(borrowerData);
+                
+              } catch (error) {
+                console.error('Error loading borrower details:', error);
+                showToast('Failed to load borrower details', 'error');
+                modal.hide();
+              }
+            }
+
+            function populateBorrowerDetails(borrower) {
+              // Hide loading, show content
+              document.getElementById('borrower-details-loading').style.display = 'none';
+              document.getElementById('borrower-details-content').style.display = 'block';
+              
+              // Store borrower ID for other functions
+              currentBorrowerId = borrower.id;
+              
+              // Populate basic info
+              document.getElementById('borrower-name').textContent = borrower.name;
+              document.getElementById('borrower-email').textContent = borrower.email || 'Not provided';
+              document.getElementById('borrower-phone').textContent = borrower.phone || 'Not provided';
+              document.getElementById('borrower-joined').textContent = borrower.member_since || 'Unknown';
+              
+              // Populate loan summary
+              document.getElementById('borrower-total-loans').textContent = borrower.total_loans || 0;
+              document.getElementById('borrower-total-borrowed').textContent = (borrower.total_borrowed || 0).toLocaleString();
+              document.getElementById('borrower-total-paid').textContent = (borrower.total_paid || 0).toLocaleString();
+              document.getElementById('borrower-outstanding').textContent = (borrower.outstanding_balance || 0).toLocaleString();
+              
+              // Populate status breakdown
+              document.getElementById('borrower-active-loans').textContent = borrower.active_loans || 0;
+              document.getElementById('borrower-paid-loans').textContent = borrower.paid_loans || 0;
+              document.getElementById('borrower-overdue-loans').textContent = borrower.overdue_loans || 0;
+              document.getElementById('borrower-pending-loans').textContent = borrower.pending_loans || 0;
+              
+              // Populate recent loans
+              const tbody = document.getElementById('borrower-loans-tbody');
+              if (borrower.recent_loans && borrower.recent_loans.length > 0) {
+                tbody.innerHTML = borrower.recent_loans.map(loan => `
+                  <tr>
+                    <td><a href="/system-admin/loans/${loan.id}/">#${loan.id}</a></td>
+                    <td>MWK ${parseFloat(loan.amount).toLocaleString()}</td>
+                    <td><span class="badge badge-subtle-${getStatusColor(loan.status)}">${loan.status}</span></td>
+                    <td>${loan.applied_date}</td>
+                    <td>
+                      <button class="btn btn-link btn-sm p-0" onclick="window.open('/system-admin/loans/${loan.id}/', '_blank')">
+                        <i class="fas fa-external-link-alt text-primary"></i>
+                      </button>
+                    </td>
+                  </tr>
+                `).join('');
+              } else {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No recent loans found</td></tr>';
+              }
+            }
+
+            function viewAllBorrowerLoans() {
+              if (currentBorrowerId) {
+                // Navigate to loans page filtered by this borrower
+                window.location.href = `/system-admin/loans/?borrower=${currentBorrowerId}`;
+              } else {
+                showToast('Borrower ID not available', 'warning');
+              }
+            }
+
+            function viewBorrowerProfile() {
+              if (currentBorrowerId) {
+                // Navigate to borrower profile page
+                window.location.href = `/system-admin/users/${currentBorrowerId}/`;
+              } else {
+                showToast('Borrower ID not available', 'warning');
+              }
+            }
+
+            function showToast(message, type = 'info') {
+              const toastContainer = document.getElementById('toast-container') || document.body;
+              const toastId = 'toast-' + Date.now();
+              
+              let bgColor, icon;
+              switch(type) {
+                case 'success':
+                  bgColor = 'bg-success';
+                  icon = 'fa-check-circle';
+                  break;
+                case 'error':
+                  bgColor = 'bg-danger';
+                  icon = 'fa-exclamation-triangle';
+                  break;
+                case 'warning':
+                  bgColor = 'bg-warning';
+                  icon = 'fa-exclamation-triangle';
+                  break;
+                default:
+                  bgColor = 'bg-primary';
+                  icon = 'fa-info-circle';
+              }
+              
+              const toastHTML = `
+                <div class="toast align-items-center text-white ${bgColor} border-0" id="${toastId}" role="alert" style="position: fixed; top: 20px; right: 20px; z-index: 1060;">
+                  <div class="d-flex">
+                    <div class="toast-body">
+                      <i class="fas ${icon} me-2"></i>${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                  </div>
+                </div>
+              `;
+              
+              toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+              const toastElement = document.getElementById(toastId);
+              const toast = new bootstrap.Toast(toastElement, {
+                autohide: true,
+                delay: type === 'error' ? 7000 : 4000
+              });
+              toast.show();
+              
+              // Clean up after toast is hidden
+              toastElement.addEventListener('hidden.bs.toast', () => {
+                toastElement.remove();
+              });
             }
           </script>
 
@@ -858,10 +1381,10 @@
 
             .chart-wrapper {
               position: relative;
-              height: 300px;
+              height: 200px;
               background: radial-gradient(circle at center, rgba(102, 126, 234, 0.05) 0%, transparent 50%);
               border-radius: 0.375rem;
-              padding: 1rem;
+              padding: 0.5rem;
             }
 
             .chart-actions button {
@@ -942,6 +1465,653 @@
               width: 3rem;
               height: 3rem;
             }
+
+            /* Empty state styling for recent applications */
+            .card.empty-state {
+              background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+              border: 1px solid #dee2e6;
+            }
+
+            .card.empty-state .card-body {
+              padding: 2rem 1rem;
+            }
+
+            .card.empty-state-compact {
+              min-height: 200px;
+              max-height: 250px;
+            }
+
+            .empty-state-content i {
+              opacity: 0.5;
+            }
+
+            .empty-state-content h6 {
+              font-weight: 600;
+              color: #6c757d;
+            }
+
+            /* Circular Progress Chart Styles */
+            .circular-chart {
+              transition: all 0.3s ease;
+            }
+
+            .circular-chart:hover {
+              transform: scale(1.05);
+            }
+
+            .circular-chart path {
+              transition: stroke-dasharray 0.8s ease-in-out;
+            }
+
+            .progress-circle {
+              position: relative;
+              margin: 0 auto;
+            }
+
+            .progress-text {
+              font-weight: bold;
+              color: #495057;
+            }
+          </style>
+
+          <!-- Borrower Details Modal -->
+          <div class="modal fade" id="borrowerDetailsModal" tabindex="-1" aria-labelledby="borrowerDetailsModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+              <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                  <h5 class="modal-title" id="borrowerDetailsModalLabel">
+                    <i class="fas fa-user me-2"></i>Borrower Details
+                  </h5>
+                  <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <div id="borrower-details-loading" class="text-center py-4">
+                    <div class="skeleton skeleton-avatar" style="width:48px;height:48px;margin:0 auto 0.5rem;"></div>
+                    <div class="skeleton skeleton-text" style="width:60%; margin:0.5rem auto;"></div>
+                    <div class="skeleton skeleton-text short" style="width:40%; margin:0.25rem auto;"></div>
+                  </div>
+                  <div id="borrower-details-content" style="display: none;">
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <div class="card h-100">
+                          <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="fas fa-user-circle me-2"></i>Personal Information</h6>
+                          </div>
+                          <div class="card-body">
+                            <div class="mb-2">
+                              <strong>Name:</strong> <span id="borrower-name">-</span>
+                            </div>
+                            <div class="mb-2">
+                              <strong>Email:</strong> <span id="borrower-email">-</span>
+                            </div>
+                            <div class="mb-2">
+                              <strong>Phone:</strong> <span id="borrower-phone">-</span>
+                            </div>
+                            <div class="mb-2">
+                              <strong>Member Since:</strong> <span id="borrower-joined">-</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="card h-100">
+                          <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>Loan Summary</h6>
+                          </div>
+                          <div class="card-body">
+                            <div class="mb-2">
+                              <strong>Total Loans:</strong> <span id="borrower-total-loans">-</span>
+                            </div>
+                            <div class="mb-2">
+                              <strong>Total Borrowed:</strong> MWK <span id="borrower-total-borrowed">-</span>
+                            </div>
+                            <div class="mb-2">
+                              <strong>Total Paid:</strong> MWK <span id="borrower-total-paid">-</span>
+                            </div>
+                            <div class="mb-2">
+                              <strong>Outstanding Balance:</strong> MWK <span id="borrower-outstanding">-</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div class="row mt-3">
+                      <div class="col-12">
+                        <div class="card">
+                          <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="fas fa-list me-2"></i>Loan Status Breakdown</h6>
+                          </div>
+                          <div class="card-body">
+                            <div class="row text-center">
+                              <div class="col-6 col-md-3 mb-3">
+                                <div class="p-2 border rounded">
+                                  <div class="fw-bold text-info" id="borrower-active-loans">-</div>
+                                  <small class="text-muted">Active</small>
+                                </div>
+                              </div>
+                              <div class="col-6 col-md-3 mb-3">
+                                <div class="p-2 border rounded">
+                                  <div class="fw-bold text-success" id="borrower-paid-loans">-</div>
+                                  <small class="text-muted">Paid</small>
+                                </div>
+                              </div>
+                              <div class="col-6 col-md-3 mb-3">
+                                <div class="p-2 border rounded">
+                                  <div class="fw-bold text-danger" id="borrower-overdue-loans">-</div>
+                                  <small class="text-muted">Overdue</small>
+                                </div>
+                              </div>
+                              <div class="col-6 col-md-3 mb-3">
+                                <div class="p-2 border rounded">
+                                  <div class="fw-bold text-warning" id="borrower-pending-loans">-</div>
+                                  <small class="text-muted">Pending</small>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div class="row mt-3">
+                      <div class="col-12">
+                        <div class="card">
+                          <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                            <h6 class="mb-0"><i class="fas fa-history me-2"></i>Recent Loans</h6>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewAllBorrowerLoans()">
+                              <i class="fas fa-external-link-alt me-1"></i>View All
+                            </button>
+                          </div>
+                          <div class="card-body">
+                            <div id="borrower-recent-loans" class="table-responsive">
+                              <table class="table table-sm table-striped mb-0">
+                                <thead>
+                                  <tr>
+                                    <th>ID</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Applied</th>
+                                    <th>Actions</th>
+                                  </tr>
+                                </thead>
+                                <tbody id="borrower-loans-tbody">
+                                  <tr>
+                                    <td colspan="5" class="text-center text-muted py-3">No recent loans found</td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>Close
+                  </button>
+                  <button type="button" class="btn btn-primary" onclick="viewBorrowerProfile()">
+                    <i class="fas fa-user me-1"></i>View Full Profile
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+      
+          <style>
+            /* Enhanced card styling inspired by systems_users dashboard */
+            .card {
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+              border-radius: 0.75rem;
+              border: none;
+              overflow: hidden;
+              transition: transform 0.28s ease, box-shadow 0.28s ease, opacity 0.32s ease, background-color 0.18s ease;
+              will-change: transform, opacity;
+            }
+            .card:hover {
+              box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+              transform: translateY(-4px);
+            }
+
+            /* Notification item styling - exact copy from systems_users dashboard */
+            .notification-item {
+              background: rgba(255, 255, 255, 0.8);
+              border-radius: 0.5rem;
+              margin-bottom: 0.5rem;
+              padding: 0.75rem;
+              border: 1px solid rgba(0, 0, 0, 0.05);
+              transition: all 0.3s ease;
+            }
+            .notification-item:hover {
+              background: rgba(13, 110, 253, 0.05);
+              transform: translateY(-2px);
+              box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            }
+
+            /* Badge subtle classes for consistent styling */
+            .badge-subtle-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; border: 1px solid rgba(13, 110, 253, 0.2); }
+            .badge-subtle-success { background-color: rgba(25, 135, 84, 0.1); color: #198754; border: 1px solid rgba(25, 135, 84, 0.2); }
+            .badge-subtle-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; border: 1px solid rgba(220, 53, 69, 0.2); }
+            .badge-subtle-warning { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.2); }
+            .badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; border: 1px solid rgba(13, 202, 240, 0.2); }
+            .badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; border: 1px solid rgba(108, 117, 125, 0.2); }
+
+            /* Enhanced alert styling */
+            .alert {
+              border-radius: 0.75rem;
+              border: none;
+              box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+              transition: all 0.3s ease;
+            }
+            .alert:hover {
+              transform: translateY(-1px);
+              box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            }
+
+            /* Button improvements */
+            .btn {
+              border-radius: 0.5rem;
+              transition: all 0.2s ease;
+            }
+            .btn:hover {
+              transform: translateY(-1px);
+              box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            }
+
+            /* System Overview styling */
+            .system-overview-item {
+              padding: 0.75rem;
+              border-radius: 0.5rem;
+              transition: all 0.3s ease;
+            }
+            .system-overview-item:hover {
+              background: rgba(13, 110, 253, 0.05);
+              transform: translateY(-2px);
+            }
+
+            /* Financial Metrics styling */
+            .financial-metric-item {
+              padding: 0.5rem;
+              border-radius: 0.375rem;
+              transition: all 0.3s ease;
+            }
+            .financial-metric-item:hover {
+              background: rgba(13, 110, 253, 0.05);
+              transform: translateY(-1px);
+            }
+
+            /* Mobile responsive adjustments */
+            @media (max-width: 767.98px) {
+              .financial-metric-item {
+                padding: 0.375rem;
+                margin-bottom: 0.5rem;
+              }
+              .financial-metric-item .card-body {
+                padding: 0.5rem;
+              }
+              .financial-metric-item .card-title {
+                font-size: 0.875rem;
+                margin-bottom: 0.25rem;
+              }
+              .financial-metric-item .card-text {
+                font-size: 1rem;
+                font-weight: 600;
+              }
+            }
+
+            /* Enhanced scrollbar for table */
+            .table-responsive.scrollbar::-webkit-scrollbar {
+              height: 6px;
+            }
+
+            /* Consistent scrolling for fixed height lists: always allow scrolling */
+            .loan-list, .transaction-list, .notification-list, .payment-list {
+              max-height: 400px;
+              overflow-y: auto;
+            }
+            .applications-list {
+              max-height: 380px;
+              overflow-y: auto; /* allow scrolling */
+            }
+
+            /* Scrollbar styling */
+            .loan-list::-webkit-scrollbar,
+            .transaction-list::-webkit-scrollbar,
+            .notification-list::-webkit-scrollbar,
+            .payment-list::-webkit-scrollbar,
+            .applications-list::-webkit-scrollbar {
+              width: 6px;
+            }
+
+            .loan-list::-webkit-scrollbar-thumb,
+            .transaction-list::-webkit-scrollbar-thumb,
+            .notification-list::-webkit-scrollbar-thumb,
+            .payment-list::-webkit-scrollbar-thumb,
+            .applications-list::-webkit-scrollbar-thumb {
+              background: rgba(13, 110, 253, 0.3);
+              border-radius: 10px;
+            }
+
+            .loan-list::-webkit-scrollbar-thumb:hover,
+            .transaction-list::-webkit-scrollbar-thumb:hover,
+            .notification-list::-webkit-scrollbar-thumb:hover,
+            .payment-list::-webkit-scrollbar-thumb:hover,
+            .applications-list::-webkit-scrollbar-thumb:hover {
+              background: rgba(13, 110, 253, 0.5);
+            }
+
+            /* Mobile responsive adjustments */
+            @media (max-width: 767.98px) {
+              .chart-wrapper {
+                height: 150px !important;
+                padding: 0.25rem !important;
+              }
+              .notification-item, .payment-list .notification-item {
+                padding: 1rem !important;
+                margin-bottom: 0.75rem !important;
+              }
+              .card {
+                margin-bottom: 1rem !important;
+              }
+              .notification-item .text-muted, .payment-list .notification-item .text-muted {
+                font-size: 0.65rem !important;
+              }
+              .notification-item small, .payment-list .notification-item small {
+                font-size: 0.6rem !important;
+              }
+              /* System Overview mobile adjustments */
+              .system-overview-item {
+                padding: 0.5rem !important;
+              }
+              .system-overview-item .fas {
+                font-size: 1.2rem !important;
+                margin-bottom: 0.25rem !important;
+              }
+              .system-overview-item .text-uppercase {
+                font-size: 0.55rem !important;
+              }
+              .system-overview-item .fw-medium {
+                font-size: 0.9rem !important;
+              }
+              /* Top Borrowers table mobile adjustments */
+              .enhanced-table th, .enhanced-table td {
+                padding: 0.5rem 0.25rem !important;
+                font-size: 0.65rem !important;
+              }
+              .enhanced-table .badge {
+                font-size: 0.6rem !important;
+                min-width: 1.5rem !important;
+              }
+              .enhanced-table .fw-semi-bold {
+                font-size: 0.7rem !important;
+              }
+              .enhanced-table .fw-medium {
+                font-size: 0.7rem !important;
+              }
+              .enhanced-table .btn-sm {
+                padding: 0.1rem 0.2rem !important;
+                font-size: 0.55rem !important;
+              }
+            }
+
+            /* Accessibility and motion preferences */
+            @media (prefers-reduced-motion: reduce) {
+              .card, .notification-item, .alert, .btn {
+                transition: none !important;
+                transform: none !important;
+              }
+            }
+
+            /* Enhanced welcome alert gradient */
+            .alert-primary {
+              background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%);
+              border-left: 4px solid #0d6efd;
+              border-radius: 0.5rem;
+            }
+
+            /* Skeleton Loading Styles */
+            .skeleton {
+              background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+              background-size: 200% 100%;
+              animation: skeleton-loading 1.5s infinite;
+              border-radius: 0.375rem;
+            }
+
+            @keyframes skeleton-loading {
+              0% { background-position: 200% 0; }
+              100% { background-position: -200% 0; }
+            }
+
+            .skeleton-text {
+              height: 1rem;
+              margin-bottom: 0.5rem;
+            }
+
+            .skeleton-text:last-child {
+              margin-bottom: 0;
+            }
+
+            .skeleton-title {
+              height: 1.25rem;
+              width: 60%;
+              margin-bottom: 0.75rem;
+            }
+
+            .skeleton-number {
+              height: 2rem;
+              width: 40%;
+              margin-bottom: 0.5rem;
+            }
+
+            .skeleton-button {
+              height: 2rem;
+              width: 100%;
+              border-radius: 0.5rem;
+            }
+
+            .skeleton-card {
+              padding: 1rem;
+              border-radius: 0.5rem;
+              margin-bottom: 1rem;
+            }
+
+            .skeleton-chart {
+              height: 200px;
+              border-radius: 0.375rem;
+            }
+
+            .skeleton-table-row {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 0.75rem 0;
+              border-bottom: 1px solid #f0f0f0;
+            }
+
+            .skeleton-table-row:last-child {
+              border-bottom: none;
+            }
+
+            .skeleton-avatar {
+              width: 2rem;
+              height: 2rem;
+              border-radius: 50%;
+              flex-shrink: 0;
+            }
+
+            .skeleton-content {
+              flex: 1;
+              margin-left: 0.75rem;
+            }
+
+            .skeleton-line {
+              height: 0.75rem;
+              margin-bottom: 0.25rem;
+            }
+
+            .skeleton-line.short {
+              width: 60%;
+            }
+
+            .skeleton-line.medium {
+              width: 80%;
+            }
+
+            .skeleton-line.long {
+              width: 100%;
+            }
+
+            /* Initial loading states */
+            .skeleton-loader {
+              display: block;
+            }
+
+            .real-content {
+              display: none;
+            }
+
+            /* Hide skeletons after data loads */
+            .skeleton-loader {
+              display: block;
+            }
+
+            .real-content {
+              display: none;
+            }
+
+            .loaded .skeleton-loader {
+              display: none;
+            }
+
+            .loaded .real-content {
+              display: block;
+            }
+
+            /* Make Recent Applications and Recent Activity match heights and allow scrolling */
+            @media (min-width: 992px) {
+              .row.equal-height {
+                align-items: stretch;
+              }
+
+              .row.equal-height > .col-lg-8,
+              .row.equal-height > .col-lg-4 {
+                display: flex;
+                flex-direction: column;
+              }
+
+              .row.equal-height > .col-lg-8 .card,
+              .row.equal-height > .col-lg-4 .card {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+                max-height: 400px; /* reduced cap to make cards shorter */
+              }
+
+              .row.equal-height > .col-lg-8 .card .card-body,
+              .row.equal-height > .col-lg-4 .card .card-body {
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: thin; /* Firefox */
+                scrollbar-color: rgba(0,0,0,0.18) transparent;
+              }
+
+              /* WebKit scrollbar styling for card bodies */
+              .row.equal-height > .col-lg-8 .card .card-body::-webkit-scrollbar,
+              .row.equal-height > .col-lg-4 .card .card-body::-webkit-scrollbar,
+              .applications-list::-webkit-scrollbar {
+                width: 8px;
+                height: 8px;
+              }
+
+              .row.equal-height > .col-lg-8 .card .card-body::-webkit-scrollbar-track,
+              .row.equal-height > .col-lg-4 .card .card-body::-webkit-scrollbar-track,
+              .applications-list::-webkit-scrollbar-track {
+                background: transparent;
+              }
+
+              .row.equal-height > .col-lg-8 .card .card-body::-webkit-scrollbar-thumb,
+              .row.equal-height > .col-lg-4 .card .card-body::-webkit-scrollbar-thumb,
+              .applications-list::-webkit-scrollbar-thumb {
+                background: rgba(0,0,0,0.18);
+                border-radius: 10px;
+              }
+
+              /* Match scrollbar appearance used in systems_users dashboard */
+              .applications-list::-webkit-scrollbar,
+              .payment-list::-webkit-scrollbar,
+              .scrollbar::-webkit-scrollbar,
+              .loan-list::-webkit-scrollbar,
+              .transaction-list::-webkit-scrollbar,
+              .notification-list::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+              }
+
+              .applications-list::-webkit-scrollbar-thumb,
+              .payment-list::-webkit-scrollbar-thumb,
+              .scrollbar::-webkit-scrollbar-thumb,
+              .loan-list::-webkit-scrollbar-thumb,
+              .transaction-list::-webkit-scrollbar-thumb,
+              .notification-list::-webkit-scrollbar-thumb {
+                background: rgba(13, 110, 253, 0.3);
+                border-radius: 10px;
+              }
+
+              .applications-list::-webkit-scrollbar-thumb:hover,
+              .payment-list::-webkit-scrollbar-thumb:hover,
+              .scrollbar::-webkit-scrollbar-thumb:hover,
+              .loan-list::-webkit-scrollbar-thumb:hover,
+              .transaction-list::-webkit-scrollbar-thumb:hover,
+              .notification-list::-webkit-scrollbar-thumb:hover {
+                background: rgba(13, 110, 253, 0.5);
+              }
+
+              /* Firefox scrollbar colors */
+              .applications-list, .payment-list, .scrollbar, .loan-list, .transaction-list, .notification-list {
+                scrollbar-width: thin;
+                scrollbar-color: rgba(13, 110, 253, 0.3) transparent;
+              }
+            }
+
+              /* Additional scroll rules copied from systems_users dashboard for consistent UX */
+              /* Consistent scrolling for fixed height lists - show on hover */
+              .loan-list, .transaction-list, .notification-list {
+                max-height: 400px;
+                overflow-y: hidden;
+              }
+              .loan-list:hover, .transaction-list:hover, .notification-list:hover {
+                overflow-y: auto;
+              }
+
+              /* Scrollbar styling for those lists (WebKit) */
+              .loan-list::-webkit-scrollbar,
+              .transaction-list::-webkit-scrollbar,
+              .notification-list::-webkit-scrollbar {
+                width: 6px;
+              }
+
+              .loan-list::-webkit-scrollbar-thumb,
+              .transaction-list::-webkit-scrollbar-thumb,
+              .notification-list::-webkit-scrollbar-thumb {
+                background: rgba(13, 110, 253, 0.3);
+                border-radius: 10px;
+              }
+
+              .loan-list::-webkit-scrollbar-thumb:hover,
+              .transaction-list::-webkit-scrollbar-thumb:hover,
+              .notification-list::-webkit-scrollbar-thumb:hover {
+                background: rgba(13, 110, 253, 0.5);
+              }
+
+              /* Utility: general scroll-on-hover class used in systems_users */
+              .scroll-on-hover {
+                overflow-y: hidden;
+              }
+              .scroll-on-hover:hover {
+                overflow-y: auto;
+              }
           </style>
       
 {% endblock content %}

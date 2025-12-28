@@ -335,6 +335,22 @@ class Loan(models.Model):
 
 	class Meta:
 		ordering = ('-applied_at',)
+		indexes = [
+			models.Index(fields=['status', 'applied_at']),
+			models.Index(fields=['branch', 'status']),
+			models.Index(fields=['user', 'status']),
+			models.Index(fields=['applied_at']),
+			models.Index(fields=['approved_at']),
+			models.Index(fields=['due_date']),
+			models.Index(fields=['email']),
+			models.Index(fields=['phone']),
+			models.Index(fields=['first_name', 'last_name']),
+			# Additional composite indexes for API performance
+			models.Index(fields=['status', 'branch', 'applied_at']),
+			models.Index(fields=['branch', 'applied_at']),
+			models.Index(fields=['amount', 'status']),
+			models.Index(fields=['credit_score', 'status']),
+		]
 
 	def __str__(self):
 		return f"Loan {self.pk} - {self.user} - {self.amount} ({self.status})"
