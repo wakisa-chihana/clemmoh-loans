@@ -3,6 +3,7 @@
 <!-- Dashboard styles (static) -->
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
+<link href="{% static 'landing/assets/vendor/aos/aos.css' %}" rel="stylesheet">
 {% block content %}
 
           {% include "systems_users/includes/mobile_header.html" %}
@@ -10,22 +11,151 @@
           {% include "systems_users/includes/script.html" %}
 
           {% if not user_data %}
-              <div class="alert alert-danger" role="alert">
-                  <h4 class="alert-heading">Data Unavailable</h4>
-                  <p>Unable to load dashboard data. Please try refreshing the page or contact support if the problem persists.</p>
-                  <hr>
-                  <p class="mb-0">If you are experiencing issues, you can <a href="{% url 'users:personal_detail' %}" class="alert-link">update your profile</a> or <a href="{% url 'users:logout' %}" class="alert-link">log out and try again</a>.</p>
+              <!-- Skeleton Loading -->
+              <div class="alert alert-primary border-0 d-flex align-items-center mt-4 skeleton" style="background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%); border-left: 4px solid #0d6efd; border-radius: 0.5rem; height: 3rem;" role="alert" aria-live="polite" data-aos="fade-up"></div>
+
+              <!-- User summary cards skeleton -->
+              <div class="row g-3 mt-3" role="region" aria-labelledby="summary-cards" data-aos="fade-up" data-aos-delay="100">
+                  <h2 id="summary-cards" class="visually-hidden">Account Summary</h2>
+                  <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="100">
+                      <div class="card h-100 overflow-hidden stagger-1">
+                          <div class="bg-holder bg-card skeleton" style="background-image:none; height: 100%;"></div>
+                          <div class="card-body position-relative d-flex flex-column justify-content-between align-items-center skeleton-card">
+                              <div class="skeleton skeleton-title"></div>
+                              <div class="skeleton skeleton-button"></div>
+                              <div class="skeleton skeleton-text" style="width: 80%;"></div>
+                          </div>
+                      </div>
+                  </div>
+                  <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="200">
+                      <div class="card h-100 overflow-hidden stagger-2">
+                          <div class="bg-holder bg-card skeleton" style="background-image:none; height: 100%;"></div>
+                          <div class="card-body position-relative skeleton-card">
+                              <div class="skeleton skeleton-title"></div>
+                              <div class="skeleton" style="height: 1.2rem; width: 50%; margin-bottom: 0.5rem;"></div>
+                              <div class="skeleton skeleton-text"></div>
+                          </div>
+                      </div>
+                  </div>
+                  <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="300">
+                      <div class="card h-100 overflow-hidden stagger-3">
+                          <div class="bg-holder bg-card skeleton" style="background-image:none; height: 100%;"></div>
+                          <div class="card-body position-relative skeleton-card">
+                              <div class="skeleton skeleton-title"></div>
+                              <div class="skeleton" style="height: 1.2rem; width: 70%; margin-bottom: 0.5rem;"></div>
+                              <div class="skeleton skeleton-text"></div>
+                          </div>
+                      </div>
+                  </div>
+                  <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="400">
+                      <div class="card h-100 overflow-hidden stagger-4">
+                          <div class="bg-holder bg-card skeleton" style="background-image:none; height: 100%;"></div>
+                          <div class="card-body position-relative skeleton-card">
+                              <div class="skeleton skeleton-title"></div>
+                              <div class="skeleton" style="height: 1.2rem; width: 40%; margin-bottom: 0.5rem;"></div>
+                              <div class="skeleton skeleton-text" style="width: 90%;"></div>
+                              <div class="skeleton skeleton-text" style="width: 60%;"></div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+              <hr style="border: none; height: 3px; background: linear-gradient(90deg, #e9ecef 0%, #d1ecf1 50%, #e9ecef 100%); margin: 3rem 0; border-radius: 1.5px;"/>
+
+              <div class="mt-4">
+                  <!-- Charts Section skeleton -->
+                  <div class="row g-3 mb-4" role="region" aria-labelledby="charts-section" data-aos="fade-up" data-aos-delay="200">
+                      <h2 id="charts-section" class="visually-hidden">Financial Charts</h2>
+                      <div class="col-md-6" data-aos="fade-up" data-aos-delay="100">
+                          <div class="card h-md-100">
+                              <div class="card-header pb-0">
+                                  <div class="skeleton skeleton-title" style="height: 0.75rem; width: 50%;"></div>
+                              </div>
+                              <div class="card-body d-flex flex-column justify-content-end">
+                                  <div class="skeleton skeleton-chart"></div>
+                              </div>
+                          </div>
+                      </div>
+                      <div class="col-md-6" data-aos="fade-up" data-aos-delay="200">
+                          <div class="card h-md-100">
+                              <div class="card-header pb-0">
+                                  <div class="skeleton skeleton-title" style="height: 0.75rem; width: 50%;"></div>
+                              </div>
+                              <div class="card-body d-flex flex-column justify-content-end">
+                                  <div class="skeleton skeleton-chart"></div>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+
+                  <div class="row g-3 mt-3" data-aos="fade-up" data-aos-delay="300">
+                      <div class="col-12 col-lg-6" data-aos="fade-up" data-aos-delay="300">
+                          <div class="row g-3">
+                              <div class="col-12">
+                                  <div class="card">
+                                      <div class="card-header pb-0">
+                                          <div class="skeleton skeleton-title" style="height: 0.75rem; width: 40%;"></div>
+                                      </div>
+                                      <div class="card-body">
+                                          <div class="skeleton-list-item"></div>
+                                          <div class="skeleton-list-item"></div>
+                                          <div class="skeleton-list-item"></div>
+                                      </div>
+                                  </div>
+                              </div>
+                              <div class="col-12">
+                                  <div class="card">
+                                      <div class="card-header pb-0">
+                                          <div class="skeleton skeleton-title" style="height: 0.75rem; width: 40%;"></div>
+                                      </div>
+                                      <div class="card-body">
+                                          <div class="skeleton-list-item"></div>
+                                          <div class="skeleton-list-item"></div>
+                                          <div class="skeleton-list-item"></div>
+                                      </div>
+                                  </div>
+                              </div>
+                          </div>
+                      </div>
+                      <div class="col-12 col-lg-6" data-aos="fade-up" data-aos-delay="400">
+                          <div class="card mb-3">
+                              <div class="card-header pb-0">
+                                  <div class="skeleton skeleton-title" style="height: 0.75rem; width: 50%;"></div>
+                              </div>
+                              <div class="card-body">
+                                  <div class="skeleton-list-item"></div>
+                                  <div class="skeleton-list-item"></div>
+                                  <div class="skeleton-list-item"></div>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+
+                  <!-- Notifications skeleton -->
+                  <div class="row g-3 mt-3" data-aos="fade-up" data-aos-delay="500">
+                      <div class="col-12">
+                          <div class="card h-md-100">
+                              <div class="card-header pb-0">
+                                  <div class="skeleton skeleton-title" style="height: 0.75rem; width: 40%;"></div>
+                              </div>
+                              <div class="card-body">
+                                  <div class="skeleton-list-item"></div>
+                                  <div class="skeleton-list-item"></div>
+                                  <div class="skeleton-list-item"></div>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
               </div>
           {% else %}
 
-          <div class="alert alert-primary border-0 d-flex align-items-center mt-4" style="background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%); border-left: 4px solid #0d6efd; border-radius: 0.5rem;" role="alert" aria-live="polite">
+          <div class="alert alert-primary border-0 d-flex align-items-center mt-4" style="background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%); border-left: 4px solid #0d6efd; border-radius: 0.5rem;" role="alert" aria-live="polite" data-aos="fade-up">
             <small class="mb-0 flex-1">Welcome <b>{% if user.is_authenticated %} {{user.first_name}} {{user.last_name}} {% endif %}</b>.</small>
           </div> 
           <!-- User summary cards - Admin dashboard style -->
-          <div class="row g-3 mt-3" role="region" aria-labelledby="summary-cards">
+          <div class="row g-3 mt-3" role="region" aria-labelledby="summary-cards" data-aos="fade-up" data-aos-delay="100">
               <h2 id="summary-cards" class="visually-hidden">Account Summary</h2>
               <!-- Profile -->
-              <div class="col-6 col-md-3">
+              <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="100">
                   <div class="card h-100 overflow-hidden stagger-1" style="min-width: 12rem">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
                       <div class="card-body position-relative d-flex flex-column justify-content-between align-items-center" style="height: 100%;">
@@ -37,7 +167,7 @@
               </div>
 
               <!-- Credit Score -->
-              <div class="col-6 col-md-3">
+              <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="200">
                   <div class="card h-100 overflow-hidden stagger-2" style="min-width: 12rem">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
                       <div class="card-body position-relative">
@@ -49,7 +179,7 @@
               </div>
 
               <!-- Total Balance -->
-              <div class="col-6 col-md-3">
+              <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="300">
                   <div class="card h-100 overflow-hidden stagger-3" style="min-width: 12rem">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
                       <div class="card-body position-relative">
@@ -61,7 +191,7 @@
               </div>
 
               <!-- Loan Summary -->
-              <div class="col-6 col-md-3">
+              <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="400">
                   <div class="card h-100 overflow-hidden stagger-4" style="min-width: 12rem">
                       <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
                       <div class="card-body position-relative">
@@ -81,9 +211,9 @@
                 <!-- App-specific dashboard content -->
                 <div class="mt-4">
                     <!-- Charts Section - Admin Style -->
-                    <div class="row g-3 mb-4" role="region" aria-labelledby="charts-section">
+                    <div class="row g-3 mb-4" role="region" aria-labelledby="charts-section" data-aos="fade-up" data-aos-delay="200">
                         <h2 id="charts-section" class="visually-hidden">Financial Charts</h2>
-                        <div class="col-md-6">
+                        <div class="col-md-6" data-aos="fade-up" data-aos-delay="100">
                             <div class="card h-md-100">
                                 <div class="card-header pb-0">
                                     <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Payment History<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;">Trend</span></h6>
@@ -97,7 +227,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6" data-aos="fade-up" data-aos-delay="200">
                             <div class="card h-md-100">
                                 <div class="card-header pb-0">
                                     <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Credit Score<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Trend</span></h6>
@@ -112,10 +242,10 @@
                         </div>
                     </div>
 
-                    <div class="row g-3 mt-3">
+                    <div class="row g-3 mt-3" data-aos="fade-up" data-aos-delay="300">
                         <div class="col-12 col-lg-6">
                             <div class="row g-3">
-                                <div class="col-12">
+                                <div class="col-12" data-aos="fade-up" data-aos-delay="100">
                                         <div class="card">
                                         <div class="card-header pb-0">
                                             <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Pending Loans<span class="badge badge-subtle-warning rounded-pill ms-2" style="font-size: 0.65rem;">Review</span></h6>
@@ -149,7 +279,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-12">
+                                <div class="col-12" data-aos="fade-up" data-aos-delay="200">
                                     <div class="card">
                                         <div class="card-header pb-0">
                                             <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Active Loans<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Current</span></h6>
@@ -193,7 +323,7 @@
                             </div>
                         </div>
 
-                        <div class="col-12 col-lg-6">
+                        <div class="col-12 col-lg-6" data-aos="fade-up" data-aos-delay="300">
                             <div class="card mb-3">
                                 <div class="card-header pb-0">
                                     <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Recent Transactions<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">History</span></h6>
@@ -259,8 +389,8 @@
                     </div>
 
                     <!-- Full-width Notifications row -->
-                    <div class="row g-3 mt-3">
-                        <div class="col-12">
+                    <div class="row g-3 mt-3" data-aos="fade-up" data-aos-delay="400">
+                        <div class="col-12" data-aos="fade-up" data-aos-delay="400">
                             <div class="card h-md-100">
                                 <div class="card-header pb-0">
                                     <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Notifications<span class="badge badge-subtle-secondary rounded-pill ms-2" style="font-size: 0.65rem;">Recent</span></h6>
@@ -488,8 +618,48 @@
                                 @media (prefers-reduced-motion: reduce) {
                                     .card, .list-group-item, .alert, .progress-bar, .notification-item, .btn { transition: none !important; transform: none !important; }
                                 }
+
+                                /* Skeleton loading styles */
+                                .skeleton {
+                                    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+                                    background-size: 200% 100%;
+                                    animation: loading 1.5s infinite;
+                                    border-radius: 0.25rem;
+                                }
+                                @keyframes loading {
+                                    0% { background-position: 200% 0; }
+                                    100% { background-position: -200% 0; }
+                                }
+                                .skeleton-text {
+                                    height: 1rem;
+                                    margin-bottom: 0.5rem;
+                                }
+                                .skeleton-title {
+                                    height: 0.75rem;
+                                    width: 60%;
+                                    margin-bottom: 0.5rem;
+                                }
+                                .skeleton-button {
+                                    height: 2rem;
+                                    width: 2rem;
+                                    border-radius: 50%;
+                                }
+                                .skeleton-card {
+                                    height: 120px;
+                                }
+                                .skeleton-chart {
+                                    height: 180px;
+                                }
+                                .skeleton-list-item {
+                                    height: 3rem;
+                                    margin-bottom: 0.5rem;
+                                }
                                 </style>
 
+                                <script src="{% static 'landing/assets/vendor/aos/aos.js' %}"></script>
+                                <script>
+                                  AOS.init();
+                                </script>
                                 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
                                 <script src="{% static 'apps/assets/js/dashboard.js' %}"></script>
                                 {# Expose dashboard context safely to JS (always output JSON) #}

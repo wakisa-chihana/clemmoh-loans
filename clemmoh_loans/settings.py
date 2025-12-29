@@ -61,9 +61,9 @@ INSTALLED_APPS += [
     'users',
     'loans',
     'payments',
-    'transactions',
     'notifications',
     'logs',
+    'events',
     'channels',
 ]
 

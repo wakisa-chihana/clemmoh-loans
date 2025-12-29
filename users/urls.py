@@ -48,6 +48,7 @@ urlpatterns = [
     path('api/payments-history/', views.user_payments_history_api, name='user_payments_history_api'),
     path('api/history-analytics/', views.user_history_analytics_api, name='user_history_analytics_api'),
     path('personal-details/', views.personal_details, name='personal_detail'),
+    path('update-profile/', views.update_profile, name='update_profile'),
     path('settings/', views.account_settings, name='account_settings'),
     path('history/', views.user_history, name='user_history'),
     path('messaging/', messaging_views.user_messaging, name='user_messaging'),

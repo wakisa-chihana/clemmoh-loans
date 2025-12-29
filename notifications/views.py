@@ -6,7 +6,8 @@ from django.db.models import Q
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 import json
-from .models import Notification, GamificationEvent
+from .models import Notification
+from events.models import GamificationEvent
 
 
 @login_required
@@ -232,6 +233,29 @@ def api_delete_notifications(request):
             'success': True,
             'deleted_count': deleted_count,
             'message': f'{deleted_count} notification(s) deleted'
+        })
+    
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': str(e)
+        }, status=500)
+
+
+@login_required
+@require_POST
+def api_delete_all_notifications(request):
+    """API endpoint to delete all notifications for the current user"""
+    try:
+        # Always delete only the current user's notifications
+        # Staff users can use admin interface for system-wide operations
+        deleted_count = Notification.objects.filter(user=request.user).delete()[0]
+        message = f'All {deleted_count} of your notifications deleted'
+        
+        return JsonResponse({
+            'success': True,
+            'deleted_count': deleted_count,
+            'message': message
         })
     
     except Exception as e:

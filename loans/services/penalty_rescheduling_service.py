@@ -434,6 +434,13 @@ class PenaltyReschedulingService:
                         'effective_due_date': effective_due_date.isoformat()
                     }
                 )
+                
+                # Send overdue notification
+                Notification.objects.create(
+                    user=loan.user,
+                    message=f'Your loan #{loan.id} is now overdue by {effective_penalty_days} days. Please make a payment to avoid additional penalties. Current balance: MWK {loan.remaining_balance:,.2f}.',
+                    type='loan_overdue'
+                )
             elif effective_penalty_days > 0 and loan.status == 'overdue':
                 # Update days_overdue even if already overdue
                 loan.days_overdue = effective_penalty_days
@@ -617,7 +624,7 @@ class PenaltyReschedulingService:
             # Create notification for the user
             Notification.objects.create(
                 user=loan.user,
-                message=f'A penalty of MWK {penalty_amount} has been applied to your loan #{loan.id} for being {days_overdue} days overdue.',
+                message=f'A penalty of MWK {penalty_amount} has been applied to your loan #{loan.id} for being {days_overdue} days overdue. Total accumulated penalties: MWK {loan.total_penalties}.',
                 type='penalty'
             )
             
@@ -785,7 +792,7 @@ class PenaltyReschedulingService:
                 # Create notification for the user
                 Notification.objects.create(
                     user=loan.user,
-                    message=f'Your loan #{loan.id} has been automatically rescheduled. New due date: {new_due_date.strftime("%B %d, %Y")}. Loan amount updated from MWK {previous_loan_amount} to MWK {outstanding_balance}. Additional interest: MWK {additional_interest}.',
+                    message=f'Your loan #{loan.id} has been automatically rescheduled due to accumulated penalties. New due date: {new_due_date.strftime("%B %d, %Y")}. Outstanding balance (including all penalties): MWK {outstanding_balance}. Additional interest for extension: MWK {additional_interest}.',
                     type='rescheduling'
                 )
                 

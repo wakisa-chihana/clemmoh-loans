@@ -4,6 +4,7 @@ from django.contrib.auth.models import PermissionsMixin
 from django.utils import timezone
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from typing import Optional
 
 
 class UserManager(BaseUserManager):
@@ -101,6 +102,9 @@ class User(AbstractBaseUser, PermissionsMixin):
 		related_name='custom_user_permissions',
 		related_query_name='custom_user',
 	)
+
+	# Type hint for reverse OneToOne relation
+	admin_profile: Optional['AdminProfile']
 
 	objects = UserManager()
 

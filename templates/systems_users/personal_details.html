@@ -5,58 +5,33 @@
 <link href="https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" rel="stylesheet">
 <link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
 {% block content %}
+{% csrf_token %}
 
           {% include "systems_users/includes/mobile_header.html" %}
 
           {% include "systems_users/includes/script.html" %}
 
           <!-- Modern Profile Cover + Header (inspired by Falcon) -->
-          <div class="card mb-3">
+          <div class="card mb-3 stagger-1">
             <div class="card-header position-relative min-vh-25 mb-7">
               <div class="bg-holder rounded-3 rounded-bottom-0" style="background-image:url('{% static "assets/img/generic/4.jpg" %}');"></div><!--/.bg-holder-->
               <div class="avatar avatar-5xl avatar-profile">
                 {% if user_data.user.profile_picture_url %}
-                  <img class="rounded-circle img-thumbnail shadow-sm" src="{{ user_data.user.profile_picture_url }}" width="200" alt="" />
+                  <img class="rounded-circle img-thumbnail shadow-sm" src="{{ user_data.user.profile_picture_url }}" width="200" alt="" loading="lazy" />
                 {% else %}
-                  <img class="rounded-circle img-thumbnail shadow-sm" src="{% static 'assets/img/team/2.jpg' %}" width="200" alt="" />
+                  <img class="rounded-circle img-thumbnail shadow-sm" src="{% static 'assets/img/team/2.jpg' %}" width="200" alt="" loading="lazy" />
                 {% endif %}
               </div>
             </div>
             <div class="card-body">
               <div class="row">
-                <div class="col-lg-8">
-                  <h4 class="mb-1">{{ user_data.user.first_name }} {{ user_data.user.last_name }}{% if user_data.user.is_verified %}<span data-bs-toggle="tooltip" data-bs-placement="right" title="Verified"><small class="fa fa-check-circle text-primary" data-fa-transform="shrink-4 down-2"></small></span>{% endif %}</h4>
-                  <h5 class="fs-9 fw-normal">Loan User</h5>
-                  <p class="text-500">Malawi</p>
-                  <button class="btn btn-falcon-primary btn-sm px-3" type="button">Loans</button>
-                  <button class="btn btn-falcon-default btn-sm px-3 ms-2" type="button">Message</button>
-                  <div class="border-bottom border-dashed my-4 d-lg-none"></div>
+                <div class="col-lg-6 scroll-slide-left">
+                  <h4 class="mb-1">Clyven Wakie {% if user_data.user.is_verified %}<img src="{% static 'web_files/img/verified_badge.png' %}" alt="Verified" class="ms-1 verified-badge scroll-zoom-in">{% endif %}</h4>
+                  <p class="text-muted small mb-1"><i class="fas fa-user me-1"></i>clemmoh Loan User </p>
                 </div>
-                <div class="col ps-2 ps-lg-3">
-                  <a class="d-flex align-items-center mb-2" href="#">
-                    <span class="fas fa-file-invoice-dollar fs-6 me-2 text-700" data-fa-transform="grow-2"></span>
-                    <div class="flex-1">
-                      <h6 class="mb-0">See loans ({{ user_data.stats.total_loans }})</h6>
-                    </div>
-                  </a>
-                  <a class="d-flex align-items-center mb-2" href="#">
-                    <span class="fas fa-building fs-6 me-2 text-700" data-fa-transform="grow-2"></span>
-                    <div class="flex-1">
-                      <h6 class="mb-0">Clemmoh Loans</h6>
-                    </div>
-                  </a>
-                  <a class="d-flex align-items-center mb-2" href="#">
-                    <span class="fas fa-credit-card fs-6 me-2 text-700" data-fa-transform="grow-2"></span>
-                    <div class="flex-1">
-                      <h6 class="mb-0">Borrowed MK {{ user_data.stats.total_borrowed|floatformat:0 }}</h6>
-                    </div>
-                  </a>
-                  <a class="d-flex align-items-center mb-2" href="#">
-                    <span class="fas fa-check-circle fs-6 me-2 text-700" data-fa-transform="grow-2"></span>
-                    <div class="flex-1">
-                      <h6 class="mb-0">Paid MK {{ user_data.stats.total_paid|floatformat:0 }}</h6>
-                    </div>
-                  </a>
+                <div class="col-lg-6 scroll-slide-right">
+                  <p class="text-muted small mb-1"><i class="fas fa-envelope me-1"></i>clyvenzwakisa@gmail.com</p>
+                  <p class="text-muted small mb-1"><i class="fas fa-phone me-1"></i>+265 886 647 419</p>
                 </div>
               </div>
             </div>
@@ -83,35 +58,191 @@
           <div class="row g-0">
             <div class="col-lg-8 pe-lg-2">
               <!-- Intro Section -->
-              <div class="card mb-3">
-                <div class="card-header bg-body-tertiary">
+              <div class="card mb-3 stagger-2 scroll-fade-in">
+                <div class="card-header bg-body-tertiary d-flex align-items-center">
+                  <i class="fas fa-user-circle me-2 text-primary"></i>
                   <h5 class="mb-0">Intro</h5>
                 </div>
-                <div class="card-body text-justify">
-                  <p class="mb-0 text-1000">Dedicated loan user with {{ user_data.stats.total_loans }} loans and excellent credit score of {{ user_data.user.credit_score }}.</p>
-                  <div class="collapse show" id="profile-intro">
-                    <p class="mt-3 text-1000">Member since {{ user_data.user.date_joined|date:"M Y" }}, with total borrowed MK {{ user_data.stats.total_borrowed|floatformat:0 }} and paid MK {{ user_data.stats.total_paid|floatformat:0 }}.</p>
+                <div class="card-body">
+                  <div class="row">
+                    <div class="col-md-6">
+                      <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-calendar-alt text-info me-3" style="width: 20px;"></i>
+                        <div>
+                          <small class="text-muted d-block">Member Since</small>
+                          <strong>{{ user_data.user.date_joined|date:"M Y" }}</strong>
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-hand-holding-usd text-success me-3" style="width: 20px;"></i>
+                        <div>
+                          <small class="text-muted d-block">Total Borrowed</small>
+                          <strong>MK {{ user_data.stats.total_borrowed|floatformat:0 }}</strong>
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-star text-warning me-3" style="width: 20px;"></i>
+                        <div>
+                          <small class="text-muted d-block">Credit Score</small>
+                          <strong class="text-success">{{ user_data.user.credit_score }}</strong>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-play-circle text-primary me-3" style="width: 20px;"></i>
+                        <div>
+                          <small class="text-muted d-block">Active Loans</small>
+                          <strong>{{ user_data.stats.active_loans }}</strong>
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-check-circle text-success me-3" style="width: 20px;"></i>
+                        <div>
+                          <small class="text-muted d-block">Total Paid</small>
+                          <strong>MK {{ user_data.stats.total_paid|floatformat:0 }}</strong>
+                        </div>
+                      </div>
+                      <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-trophy text-warning me-3" style="width: 20px;"></i>
+                        <div>
+                          <small class="text-muted d-block">Gamification Points</small>
+                          <strong class="text-warning">{{ user_data.user.gamificationPoints }}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="text-center mt-3">
+                    <small class="text-muted">Dedicated loan user with excellent credit standing</small>
                   </div>
                 </div>
-                <div class="card-footer bg-body-tertiary p-0 border-top">
-                  <button class="btn btn-link d-block w-100 btn-intro-collapse" type="button" data-bs-toggle="collapse" data-bs-target="#profile-intro" aria-expanded="true" aria-controls="profile-intro">
-                    Show <span class="less">less</span><span class="full">full</span>
+              </div>
+
+              <!-- Personal Information Section -->
+              <div class="card mb-3 stagger-3 scroll-slide-left">
+                <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                  <div class="d-flex align-items-center">
+                    <i class="fas fa-id-card me-2 text-primary"></i>
+                    <h5 class="mb-0">Personal Information</h5>
+                  </div>
+                  <button class="btn btn-falcon-default btn-sm scroll-flip-in" type="button" onclick="toggleEditMode()">
+                    <span class="fas fa-edit me-1"></span>Edit
                   </button>
+                </div>
+                <div class="card-body">
+                  <!-- View Mode -->
+                  <div id="view-mode">
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                          <i class="fas fa-user text-primary me-3" style="width: 20px;"></i>
+                          <div>
+                            <small class="text-muted d-block">Full Name</small>
+                            <strong>{{ user_data.user.first_name }} {{ user_data.user.last_name }}</strong>
+                          </div>
+                        </div>
+                        <div class="d-flex align-items-center mb-3">
+                          <i class="fas fa-envelope text-info me-3" style="width: 20px;"></i>
+                          <div>
+                            <small class="text-muted d-block">Email Address</small>
+                            <strong>{{ user_data.user.email }}</strong>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                          <i class="fas fa-phone text-success me-3" style="width: 20px;"></i>
+                          <div>
+                            <small class="text-muted d-block">Phone Number</small>
+                            <strong>{{ user_data.user.phone_number }}</strong>
+                          </div>
+                        </div>
+                        <div class="d-flex align-items-center mb-3">
+                          <i class="fas fa-shield-alt text-warning me-3" style="width: 20px;"></i>
+                          <div>
+                            <small class="text-muted d-block">Account Status</small>
+                            <strong class="{% if user_data.user.is_verified %}text-success{% else %}text-warning{% endif %}">
+                              {% if user_data.user.is_verified %}
+                                <i class="fas fa-check-circle me-1"></i>Verified
+                              {% else %}
+                                <i class="fas fa-clock me-1"></i>Pending Verification
+                              {% endif %}
+                            </strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="mb-3">
+                      <div class="d-flex align-items-center mb-2">
+                        <i class="fas fa-quote-left text-muted me-2"></i>
+                        <strong>About Me</strong>
+                      </div>
+                      <div class="ms-4">
+                        {% if user_data.user.bio %}
+                          <p class="mb-0">{{ user_data.user.bio }}</p>
+                        {% else %}
+                          <em class="text-muted">No bio added yet. Click edit to tell us about yourself.</em>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Edit Mode -->
+                  <form id="edit-form" style="display: none;">
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label for="edit-phone" class="form-label d-flex align-items-center">
+                            <i class="fas fa-phone text-success me-2"></i>
+                            <strong>Phone Number</strong>
+                          </label>
+                          <input type="tel" class="form-control" id="edit-phone" name="phone" value="{{ user_data.user.phone_number }}" placeholder="Enter your phone number">
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label for="edit-email" class="form-label d-flex align-items-center">
+                            <i class="fas fa-envelope text-info me-2"></i>
+                            <strong>Email Address</strong>
+                          </label>
+                          <input type="email" class="form-control" id="edit-email" name="email" value="{{ user_data.user.email }}" placeholder="Enter your email" readonly>
+                          <small class="text-muted">Email changes require verification</small>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="mb-3">
+                      <label for="edit-bio" class="form-label d-flex align-items-center">
+                        <i class="fas fa-quote-left text-muted me-2"></i>
+                        <strong>About Me</strong>
+                      </label>
+                      <textarea class="form-control" id="edit-bio" name="bio" rows="4" placeholder="Tell us about yourself...">{{ user_data.user.bio }}</textarea>
+                      <small class="text-muted">Share a bit about yourself, your interests, or your loan goals.</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="saveProfile()">
+                        <i class="fas fa-save me-1"></i>Save Changes
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="toggleEditMode()">
+                        <i class="fas fa-times me-1"></i>Cancel
+                      </button>
+                    </div>
+                  </form>
                 </div>
               </div>
 
               <!-- Documents Section -->
-              <div class="card mb-3">
+              <div class="card mb-3 stagger-4 scroll-slide-right">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between">
                   <h5 class="mb-0">Documents</h5>
-                  <button class="btn btn-falcon-default btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+                  <button class="btn btn-falcon-default btn-sm scroll-zoom-in" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
                     <span class="fas fa-plus me-1" data-fa-transform="shrink-3"></span>Upload
                   </button>
                 </div>
                 <div class="card-body fs-10 pb-0">
                   <div class="row">
                     {% for document in user_data.documents %}
-                    <div class="col-sm-6 mb-3">
+                    <div class="col-sm-6 mb-3 {% cycle 'scroll-scale-in' 'scroll-bounce-in' 'scroll-flip-in' 'scroll-zoom-in' %}">
                       <div class="d-flex position-relative align-items-center mb-2">
                         <div class="avatar avatar-2xl me-2">
                           {% if document.status == 'approved' %}
@@ -130,11 +261,11 @@
                     </div>
                     {% empty %}
                     <div class="col-12">
-                      <div class="text-center py-4">
+                      <div class="text-center py-4 scroll-bounce-in">
                         <span class="fas fa-file-upload fa-3x text-300 mb-3"></span>
                         <h6 class="text-700">No documents uploaded yet</h6>
                         <p class="fs--1 text-500 mb-3">Upload your ID documents and proof of income to complete your profile.</p>
-                        <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
+                        <button class="btn btn-outline-primary btn-sm scroll-flip-in" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
                           <span class="fas fa-upload me-1"></span>Upload Your First Document
                         </button>
                       </div>
@@ -144,71 +275,28 @@
                 </div>
               </div>
 
-              <!-- Activity log Section -->
-              <div class="card mb-3">
-                <div class="card-header bg-body-tertiary d-flex justify-content-between">
-                  <h5 class="mb-0">Activity log</h5>
-                </div>
-                <div class="card-body fs-10 p-0">
-                  <div class="text-center py-4">
-                    <span class="fas fa-history fa-3x text-300 mb-3"></span>
-                    <h6 class="text-700">Loan activities</h6>
-                    <p class="fs--1 text-500">Recent loan applications and payments will appear here.</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Photos Section -->
-              <div class="card mb-3 mb-lg-0">
-                <div class="card-header bg-body-tertiary">
-                  <h5 class="mb-0">Photos</h5>
-                </div>
-                <div class="card-body overflow-hidden">
-                  <div class="row g-0">
-                    {% for document in user_data.documents %}
-                    {% if document.file_url and document.content_type|slice:":5" == 'image' %}
-                    <div class="col-6 p-1">
-                      <a class="glightbox" href="{{ document.file_url }}" data-gallery="gallery1" data-glightbox="data-glightbox">
-                        <img class="img-fluid rounded" src="{{ document.file_url }}" alt="{{ document.document_name }}" />
-                      </a>
-                    </div>
-                    {% endif %}
-                    {% endfor %}
-                    {% if not user_data.documents or not user_data.documents|length %}
-                    <div class="col-12 text-center py-4">
-                      <span class="fas fa-images fa-3x text-300 mb-3"></span>
-                      <h6 class="text-700">No photos available</h6>
-                      <p class="fs--1 text-500">Upload document images to see them here.</p>
-                    </div>
-                    {% endif %}
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div class="col-lg-4 ps-lg-2">
-              <!-- Loan History Section -->
-              <div class="card mb-3">
-                <div class="card-header bg-body-tertiary">
-                  <h5 class="mb-0">Loan History</h5>
-                </div>
-                <div class="card-body fs-10">
-                  <div class="text-center py-4">
-                    <span class="fas fa-file-invoice-dollar fa-3x text-300 mb-3"></span>
-                    <h6 class="text-700">Loan History</h6>
-                    <p class="fs--1 text-500">Your loan applications and history will be displayed here.</p>
-                  </div>
-                </div>
-              </div>
 
               <!-- Account Status Section -->
-              <div class="card mb-3">
+              <div class="card mb-3 stagger-5 scroll-scale-in">
                 <div class="card-header bg-body-tertiary">
                   <h5 class="mb-0">Account Status</h5>
                 </div>
                 <div class="card-body fs-10">
-                  <div class="d-flex align-items-center mb-3">
-                    <div class="me-3">
+                  <!-- Prominent Gamification Points -->
+                  <div class="text-center mb-4 p-3 bg-warning bg-opacity-10 rounded scroll-bounce-in">
+                    <div class="mb-2">
+                      <span class="fas fa-trophy fa-3x text-warning"></span>
+                    </div>
+                    <h4 class="mb-1 text-warning">{{ user_data.user.gamification_points }}</h4>
+                    <h6 class="mb-0 text-warning">Gamification Points</h6>
+                    <small class="text-muted">Keep earning points for better rewards!</small>
+                  </div>
+
+                  <div class="d-flex align-items-center mb-3 scroll-slide-left">
+                    <div class="me-3 scroll-flip-in">
                       {% if user_data.user.is_verified %}
                         <span class="fas fa-shield-check fa-2x text-success"></span>
                       {% else %}
@@ -226,17 +314,8 @@
                       </p>
                     </div>
                   </div>
-                  <div class="d-flex align-items-center mb-3">
-                    <div class="me-3">
-                      <span class="fas fa-star fa-2x text-warning"></span>
-                    </div>
-                    <div>
-                      <h6 class="mb-0 lh-1">Gamification Points</h6>
-                      <p class="fs-1 mb-0 text-warning">{{ user_data.user.gamification_points }}</p>
-                    </div>
-                  </div>
-                  <div class="d-flex align-items-center">
-                    <div class="me-3">
+                  <div class="d-flex align-items-center scroll-slide-right">
+                    <div class="me-3 scroll-bounce-in">
                       <span class="fas fa-chart-line fa-2x text-info"></span>
                     </div>
                     <div>
@@ -248,28 +327,28 @@
               </div>
 
               <!-- Support Section -->
-              <div class="card mb-3 mb-lg-0">
+              <div class="card mb-3 mb-lg-0 stagger-6 scroll-rotate-in">
                 <div class="card-header bg-body-tertiary">
                   <h5 class="mb-0">Support</h5>
                 </div>
                 <div class="card-body fs-10">
-                  <div class="d-flex align-items-center mb-3">
+                  <div class="d-flex align-items-center mb-3 scroll-flip-in">
                     <span class="fas fa-envelope fa-lg text-primary me-2"></span>
                     <div>
                       <h6 class="fs--1 mb-0">support@clemmohloans.com</h6>
                       <p class="fs--2 text-500 mb-0">Response within 24 hours</p>
                     </div>
                   </div>
-                  <div class="d-flex align-items-center mb-3">
-                    <span class="fas fa-phone fa-lg text-success me-2"></span>
+                  <div class="d-flex align-items-center mb-3 scroll-fade-in">
+                    <span class="fas fa-phone fa-lg text-success me-2 scroll-zoom-in"></span>
                     <div>
                       <h6 class="fs--1 mb-0">+265 123 456 789</h6>
                       <p class="fs--2 text-500 mb-0">Mon-Fri, 8AM-5PM</p>
                     </div>
                   </div>
-                  <div class="d-grid">
+                  <div class="d-grid scroll-scale-in">
                     <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#contactSupportModal">
-                      <span class="fas fa-headset me-1"></span>Contact Support
+                      <span class="fas fa-headset me-1 scroll-bounce-in"></span>Contact Support
                     </button>
                   </div>
                 </div>
@@ -278,38 +357,329 @@
           </div>
 
           <!-- Footer -->
-          <footer class="mt-4 text-center small text-muted" style="border-top: 1px solid #e9ecef; padding-top: 1rem;">
+          <footer class="mt-4 text-center small text-muted scroll-fade-in" style="border-top: 1px solid #e9ecef; padding-top: 1rem;">
               Clemmoh Loans © {{ now.year }}
           </footer>
 
                                 <!-- Charts: Chart.js CDN + inline sample data (front-end only) -->
                                 <style>
-                                /* Small runtime transitions kept inline for quick load */
+                                /* Advanced UI Transitions and Animations */
                                 .card, .list-group-item, .modal-content, .alert, .progress, .table, .table tbody tr {
-                                        transition: transform .28s ease, box-shadow .28s ease, opacity .32s ease, background-color .18s ease;
+                                        transition: transform 2s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 2s ease, opacity 2s ease, background-color 2s ease;
                                         will-change: transform, opacity;
                                 }
 
-                                .card { opacity: 0; transform: translateY(8px); border-radius: 0.75rem; }
+                                /* Initial states for entrance animations */
+                                .card {
+                                    opacity: 0;
+                                    transform: translateY(50px) scale(0.95) rotateX(10deg);
+                                    border-radius: 0.75rem;
+                                }
+
+                                .list-group-item {
+                                    opacity: 0;
+                                    transform: translateX(-30px) scale(0.98);
+                                }
+
+                                .alert {
+                                    opacity: 0;
+                                    transform: translateY(-20px) scale(0.95) rotateY(-5deg);
+                                }
+
+                                .modal-content {
+                                    transition: transform 2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 2s ease;
+                                }
+
+                                /* Staggered entrance animations */
                                 .stagger-1 { animation-delay: 0s; }
-                                .stagger-2 { animation-delay: 0.1s; }
-                                .stagger-3 { animation-delay: 0.2s; }
-                                .stagger-4 { animation-delay: 0.3s; }
-                                .list-group-item { opacity: 0; transform: translateY(6px); }
-                                .modal-content { transition: transform .18s ease, opacity .18s ease; }
+                                .stagger-2 { animation-delay: 0.2s; }
+                                .stagger-3 { animation-delay: 0.4s; }
+                                .stagger-4 { animation-delay: 0.6s; }
+                                .stagger-5 { animation-delay: 0.8s; }
+                                .stagger-6 { animation-delay: 1.0s; }
 
-                                .card:hover, .list-group-item:hover { transform: translateY(-6px); box-shadow: 0 10px 30px rgba(13,110,253,0.12); }
+                                /* Hover effects with enhanced animations */
+                                .card:hover {
+                                    transform: translateY(-8px) scale(1.02) rotateY(2deg);
+                                    box-shadow: 0 20px 40px rgba(13,110,253,0.15);
+                                }
 
-                                .card:focus-within { box-shadow: 0 8px 24px rgba(13,110,253,0.10); }
+                                .list-group-item:hover {
+                                    transform: translateX(5px) scale(1.01);
+                                    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+                                }
 
-                                .progress-bar { transition: width .7s cubic-bezier(.2,.9,.3,1); box-shadow: inset 0 -6px 12px rgba(13,110,253,0.06); }
+                                .card:focus-within {
+                                    box-shadow: 0 12px 30px rgba(13,110,253,0.12);
+                                    transform: scale(1.01);
+                                }
 
-                                .alert { opacity: 0; transform: translateY(-6px); }
+                                /* Progress bar with enhanced animation */
+                                .progress-bar {
+                                    transition: width 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+                                    box-shadow: inset 0 -6px 12px rgba(13,110,253,0.06);
+                                    transform-origin: left;
+                                }
 
-                                body.loaded .card, body.loaded .list-group-item, body.loaded .alert { opacity: 1; transform: translateY(0); }
+                                /* Keyframe animations for complex effects */
+                                @keyframes slideInFromLeft {
+                                    0% {
+                                        opacity: 0;
+                                        transform: translateX(-100px) scale(0.8) rotateY(-15deg);
+                                    }
+                                    50% {
+                                        opacity: 0.7;
+                                        transform: translateX(10px) scale(1.05) rotateY(5deg);
+                                    }
+                                    100% {
+                                        opacity: 1;
+                                        transform: translateX(0) scale(1) rotateY(0deg);
+                                    }
+                                }
+
+                                @keyframes slideInFromRight {
+                                    0% {
+                                        opacity: 0;
+                                        transform: translateX(100px) scale(0.8) rotateY(15deg);
+                                    }
+                                    50% {
+                                        opacity: 0.7;
+                                        transform: translateX(-10px) scale(1.05) rotateY(-5deg);
+                                    }
+                                    100% {
+                                        opacity: 1;
+                                        transform: translateX(0) scale(1) rotateY(0deg);
+                                    }
+                                }
+
+                                @keyframes slideInFromTop {
+                                    0% {
+                                        opacity: 0;
+                                        transform: translateY(-80px) scale(0.9) rotateX(20deg);
+                                    }
+                                    60% {
+                                        opacity: 0.8;
+                                        transform: translateY(5px) scale(1.02) rotateX(-2deg);
+                                    }
+                                    100% {
+                                        opacity: 1;
+                                        transform: translateY(0) scale(1) rotateX(0deg);
+                                    }
+                                }
+
+                                @keyframes slideInFromBottom {
+                                    0% {
+                                        opacity: 0;
+                                        transform: translateY(80px) scale(0.9) rotateX(-20deg);
+                                    }
+                                    60% {
+                                        opacity: 0.8;
+                                        transform: translateY(-5px) scale(1.02) rotateX(2deg);
+                                    }
+                                    100% {
+                                        opacity: 1;
+                                        transform: translateY(0) scale(1) rotateX(0deg);
+                                    }
+                                }
+
+                                @keyframes fadeInScale {
+                                    0% {
+                                        opacity: 0;
+                                        transform: scale(0.7) rotate(10deg);
+                                    }
+                                    50% {
+                                        opacity: 0.5;
+                                        transform: scale(1.1) rotate(-2deg);
+                                    }
+                                    100% {
+                                        opacity: 1;
+                                        transform: scale(1) rotate(0deg);
+                                    }
+                                }
+
+                                @keyframes bounceIn {
+                                    0% {
+                                        opacity: 0;
+                                        transform: scale(0.3) rotate(180deg);
+                                    }
+                                    50% {
+                                        opacity: 0.8;
+                                        transform: scale(1.05) rotate(-5deg);
+                                    }
+                                    70% {
+                                        transform: scale(0.95) rotate(2deg);
+                                    }
+                                    100% {
+                                        opacity: 1;
+                                        transform: scale(1) rotate(0deg);
+                                    }
+                                }
+
+                                /* Apply animations to specific elements */
+                                body.loaded .card {
+                                    animation: slideInFromBottom 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+                                }
+
+                                body.loaded .list-group-item {
+                                    animation: slideInFromLeft 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+                                }
+
+                                body.loaded .alert {
+                                    animation: slideInFromTop 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+                                }
+
+                                /* Enhanced modal animations */
+                                .modal.fade .modal-dialog {
+                                    transition: transform 2s cubic-bezier(0.34, 1.56, 0.64, 1);
+                                }
+
+                                .modal.show .modal-dialog {
+                                    animation: bounceIn 2s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+                                }
+
+                                /* Button hover effects */
+                                .btn {
+                                    transition: transform 2s ease, box-shadow 2s ease, background-color 2s ease;
+                                }
+
+                                .btn:hover {
+                                    transform: scale(1.05) rotate(1deg);
+                                    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+                                }
+
+                                /* Form input focus effects */
+                                .form-control, .form-select {
+                                    transition: transform 2s ease, box-shadow 2s ease, border-color 2s ease;
+                                }
+
+                                .form-control:focus, .form-select:focus {
+                                    transform: scale(1.02);
+                                    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+                                }
+
+                                /* Icon animations */
+                                .fas, .far, .fab {
+                                    transition: transform 2s ease, color 2s ease;
+                                }
+
+                                .fas:hover, .far:hover, .fab:hover {
+                                    transform: scale(1.2) rotate(10deg);
+                                    color: #0d6efd;
+                                }
+
+                                /* Scroll-triggered animations */
+                                .scroll-fade-in {
+                                    opacity: 0;
+                                    transform: translateY(30px);
+                                    transition: opacity 2s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+                                }
+
+                                .scroll-fade-in.animate {
+                                    opacity: 1;
+                                    transform: translateY(0);
+                                }
+
+                                .scroll-slide-left {
+                                    opacity: 0;
+                                    transform: translateX(-50px);
+                                    transition: opacity 2s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+                                }
+
+                                .scroll-slide-left.animate {
+                                    opacity: 1;
+                                    transform: translateX(0);
+                                }
+
+                                .scroll-slide-right {
+                                    opacity: 0;
+                                    transform: translateX(50px);
+                                    transition: opacity 2s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+                                }
+
+                                .scroll-slide-right.animate {
+                                    opacity: 1;
+                                    transform: translateX(0);
+                                }
+
+                                .scroll-scale-in {
+                                    opacity: 0;
+                                    transform: scale(0.8);
+                                    transition: opacity 2s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+                                }
+
+                                .scroll-scale-in.animate {
+                                    opacity: 1;
+                                    transform: scale(1);
+                                }
+
+                                .scroll-rotate-in {
+                                    opacity: 0;
+                                    transform: rotate(-10deg) scale(0.9);
+                                    transition: opacity 2s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+                                }
+
+                                .scroll-rotate-in.animate {
+                                    opacity: 1;
+                                    transform: rotate(0deg) scale(1);
+                                }
+
+                                .scroll-bounce-in {
+                                    opacity: 0;
+                                    transform: scale(0.3) translateY(50px);
+                                    transition: opacity 2s cubic-bezier(0.68, -0.55, 0.265, 1.55), transform 2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+                                }
+
+                                .scroll-bounce-in.animate {
+                                    opacity: 1;
+                                    transform: scale(1) translateY(0);
+                                }
+
+                                .scroll-zoom-in {
+                                    opacity: 0;
+                                    transform: scale(1.5) rotate(5deg);
+                                    transition: opacity 2s ease, transform 2s ease;
+                                }
+
+                                .scroll-zoom-in.animate {
+                                    opacity: 1;
+                                    transform: scale(1) rotate(0deg);
+                                }
+
+                                .scroll-flip-in {
+                                    opacity: 0;
+                                    transform: rotateY(90deg) scale(0.8);
+                                    transition: opacity 2s ease, transform 2s ease;
+                                }
+
+                                .scroll-flip-in.animate {
+                                    opacity: 1;
+                                    transform: rotateY(0deg) scale(1);
+                                }
+
+                                /* Responsive badge sizing for mobile and PC */
+                                .verified-badge {
+                                    width: 28px;
+                                    height: 28px;
+                                    transition: transform 2s ease;
+                                }
+
+                                .verified-badge:hover {
+                                    transform: scale(1.1) rotate(5deg);
+                                }
+
+                                @media (max-width: 767.98px) {
+                                    .verified-badge {
+                                        width: 20px;
+                                        height: 20px;
+                                    }
+                                }
 
                                 @media (prefers-reduced-motion: reduce) {
-                                    .card, .list-group-item, .alert, .progress-bar { transition: none !important; }
+                                    .card, .list-group-item, .alert, .progress-bar, .btn, .form-control, .form-select, .fas, .far, .fab, .verified-badge,
+                                    .scroll-fade-in, .scroll-slide-left, .scroll-slide-right, .scroll-scale-in, .scroll-rotate-in, .scroll-bounce-in, .scroll-zoom-in, .scroll-flip-in {
+                                        transition: none !important;
+                                        animation: none !important;
+                                    }
                                 }
                                 </style>
 
@@ -334,6 +704,49 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Initialize GLightbox
     const lightbox = GLightbox();
+
+    // Scroll-triggered animations
+    const scrollElements = document.querySelectorAll('.scroll-fade-in, .scroll-slide-left, .scroll-slide-right, .scroll-scale-in, .scroll-rotate-in, .scroll-bounce-in, .scroll-zoom-in, .scroll-flip-in');
+
+    const elementInView = (el, dividend = 1) => {
+        const elementTop = el.getBoundingClientRect().top;
+        return (
+            elementTop <= (window.innerHeight || document.documentElement.clientHeight) / dividend
+        );
+    };
+
+    const elementOutofView = (el) => {
+        const elementTop = el.getBoundingClientRect().top;
+        return (
+            elementTop > (window.innerHeight || document.documentElement.clientHeight)
+        );
+    };
+
+    const displayScrollElement = (element) => {
+        element.classList.add('animate');
+    };
+
+    const hideScrollElement = (element) => {
+        element.classList.remove('animate');
+    };
+
+    const handleScrollAnimation = () => {
+        scrollElements.forEach((el) => {
+            if (elementInView(el, 1.25)) {
+                displayScrollElement(el);
+            } else if (elementOutofView(el)) {
+                hideScrollElement(el);
+            }
+        });
+    };
+
+    // Initialize scroll animations
+    window.addEventListener('scroll', () => {
+        handleScrollAnimation();
+    });
+
+    // Trigger initial check
+    handleScrollAnimation();
 });
                 </script><!-- Email Change Modal -->
 <div class="modal fade" id="emailChangeModal" tabindex="-1" aria-labelledby="emailChangeModalLabel" aria-hidden="true">
@@ -734,7 +1147,7 @@ function verifyEmailChange() {
             setTimeout(() => {
                 verificationModal.hide();
                 location.reload(); // Reload to show updated email
-            }, 1500);
+            }, 2000);
         } else {
             showVerificationAlert(data.errors || 'Invalid verification code.', 'danger');
             verifyBtn.disabled = false;
@@ -895,7 +1308,7 @@ function openDocumentPreview(buttonOrElement) {
             iframe.loading = 'lazy';
 
             // Replace spinner with iframe
-            setTimeout(function() { content.innerHTML = ''; content.appendChild(iframe); }, 150);
+            setTimeout(function() { content.innerHTML = ''; content.appendChild(iframe); }, 2000);
         }
         // Office and other types: try Google Docs viewer, else show download prompt
         else {
@@ -908,7 +1321,7 @@ function openDocumentPreview(buttonOrElement) {
                 iframe.frameBorder = 0;
                 iframe.src = 'https://docs.google.com/gview?embedded=true&url=' + encodeURIComponent(url);
                 // Replace spinner
-                setTimeout(function() { content.innerHTML = ''; content.appendChild(iframe); }, 300);
+                setTimeout(function() { content.innerHTML = ''; content.appendChild(iframe); }, 2000);
             } else {
                 // Unknown type — show message and download link
                 content.innerHTML = '<div class="text-center">' +
@@ -947,5 +1360,105 @@ document.addEventListener('DOMContentLoaded', function() {
         toast.show();
     });
 });
+
+// Toggle edit mode for personal information
+function toggleEditMode() {
+    const viewMode = document.getElementById('view-mode');
+    const editForm = document.getElementById('edit-form');
+    const editBtn = document.querySelector('.card-header .btn');
+
+    if (viewMode.style.display === 'none') {
+        // Switch to view mode
+        viewMode.style.display = 'block';
+        editForm.style.display = 'none';
+        editBtn.innerHTML = '<span class="fas fa-edit me-1"></span>Edit';
+    } else {
+        // Switch to edit mode
+        viewMode.style.display = 'none';
+        editForm.style.display = 'block';
+        editBtn.innerHTML = '<span class="fas fa-times me-1"></span>Cancel';
+    }
+}
+
+// Save profile changes via AJAX
+function saveProfile() {
+    const bio = document.getElementById('edit-bio').value.trim();
+    const phone = document.getElementById('edit-phone').value.trim();
+
+    // Show loading state
+    const saveBtn = document.querySelector('#edit-form .btn-primary');
+    const originalText = saveBtn.innerHTML;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+    saveBtn.disabled = true;
+
+    // Prepare form data
+    const formData = new FormData();
+    formData.append('email', document.getElementById('edit-email').value);
+    formData.append('phone', phone);
+    formData.append('bio', bio);
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+    // Send AJAX request
+    fetch('{% url "users:update_profile" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update view mode with new values
+            const phoneElement = document.querySelector('#view-mode .col-md-6:nth-child(2) .d-flex.align-items-center.mb-3:nth-child(1) strong');
+            if (phoneElement) {
+                phoneElement.textContent = phone || 'Not provided';
+            }
+
+            const bioContainer = document.querySelector('#view-mode .ms-4');
+            if (bioContainer) {
+                if (bio) {
+                    bioContainer.innerHTML = '<p class="mb-0">' + bio + '</p>';
+                } else {
+                    bioContainer.innerHTML = '<em class="text-muted">No bio added yet. Click edit to tell us about yourself.</em>';
+                }
+            }
+
+            // Switch back to view mode
+            toggleEditMode();
+
+            // Show success message
+            showToast('Profile updated successfully!', 'success');
+        } else {
+            alert(data.message || 'Failed to update profile');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while updating your profile');
+    })
+    .finally(() => {
+        // Reset button state
+        saveBtn.innerHTML = originalText;
+        saveBtn.disabled = false;
+    });
+}
+
+// Helper function to show toast messages
+function showToast(message, type) {
+    const toastContainer = document.querySelector('.toast-container') || document.body;
+    const toastHtml = `
+        <div class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="true" data-bs-delay="3000">
+            <div class="d-flex">
+                <div class="toast-body">${message}</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    `;
+    toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+    const newToast = toastContainer.lastElementChild;
+    const toast = new bootstrap.Toast(newToast);
+    toast.show();
+}
 </script>
 {% endblock content %}

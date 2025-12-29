@@ -401,6 +401,7 @@ class LoanAdmin(admin.ModelAdmin):
     @admin.action(description='Approve selected loans')
     def approve_loans(self, request, queryset):
         from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+        from notifications.models import Notification
         
         approved_count = 0
         for loan in queryset.filter(status='pending'):
@@ -420,11 +421,17 @@ class LoanAdmin(admin.ModelAdmin):
                 # If schedule generation fails, still count as approved but log the issue
                 approved_count += 1
                 print(f"Warning: Failed to generate schedule for loan {loan.id}")
-        
-        self.message_user(request, f"{approved_count} loans were approved and schedules generated.")
+            
+            # Send notification to user
+            Notification.objects.create(
+                user=loan.user,
+                message=f'Congratulations! Your loan application for MWK {loan.amount:,.2f} has been approved. Your loan #{loan.id} is now active with a due date of {loan.due_date.strftime("%B %d, %Y")}.',
+                type='loan_approved'
+            )
     
     @admin.action(description='Reject selected loans')
     def reject_loans_with_reason(self, request, queryset):
+        from notifications.models import Notification
         # For now, use the first active rejection reason as default
         # In a real implementation, you'd want a form to select the reason
         default_reason = LoanRejectionReason.objects.filter(is_active=True).first()
@@ -448,6 +455,13 @@ class LoanAdmin(admin.ModelAdmin):
             except Exception as e:
                 # Log error but don't fail the rejection
                 print(f"Failed to send rejection message for loan {loan.id}: {e}")
+            
+            # Send notification to user
+            Notification.objects.create(
+                user=loan.user,
+                message=f'We regret to inform you that your loan application for MWK {loan.amount:,.2f} has been rejected. Reason: {loan.rejection_reason}',
+                type='loan_rejected'
+            )
             
             updated_count += 1
         

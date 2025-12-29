@@ -40,6 +40,9 @@ import phonenumbers
 from phonenumbers import NumberParseException, PhoneNumberFormat
 from .forms import SignupStep1Form, SignupStep2Form, SignupStep3Form
 
+from PIL import Image
+import io
+
 logger = logging.getLogger(__name__)
 
 # Access control decorators
@@ -66,6 +69,45 @@ def user_required(view_func):
             return redirect('/system-admin/dashboard/')
         return view_func(request, *args, **kwargs)
     return _wrapped_view
+
+
+def compress_image(file_content, content_type):
+    """Compress image file content while keeping original dimensions."""
+    if not content_type.startswith('image/'):
+        return file_content
+    
+    try:
+        # Open image from bytes
+        image = Image.open(io.BytesIO(file_content))
+        
+        # Convert to RGB if necessary (for JPEG)
+        if image.mode in ('RGBA', 'LA', 'P'):
+            image = image.convert('RGB')
+        
+        # Save to BytesIO with compression
+        output = io.BytesIO()
+        if content_type in ['image/jpeg', 'image/jpg']:
+            image.save(output, format='JPEG', quality=85, optimize=True)
+        elif content_type == 'image/png':
+            image.save(output, format='PNG', optimize=True)
+        elif content_type == 'image/gif':
+            # GIF is lossless, but we can try to optimize
+            image.save(output, format='GIF', optimize=True)
+        else:
+            # For other formats, save as JPEG
+            image.save(output, format='JPEG', quality=85, optimize=True)
+        
+        compressed_content = output.getvalue()
+        output.close()
+        
+        # Only use compressed if it's smaller
+        if len(compressed_content) < len(file_content):
+            return compressed_content
+        else:
+            return file_content
+    except Exception:
+        # If compression fails, return original
+        return file_content
 
 
 def login_page(request):
@@ -1329,8 +1371,9 @@ def personal_details(request):
                     if profile_picture.content_type not in allowed_types:
                         messages.error(request, 'Profile picture must be a JPEG, PNG, or GIF image.')
                     else:
-                        # Read file content and save to user
+                        # Read file content and compress if image
                         file_content = profile_picture.read()
+                        file_content = compress_image(file_content, profile_picture.content_type)
                         user.profile_picture = file_content
                         user.save()
                         
@@ -1344,7 +1387,7 @@ def personal_details(request):
                                 description=f"User uploaded profile picture: {profile_picture.name}",
                                 metadata={
                                     'file_name': profile_picture.name,
-                                    'file_size': profile_picture.size,
+                                    'file_size': len(file_content),
                                     'content_type': profile_picture.content_type
                                 },
                                 request=request
@@ -1601,8 +1644,9 @@ def personal_details(request):
                 if document_file.size > max_size:
                     messages.error(request, 'File size must be less than 5MB.')
                 else:
-                    # Read file content
+                    # Read file content and compress if image
                     file_content = document_file.read()
+                    file_content = compress_image(file_content, document_file.content_type)
                     
                     # Create document record with file stored in database
                     document = UserDocument.objects.create(
@@ -1611,7 +1655,7 @@ def personal_details(request):
                         document_name=document_name,
                         file_data=file_content,
                         file_name=document_file.name,
-                        file_size=document_file.size,
+                        file_size=len(file_content),  # Update size after compression
                         content_type=document_file.content_type,
                     )
                     
@@ -1639,7 +1683,7 @@ def personal_details(request):
                             metadata={
                                 'document_type': document_type,
                                 'file_name': document_file.name,
-                                'file_size': document_file.size,
+                                'file_size': len(file_content),
                                 'content_type': document_file.content_type
                             },
                             request=request
@@ -1770,6 +1814,7 @@ def personal_details(request):
                 'email': user.email,
                 'username': user.email.split('@')[0] if '@' in user.email else user.email,
                 'phone': user.phone,
+                'bio': user.bio or '',
                 'id_number': user.id_number,
                 'is_verified': user.is_verified,
                 'gamification_points': user.gamification_points,
@@ -1816,6 +1861,46 @@ def personal_details(request):
             return redirect('/personal-details/')
     
     return render(request, template, context)
+
+
+@login_required
+def update_profile(request):
+    """Handle AJAX profile updates for bio only (email and phone are fixed)."""
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Method not allowed'})
+
+    user = request.user
+
+    # Get form data
+    bio = request.POST.get('bio', '').strip()
+
+    # Update user bio only
+    user.bio = bio
+    user.save()
+
+    # Log the profile update
+    try:
+        from logs.utils import log_user_activity
+        log_user_activity(
+            target_user=user,
+            action="profile_updated",
+            performed_by=user,
+            description=f"User updated profile bio",
+            metadata={
+                'updated_fields': ['bio']
+            },
+            request=request
+        )
+    except Exception as e:
+        print(f"Failed to log profile update: {e}")
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Profile updated successfully',
+        'data': {
+            'bio': bio
+        }
+    })
 
 
 def download_document(request, document_id):

@@ -617,7 +617,7 @@ class PayChanguService:
                 # Create notification for loan completion
                 Notification.objects.create(
                     user=loan.user,
-                    message=f'Congratulations! Your loan #{loan.id} has been fully paid. All penalties have been cleared.',
+                    message=f'Congratulations! Your loan #{loan.id} has been fully paid off. Total amount paid: MWK {total_paid:.2f} (including all principal, interest, and penalties).',
                     type='loan_completed'
                 )
             elif total_paid > Decimal('0') and total_paid < total_to_repay:
@@ -626,6 +626,13 @@ class PayChanguService:
                 if old_status == 'approved':
                     loan.status = 'active'
                     logger.info(f"💰 Loan {loan.id} status changed from APPROVED to ACTIVE (Partially paid)")
+                    
+                    # Send disbursement notification
+                    Notification.objects.create(
+                        user=loan.user,
+                        message=f'Great news! Your approved loan #{loan.id} for MWK {loan.amount:,.2f} has been disbursed. You can now access your loan funds. Total repayment due: MWK {loan.total_repayment_due:,.2f}.',
+                        type='loan_disbursed'
+                    )
                 else:
                     logger.info(f"💰 Loan {loan.id} status remains {old_status} (Partially paid, status not changed)")
                 loan.payment_status = 'partial'
@@ -659,6 +666,13 @@ class PayChanguService:
                 f"  Transaction: {tx_ref}"
             )
             logger.info("="*70)
+            
+            # Send payment received notification
+            Notification.objects.create(
+                user=loan.user,
+                message=f'Payment received! MWK {payment_amount:,.2f} has been applied to your loan #{loan.id}. Remaining balance: MWK {loan.remaining_balance:,.2f}.',
+                type='payment_received'
+            )
 
         except Exception as e:
             logger.error(f"Error updating loan balance for loan {loan.id}: {str(e)}")

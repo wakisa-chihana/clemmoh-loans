@@ -215,7 +215,7 @@
                       </div>
                     </div>
                     <div class="card-body p-0">
-                      <div class="table-responsive">
+                      <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
                         <table class="table table-sm table-hover mb-0" style="font-size: 0.7rem;">
                           <thead class="bg-light text-dark">
                             <tr>
@@ -292,7 +292,7 @@
                       </div>
                       
                       <!-- Pagination -->
-                      <div class="card-footer bg-body-tertiary d-flex justify-content-between align-items-center">
+                      <div class="card-footer bg-body-tertiary d-flex justify-content-between align-items-center" style="display: none;">
                         <div class="d-flex align-items-center">
                           <span class="text-muted" style="font-size: 0.7rem;" id="loans-pagination-info">Showing 0 of 0 entries</span>
                         </div>
@@ -472,7 +472,7 @@
                       </div>
                     </div>
                     <div class="card-body p-0">
-                      <div class="table-responsive">
+                      <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
                         <table class="table table-sm table-hover mb-0" style="font-size: 0.7rem;">
                           <thead class="bg-light text-dark">
                             <tr>
@@ -555,7 +555,7 @@
                       </div>
                       
                       <!-- Pagination -->
-                      <div class="card-footer bg-body-tertiary d-flex justify-content-between align-items-center">
+                      <div class="card-footer bg-body-tertiary d-flex justify-content-between align-items-center" style="display: none;">
                         <div class="d-flex align-items-center">
                           <span class="text-muted" style="font-size: 0.7rem;" id="payments-pagination-info">Showing 0 of 0 entries</span>
                         </div>
@@ -629,6 +629,12 @@
             // Current page tracking
             let currentLoansPage = 1;
             let currentPaymentsPage = 1;
+            let loansHasNext = true;
+            let paymentsHasNext = true;
+            let isLoadingLoans = false;
+            let isLoadingPayments = false;
+            let skeletonRowCountLoans = 0;
+            let skeletonRowCountPayments = 0;
             const pageSize = 20;
 
             // Initialize the history page
@@ -682,6 +688,22 @@
                 });
               });
 
+              // Add scroll event listeners for lazy loading
+              const loansScrollContainer = document.querySelector('#loans-history .table-responsive');
+              const paymentsScrollContainer = document.querySelector('#payments-history .table-responsive');
+              
+              loansScrollContainer.addEventListener('scroll', () => {
+                if (isNearBottom(loansScrollContainer) && !isLoadingLoans && loansHasNext) {
+                  loadLoansHistory(currentLoansPage + 1, true);
+                }
+              });
+              
+              paymentsScrollContainer.addEventListener('scroll', () => {
+                if (isNearBottom(paymentsScrollContainer) && !isLoadingPayments && paymentsHasNext) {
+                  loadPaymentsHistory(currentPaymentsPage + 1, true);
+                }
+              });
+
               // Clickable row handlers for loans & payments - delegated for performance
               function initClickableRows() {
                 document.addEventListener('click', function(e) {
@@ -712,6 +734,107 @@
                 });
               }
               initClickableRows();
+
+              // Helper functions for lazy loading
+              function isNearBottom(element) {
+                return element.scrollTop + element.clientHeight >= element.scrollHeight - 100;
+              }
+
+              function appendSkeletonRows(tbodyId, count) {
+                const tbody = document.getElementById(tbodyId);
+                const skeletonHtml = '<tr class="skeleton-row"><td colspan="' + (tbodyId === 'loans-history-tbody' ? '9' : '10') + '" class="text-center py-3"><div class="skeleton-text medium"></div></td></tr>'.repeat(count);
+                tbody.insertAdjacentHTML('beforeend', skeletonHtml);
+                if (tbodyId === 'loans-history-tbody') {
+                  skeletonRowCountLoans += count;
+                } else {
+                  skeletonRowCountPayments += count;
+                }
+              }
+
+              function removeSkeletonRows(tbodyId, count) {
+                const tbody = document.getElementById(tbodyId);
+                for (let i = 0; i < count; i++) {
+                  if (tbody.lastElementChild) {
+                    tbody.lastElementChild.remove();
+                  }
+                }
+                if (tbodyId === 'loans-history-tbody') {
+                  skeletonRowCountLoans -= count;
+                } else {
+                  skeletonRowCountPayments -= count;
+                }
+              }
+
+              function appendLoansData(loans) {
+                const tbody = document.getElementById('loans-history-tbody');
+                tbody.insertAdjacentHTML('beforeend', loans.map(loan => `
+                  <tr class="clickable-row" role="link" tabindex="0" data-href="/my-loans/loan-details/${loan.id}/">
+                    <td><a href="/my-loans/loan-details/${loan.id}/" class="text-decoration-none">#${loan.id}</a></td>
+                    <td>
+                      <div class="d-flex align-items-center">
+                        <span class="fw-medium">${loan.borrower_name}</span>
+                      </div>
+                    </td>
+                    <td>MWK ${parseFloat(loan.amount).toLocaleString()}</td>
+                    <td>${loan.duration} weeks</td>
+                    <td>${loan.interest_rate}%</td>
+                    <td><span class="badge badge-subtle-${getStatusColor(loan.status)}">${formatStatus(loan.status)}</span></td>
+                    <td>${formatDate(loan.application_date)}</td>
+                    <td>${loan.due_date ? formatDate(loan.due_date) : '-'}</td>
+                    <td>
+                      <div class="dropdown">
+                        <button class="btn btn-link btn-sm" type="button" data-bs-toggle="dropdown">
+                          <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" style="z-index: 1050;">
+                          <li><a class="dropdown-item" href="/my-loans/loan-details/${loan.id}/">
+                            <i class="fas fa-eye me-2"></i>View Details
+                          </a></li>
+                          <li><a class="dropdown-item" href="/payments/?loan_id=${loan.id}">
+                            <i class="fas fa-credit-card me-2"></i>View Payments
+                          </a></li>
+                        </ul>
+                      </div>
+                    </td>
+                  </tr>
+                `).join(''));
+              }
+
+              function appendPaymentsData(payments) {
+                const tbody = document.getElementById('payments-history-tbody');
+                tbody.insertAdjacentHTML('beforeend', payments.map(payment => `
+                  <tr class="clickable-row" role="link" tabindex="0" data-href="/payments/?payment_id=${payment.id}">
+                    <td><a href="/payments/?payment_id=${payment.id}" class="text-decoration-none">#${payment.id}</a></td>
+                    <td><a href="/my-loans/loan-details/${payment.loan_id}/" class="text-decoration-none">#${payment.loan_id}</a></td>
+                    <td>${payment.borrower_name}</td>
+                    <td>MWK ${parseFloat(payment.amount).toLocaleString()}</td>
+                    <td>
+                      ${payment.payment_method ? `<span class="badge bg-secondary">${payment.payment_method}</span>` : '-'}
+                    </td>
+                    <td><span class="badge badge-subtle-${getStatusColor(payment.status)}">${formatStatus(payment.status)}</span></td>
+                    <td><span class="badge badge-subtle-${getVerificationColor(payment.verification_status)}">${formatStatus(payment.verification_status)}</span></td>
+                    <td>
+                      ${payment.transaction_id ? 
+                        `<code style="font-size: 0.65rem;">${payment.transaction_id.substring(0, 10)}...</code>` : 
+                        '-'
+                      }
+                    </td>
+                    <td>${formatDate(payment.payment_date)}</td>
+                    <td>
+                      <div class="dropdown">
+                        <button class="btn btn-link btn-sm" type="button" data-bs-toggle="dropdown">
+                          <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" style="z-index: 1050;">
+                          <li><a class="dropdown-item" href="/payments/?payment_id=${payment.id}">
+                            <i class="fas fa-eye me-2"></i>View Details
+                          </a></li>
+                        </ul>
+                      </div>
+                    </td>
+                  </tr>
+                `).join(''));
+              }
             });
 
             async function loadHistoryData() {
@@ -730,10 +853,18 @@
               }
             }
 
-            async function loadLoansHistory(page = 1) {
+            async function loadLoansHistory(page = 1, append = false) {
+              if (isLoadingLoans) return;
+              isLoadingLoans = true;
               try {
-                // Show skeleton loading
-                showLoansSkeletonLoading();
+                if (append) {
+                  appendSkeletonRows('loans-history-tbody', pageSize);
+                } else {
+                  currentLoansPage = 1;
+                  loansHasNext = true;
+                  skeletonRowCountLoans = 0;
+                  showLoansSkeletonLoading();
+                }
                 
                 const filters = getLoansFilters();
                 const queryParams = new URLSearchParams({
@@ -747,33 +878,47 @@
                 
                 const data = await response.json();
                 
-                // Hide skeleton and show content
-                hideLoansSkeletonLoading();
+                if (append) {
+                  removeSkeletonRows('loans-history-tbody', skeletonRowCountLoans);
+                  skeletonRowCountLoans = 0;
+                  appendLoansData(data.loans);
+                } else {
+                  hideLoansSkeletonLoading();
+                  populateLoansTable(data.loans);
+                  updateLoansStatistics(data.statistics);
+                }
                 
-                // Update statistics
-                updateLoansStatistics(data.statistics);
-                
-                // Update table
-                populateLoansTable(data.loans);
-                
-                // Update pagination
-                updateLoansPagination(data.pagination);
-                
-                // Update counts
+                loansHasNext = data.pagination.has_next;
+                currentLoansPage = page;
                 document.getElementById('loans-count').textContent = data.pagination.total || 0;
                 
               } catch (error) {
                 console.error('Error loading loans history:', error);
-                hideLoansSkeletonLoading();
-                document.getElementById('loans-history-tbody').innerHTML = 
-                  '<tr><td colspan="9" class="text-center text-danger py-3">Failed to load loans history</td></tr>';
+                if (append) {
+                  removeSkeletonRows('loans-history-tbody', skeletonRowCountLoans);
+                  skeletonRowCountLoans = 0;
+                } else {
+                  hideLoansSkeletonLoading();
+                  document.getElementById('loans-history-tbody').innerHTML = 
+                    '<tr><td colspan="9" class="text-center text-danger py-3">Failed to load loans history</td></tr>';
+                }
+              } finally {
+                isLoadingLoans = false;
               }
             }
 
-            async function loadPaymentsHistory(page = 1) {
+            async function loadPaymentsHistory(page = 1, append = false) {
+              if (isLoadingPayments) return;
+              isLoadingPayments = true;
               try {
-                // Show skeleton loading
-                showPaymentsSkeletonLoading();
+                if (append) {
+                  appendSkeletonRows('payments-history-tbody', pageSize);
+                } else {
+                  currentPaymentsPage = 1;
+                  paymentsHasNext = true;
+                  skeletonRowCountPayments = 0;
+                  showPaymentsSkeletonLoading();
+                }
                 
                 const filters = getPaymentsFilters();
                 const queryParams = new URLSearchParams({
@@ -787,26 +932,32 @@
                 
                 const data = await response.json();
                 
-                // Hide skeleton and show content
-                hidePaymentsSkeletonLoading();
+                if (append) {
+                  removeSkeletonRows('payments-history-tbody', skeletonRowCountPayments);
+                  skeletonRowCountPayments = 0;
+                  appendPaymentsData(data.payments);
+                } else {
+                  hidePaymentsSkeletonLoading();
+                  populatePaymentsTable(data.payments);
+                  updatePaymentsStatistics(data.statistics);
+                }
                 
-                // Update statistics
-                updatePaymentsStatistics(data.statistics);
-                
-                // Update table
-                populatePaymentsTable(data.payments);
-                
-                // Update pagination
-                updatePaymentsPagination(data.pagination);
-                
-                // Update counts
+                paymentsHasNext = data.pagination.has_next;
+                currentPaymentsPage = page;
                 document.getElementById('payments-count').textContent = data.pagination.total || 0;
                 
               } catch (error) {
                 console.error('Error loading payments history:', error);
-                hidePaymentsSkeletonLoading();
-                document.getElementById('payments-history-tbody').innerHTML = 
-                  '<tr><td colspan="10" class="text-center text-danger py-3">Failed to load payments history</td></tr>';
+                if (append) {
+                  removeSkeletonRows('payments-history-tbody', skeletonRowCountPayments);
+                  skeletonRowCountPayments = 0;
+                } else {
+                  hidePaymentsSkeletonLoading();
+                  document.getElementById('payments-history-tbody').innerHTML = 
+                    '<tr><td colspan="10" class="text-center text-danger py-3">Failed to load payments history</td></tr>';
+                }
+              } finally {
+                isLoadingPayments = false;
               }
             }
 
@@ -1353,12 +1504,16 @@
             // Filter and export functions
             function filterLoansHistory() {
               currentLoansPage = 1;
-              loadLoansHistory();
+              loansHasNext = true;
+              skeletonRowCountLoans = 0;
+              loadLoansHistory(1, false);
             }
 
             function filterPaymentsHistory() {
               currentPaymentsPage = 1;
-              loadPaymentsHistory();
+              paymentsHasNext = true;
+              skeletonRowCountPayments = 0;
+              loadPaymentsHistory(1, false);
             }
 
             function clearLoansFilters() {
@@ -1378,11 +1533,17 @@
             }
 
             function refreshLoansHistory() {
-              loadLoansHistory(currentLoansPage);
+              currentLoansPage = 1;
+              loansHasNext = true;
+              skeletonRowCountLoans = 0;
+              loadLoansHistory(1, false);
             }
 
             function refreshPaymentsHistory() {
-              loadPaymentsHistory(currentPaymentsPage);
+              currentPaymentsPage = 1;
+              paymentsHasNext = true;
+              skeletonRowCountPayments = 0;
+              loadPaymentsHistory(1, false);
             }
 
             function refreshTrendChart() {
@@ -1843,6 +2004,24 @@
               right: 0.5rem;
               top: 0.5rem;
               z-index: 2147483649;
+            }
+
+            /* Custom scrollbar styling to match dashboard design */
+            ::-webkit-scrollbar {
+              width: 6px;
+            }
+
+            ::-webkit-scrollbar-track {
+              background: rgba(0, 0, 0, 0.1);
+            }
+
+            ::-webkit-scrollbar-thumb {
+              background: rgba(0, 0, 0, 0.3);
+              border-radius: 3px;
+            }
+
+            ::-webkit-scrollbar-thumb:hover {
+              background: rgba(0, 0, 0, 0.5);
             }
           </style>
 

@@ -5,6 +5,8 @@
 <link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
 {% block content %}
 
+{% csrf_token %}
+
 {% include "systems_users/includes/mobile_header.html" %}
 
 {% include "systems_users/includes/script.html" %}
@@ -408,7 +410,7 @@
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRFToken': getCookie('csrftoken')
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
       },
       body: JSON.stringify({
         last_id: lastNotificationId
@@ -709,7 +711,7 @@
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': getCookie('csrftoken')
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
         },
         body: JSON.stringify({
           notification_ids: notificationIds
@@ -734,7 +736,7 @@
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': getCookie('csrftoken')
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
         },
         body: JSON.stringify({
           notification_ids: notificationIds
@@ -765,7 +767,7 @@
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': getCookie('csrftoken')
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
         }
       });
 
@@ -834,7 +836,7 @@
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': getCookie('csrftoken')
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
         },
         body: JSON.stringify({
           notification_ids: notificationsToDelete
@@ -870,7 +872,7 @@
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': getCookie('csrftoken')
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
         }
       });
 

@@ -201,7 +201,8 @@
         <div class="card-body p-0">
             {% if user_data.loans %}
                 <div class="table-responsive">
-                    <table class="table table-hover mb-0">
+                    <div class="table-scroll-container" style="max-height: 450px; overflow-y: auto;">
+                        <table class="table table-hover mb-0">
                         <thead class="table-light">
                             <tr>
                                 <th class="border-0 fw-semi-bold text-900 py-3 ps-4 sortable" data-sort="loan_id">
@@ -305,6 +306,7 @@
                             {% endfor %}
                         </tbody>
                     </table>
+                    </div>
                 </div>
             {% else %}
                 <div class="text-center py-5">
@@ -314,56 +316,6 @@
                 </div>
             {% endif %}
         </div>
-
-        <!-- Pagination -->
-        {% if user_data.pagination.num_pages > 1 %}
-            <div class="d-flex justify-content-center mt-4">
-                <nav aria-label="Loans pagination">
-                    <ul class="pagination pagination-sm">
-                        {% if user_data.pagination.has_previous %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page=1{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="First">
-                                    <span aria-hidden="true">&laquo;&laquo;</span>
-                                </a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ user_data.pagination.previous_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
-                                    <span aria-hidden="true">&laquo;</span>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% for num in user_data.pagination.page_range %}
-                            {% if user_data.pagination.page_number == num %}
-                                <li class="page-item active">
-                                    <span class="page-link">{{ num }}</span>
-                                </li>
-                            {% elif num > user_data.pagination.page_number|add:'-3' and num < user_data.pagination.page_number|add:'3' %}
-                                <li class="page-item">
-                                    <a class="page-link" href="?page={{ num }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
-                                </li>
-                            {% endif %}
-                        {% endfor %}
-
-                        {% if user_data.pagination.has_next %}
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ user_data.pagination.next_page_number }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
-                                    <span aria-hidden="true">&raquo;</span>
-                                </a>
-                            </li>
-                            <li class="page-item">
-                                <a class="page-link" href="?page={{ user_data.pagination.num_pages }}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}{% for key, value in request.GET.items %}{% if key != 'page' and key != 'q' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Last">
-                                    <span aria-hidden="true">&raquo;&raquo;</span>
-                                </a>
-                            </li>
-                        {% endif %}
-                    </ul>
-                </nav>
-            </div>
-            <div class="text-center mt-2 text-muted small">
-                Page {{ user_data.pagination.page_number }} of {{ user_data.pagination.num_pages }} • Showing {{ user_data.loans|length }} of {{ user_data.statistics.summary.total_loans }} loans
-            </div>
-        {% endif %}
     </div>
 
                         <!-- Notifications moved below to full-width row -->
@@ -374,6 +326,68 @@
 
                                 <!-- Charts: Chart.js CDN + inline sample data (front-end only) -->
                                 <style>
+                                /* Scrollbar styling */
+                                .table-scroll-container {
+                                    max-height: 70vh;
+                                    overflow-y: auto;
+                                    overflow-x: hidden;
+                                }
+                                .table-scroll-container::-webkit-scrollbar {
+                                    width: 6px;
+                                }
+
+                                .table-scroll-container::-webkit-scrollbar-thumb {
+                                    background: rgba(0, 0, 0, 0.2);
+                                    border-radius: 10px;
+                                }
+
+                                .table-scroll-container::-webkit-scrollbar-track {
+                                    background: rgba(0, 0, 0, 0.05);
+                                }
+
+                                .table-scroll-container::-webkit-scrollbar-thumb:hover {
+                                    background: rgba(0, 0, 0, 0.3);
+                                }
+
+                                /* Enhanced table styling */
+                                .table-scroll-container .table {
+                                    border-collapse: separate;
+                                    border-spacing: 0;
+                                    margin-bottom: 0;
+                                }
+
+                                .table-scroll-container .table thead th {
+                                    background-color: #f8f9fa !important;
+                                    border-bottom: 2px solid #dee2e6 !important;
+                                    font-weight: 600;
+                                    color: #495057;
+                                    position: sticky;
+                                    top: 0;
+                                    z-index: 10;
+                                }
+
+                                .table-scroll-container .table tbody tr {
+                                    border-bottom: 1px solid #e9ecef;
+                                }
+
+                                .table-scroll-container .table tbody tr:nth-child(even) {
+                                    background-color: rgba(248, 249, 250, 0.3);
+                                }
+
+                                .table-scroll-container .table tbody tr:hover {
+                                    background-color: rgba(0, 123, 255, 0.05) !important;
+                                    transform: none !important;
+                                }
+
+                                .table-scroll-container .table td {
+                                    vertical-align: middle;
+                                    border: none;
+                                }
+
+                                .table-scroll-container .table .avatar {
+                                    margin-right: 0.75rem;
+                                }
+
                                 /* Small runtime transitions kept inline for quick load */
                                 .card, .list-group-item, .modal-content, .alert, .progress, .table, .table tbody tr {
                                         transition: transform .28s ease, box-shadow .28s ease, opacity .32s ease, background-color .18s ease;
@@ -1170,6 +1184,10 @@
                 const filterButtons = document.querySelectorAll('[data-filter]');
                 const loansTableBody = document.querySelector('.table tbody');
                 const paginationContainer = document.querySelector('.d-flex.justify-content-center.mt-4');
+                let currentPage = 1;
+                let isLoading = false;
+                let hasNextPage = true;
+                const tableContainer = document.querySelector('.table-scroll-container');
                 const loadingSpinner = `
                     <tr class="skeleton-row">
                         <td class="py-3 ps-4">
@@ -1269,7 +1287,7 @@
                     </tr>
                 `;
 
-                function updateLoansTable(data) {
+                function updateLoansTable(data, append = false) {
                     if (!loansTableBody) {
                         console.error('loansTableBody not found');
                         return;
@@ -1374,44 +1392,22 @@
                                 </td>
                             </tr>
                         `).join('');
-                        loansTableBody.innerHTML = rows;
-                    } else {
-                        loansTableBody.innerHTML = `
-                            <tr>
-                                <td colspan="7" class="text-center py-5">
-                                    <i class="bi bi-file-earmark-x text-muted" style="font-size: 3rem;"></i>
-                                    <h5 class="mt-3 text-muted">No loans found</h5>
-                                    <p class="text-muted">Try adjusting your search or filter criteria.</p>
-                                </td>
-                            </tr>
-                        `;
-                    }
-
-                    // Update pagination
-                    if (data.pagination && data.pagination.num_pages > 1) {
-                        const paginationHtml = `
-                            <nav aria-label="Loans pagination">
-                                <ul class="pagination pagination-sm">
-                                    ${data.pagination.has_previous ? `<li class="page-item"><a class="page-link" href="#" data-page="${data.pagination.previous_page_number}">Previous</a></li>` : ''}
-                                    ${data.pagination.page_range.map(pageNum => `
-                                        <li class="page-item ${pageNum === data.pagination.page_number ? 'active' : ''}">
-                                            <a class="page-link" href="#" data-page="${pageNum}">${pageNum}</a>
-                                        </li>
-                                    `).join('')}
-                                    ${data.pagination.has_next ? `<li class="page-item"><a class="page-link" href="#" data-page="${data.pagination.next_page_number}">Next</a></li>` : ''}
-                                </ul>
-                            </nav>
-                            <div class="text-center mt-2 text-muted small">
-                                Page ${data.pagination.page_number} of ${data.pagination.num_pages} • Showing ${data.loans.length} of ${data.statistics.summary.total_loans} loans
-                            </div>
-                        `;
-                        if (paginationContainer) {
-                            paginationContainer.innerHTML = paginationHtml;
-                            paginationContainer.style.display = 'block';
+                        if (append) {
+                            loansTableBody.insertAdjacentHTML('beforeend', rows);
+                        } else {
+                            loansTableBody.innerHTML = rows;
                         }
                     } else {
-                        if (paginationContainer) {
-                            paginationContainer.style.display = 'none';
+                        if (!append) {
+                            loansTableBody.innerHTML = `
+                                <tr>
+                                    <td colspan="7" class="text-center py-5">
+                                        <i class="bi bi-file-earmark-x text-muted" style="font-size: 3rem;"></i>
+                                        <h5 class="mt-3 text-muted">No loans found</h5>
+                                        <p class="text-muted">Try adjusting your search or filter criteria.</p>
+                                    </td>
+                                </tr>
+                            `;
                         }
                     }
 
@@ -1447,12 +1443,15 @@
                     }
                 }
 
-                function fetchLoans(params = {}) {
+                function fetchLoans(params = {}, append = false) {
                     // Abort previous request if still pending
                     if (currentAbortController) {
                         currentAbortController.abort();
                     }
                     currentAbortController = new AbortController();
+
+                    if (isLoading) return;
+                    isLoading = true;
 
                     // Get current URL parameters
                     const urlParams = new URLSearchParams(window.location.search);
@@ -1468,17 +1467,20 @@
 
                     const cacheKey = urlParams.toString();
 
-                    // Check cache first
-                    if (requestCache.has(cacheKey)) {
+                    // Check cache first (only for non-append requests)
+                    if (!append && requestCache.has(cacheKey)) {
                         const cachedData = requestCache.get(cacheKey);
-                        updateLoansTable(cachedData);
+                        updateLoansTable(cachedData, append);
                         window.history.replaceState({}, '', `${window.location.pathname}?${cacheKey}`);
+                        isLoading = false;
                         return;
                     }
 
                     // Show loading state
-                    if (loansTableBody) {
+                    if (!append && loansTableBody) {
                         loansTableBody.innerHTML = loadingSpinner;
+                    } else if (append && loansTableBody) {
+                        loansTableBody.insertAdjacentHTML('beforeend', loadingSpinner);
                     }
 
                     // Make AJAX request
@@ -1497,26 +1499,46 @@
                         return response.json();
                     })
                     .then(data => {
-                        // Cache the response
-                        requestCache.set(cacheKey, data);
+                        // Cache the response (only for non-append)
+                        if (!append) {
+                            requestCache.set(cacheKey, data);
 
-                        // Limit cache size to prevent memory issues
-                        if (requestCache.size > 20) {
-                            const firstKey = requestCache.keys().next().value;
-                            requestCache.delete(firstKey);
+                            // Limit cache size to prevent memory issues
+                            if (requestCache.size > 20) {
+                                const firstKey = requestCache.keys().next().value;
+                                requestCache.delete(firstKey);
+                            }
                         }
 
-                        updateLoansTable(data);
-                        // Update URL without page reload
-                        window.history.replaceState({}, '', `${window.location.pathname}?${urlParams.toString()}`);
+                        if (append) {
+                            // Remove skeleton rows
+                            const rows = loansTableBody.querySelectorAll('tr');
+                            for (let i = 0; i < 3; i++) {
+                                if (rows[rows.length - 1 - i]) rows[rows.length - 1 - i].remove();
+                            }
+                        }
+
+                        updateLoansTable(data, append);
+                        // Update URL without page reload (only for non-append)
+                        if (!append) {
+                            window.history.replaceState({}, '', `${window.location.pathname}?${cacheKey}`);
+                        }
+
+                        if (data.pagination) {
+                            currentPage = data.pagination.page_number;
+                            hasNextPage = data.pagination.page_number < data.pagination.num_pages;
+                        }
+
+                        isLoading = false;
                     })
                     .catch(error => {
                         // Ignore abort errors (they're expected when user types quickly)
                         if (error.name === 'AbortError') {
+                            isLoading = false;
                             return;
                         }
                         console.error('Error fetching loans:', error);
-                        if (loansTableBody) {
+                        if (!append && loansTableBody) {
                             loansTableBody.innerHTML = `
                                 <tr>
                                     <td colspan="7" class="text-center py-5">
@@ -1527,6 +1549,7 @@
                                 </tr>
                             `;
                         }
+                        isLoading = false;
                     });
                 }
 
@@ -1535,7 +1558,9 @@
                     searchInput.addEventListener('input', function() {
                         clearTimeout(searchTimeout);
                         searchTimeout = setTimeout(() => {
-                            fetchLoans({ search: this.value, page: 1 });
+                            currentPage = 1;
+                            hasNextPage = true;
+                            fetchLoans({ search: this.value, page: 1 }, false);
                         }, 500); // 500ms debounce for better performance
                     });
                 }
@@ -1547,7 +1572,9 @@
                             filterButtons.forEach(btn => btn.classList.remove('active'));
                             this.classList.add('active');
                             const status = this.getAttribute('data-filter');
-                            fetchLoans({ status: status, page: 1 });
+                            currentPage = 1;
+                            hasNextPage = true;
+                            fetchLoans({ status: status, page: 1 }, false);
                         });
                     });
                 }
@@ -1581,6 +1608,9 @@
                             sortHeader.classList.add(currentSort.order === 'asc' ? 'sort-asc' : 'sort-desc');
                         }
                     }
+
+                    // Initial load
+                    fetchLoans({}, false);
                 });
 
                 // Table Sorting Functionality with AJAX
@@ -1606,13 +1636,28 @@
                         this.classList.add(currentSort.order === 'asc' ? 'sort-asc' : 'sort-desc');
 
                         // Fetch sorted data
+                        currentPage = 1;
+                        hasNextPage = true;
                         fetchLoans({
                             sort: currentSort.field,
                             order: currentSort.order,
                             page: 1
-                        });
+                        }, false);
                     });
                 });
+
+                // Infinite scroll functionality
+                let scrollTimeout;
+                if (tableContainer) {
+                    tableContainer.addEventListener('scroll', () => {
+                        clearTimeout(scrollTimeout);
+                        scrollTimeout = setTimeout(() => {
+                            if (!isLoading && hasNextPage && tableContainer.scrollTop + tableContainer.clientHeight >= tableContainer.scrollHeight - 100) {
+                                fetchLoans({ page: currentPage + 1 }, true);
+                            }
+                        }, 200); // Throttle scroll events for better performance
+                    });
+                }
                 </script>
 
                 <!-- Confirmation Modals -->
