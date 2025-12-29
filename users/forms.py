@@ -44,6 +44,7 @@ class CustomSplitPhoneNumberField(SplitPhoneNumberField):
     def prefix_field(self):
         field = super().prefix_field()
         field.widget.attrs.update({'class': 'form-control'})
+        field.initial = 'MW'
         return field
 
     def number_field(self):
@@ -105,7 +106,7 @@ class SignupStep3Form(forms.Form):
     )
 
     def clean_password(self):
-        password = self.cleaned_data.get('password')
+        password = self.cleaned_data['password']
         if len(password) < 8:
             raise ValidationError("Password must be at least 8 characters long.")
         
@@ -123,8 +124,8 @@ class SignupStep3Form(forms.Form):
         return password
 
     def clean_confirm_password(self):
-        password = self.cleaned_data.get('password')
-        confirm_password = self.cleaned_data.get('confirm_password')
+        password = self.cleaned_data['password']
+        confirm_password = self.cleaned_data['confirm_password']
         if password and confirm_password and password != confirm_password:
             raise ValidationError("Passwords do not match.")
         return confirm_password

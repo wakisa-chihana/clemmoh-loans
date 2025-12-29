@@ -55,16 +55,49 @@
         
         .password-toggle-btn:focus {
             outline: none;
-            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
-            border-radius: 0.25rem;
+            box-shadow: none;
         }
         
         .password-toggle-btn:active {
-            transform: scale(0.95);
+            transform: none;
         }
         
         .password-input-container .form-control {
             padding-right: 3rem;
+        }
+
+        /* Remove focus and active effects */
+        .btn:focus,
+        .btn:active,
+        .form-control:focus,
+        .form-select:focus {
+            box-shadow: none !important;
+            outline: none !important;
+        }
+
+        /* Remove all shadows */
+        .card,
+        .btn,
+        .form-control,
+        .form-select,
+        .progress,
+        .alert {
+            box-shadow: none !important;
+        }
+
+        .btn {
+            transition: all 2s ease;
+        }
+
+        .card {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 2s ease, transform 2s ease;
+        }
+
+        /* Hide invalid icon for password field */
+        #card-password.is-invalid {
+            background-image: none !important;
         }
 
         @media (max-width: 767px) {
@@ -135,7 +168,7 @@
                                                 <div class="password-input-container position-relative">
                                                     <input class="form-control" id="card-password" name="password" type="password" placeholder="Enter your password" required aria-describedby="passwordHelp">
                                                     <button type="button" class="password-toggle-btn position-absolute top-50 end-0 translate-middle-y me-3 btn p-0 border-0 bg-transparent" id="togglePassword" aria-label="Show password">
-                                                        <i class="bi bi-eye"></i>
+                                                        <img src="{% static 'login_static/images/icons/show.png' %}" alt="Show password" style="width: 20px; height: 20px;">
                                                     </button>
                                                 </div>
                                             </div>
@@ -192,12 +225,20 @@
     
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Fade in the card
+            document.querySelector('.card').style.opacity = '1';
+            document.querySelector('.card').style.transform = 'translateY(0)';
+
             const loginForm = document.getElementById('loginForm');
             const emailInput = document.getElementById('card-email');
             const passwordInput = document.getElementById('card-password');
             const togglePasswordBtn = document.getElementById('togglePassword');
             const submitBtn = loginForm.querySelector('button[type="submit"]');
             const rememberCheckbox = document.getElementById('card-checkbox');
+
+            // Icon URLs
+            const showIcon = '{% static "login_static/images/icons/show.png" %}';
+            const hideIcon = '{% static "login_static/images/icons/hide.png" %}';
 
             // Password visibility toggle
             togglePasswordBtn.addEventListener('click', function(e) {
@@ -206,12 +247,12 @@
                 passwordInput.type = isPassword ? 'text' : 'password';
                 
                 // Update icon and aria-label
-                const icon = this.querySelector('.bi');
+                const icon = this.querySelector('img');
                 if (isPassword) {
-                    icon.className = 'bi bi-eye-slash';
+                    icon.src = hideIcon;
                     this.setAttribute('aria-label', 'Hide password');
                 } else {
-                    icon.className = 'bi bi-eye';
+                    icon.src = showIcon;
                     this.setAttribute('aria-label', 'Show password');
                 }
             });
