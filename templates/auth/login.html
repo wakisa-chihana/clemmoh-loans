@@ -66,6 +66,14 @@
         .password-input-container .form-control {
             padding-right: 3rem;
         }
+
+        @media (max-width: 767px) {
+            .card {
+                width: 95vw;
+                margin-left: -47.5vw;
+                left: 50%;
+            }
+        }
     </style>
 </head>
 <body>
@@ -80,7 +88,7 @@
                 }
             </script>
             <div class="row min-vh-100 flex-center g-0">
-                <div class="col-lg-8 col-xxl-5 py-3 position-relative">
+                <div class="col-11 col-sm-10 col-lg-8 col-xxl-5 py-3 position-relative">
                     <img class="bg-auth-circle-shape" src="{% static 'assets/img/icons/spot-illustrations/bg-shape.png' %}" alt="" width="250">
                     <img class="bg-auth-circle-shape-2" src="{% static 'assets/img/icons/spot-illustrations/shape-1.png' %}" alt="" width="150">
                     <div class="card overflow-hidden z-1">
@@ -90,13 +98,13 @@
                                     <div class="position-relative p-4 pt-md-5 pb-md-7" data-bs-theme="light">
                                         <div class="bg-holder bg-auth-card-shape" style="background-image:url({% static 'assets/img/icons/spot-illustrations/half-circle.png' %});"></div>
                                         <div class="z-1 position-relative">
-                                            <a class="link-light mb-4 font-sans-serif fs-5 d-inline-block fw-bolder" href="{% url 'users:landing' %}"><img src="{% static 'web_files/img/clemmoh-loans-white.png' %}" alt="Clemmoh Loans" style="height: 100px;"></a>
-                                            <p class="opacity-75 text-white">With Clemmoh Quick Loans, you can focus on what matters most while our platform handles instant loan access, approvals, and repayments</p>
+                                            <a class="link-light mb-0 font-sans-serif fs-5 d-inline-block fw-bolder" href="{% url 'users:landing' %}"><img src="{% static 'web_files/img/clemmoh-loans-white.png' %}" alt="Clemmoh Loans" style="height: 100px;"></a>
+                                            <p class="opacity-75 text-white d-none d-md-block">Focus on what matters - we handle instant loans, approvals, and repayments</p>
                                         </div>
                                     </div>
-                                    <div class="mt-3 mb-4 mt-md-4 mb-md-5" data-bs-theme="light">
+                                    <div class="mt-0 mb-4 mt-md-4 mb-md-5" data-bs-theme="light">
                                         <p class="text-white">Don't have an account?<br><a class="text-decoration-underline link-light" href="{% url 'users:signup' %}">Get started!</a></p>
-                                        <p class="mb-0 mt-4 mt-md-5 fs-10 fw-semi-bold text-white opacity-75">Read our <a class="text-decoration-underline text-white" href="#!">terms</a> and <a class="text-decoration-underline text-white" href="#!">conditions</a></p>
+                                        <p class="mb-0 mt-4 mt-md-5 fs-10 fw-semi-bold text-white opacity-75 d-none d-md-block">Read our <a class="text-decoration-underline text-white" href="#!">terms</a> and <a class="text-decoration-underline text-white" href="#!">conditions</a></p>
                                     </div>
                                 </div>
                                 <div class="col-md-7 d-flex flex-center">
@@ -154,12 +162,12 @@
                                             <div class="divider-content-center">or log in with</div>
                                         </div>
                                         <div class="row g-2 mt-2">
-                                            <div class="col-sm-6">
+                                            <div class="col-6">
                                                 <a class="btn btn-outline-google-plus btn-sm d-block w-100" href="#" onclick="alert('Google login not implemented')">
                                                     <span class="fab fa-google-plus-g me-2" data-fa-transform="grow-8"></span>google
                                                 </a>
                                             </div>
-                                            <div class="col-sm-6">
+                                            <div class="col-6">
                                                 <a class="btn btn-outline-facebook btn-sm d-block w-100" href="#" onclick="alert('Facebook login not implemented')">
                                                     <span class="fab fa-facebook-square me-2" data-fa-transform="grow-8"></span>facebook
                                                 </a>

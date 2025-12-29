@@ -19,48 +19,55 @@
   [data-aos] {
     transition-duration: 1s !important;
   }
-  .avatar {
-    width: 120px !important;
-    height: 120px !important;
-  }
   .avatar img {
     width: 120px !important;
     height: 120px !important;
   }
-  .card {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    width: 100% !important;
+  /* Ensure avatar and background don't force horizontal overflow */
+  .avatar {
+    max-width: 100% !important;
+    overflow: hidden !important;
   }
-  .card-header {
-    padding: 1rem !important;
-  }
-  .card-body {
-    padding: 1rem !important;
-  }
-  img {
+  .avatar img {
     max-width: 100% !important;
     height: auto !important;
   }
-  .container {
-    padding-left: 10px !important;
-    padding-right: 10px !important;
+  /* Make header background scale and stay within viewport */
+  .card-header .bg-holder {
+    left: 0 !important;
+    right: 0 !important;
+    background-size: cover !important;
+    background-position: center !important;
   }
-  .row {
+  .card {
     margin-left: 0 !important;
     margin-right: 0 !important;
+    margin-bottom: 1rem !important;
   }
-  .col-6 {
-    padding-left: 5px !important;
-    padding-right: 5px !important;
+  /* Remove min-width from cards to prevent overflow */
+  .card {
+    min-width: auto !important;
   }
-  * {
+  /* Adjust card body padding for mobile */
+  .card-body {
+    padding: 1rem !important;
+  }
+  /* Ensure no horizontal overflow */
+  html, body, .container {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+  }
+  /* Add word wrapping for long text */
+  .card-body p, .card-body strong, .card-body h4, .card-body h5, .card-body h6 {
     word-wrap: break-word !important;
     overflow-wrap: break-word !important;
+    hyphens: auto !important;
   }
-  .bg-holder {
-    width: 100% !important;
-    height: 200px !important; /* fixed height for mobile */
+  /* Adjust button sizes for mobile */
+  .btn-sm {
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.75rem !important;
+    min-height: 2.5rem !important;
   }
 }
 </style>
@@ -125,7 +132,7 @@
                 </div>
                 <div class="card-body">
                   <div class="row">
-                    <div class="col-6">
+                    <div class="col-12 col-md-6">
                       <div class="d-flex align-items-center mb-3">
                         <i class="fas fa-calendar-alt text-info me-3 intro-icon" style="width: 20px;"></i>
                         <div>
@@ -148,7 +155,7 @@
                         </div>
                       </div>
                     </div>
-                    <div class="col-6">
+                    <div class="col-12 col-md-6">
                       <div class="d-flex align-items-center mb-3">
                         <i class="fas fa-play-circle text-primary me-3 intro-icon" style="width: 20px;"></i>
                         <div>
@@ -193,7 +200,7 @@
                   <!-- View Mode -->
                   <div id="view-mode">
                     <div class="row g-3">
-                      <div class="col-6">
+                      <div class="col-12 col-md-6">
                         <div class="d-flex align-items-center mb-3">
                           <i class="fas fa-user text-primary me-3 personal-icon" style="width: 20px;"></i>
                           <div>
@@ -209,7 +216,7 @@
                           </div>
                         </div>
                       </div>
-                      <div class="col-6">
+                      <div class="col-12 col-md-6">
                         <div class="d-flex align-items-center mb-3">
                           <i class="fas fa-phone text-success me-3 personal-icon" style="width: 20px;"></i>
                           <div>
