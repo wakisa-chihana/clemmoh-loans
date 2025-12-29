@@ -4,6 +4,66 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" rel="stylesheet">
 <link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
+<link href="{% static 'landing/assets/vendor/aos/aos.css' %}" rel="stylesheet">
+<style>
+@media (max-width: 767px) {
+  .intro-icon { width: 16px !important; }
+  .intro-small { font-size: 0.75rem !important; }
+  .intro-strong { font-size: 0.875rem !important; }
+  .personal-icon { width: 16px !important; }
+  .personal-small { font-size: 0.75rem !important; }
+  .personal-strong { font-size: 0.875rem !important; }
+  .scroll-fade-in, .scroll-slide-left, .scroll-slide-right, .scroll-scale-in, .scroll-rotate-in, .scroll-flip-in, .scroll-zoom-in, .scroll-bounce-in {
+    transition-duration: 1s !important;
+  }
+  [data-aos] {
+    transition-duration: 1s !important;
+  }
+  .avatar {
+    width: 120px !important;
+    height: 120px !important;
+  }
+  .avatar img {
+    width: 120px !important;
+    height: 120px !important;
+  }
+  .card {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+  }
+  .card-header {
+    padding: 1rem !important;
+  }
+  .card-body {
+    padding: 1rem !important;
+  }
+  img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  .container {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .row {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+  .col-6 {
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+  }
+  * {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+  }
+  .bg-holder {
+    width: 100% !important;
+    height: 200px !important; /* fixed height for mobile */
+  }
+}
+</style>
 {% block content %}
 {% csrf_token %}
 
@@ -12,7 +72,7 @@
           {% include "systems_users/includes/script.html" %}
 
           <!-- Modern Profile Cover + Header (inspired by Falcon) -->
-          <div class="card mb-3 stagger-1">
+          <div class="card mb-3 stagger-1" data-aos="fade-up">
             <div class="card-header position-relative min-vh-25 mb-7">
               <div class="bg-holder rounded-3 rounded-bottom-0" style="background-image:url('{% static "assets/img/generic/4.jpg" %}');"></div><!--/.bg-holder-->
               <div class="avatar avatar-5xl avatar-profile">
@@ -26,7 +86,7 @@
             <div class="card-body">
               <div class="row">
                 <div class="col-lg-6 scroll-slide-left">
-                  <h4 class="mb-1">Clyven Wakie {% if user_data.user.is_verified %}<img src="{% static 'web_files/img/verified_badge.png' %}" alt="Verified" class="ms-1 verified-badge scroll-zoom-in">{% endif %}</h4>
+                  <h4 class="mb-1">Clyven Wakie {% if user_data.user.is_verified %}<img src="{% static 'web_files/img/verified_badge.png' %}" alt="Verified" class="ms-1 verified-badge">{% endif %}</h4>
                   <p class="text-muted small mb-1"><i class="fas fa-user me-1"></i>clemmoh Loan User </p>
                 </div>
                 <div class="col-lg-6 scroll-slide-right">
@@ -55,71 +115,71 @@
 
 
           <!-- Profile Sections -->
-          <div class="row g-0">
+          <div class="row g-0" data-aos="fade-up">
             <div class="col-lg-8 pe-lg-2">
               <!-- Intro Section -->
-              <div class="card mb-3 stagger-2 scroll-fade-in">
+              <div class="card mb-3 stagger-2 scroll-fade-in" data-aos="fade-up">
                 <div class="card-header bg-body-tertiary d-flex align-items-center">
                   <i class="fas fa-user-circle me-2 text-primary"></i>
                   <h5 class="mb-0">Intro</h5>
                 </div>
                 <div class="card-body">
                   <div class="row">
-                    <div class="col-md-6">
+                    <div class="col-6">
                       <div class="d-flex align-items-center mb-3">
-                        <i class="fas fa-calendar-alt text-info me-3" style="width: 20px;"></i>
+                        <i class="fas fa-calendar-alt text-info me-3 intro-icon" style="width: 20px;"></i>
                         <div>
-                          <small class="text-muted d-block">Member Since</small>
-                          <strong>{{ user_data.user.date_joined|date:"M Y" }}</strong>
+                          <small class="text-muted d-block intro-small">Member Since</small>
+                          <strong class="intro-strong">{{ user_data.user.date_joined|date:"M Y" }}</strong>
                         </div>
                       </div>
                       <div class="d-flex align-items-center mb-3">
-                        <i class="fas fa-hand-holding-usd text-success me-3" style="width: 20px;"></i>
+                        <i class="fas fa-hand-holding-usd text-success me-3 intro-icon" style="width: 20px;"></i>
                         <div>
-                          <small class="text-muted d-block">Total Borrowed</small>
-                          <strong>MK {{ user_data.stats.total_borrowed|floatformat:0 }}</strong>
+                          <small class="text-muted d-block intro-small">Total Borrowed</small>
+                          <strong class="intro-strong">MK {{ user_data.stats.total_borrowed|floatformat:0 }}</strong>
                         </div>
                       </div>
                       <div class="d-flex align-items-center mb-3">
-                        <i class="fas fa-star text-warning me-3" style="width: 20px;"></i>
+                        <i class="fas fa-star text-warning me-3 intro-icon" style="width: 20px;"></i>
                         <div>
-                          <small class="text-muted d-block">Credit Score</small>
-                          <strong class="text-success">{{ user_data.user.credit_score }}</strong>
+                          <small class="text-muted d-block intro-small">Credit Score</small>
+                          <strong class="text-success intro-strong">{{ user_data.user.credit_score }}</strong>
                         </div>
                       </div>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-6">
                       <div class="d-flex align-items-center mb-3">
-                        <i class="fas fa-play-circle text-primary me-3" style="width: 20px;"></i>
+                        <i class="fas fa-play-circle text-primary me-3 intro-icon" style="width: 20px;"></i>
                         <div>
-                          <small class="text-muted d-block">Active Loans</small>
-                          <strong>{{ user_data.stats.active_loans }}</strong>
+                          <small class="text-muted d-block intro-small">Active Loans</small>
+                          <strong class="intro-strong">{{ user_data.stats.active_loans }}</strong>
                         </div>
                       </div>
                       <div class="d-flex align-items-center mb-3">
-                        <i class="fas fa-check-circle text-success me-3" style="width: 20px;"></i>
+                        <i class="fas fa-check-circle text-success me-3 intro-icon" style="width: 20px;"></i>
                         <div>
-                          <small class="text-muted d-block">Total Paid</small>
-                          <strong>MK {{ user_data.stats.total_paid|floatformat:0 }}</strong>
+                          <small class="text-muted d-block intro-small">Total Paid</small>
+                          <strong class="intro-strong">MK {{ user_data.stats.total_paid|floatformat:0 }}</strong>
                         </div>
                       </div>
                       <div class="d-flex align-items-center mb-3">
-                        <i class="fas fa-trophy text-warning me-3" style="width: 20px;"></i>
+                        <i class="fas fa-trophy text-warning me-3 intro-icon" style="width: 20px;"></i>
                         <div>
-                          <small class="text-muted d-block">Gamification Points</small>
-                          <strong class="text-warning">{{ user_data.user.gamificationPoints }}</strong>
+                          <small class="text-muted d-block intro-small">Gamification Points</small>
+                          <strong class="text-warning intro-strong">{{ user_data.user.gamificationPoints }}</strong>
                         </div>
                       </div>
                     </div>
                   </div>
                   <div class="text-center mt-3">
-                    <small class="text-muted">Dedicated loan user with excellent credit standing</small>
+                    <small class="text-muted intro-small">Dedicated loan user with excellent credit standing</small>
                   </div>
                 </div>
               </div>
 
               <!-- Personal Information Section -->
-              <div class="card mb-3 stagger-3 scroll-slide-left">
+              <div class="card mb-3 stagger-3 scroll-slide-left" data-aos="fade-up">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
                   <div class="d-flex align-items-center">
                     <i class="fas fa-id-card me-2 text-primary"></i>
@@ -133,35 +193,35 @@
                   <!-- View Mode -->
                   <div id="view-mode">
                     <div class="row g-3">
-                      <div class="col-md-6">
+                      <div class="col-6">
                         <div class="d-flex align-items-center mb-3">
-                          <i class="fas fa-user text-primary me-3" style="width: 20px;"></i>
+                          <i class="fas fa-user text-primary me-3 personal-icon" style="width: 20px;"></i>
                           <div>
-                            <small class="text-muted d-block">Full Name</small>
-                            <strong>{{ user_data.user.first_name }} {{ user_data.user.last_name }}</strong>
+                            <small class="text-muted d-block personal-small">Full Name</small>
+                            <strong class="personal-strong">{{ user_data.user.first_name }} {{ user_data.user.last_name }}</strong>
                           </div>
                         </div>
                         <div class="d-flex align-items-center mb-3">
-                          <i class="fas fa-envelope text-info me-3" style="width: 20px;"></i>
+                          <i class="fas fa-envelope text-info me-3 personal-icon" style="width: 20px;"></i>
                           <div>
-                            <small class="text-muted d-block">Email Address</small>
-                            <strong>{{ user_data.user.email }}</strong>
+                            <small class="text-muted d-block personal-small">Email Address</small>
+                            <strong class="personal-strong">{{ user_data.user.email }}</strong>
                           </div>
                         </div>
                       </div>
-                      <div class="col-md-6">
+                      <div class="col-6">
                         <div class="d-flex align-items-center mb-3">
-                          <i class="fas fa-phone text-success me-3" style="width: 20px;"></i>
+                          <i class="fas fa-phone text-success me-3 personal-icon" style="width: 20px;"></i>
                           <div>
-                            <small class="text-muted d-block">Phone Number</small>
-                            <strong>{{ user_data.user.phone_number }}</strong>
+                            <small class="text-muted d-block personal-small">Phone Number</small>
+                            <strong class="personal-strong">{{ user_data.user.phone_number }}</strong>
                           </div>
                         </div>
                         <div class="d-flex align-items-center mb-3">
-                          <i class="fas fa-shield-alt text-warning me-3" style="width: 20px;"></i>
+                          <i class="fas fa-shield-alt text-warning me-3 personal-icon" style="width: 20px;"></i>
                           <div>
-                            <small class="text-muted d-block">Account Status</small>
-                            <strong class="{% if user_data.user.is_verified %}text-success{% else %}text-warning{% endif %}">
+                            <small class="text-muted d-block personal-small">Account Status</small>
+                            <strong class="personal-strong {% if user_data.user.is_verified %}text-success{% else %}text-warning{% endif %}">
                               {% if user_data.user.is_verified %}
                                 <i class="fas fa-check-circle me-1"></i>Verified
                               {% else %}
@@ -175,14 +235,14 @@
                     <hr>
                     <div class="mb-3">
                       <div class="d-flex align-items-center mb-2">
-                        <i class="fas fa-quote-left text-muted me-2"></i>
-                        <strong>About Me</strong>
+                        <i class="fas fa-quote-left text-muted me-2 personal-icon" style="width: 20px;"></i>
+                        <strong class="personal-strong">About Me</strong>
                       </div>
                       <div class="ms-4">
                         {% if user_data.user.bio %}
-                          <p class="mb-0">{{ user_data.user.bio }}</p>
+                          <p class="mb-0 personal-strong">{{ user_data.user.bio }}</p>
                         {% else %}
-                          <em class="text-muted">No bio added yet. Click edit to tell us about yourself.</em>
+                          <em class="text-muted personal-small">No bio added yet. Click edit to tell us about yourself.</em>
                         {% endif %}
                       </div>
                     </div>
@@ -232,7 +292,7 @@
               </div>
 
               <!-- Documents Section -->
-              <div class="card mb-3 stagger-4 scroll-slide-right">
+              <div class="card mb-3 stagger-4 scroll-slide-right" data-aos="fade-up">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between">
                   <h5 class="mb-0">Documents</h5>
                   <button class="btn btn-falcon-default btn-sm scroll-zoom-in" data-bs-toggle="modal" data-bs-target="#uploadDocumentModal">
@@ -280,7 +340,7 @@
             <div class="col-lg-4 ps-lg-2">
 
               <!-- Account Status Section -->
-              <div class="card mb-3 stagger-5 scroll-scale-in">
+              <div class="card mb-3 stagger-5 scroll-scale-in" data-aos="fade-up">
                 <div class="card-header bg-body-tertiary">
                   <h5 class="mb-0">Account Status</h5>
                 </div>
@@ -327,7 +387,7 @@
               </div>
 
               <!-- Support Section -->
-              <div class="card mb-3 mb-lg-0 stagger-6 scroll-rotate-in">
+              <div class="card mb-3 mb-lg-0 stagger-6 scroll-rotate-in" data-aos="fade-up">
                 <div class="card-header bg-body-tertiary">
                   <h5 class="mb-0">Support</h5>
                 </div>
@@ -357,7 +417,7 @@
           </div>
 
           <!-- Footer -->
-          <footer class="mt-4 text-center small text-muted scroll-fade-in" style="border-top: 1px solid #e9ecef; padding-top: 1rem;">
+          <footer class="mt-4 text-center small text-muted scroll-fade-in" style="border-top: 1px solid #e9ecef; padding-top: 1rem;" data-aos="fade-up">
               Clemmoh Loans © {{ now.year }}
           </footer>
 
@@ -667,13 +727,6 @@
                                     transform: scale(1.1) rotate(5deg);
                                 }
 
-                                @media (max-width: 767.98px) {
-                                    .verified-badge {
-                                        width: 20px;
-                                        height: 20px;
-                                    }
-                                }
-
                                 @media (prefers-reduced-motion: reduce) {
                                     .card, .list-group-item, .alert, .progress-bar, .btn, .form-control, .form-select, .fas, .far, .fab, .verified-badge,
                                     .scroll-fade-in, .scroll-slide-left, .scroll-slide-right, .scroll-scale-in, .scroll-rotate-in, .scroll-bounce-in, .scroll-zoom-in, .scroll-flip-in {
@@ -681,10 +734,40 @@
                                         animation: none !important;
                                     }
                                 }
+
+                                /* Mobile adjustments for profile header card-body */
+                                @media (max-width: 767.98px) {
+                                    .card-body .row .col-lg-6 h4.mb-1 {
+                                        font-size: 1.1rem;
+                                        margin-bottom: 0.5rem;
+                                    }
+                                    .card-body .row .col-lg-6 p.text-muted.small.mb-1 {
+                                        font-size: 0.75rem;
+                                        margin-bottom: 0.5rem;
+                                    }
+                                    .card-body .row .col-lg-6 .fas {
+                                        font-size: 0.75rem;
+                                    }
+                                    .card-body .row .col-lg-6 .verified-badge {
+                                        width: 20px;
+                                        height: 20px;
+                                    }
+                                }
                                 </style>
 
                                 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
                                 <script src="https://cdn.jsdelivr.net/npm/glightbox/dist/js/glightbox.min.js"></script>
+                                <script src="{% static 'landing/assets/vendor/aos/aos.js' %}"></script>
+                <script>
+                                  AOS.init({
+                                    duration: 800,
+                                    easing: 'ease-out-cubic',
+                                    once: true,
+                                    mirror: false,
+                                    offset: 50,
+                                    delay: 100
+                                  });
+                                </script>
                 <script>
 document.addEventListener('DOMContentLoaded', function () {
     // Add loaded class to trigger CSS entrance transitions

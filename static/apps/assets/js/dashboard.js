@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (placeholder) placeholder.classList.add('d-none');
         new Chart(salesEl.getContext('2d'), {
             type: 'line',
-            data: { labels: labels, datasets: [{ label: 'Payments (MK)', data: data, borderColor: '#6610f2', backgroundColor: 'rgba(102,16,242,0.08)', tension: 0.3, fill: true }] },
+            data: { labels: labels, datasets: [{ label: 'Payments (MK)', data: data, borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,0.08)', tension: 0.3, fill: true }] },
             options: {
                 maintainAspectRatio: false,
                 plugins: {
@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (placeholder) placeholder.classList.add('d-none');
         new Chart(ordersEl.getContext('2d'), {
             type: 'bar',
-            data: { labels: labels, datasets: [{ label: 'Credit Score', data: data, backgroundColor: '#6f42c1', borderRadius: 4 }] },
+            data: { labels: labels, datasets: [{ label: 'Credit Score', data: data, backgroundColor: '#0d6efd', borderRadius: 4 }] },
             options: {
                 maintainAspectRatio: false,
                 plugins: {

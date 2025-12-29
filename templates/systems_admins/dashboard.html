@@ -9,7 +9,7 @@
           <div class="alert alert-primary border-0 d-flex align-items-center mt-2" style="background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%); border-left: 4px solid #0d6efd; border-radius: 0.5rem;" role="alert">
             <small class="mb-0 flex-1" style="font-size: 0.7rem;">Welcome <b>{% if user.is_authenticated %} {{user.first_name}} {{user.last_name}} {% endif %}</b>.</small>
           </div> 
-          <hr style="border: none; height: 3px; background: linear-gradient(90deg, #e9ecef 0%, #d1ecf1 50%, #e9ecef 100%); margin: 3rem 0; border-radius: 1.5px;"/>  
+          <hr style="border: none; height: 3px; background: linear-gradient(90deg, #e9ecef 0%, #d1ecf1 50%, #e9ecef 100%); margin: 1.5rem 0; border-radius: 1.5px;"/>  
           {% if messages %}
               <div class="messages">
                   {% for message in messages %}
