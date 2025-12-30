@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand, CommandError
+from django import background_tasks
 from loans.tasks import apply_manual_penalties_task
 from logs.utils import log_activity
 
@@ -23,24 +24,17 @@ class Command(BaseCommand):
             self.stdout.write('Applying daily penalties...')
 
             if options['sync']:
-                # Run synchronously (for testing or when Celery is not available)
+                # Run synchronously (for testing or when background tasks is not available)
                 from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
                 result = PenaltyReschedulingService.apply_daily_penalties()
                 self._process_result(result, options)
             else:
-                # Run via Celery task
-                task = apply_manual_penalties_task.delay()
-                self.stdout.write(f'Penalty application task queued with ID: {task.id}')
+                # Run via Django background task
+                task_result = apply_manual_penalties_task.enqueue()
+                self.stdout.write('Penalty application task queued successfully.')
 
-                # Wait for result (optional - for immediate feedback)
-                try:
-                    result = task.get(timeout=300)  # 5 minute timeout
-                    self._process_result(result, options)
-                except Exception as e:
-                    self.stdout.write(
-                        self.style.WARNING(f'Task queued successfully but result retrieval failed: {str(e)}')
-                    )
-                    self.stdout.write('Check Celery worker logs for task completion status.')
+                # Note: Django background tasks may not support synchronous waiting like Celery
+                # Check logs or admin interface for completion status.
 
         except Exception as e:
             self.stderr.write(

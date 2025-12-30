@@ -379,6 +379,22 @@
                   <!-- Edit Mode -->
                   <form id="edit-form" style="display: none;">
                     <div class="mb-3">
+                      <label for="edit-email" class="form-label d-flex align-items-center">
+                        <i class="fas fa-envelope text-muted me-2"></i>
+                        <strong>Email Address</strong>
+                      </label>
+                      <input type="email" class="form-control" id="edit-email" name="email" value="{{ user_data.user.email }}" placeholder="Enter your email address">
+                      <small class="text-muted">Your email address will be used for account notifications.</small>
+                    </div>
+                    <div class="mb-3">
+                      <label for="edit-phone" class="form-label d-flex align-items-center">
+                        <i class="fas fa-phone text-muted me-2"></i>
+                        <strong>Phone Number</strong>
+                      </label>
+                      <input type="tel" class="form-control" id="edit-phone" name="phone" value="{{ user_data.user.phone }}" placeholder="Enter your phone number">
+                      <small class="text-muted">Your phone number for contact purposes.</small>
+                    </div>
+                    <div class="mb-3">
                       <label for="edit-bio" class="form-label d-flex align-items-center">
                         <i class="fas fa-quote-left text-muted me-2"></i>
                         <strong>About Me</strong>
@@ -990,15 +1006,17 @@ document.addEventListener('DOMContentLoaded', function () {
                     <p class="text-muted small mb-4">Enter the 6-digit code below to complete your email change.</p>
                     
                     <div class="mb-3">
-                        <label for="code1" class="form-label">Verification Code</label>
-                        <div class="d-flex gap-2 justify-content-center">
-                            <input type="text" class="form-control text-center" id="code1" name="code1" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code2" name="code2" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code3" name="code3" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code4" name="code4" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code5" name="code5" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code6" name="code6" maxlength="1" style="width: 40px;">
-                        </div>
+                        <fieldset>
+                            <legend class="form-label">Verification Code</legend>
+                            <div class="d-flex gap-2 justify-content-center">
+                                <input type="text" class="form-control text-center" id="code1" name="code1" maxlength="1" aria-label="First digit" style="width: 40px;">
+                                <input type="text" class="form-control text-center" id="code2" name="code2" maxlength="1" aria-label="Second digit" style="width: 40px;">
+                                <input type="text" class="form-control text-center" id="code3" name="code3" maxlength="1" aria-label="Third digit" style="width: 40px;">
+                                <input type="text" class="form-control text-center" id="code4" name="code4" maxlength="1" aria-label="Fourth digit" style="width: 40px;">
+                                <input type="text" class="form-control text-center" id="code5" name="code5" maxlength="1" aria-label="Fifth digit" style="width: 40px;">
+                                <input type="text" class="form-control text-center" id="code6" name="code6" maxlength="1" aria-label="Sixth digit" style="width: 40px;">
+                            </div>
+                        </fieldset>
                     </div>
                     
                     <div class="alert alert-info" id="verificationAlert" style="display: none;">
@@ -1069,8 +1087,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-upload me-2"></i>Upload Document
+                    <button type="submit" class="btn btn-primary" name="upload_submit" id="upload_submit">
+                      <i class="bi bi-upload me-2"></i>Upload Document
                     </button>
                 </div>
             </form>
@@ -1612,6 +1630,19 @@ function saveProfile() {
                 } else {
                     bioContainer.innerHTML = '<em class="text-muted">No bio added yet. Click edit to tell us about yourself.</em>';
                 }
+            }
+
+            // Update email in header
+            const emailElement = document.querySelector('.card-body .row .col-lg-6 p i.fas.fa-envelope').parentElement;
+            if (emailElement) {
+                const newEmail = document.getElementById('edit-email').value;
+                emailElement.innerHTML = '<i class="fas fa-envelope me-1"></i>' + (newEmail || 'Not provided');
+            }
+
+            // Update phone in header
+            const phoneHeaderElement = document.querySelector('.card-body .row .col-lg-6 p i.fas.fa-phone').parentElement;
+            if (phoneHeaderElement) {
+                phoneHeaderElement.innerHTML = '<i class="fas fa-phone me-1"></i>' + (phone || 'Not provided');
             }
 
             // Switch back to view mode

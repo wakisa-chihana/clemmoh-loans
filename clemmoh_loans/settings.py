@@ -324,6 +324,13 @@ CELERY_TIMEZONE = 'UTC'
 # Create periodic tasks via Django admin or programmatically
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
+# Django 6.0 Background Tasks Configuration
+TASKS = {
+    "default": {
+        "BACKEND": "django.tasks.backends.immediate.ImmediateBackend"
+    }
+}
+
 # Logging Configuration
 LOGGING = {
     'version': 1,

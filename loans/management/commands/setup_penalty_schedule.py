@@ -1,75 +1,30 @@
 from django.core.management.base import BaseCommand
-from django_celery_beat.models import PeriodicTask, IntervalSchedule, CrontabSchedule
-import json
 
 
 class Command(BaseCommand):
-    help = 'Setup Celery Beat periodic tasks for penalty processing'
+    help = 'Setup cron job for penalty processing using Django background tasks'
 
     def handle(self, *args, **options):
-        self.stdout.write('Setting up Celery Beat periodic tasks for penalty processing...')
-
-        # Create interval schedule for every 5 hours
-        interval_5h, created = IntervalSchedule.objects.get_or_create(
-            every=5,
-            period=IntervalSchedule.HOURS,
-        )
-        if created:
-            self.stdout.write('Created 5-hour interval schedule')
-
-        # Create crontab schedule for daily at 1:00 PM
-        crontab_1pm, created = CrontabSchedule.objects.get_or_create(
-            minute='0',
-            hour='13',
-            day_of_week='*',
-            day_of_month='*',
-            month_of_year='*',
-        )
-        if created:
-            self.stdout.write('Created 1:00 PM daily crontab schedule')
-
-        # Create periodic task for every 5 hours
-        task_5h, created = PeriodicTask.objects.get_or_create(
-            name='Apply Daily Penalties (Every 5 Hours)',
-            task='loans.tasks.apply_daily_penalties_task',
-            defaults={
-                'interval': interval_5h,
-                'enabled': True,
-                'description': 'Automatically apply penalties to overdue loans every 5 hours'
-            }
-        )
-        if created:
-            self.stdout.write('Created periodic task: Apply Daily Penalties (Every 5 Hours)')
-        else:
-            # Update existing task
-            task_5h.interval = interval_5h
-            task_5h.enabled = True
-            task_5h.save()
-            self.stdout.write('Updated periodic task: Apply Daily Penalties (Every 5 Hours)')
-
-        # Create periodic task for daily at 1:00 PM
-        task_1pm, created = PeriodicTask.objects.get_or_create(
-            name='Apply Daily Penalties (Daily at 1:00 PM)',
-            task='loans.tasks.apply_daily_penalties_task',
-            defaults={
-                'crontab': crontab_1pm,
-                'enabled': True,
-                'description': 'Automatically apply penalties to overdue loans daily at 1:00 PM'
-            }
-        )
-        if created:
-            self.stdout.write('Created periodic task: Apply Daily Penalties (Daily at 1:00 PM)')
-        else:
-            # Update existing task
-            task_1pm.crontab = crontab_1pm
-            task_1pm.enabled = True
-            task_1pm.save()
-            self.stdout.write('Updated periodic task: Apply Daily Penalties (Daily at 1:00 PM)')
-
-        self.stdout.write(
-            self.style.SUCCESS(
-                'Successfully set up Celery Beat periodic tasks for penalty processing.\n'
-                'To start Celery Beat, run: celery -A clemmoh_loans beat --scheduler django_celery_beat.schedulers:DatabaseScheduler\n'
-                'To start Celery Worker, run: celery -A clemmoh_loans worker --loglevel=info'
-            )
-        )
+        self.stdout.write('Setting up cron job for penalty processing...')
+        self.stdout.write('')
+        self.stdout.write('Since Django 6.0 uses built-in background tasks instead of Celery,')
+        self.stdout.write('you need to set up a cron job to run the penalty task periodically.')
+        self.stdout.write('')
+        self.stdout.write('Add the following line to your crontab (crontab -e):')
+        self.stdout.write('')
+        self.stdout.write('# Run penalty processing daily at 01:00')
+        self.stdout.write('0 1 * * * /path/to/your/python /path/to/manage.py run_penalty_scheduler --once')
+        self.stdout.write('')
+        self.stdout.write('Or for every 5 hours:')
+        self.stdout.write('0 */5 * * * /path/to/your/python /path/to/manage.py run_penalty_scheduler --once')
+        self.stdout.write('')
+        self.stdout.write('Replace /path/to/your/python with the path to your Python executable')
+        self.stdout.write('and /path/to/manage.py with the path to your Django manage.py file.')
+        self.stdout.write('')
+        self.stdout.write('Make sure your virtual environment is activated in the cron job.')
+        self.stdout.write('')
+        self.stdout.write('For Windows Task Scheduler, create a task that runs:')
+        self.stdout.write('python manage.py run_penalty_scheduler --once')
+        self.stdout.write('at the desired schedule.')
+        self.stdout.write('')
+        self.stdout.write(self.style.SUCCESS('Cron job setup instructions provided above.'))

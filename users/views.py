@@ -1056,9 +1056,9 @@ def admin_penalty_processing(request):
                 grace_period_days_str = request.POST.get('grace_period_days', '').strip()
                 grace_period_days = int(grace_period_days_str) if grace_period_days_str.isdigit() else None
 
-                # Execute penalty processing asynchronously via Celery
+                # Execute penalty processing asynchronously via Django background tasks
                 from loans.tasks import apply_manual_penalties_task
-                task = apply_manual_penalties_task.delay(
+                apply_manual_penalties_task.enqueue(
                     loan_ids=loan_ids,
                     processing_date=processing_date,
                     apply_penalties=apply_penalties,

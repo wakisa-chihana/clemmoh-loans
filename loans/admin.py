@@ -14,127 +14,24 @@ from messaging.services.messaging_service import MessagingService
 @staff_member_required
 def penalty_scheduler_api(request):
     """API endpoint to get penalty scheduler information."""
-    from django_celery_beat.models import PeriodicTask, CrontabSchedule
     from django.utils import timezone
     from django.http import JsonResponse
 
     try:
-        # Find the penalty processing task
-        task = PeriodicTask.objects.filter(
-            task='loans.tasks.apply_daily_penalties_task'
-        ).first()
-
-        if task and task.enabled:
-            # Get the schedule
-            schedule = task.schedule
-            if hasattr(schedule, 'minute') and hasattr(schedule, 'hour'):
-                # It's a CrontabSchedule
-                now = timezone.now()
-
-                next_run = None
-                schedule_type = "unknown"
-
-                # Try to determine schedule type from crontab
-                if schedule.hour == '13' and schedule.minute == '0':
-                    # Daily at 1:00 PM
-                    schedule_type = "daily at 13:00"
-                    today_1pm = now.replace(hour=13, minute=0, second=0, microsecond=0)
-                    if now < today_1pm:
-                        next_run = today_1pm
-                    else:
-                        next_run = today_1pm + timezone.timedelta(days=1)
-                elif schedule.minute == '*/300' or '300' in str(schedule.minute):
-                    # Every 5 hours
-                    schedule_type = "5-hour intervals"
-                    # Calculate next 5-hour interval
-                    current_hour = now.hour
-                    next_5hour = ((current_hour // 5) + 1) * 5
-                    if next_5hour >= 24:
-                        next_5hour = 0
-                        next_run = now.replace(hour=next_5hour, minute=0, second=0, microsecond=0) + timezone.timedelta(days=1)
-                    else:
-                        next_run = now.replace(hour=next_5hour, minute=0, second=0, microsecond=0)
-                else:
-                    # Fallback to interval calculation
-                    schedule_type = "interval-based"
-                    if hasattr(task, 'interval'):
-                        interval = task.interval
-                        if interval:
-                            last_run = task.last_run_at or task.date_changed
-                            if last_run:
-                                next_run = last_run + interval
-                                while next_run <= now:
-                                    next_run = next_run + interval
-
-                if next_run:
-                    time_until = next_run - now
-                    seconds_until = int(time_until.total_seconds())
-
-                    return JsonResponse({
-                        'next_run_time': next_run.isoformat(),
-                        'time_until_next_run_seconds': max(0, seconds_until),
-                        'schedule_type': schedule_type,
-                        'current_time': now.isoformat(),
-                        'task_enabled': True
-                    })
-
-        # Fallback to hardcoded schedule if task not found or disabled
-        now = timezone.now()
-        current_hour = now.hour
-        current_minute = now.minute
-
-        # Find next 5-hour interval (00:00, 05:00, 10:00, 15:00, 20:00)
-        next_5hour = ((current_hour // 5) + 1) * 5
-        next_date = now
-
-        if next_5hour >= 24:
-            next_5hour = 0
-            next_date = now + timezone.timedelta(days=1)
-
-        next_run_time = next_date.replace(hour=next_5hour, minute=0, second=0, microsecond=0)
-
-        # Also check if it's time for daily 1:00 PM run
-        today_1pm = now.replace(hour=13, minute=0, second=0, microsecond=0)
-        if now < today_1pm:
-            daily_run = today_1pm
-        else:
-            daily_run = today_1pm + timezone.timedelta(days=1)
-
-        # Use the earlier of the two
-        if daily_run < next_run_time:
-            next_run_time = daily_run
-            schedule_type = "5-hour intervals + daily at 13:00"
-        else:
-            schedule_type = "5-hour intervals + daily at 13:00"
-
-        time_until = next_run_time - now
-        seconds_until = int(time_until.total_seconds())
-
+        # Since we use Django background tasks with cron scheduling
         return JsonResponse({
-            'next_run_time': next_run_time.isoformat(),
-            'time_until_next_run_seconds': max(0, seconds_until),
-            'schedule_type': schedule_type,
-            'current_time': now.isoformat(),
-            'task_enabled': task.enabled if task else False
+            'scheduler_type': 'cron',
+            'message': 'Penalty processing is scheduled via cron job or Windows Task Scheduler.',
+            'next_run': 'Check your cron configuration or Task Scheduler for next run time.',
+            'enabled': True,
+            'current_time': timezone.now().isoformat()
         })
 
     except Exception as e:
-        # Complete fallback
-        now = timezone.now()
-        next_run_time = now.replace(hour=13, minute=0, second=0, microsecond=0)
-        if now >= next_run_time:
-            next_run_time = next_run_time + timezone.timedelta(days=1)
-
-        time_until = next_run_time - now
-        seconds_until = int(time_until.total_seconds())
-
         return JsonResponse({
-            'next_run_time': next_run_time.isoformat(),
-            'time_until_next_run_seconds': max(0, seconds_until),
-            'schedule_type': "fallback - daily at 13:00",
-            'current_time': now.isoformat(),
-            'error': str(e)
-        })
+            'error': str(e),
+            'scheduler_type': 'unknown'
+        }, status=500)
 
 
 @staff_member_required
@@ -638,127 +535,24 @@ from logs.utils import log_activity
 @staff_member_required
 def penalty_scheduler_api(request):
     """API endpoint to get penalty scheduler information."""
-    from django_celery_beat.models import PeriodicTask, CrontabSchedule
     from django.utils import timezone
     from django.http import JsonResponse
 
     try:
-        # Find the penalty processing task
-        task = PeriodicTask.objects.filter(
-            task='loans.tasks.apply_daily_penalties_task'
-        ).first()
-
-        if task and task.enabled:
-            # Get the schedule
-            schedule = task.schedule
-            if hasattr(schedule, 'minute') and hasattr(schedule, 'hour'):
-                # It's a CrontabSchedule
-                now = timezone.now()
-
-                next_run = None
-                schedule_type = "unknown"
-
-                # Try to determine schedule type from crontab
-                if schedule.hour == '13' and schedule.minute == '0':
-                    # Daily at 1:00 PM
-                    schedule_type = "daily at 13:00"
-                    today_1pm = now.replace(hour=13, minute=0, second=0, microsecond=0)
-                    if now < today_1pm:
-                        next_run = today_1pm
-                    else:
-                        next_run = today_1pm + timezone.timedelta(days=1)
-                elif schedule.minute == '*/300' or '300' in str(schedule.minute):
-                    # Every 5 hours
-                    schedule_type = "5-hour intervals"
-                    # Calculate next 5-hour interval
-                    current_hour = now.hour
-                    next_5hour = ((current_hour // 5) + 1) * 5
-                    if next_5hour >= 24:
-                        next_5hour = 0
-                        next_run = now.replace(hour=next_5hour, minute=0, second=0, microsecond=0) + timezone.timedelta(days=1)
-                    else:
-                        next_run = now.replace(hour=next_5hour, minute=0, second=0, microsecond=0)
-                else:
-                    # Fallback to interval calculation
-                    schedule_type = "interval-based"
-                    if hasattr(task, 'interval'):
-                        interval = task.interval
-                        if interval:
-                            last_run = task.last_run_at or task.date_changed
-                            if last_run:
-                                next_run = last_run + interval
-                                while next_run <= now:
-                                    next_run = next_run + interval
-
-                if next_run:
-                    time_until = next_run - now
-                    seconds_until = int(time_until.total_seconds())
-
-                    return JsonResponse({
-                        'next_run_time': next_run.isoformat(),
-                        'time_until_next_run_seconds': max(0, seconds_until),
-                        'schedule_type': schedule_type,
-                        'current_time': now.isoformat(),
-                        'task_enabled': True
-                    })
-
-        # Fallback to hardcoded schedule if task not found or disabled
-        now = timezone.now()
-        current_hour = now.hour
-        current_minute = now.minute
-
-        # Find next 5-hour interval (00:00, 05:00, 10:00, 15:00, 20:00)
-        next_5hour = ((current_hour // 5) + 1) * 5
-        next_date = now
-
-        if next_5hour >= 24:
-            next_5hour = 0
-            next_date = now + timezone.timedelta(days=1)
-
-        next_run_time = next_date.replace(hour=next_5hour, minute=0, second=0, microsecond=0)
-
-        # Also check if it's time for daily 1:00 PM run
-        today_1pm = now.replace(hour=13, minute=0, second=0, microsecond=0)
-        if now < today_1pm:
-            daily_run = today_1pm
-        else:
-            daily_run = today_1pm + timezone.timedelta(days=1)
-
-        # Use the earlier of the two
-        if daily_run < next_run_time:
-            next_run_time = daily_run
-            schedule_type = "5-hour intervals + daily at 13:00"
-        else:
-            schedule_type = "5-hour intervals + daily at 13:00"
-
-        time_until = next_run_time - now
-        seconds_until = int(time_until.total_seconds())
-
+        # Since we use Django background tasks with cron scheduling
         return JsonResponse({
-            'next_run_time': next_run_time.isoformat(),
-            'time_until_next_run_seconds': max(0, seconds_until),
-            'schedule_type': schedule_type,
-            'current_time': now.isoformat(),
-            'task_enabled': task.enabled if task else False
+            'scheduler_type': 'cron',
+            'message': 'Penalty processing is scheduled via cron job or Windows Task Scheduler.',
+            'next_run': 'Check your cron configuration or Task Scheduler for next run time.',
+            'enabled': True,
+            'current_time': timezone.now().isoformat()
         })
 
     except Exception as e:
-        # Complete fallback
-        now = timezone.now()
-        next_run_time = now.replace(hour=13, minute=0, second=0, microsecond=0)
-        if now >= next_run_time:
-            next_run_time = next_run_time + timezone.timedelta(days=1)
-
-        time_until = next_run_time - now
-        seconds_until = int(time_until.total_seconds())
-
         return JsonResponse({
-            'next_run_time': next_run_time.isoformat(),
-            'time_until_next_run_seconds': max(0, seconds_until),
-            'schedule_type': "fallback - daily at 13:00",
-            'current_time': now.isoformat(),
-            'error': str(e)
-        })
+            'error': str(e),
+            'scheduler_type': 'unknown'
+        }, status=500)
 
 
 @method_decorator(staff_member_required, name='dispatch')

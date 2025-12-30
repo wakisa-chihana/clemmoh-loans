@@ -1,4 +1,4 @@
-from celery import shared_task
+from django.tasks import task
 from django.utils import timezone
 from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
 from logs.utils import log_activity
@@ -7,11 +7,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-@shared_task(bind=True, max_retries=3)
-def apply_daily_penalties_task(self):
+@task
+def apply_daily_penalties_task():
     """
-    Celery task to apply daily penalties to overdue loans.
-    Runs automatically via Celery Beat schedule.
+    Django background task to apply daily penalties to overdue loans.
+    Runs automatically via scheduler.
     """
     try:
         logger.info("Starting scheduled penalty application task")
@@ -19,10 +19,9 @@ def apply_daily_penalties_task(self):
         # Log the automated execution
         log_activity(
             action='automated_penalty_execution',
-            description='Automated penalty processing executed via Celery Beat',
+            description='Automated penalty processing executed via Django background tasks',
             metadata={
-                'scheduler': 'celery_beat',
-                'task_id': self.request.id,
+                'scheduler': 'django_background',
                 'timestamp': timezone.now().isoformat()
             }
         )
@@ -41,8 +40,7 @@ def apply_daily_penalties_task(self):
             action='automated_penalty_completed',
             description=f'Automated penalty run completed: {penalties_count} penalties, {reschedulings_count} reschedulings, {success_rate:.1f}% success',
             metadata={
-                'scheduler': 'celery_beat',
-                'task_id': self.request.id,
+                'scheduler': 'django_background',
                 'penalties_applied': penalties_count,
                 'reschedulings_triggered': reschedulings_count,
                 'success_rate': success_rate,
@@ -70,26 +68,18 @@ def apply_daily_penalties_task(self):
             action='automated_penalty_error',
             description=f'Automated penalty processing failed: {str(exc)}',
             metadata={
-                'scheduler': 'celery_beat',
-                'task_id': self.request.id,
+                'scheduler': 'django_background',
                 'error': str(exc),
-                'error_type': type(exc).__name__,
-                'retry_count': self.request.retries
+                'error_type': type(exc).__name__
             }
         )
 
-        # Retry with exponential backoff
-        if self.request.retries < self.max_retries:
-            countdown = 60 * (2 ** self.request.retries)  # 1min, 2min, 4min
-            logger.info(f"Retrying penalty task in {countdown} seconds (attempt {self.request.retries + 1}/{self.max_retries + 1})")
-            raise self.retry(countdown=countdown, exc=exc)
-
-        # Max retries exceeded
+        # Re-raise the exception
         raise exc
 
 
-@shared_task(bind=True)
-def apply_manual_penalties_task(self, loan_ids=None, processing_date=None, apply_penalties=True,
+@task
+def apply_manual_penalties_task(loan_ids=None, processing_date=None, apply_penalties=True,
                                trigger_rescheduling=True, max_penalty_days=None,
                                grace_period_days=None, force_processing=False, user_id=None):
     """
@@ -112,10 +102,9 @@ def apply_manual_penalties_task(self, loan_ids=None, processing_date=None, apply
         # Log the manual execution
         log_activity(
             action='manual_penalty_execution_async',
-            description=f'Manual penalty processing executed via Celery (user: {user.email if user else "system"})',
+            description=f'Manual penalty processing executed via Django background tasks (user: {user.email if user else "system"})',
             user=user,
             metadata={
-                'task_id': self.request.id,
                 'user_id': user_id,
                 'loan_ids': loan_ids,
                 'processing_date': str(processing_date) if processing_date else None,
@@ -150,7 +139,6 @@ def apply_manual_penalties_task(self, loan_ids=None, processing_date=None, apply
             description=f'Manual penalty run completed: {penalties_count} penalties, {reschedulings_count} reschedulings, {success_rate:.1f}% success',
             user=user,
             metadata={
-                'task_id': self.request.id,
                 'user_id': user_id,
                 'penalties_applied': penalties_count,
                 'reschedulings_triggered': reschedulings_count,
@@ -182,7 +170,6 @@ def apply_manual_penalties_task(self, loan_ids=None, processing_date=None, apply
             action='manual_penalty_error_async',
             description=f'Manual penalty processing failed: {str(exc)}',
             metadata={
-                'task_id': self.request.id,
                 'user_id': user_id,
                 'error': str(exc),
                 'error_type': type(exc).__name__

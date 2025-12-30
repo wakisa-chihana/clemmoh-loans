@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand, CommandError
+from django.core import background_tasks
 from django.utils import timezone
 from loans.tasks import apply_daily_penalties_task
 from logs.utils import log_activity
@@ -152,19 +153,11 @@ class Command(BaseCommand):
                 reschedulings_count = len(result['reschedulings_triggered'])
                 success_rate = result.get('success_rate', 100)
             else:
-                # Run via Celery task
-                task = apply_daily_penalties_task.delay()
-                self.stdout.write(f'  Task queued with ID: {task.id}')
-
-                # Wait for result
-                try:
-                    result = task.get(timeout=300)  # 5 minute timeout
-                    penalties_count = result.get('penalties_applied', 0)
-                    reschedulings_count = result.get('reschedulings_triggered', 0)
-                    success_rate = result.get('success_rate', 100)
-                except Exception as e:
-                    self.stdout.write(f'  Task execution failed: {str(e)}')
-                    return
+                # Run via Django background task
+                apply_daily_penalties_task.enqueue()
+                self.stdout.write('  Task queued successfully.')
+                # Note: Cannot wait for result with Django background tasks
+                return
 
             # Log results
             log_activity(

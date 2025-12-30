@@ -1,70 +1,70 @@
 # Penalty Processing — Setup & Scheduling Guide
 
-This document explains how to configure the automated penalty and rescheduling processes used by Clemmoh Loans. It describes how to set scheduling (Celery Beat / django-celery-beat), how to edit penalty/rescheduling/grace-period settings in the database, and how to test and validate changes. Save this file as `Docs/penalty_setup.md` in the repository.
+This document explains how to configure the automated penalty and rescheduling processes used by Clemmoh Loans. It describes how to set scheduling using Django's built-in background tasks framework, how to edit penalty/rescheduling/grace-period settings in the database, and how to test and validate changes. Save this file as `Docs/penalty_setup.md` in the repository.
 
 ---
 
 ## 1) Overview
 
 The system uses a service `PenaltyReschedulingService.apply_daily_penalties()` which is executed either:
-- Automatically by a Celery periodic task (recommended) — configured via `django-celery-beat` (PeriodicTask) or
-- Manually via the admin UI which launches an async Celery task (`apply_manual_penalties_task`) or a sync API call.
+- Automatically by Django's background tasks framework scheduled via cron job or Windows Task Scheduler (recommended)
+- Manually via the admin UI which launches an async Django background task (`apply_manual_penalties_task`) or a sync API call.
 
-The UI shows a countdown to the next automatic run. To ensure the UI countdown reflects the real schedule, the scheduler endpoint reads django-celery-beat's `PeriodicTask` when present.
+The UI shows information about the scheduling method. Since Django 6.0's background tasks don't provide real-time scheduling information like Celery Beat, the scheduler endpoint returns information about the cron-based scheduling.
 
 ---
 
-## 2) Scheduling with django-celery-beat (recommended)
+## 2) Scheduling with Django Background Tasks (recommended)
 
 Prerequisites:
-- `django-celery-beat` is already in `requirements.txt` and installed (see `requirements.txt`).
-- You must be running a Celery worker and Celery Beat process that reads the database scheduler.
+- Django 6.0 or later with built-in background tasks framework.
+- A cron job or Windows Task Scheduler configured to run the penalty processing command periodically.
 
 To configure:
-1. Start your Django admin and navigate to `Periodic tasks` (provided by `django_celery_beat`).
-2. Create or edit a `PeriodicTask` with the following attributes:
-   - `name`: e.g. `apply_daily_penalties (production)`
-   - `task`: the task path, e.g. `loans.tasks.apply_daily_penalties_task` or any string that includes `apply_daily_penalties`
-   - `enabled`: checked
-   - Choose either a `Crontab schedule` or an `Interval schedule` (see examples below).
-   - (Optional) Add `args`/`kwargs` if you call a wrapper task and want to pass parameters.
+1. Set up a cron job (Linux/Mac) or Windows Task Scheduler task to run the Django management command periodically.
+2. The command to run is: `python manage.py run_penalty_scheduler --once`
 
-3. Save the PeriodicTask. Celery Beat (when running with `DatabaseScheduler`) will pick it up.
+### Setting up cron job (Linux/Mac)
 
-Examples:
-- Interval schedule — every 24 hours
-  - Interval: `every=24`, `period=hours` — this runs every 24 hours from last run time.
-- Crontab schedule — daily at 01:00
-  - Crontab: `minute=0`, `hour=1`, `day_of_week=*`, `day_of_month=*`, `month_of_year=*`
+Add the following line to your crontab (run `crontab -e`):
 
-### Setting exact time (how to pick the time in Django admin)
+```bash
+# Run penalty processing daily at 01:00
+0 1 * * * /path/to/your/python /path/to/manage.py run_penalty_scheduler --once
+```
 
-When we say "set the schedule in Django admin", that is the authoritative source for automatic processing time. Use these concrete steps to set the exact time the automatic processing runs:
+Or for every 5 hours:
+```bash
+0 */5 * * * /path/to/your/python /path/to/manage.py run_penalty_scheduler --once
+```
 
-1. In Django admin go to **Periodic tasks** → **Add Periodic task** (or edit an existing one).
-2. Give the task a clear `name` and set `task` to `loans.tasks.apply_daily_penalties_task` (or your equivalent helper task).
-3. Choose **Crontab schedule** if you want the task to run at a specific clock time (recommended for exact daily times):
-  - To run daily at 13:00 (1 PM): set `minute=0`, `hour=13`, `day_of_week=*`, `day_of_month=*`, `month_of_year=*`.
-  - To run every weekday at 02:30: set `minute=30`, `hour=2`, `day_of_week=1-5`, `day_of_month=*`, `month_of_year=*`.
-4. Choose **Interval schedule** if you want a fixed period between runs (e.g., every 5 hours):
-  - Create an Interval: `every=5`, `period=hours` and attach it to the PeriodicTask.
-  - Note: an interval schedule runs `period` seconds after the *last run time*.
-5. Ensure `enabled` is checked and save the PeriodicTask.
+Replace `/path/to/your/python` with the path to your Python executable and `/path/to/manage.py` with the path to your Django manage.py file.
 
-Notes:
-- The scheduler API and the admin UI both use `PeriodicTask` as the authoritative schedule when one exists. If you configure the schedule in admin, the UI countdown will match this schedule.
-- If you edit the `PeriodicTask` to change the time, Celery Beat will pick up the change; the UI may take a short moment to refresh the next-run calculation.
-- For precise cron-like expressions or complex schedules, consider using a Crontab schedule and (optionally) `croniter` on the server for robust next-run calculations.
+Make sure your virtual environment is activated in the cron job.
 
-Important notes:
-- The API `GET /system-admin/api/penalty-scheduler/` now prefers `PeriodicTask` schedules to compute the next run time. If a PeriodicTask is found it will be used.
-- If no PeriodicTask exists, a fallback heuristic (5-hour intervals + daily 13:00) will be used.
+### Setting up Windows Task Scheduler
+
+1. Open Task Scheduler
+2. Create a new task
+3. Set the trigger to run daily at your desired time (or every 5 hours)
+4. Set the action to run: `python manage.py run_penalty_scheduler --once`
+5. Make sure the working directory is set to your Django project root
+6. Configure the task to run with the virtual environment activated
+
+### Setting exact time
+
+Choose the schedule that fits your business needs:
+- Daily at 01:00 (1 AM): Good for overnight processing
+- Every 5 hours: More frequent processing throughout the day
+- Custom schedule: Adjust the cron expression or Task Scheduler timing as needed
+
+The system will automatically process penalties according to the cron schedule you set up.
 
 ---
 
 ## 3) Manual scheduling via `manage.py` (one-off runs)
 
-You can run the service directly for testing (synchronous, not using Celery):
+You can run the service directly for testing (synchronous, not using background tasks):
 
 ```powershell
 # From project root (Windows PowerShell)
@@ -72,16 +72,13 @@ You can run the service directly for testing (synchronous, not using Celery):
 python manage.py shell -c "from loans.services.penalty_rescheduling_service import PenaltyReschedulingService; print(PenaltyReschedulingService.apply_daily_penalties())"
 ```
 
-To run a Celery manual task asynchronously (example):
+To run a Django background task asynchronously (example):
 
 ```powershell
-# Start worker in one terminal
-celery -A clemmoh_loans worker -l info
-# Start beat in another terminal (database scheduler recommended)
-celery -A clemmoh_loans beat -l info -S django
 # From Django shell or a view, dispatch the task
+from django.core import background_tasks
 from loans.tasks import apply_manual_penalties_task
-apply_manual_penalties_task.delay(user_id=1)
+background_tasks.run(apply_manual_penalties_task, user_id=1)
 ```
 
 ---
@@ -121,25 +118,25 @@ Notes:
 3. Update `GracePeriodConfiguration` and `ReschedulingConfiguration` if needed.
 4. Confirm the API and UI reflect the changes:
    - `GET /system-admin/api/penalty-stats/` — returns summary stats and `last_automatic_run` info.
-   - `GET /system-admin/api/penalty-scheduler/` — returns `next_run_time` computed from PeriodicTask if present.
+   - `GET /system-admin/api/penalty-scheduler/` — returns scheduling information for cron-based execution.
    - Admin UI (`/system-admin/penalty-processing/`) displays the current penalty schedule and will update after processing completes.
 
 ---
 
-## 6) How the UI countdown and status map to the real scheduler
+## 6) How the UI status maps to the scheduler
 
-- The front-end fetches `/system-admin/api/penalty-scheduler/` to determine the next run time. That endpoint now reads `django-celery-beat` `PeriodicTask` schedules when present.
-- If you use `PeriodicTask` in the admin, the UI countdown will reflect the DB-configured schedule.
-- If you instead rely on a crontab outside of `django-celery-beat` (system cron or cloud scheduler), update `PeriodicTask` accordingly or the UI will fallback to the heuristic.
+- The front-end fetches `/system-admin/api/penalty-scheduler/` to determine scheduling information. That endpoint now returns information about cron-based scheduling.
+- The UI will show that penalties are scheduled via cron job or Task Scheduler.
+- Check your cron configuration or Task Scheduler for the exact next run time.
 
 ---
 
 ## 7) Testing and validation
 
-1. Create/modify `PeriodicTask` in admin and save.
-2. Visit the admin penalty UI (`/system-admin/penalty-processing/`) — the countdown should reflect `next_run_time` reported by the scheduler API.
+1. Set up your cron job or Task Scheduler task.
+2. Visit the admin penalty UI (`/system-admin/penalty-processing/`) — the status should show cron-based scheduling.
 3. Trigger a manual run via the UI and verify:
-   - The UI shows the processing card (live polling of task status if async), and
+   - The UI shows the processing status, and
    - After completion, the UI refreshes stats and logs (`/system-admin/api/penalty-stats/`, `/system-admin/api/penalty-logs/`).
 4. Check `ActivityLog` entries in admin to confirm `automated_penalty_execution` and `automated_penalty_completed` events.
 
@@ -161,15 +158,14 @@ Then modify the scheduler API to import `croniter.croniter` and compute `next_ti
 
 ## 9) Troubleshooting
 
-- If the UI shows an incorrect countdown:
-  - Confirm `PeriodicTask` exists and is enabled; ensure the `task` value includes `apply_daily_penalties` or update the API filter.
-  - Verify Celery Beat is running with the DB scheduler: `celery -A clemmoh_loans beat -l info -S django`.
-  - Check `PeriodicTask.last_run_at` in admin; if it's null, cron-based next-run computation uses `now` as baseline.
+- If the UI shows incorrect scheduling information:
+  - Check that your cron job or Task Scheduler is configured correctly.
+  - Verify the management command `run_penalty_scheduler --once` works when run manually.
 
 - If tasks do not execute:
-  - Confirm Celery worker is running and connected to the broker (Redis by default in settings).
-  - Check Celery logs for exceptions.
-  - Ensure `django_celery_beat` migrations were applied and `PeriodicTask` model exists.
+  - Check cron logs (Linux/Mac) or Task Scheduler history (Windows) for execution errors.
+  - Ensure the virtual environment is properly activated in the scheduled task.
+  - Verify the paths to python and manage.py are correct in your cron job/Task Scheduler.
 
 ---
 

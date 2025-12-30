@@ -2,13 +2,13 @@
 
 ## Penalty Processing System
 
-The application uses Celery + Celery Beat for automated penalty processing of overdue loans.
+The application uses Django 6.0's built-in background tasks framework for automated penalty processing of overdue loans, scheduled via cron jobs or Windows Task Scheduler.
 
 ### Setup
 
 1. Install dependencies:
 ```bash
-pip install celery django-celery-beat django-celery-results
+pip install -r requirements.txt
 ```
 
 2. Run migrations:
@@ -16,27 +16,19 @@ pip install celery django-celery-beat django-celery-results
 python manage.py migrate
 ```
 
-3. Set up periodic tasks:
+3. Set up cron job for periodic tasks:
 ```bash
 python manage.py setup_penalty_schedule
 ```
 
 ### Running the System
 
-1. Start Redis (required for Celery):
+1. Start Django development server:
 ```bash
-redis-server
+python manage.py runserver
 ```
 
-2. Start Celery Worker:
-```bash
-celery -A clemmoh_loans worker --loglevel=info
-```
-
-3. Start Celery Beat Scheduler:
-```bash
-celery -A clemmoh_loans beat --scheduler django_celery_beat.schedulers:DatabaseScheduler
-```
+2. Set up cron job or Windows Task Scheduler to run penalty processing periodically (see setup_penalty_schedule command output for instructions).
 
 ### Manual Penalty Processing
 
@@ -49,12 +41,10 @@ python manage.py apply_penalties --sync
 
 ### Schedule
 
-Penalties are automatically applied:
-- Every 5 hours
-- Daily at 1:00 PM
+Penalties are automatically applied according to your cron job or Task Scheduler configuration.
 
 ### Monitoring
 
-- View task status in Django admin under "Periodic Tasks"
-- Check Celery logs for execution details
-- Monitor task results in "Task Results" section
+- Check cron logs or Task Scheduler history for execution details
+- Monitor background task execution through Django logs
+- View penalty processing results in the admin interface
