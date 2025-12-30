@@ -75,6 +75,43 @@
         .alert {
             font-size: 0.8rem;
         }
+
+        /* Remove focus and active effects */
+        .btn:focus,
+        .btn:active,
+        .form-control:focus,
+        .form-select:focus {
+            box-shadow: none !important;
+            outline: none !important;
+        }
+
+        /* Remove all shadows */
+        .card,
+        .btn,
+        .form-control,
+        .form-select,
+        .progress,
+        .alert {
+            box-shadow: none !important;
+        }
+
+        .btn {
+            transition: all 3.5s ease-in-out;
+        }
+
+        .card {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 3.5s ease-in-out, transform 3.5s ease-in-out;
+        }
+
+        @media (max-width: 767px) {
+            .card {
+                width: 95vw;
+                margin-left: -47.5vw;
+                left: 50%;
+            }
+        }
     </style>
 </head>
 <body>
@@ -205,6 +242,10 @@
     
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Fade in the card
+            document.querySelector('.card').style.opacity = '1';
+            document.querySelector('.card').style.transform = 'translateY(0)';
+
             const verificationForm = document.getElementById('verificationForm');
             const codeInputs = document.querySelectorAll('.code-input');
             const verifyBtn = document.getElementById('verifyBtn');

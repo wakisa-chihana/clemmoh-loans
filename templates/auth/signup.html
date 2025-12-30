@@ -300,20 +300,14 @@
             }
         }
 
-        /* Subtle background for country code selector */
-        #id_phone_0 {
-            background-color: #f8f9fa;
-            border-top-left-radius: 0.375rem;
-            border-bottom-left-radius: 0.375rem;
-            flex: 0 0 120px;
-            font-size: 0.75rem;
+        .btn {
+            transition: all 2.5s ease-in-out;
         }
 
-        #id_phone_1 {
-            border-top-right-radius: 0.375rem;
-            border-bottom-right-radius: 0.375rem;
-            flex: 1;
-            font-size: 0.75rem;
+        .card {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 2.5s ease-in-out, transform 2.5s ease-in-out;
         }
     </style>
 </head>
@@ -511,6 +505,10 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Fade in the card
+            document.querySelector('.card').style.opacity = '1';
+            document.querySelector('.card').style.transform = 'translateY(0)';
+
             const registerForm = document.getElementById('registerForm');
             let registrationEmail = '';
             

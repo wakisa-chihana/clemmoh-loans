@@ -322,6 +322,16 @@
             text-decoration: underline;
         }
 
+        .btn {
+            transition: all 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .lock-card {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 2s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
         /* Mobile Responsiveness */
         @media (max-width: 768px) {
             .lock-container {
@@ -492,6 +502,9 @@
 
     <script>
         $(document).ready(function() {
+            // Fade in the card
+            $('.lock-card').css('opacity', '1').css('transform', 'translateY(0)');
+
             // Countdown timer functionality
             {% if unlock_time %}
             const unlockTime = new Date("{{ unlock_time|date:'c' }}").getTime();

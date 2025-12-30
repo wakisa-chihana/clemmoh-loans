@@ -53,21 +53,142 @@
     padding: 1rem !important;
   }
   /* Ensure no horizontal overflow */
-  html, body, .container {
+  html, body, .container, .container-fluid {
     overflow-x: hidden !important;
     max-width: 100vw !important;
+    width: 100% !important;
   }
   /* Add word wrapping for long text */
-  .card-body p, .card-body strong, .card-body h4, .card-body h5, .card-body h6 {
+  .card-body p, .card-body strong, .card-body h4, .card-body h5, .card-body h6,
+  .card-body div, .card-body span, .card-body em {
     word-wrap: break-word !important;
     overflow-wrap: break-word !important;
     hyphens: auto !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
   }
   /* Adjust button sizes for mobile */
   .btn-sm {
     padding: 0.5rem 0.75rem !important;
     font-size: 0.75rem !important;
     min-height: 2.5rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  /* Ensure all text elements don't overflow */
+  .text-muted, .small, .fs-10, .fs--1, .fs--2 {
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+    max-width: 100% !important;
+  }
+  /* Fix modal dialogs for mobile */
+  .modal-dialog {
+    margin: 0.5rem !important;
+    max-width: calc(100vw - 1rem) !important;
+    width: calc(100vw - 1rem) !important;
+  }
+  .modal-content {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  .modal-xl .modal-dialog {
+    max-width: calc(100vw - 1rem) !important;
+    width: calc(100vw - 1rem) !important;
+  }
+  /* Fix form inputs on mobile */
+  .form-control, .form-select {
+    max-width: 100% !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  /* Ensure table cells don't overflow */
+  .table td, .table th {
+    word-break: break-word !important;
+    max-width: 100% !important;
+  }
+  /* Fix avatar profile positioning */
+  .avatar-profile {
+    position: relative !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    margin-bottom: 1rem !important;
+  }
+  /* Ensure card headers don't overflow */
+  .card-header {
+    flex-wrap: wrap !important;
+    word-break: break-word !important;
+  }
+  .card-header h5, .card-header h6 {
+    word-break: break-word !important;
+    max-width: 100% !important;
+  }
+  /* Fix flex layouts for mobile */
+  .d-flex {
+    flex-wrap: wrap !important;
+  }
+  .d-flex.align-items-center {
+    align-items: flex-start !important;
+  }
+  /* Ensure icons don't cause overflow */
+  .fas, .far, .fab, .bi {
+    flex-shrink: 0 !important;
+  }
+  /* Fix toast notifications */
+  .toast-container {
+    max-width: calc(100vw - 1rem) !important;
+    width: calc(100vw - 1rem) !important;
+    left: 0.5rem !important;
+    right: 0.5rem !important;
+  }
+  .toast {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  /* Ensure no element exceeds viewport width */
+  * {
+    max-width: 100vw !important;
+    box-sizing: border-box !important;
+  }
+  /* Fix specific layout issues */
+  .row.g-3 .col-12, .row.g-3 .col-md-6 {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+  /* Ensure proper spacing in personal info section */
+  .d-flex.align-items-center.mb-3 {
+    margin-bottom: 1rem !important;
+    word-break: break-word !important;
+  }
+  .d-flex.align-items-center.mb-3 div {
+    min-width: 0 !important;
+    flex: 1 !important;
+  }
+  /* Fix footer */
+  footer {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    word-break: break-word !important;
+  }
+  /* Ensure proper image scaling */
+  img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  /* Fix verification code inputs */
+  .d-flex.gap-2.justify-content-center input {
+    flex: 1 !important;
+    max-width: 40px !important;
+    min-width: 30px !important;
+  }
+  /* Ensure buttons in flex containers don't overflow */
+  .d-flex.gap-2 {
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+  }
+  .d-flex.gap-2 .btn {
+    flex: 1 !important;
+    min-width: 120px !important;
   }
 }
 </style>
@@ -221,7 +342,7 @@
                           <i class="fas fa-phone text-success me-3 personal-icon" style="width: 20px;"></i>
                           <div>
                             <small class="text-muted d-block personal-small">Phone Number</small>
-                            <strong class="personal-strong">{{ user_data.user.phone_number }}</strong>
+                            <strong class="personal-strong">{{ user_data.user.phone|default:"Not provided" }}</strong>
                           </div>
                         </div>
                         <div class="d-flex align-items-center mb-3">
@@ -257,27 +378,6 @@
 
                   <!-- Edit Mode -->
                   <form id="edit-form" style="display: none;">
-                    <div class="row g-3">
-                      <div class="col-md-6">
-                        <div class="mb-3">
-                          <label for="edit-phone" class="form-label d-flex align-items-center">
-                            <i class="fas fa-phone text-success me-2"></i>
-                            <strong>Phone Number</strong>
-                          </label>
-                          <input type="tel" class="form-control" id="edit-phone" name="phone" value="{{ user_data.user.phone_number }}" placeholder="Enter your phone number">
-                        </div>
-                      </div>
-                      <div class="col-md-6">
-                        <div class="mb-3">
-                          <label for="edit-email" class="form-label d-flex align-items-center">
-                            <i class="fas fa-envelope text-info me-2"></i>
-                            <strong>Email Address</strong>
-                          </label>
-                          <input type="email" class="form-control" id="edit-email" name="email" value="{{ user_data.user.email }}" placeholder="Enter your email" readonly>
-                          <small class="text-muted">Email changes require verification</small>
-                        </div>
-                      </div>
-                    </div>
                     <div class="mb-3">
                       <label for="edit-bio" class="form-label d-flex align-items-center">
                         <i class="fas fa-quote-left text-muted me-2"></i>
@@ -849,11 +949,11 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="modal-body">
                 <div class="mb-3">
                     <label for="currentEmail" class="form-label">Current Email</label>
-                    <input type="email" class="form-control" id="currentEmail" value="{{ user_data.user.email }}" readonly>
+                    <input type="email" class="form-control" id="currentEmail" name="current_email" value="{{ user_data.user.email }}" readonly>
                 </div>
                 <div class="mb-3">
                     <label for="newEmail" class="form-label">New Email Address</label>
-                    <input type="email" class="form-control" id="newEmail" placeholder="Enter your new email address" required>
+                    <input type="email" class="form-control" id="newEmail" name="new_email" placeholder="Enter your new email address" required>
                     <div class="form-text">A verification code will be sent to this email address.</div>
                 </div>
                 <div class="alert alert-info">
@@ -890,14 +990,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     <p class="text-muted small mb-4">Enter the 6-digit code below to complete your email change.</p>
                     
                     <div class="mb-3">
-                        <label for="verificationCode" class="form-label">Verification Code</label>
+                        <label for="code1" class="form-label">Verification Code</label>
                         <div class="d-flex gap-2 justify-content-center">
-                            <input type="text" class="form-control text-center" id="code1" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code2" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code3" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code4" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code5" maxlength="1" style="width: 40px;">
-                            <input type="text" class="form-control text-center" id="code6" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code1" name="code1" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code2" name="code2" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code3" name="code3" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code4" name="code4" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code5" name="code5" maxlength="1" style="width: 40px;">
+                            <input type="text" class="form-control text-center" id="code6" name="code6" maxlength="1" style="width: 40px;">
                         </div>
                     </div>
                     
@@ -986,8 +1086,8 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label">Subject</label>
-                    <select class="form-select" id="support_subject">
+                    <label for="support_subject" class="form-label">Subject</label>
+                    <select class="form-select" id="support_subject" name="subject">
                         <option>General Inquiry</option>
                         <option>Technical Issue</option>
                         <option>Loan Application</option>
@@ -998,7 +1098,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
                 <div class="mb-3">
                     <label for="support_message" class="form-label">Message</label>
-                    <textarea class="form-control" id="support_message" rows="4" 
+                    <textarea class="form-control" id="support_message" name="message" rows="4" 
                               placeholder="Describe your issue or question..."></textarea>
                 </div>
                 <div class="alert alert-info">
