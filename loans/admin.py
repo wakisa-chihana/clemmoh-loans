@@ -568,6 +568,19 @@ class PenaltyProcessingView(View):
         if 'penalty_results' in request.session:
             del request.session['penalty_results']
 
+        # Get recent penalty executions from activity logs
+        from logs.models import ActivityLog
+        recent_executions = ActivityLog.objects.filter(
+            action__in=[
+                'automated_penalty_execution',
+                'automated_penalty_completed',
+                'automated_penalty_error',
+                'manual_penalty_execution',
+                'manual_penalty_completed',
+                'manual_penalty_error'
+            ]
+        ).order_by('-created_at')[:20]  # Last 20 executions
+
         context = {
             'title': 'Manual Penalty Processing',
             'opts': {
@@ -579,6 +592,7 @@ class PenaltyProcessingView(View):
             'has_permission': request.user.is_staff,
             'site_header': 'Clemmoh Loans Administration',
             'site_title': 'Clemmoh Loans',
+            'recent_executions': recent_executions,
         }
         return render(request, 'admin/loans/penalty_processing.html', context)
 
@@ -654,6 +668,70 @@ class PenaltyProcessingView(View):
                 )
 
         return redirect('admin:penalty_processing')
+
+
+from django.views.generic import ListView
+from django.contrib.admin.views.decorators import staff_member_required
+from django.utils.decorators import method_decorator
+from logs.models import ActivityLog
+
+
+@method_decorator(staff_member_required, name='dispatch')
+class PenaltyExecutionHistoryView(ListView):
+    """
+    Admin view to display all penalty execution history.
+    """
+    model = ActivityLog
+    template_name = 'admin/loans/penalty_execution_history.html'
+    context_object_name = 'executions'
+    paginate_by = 50
+
+    def get_queryset(self):
+        queryset = ActivityLog.objects.filter(
+            action__in=[
+                'automated_penalty_execution',
+                'automated_penalty_completed',
+                'automated_penalty_error',
+                'manual_penalty_execution',
+                'manual_penalty_completed',
+                'manual_penalty_error',
+                'penalty_batch_summary',
+                'penalty_process_completed',
+                'penalty_config_loaded',
+                'penalty_validation_completed'
+            ]
+        ).order_by('-created_at')
+
+        # Apply filters
+        action_filter = self.request.GET.get('action')
+        if action_filter:
+            queryset = queryset.filter(action=action_filter)
+
+        date_from = self.request.GET.get('date_from')
+        if date_from:
+            queryset = queryset.filter(created_at__date__gte=date_from)
+
+        date_to = self.request.GET.get('date_to')
+        if date_to:
+            queryset = queryset.filter(created_at__date__lte=date_to)
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'title': 'Penalty Execution History',
+            'opts': {
+                'app_label': 'loans',
+                'model_name': 'penaltyexecutionhistory',
+                'verbose_name': 'Penalty Execution History',
+                'verbose_name_plural': 'Penalty Execution History',
+            },
+            'has_permission': self.request.user.is_staff,
+            'site_header': 'Clemmoh Loans Administration',
+            'site_title': 'Clemmoh Loans',
+        })
+        return context
 
 
 # Create a custom admin site for penalty processing
