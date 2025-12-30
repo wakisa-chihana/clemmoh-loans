@@ -44,6 +44,7 @@ class CustomSplitPhoneNumberField(SplitPhoneNumberField):
     def prefix_field(self):
         field = super().prefix_field()
         field.widget.attrs.update({'class': 'form-control'})
+        field.widget.empty_label = None
         field.initial = 'MW'
         return field
 
