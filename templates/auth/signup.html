@@ -84,7 +84,8 @@
         .toast-container {
             position: fixed;
             top: 20px;
-            right: 20px;
+            left: 50%;
+            transform: translateX(-50%);
             z-index: 9999;
         }
         
@@ -328,27 +329,27 @@
                 }
             </script>
             <div class="row min-vh-100 flex-center g-0">
-                <div class="col-lg-8 col-xxl-5 py-2 position-relative">
+                <div class="col-11 col-sm-10 col-lg-8 col-xxl-5 py-3 position-relative">
                     <img class="bg-auth-circle-shape" src="{% static 'assets/img/icons/spot-illustrations/bg-shape.png' %}" alt="" width="250">
                     <img class="bg-auth-circle-shape-2" src="{% static 'assets/img/icons/spot-illustrations/shape-1.png' %}" alt="" width="150">
                     <div class="card overflow-hidden z-1">
                         <div class="card-body p-0">
                             <div class="row g-0 h-100">
                                 <div class="col-md-5 text-center bg-card-gradient">
-                                    <div class="position-relative p-2 pt-md-3 pb-md-5" data-bs-theme="light">
+                                    <div class="position-relative p-4 pt-md-5 pb-md-7" data-bs-theme="light">
                                         <div class="bg-holder bg-auth-card-shape" style="background-image:url({% static 'assets/img/icons/spot-illustrations/half-circle.png' %});"></div>
                                         <div class="z-1 position-relative">
                                             <a class="link-light mb-0 font-sans-serif fs-5 d-inline-block fw-bolder" href="{% url 'users:landing' %}"><img src="{% static 'web_files/img/clemmoh-loans-white.png' %}" alt="Clemmoh Loans" style="height: 100px;"></a>
                                             <p class="opacity-75 text-white d-none d-md-block">Focus on what matters - we handle instant loans, approvals, and repayments</p>
                                         </div>
                                     </div>
-                                    <div class="mt-2 mb-3 mt-md-3 mb-md-4" data-bs-theme="light">
+                                    <div class="mt-0 mb-4 mt-md-4 mb-md-5" data-bs-theme="light">
                                         <p class="pt-2 text-white">Have an account?<br><a class="btn btn-outline-light mt-2 px-4" href="{% url 'users:login' %}">Log In</a></p>
                                     </div>
                                 </div>
                                 <div class="col-md-7 d-flex flex-center">
-                                    <div class="p-2 p-md-3 flex-grow-1">
-                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div class="p-4 p-md-5 flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
                                             <h3 class="mb-0">Register</h3>
                                             <div class="step-indicator">
                                                 <span class="step-counter">Step <span id="current-step">1</span> of 3</span>
@@ -356,7 +357,7 @@
                                         </div>
                                         
                                         <!-- Progress Bar -->
-                                        <div class="progress mb-3" style="height: 4px;">
+                                        <div class="progress mb-2" style="height: 4px;">
                                             <div class="progress-bar bg-primary" role="progressbar" id="progress-bar" style="width: 33.33%" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100"></div>
                                         </div>
 
@@ -379,18 +380,18 @@
 
                                             <!-- Step 1: Personal Information -->
                                             <div class="step-content" id="step-1">
-                                                <h5 class="mb-3 text-primary">Personal Information</h5>
+                                                <h5 class="mb-2 text-primary">Personal Information</h5>
                                                 <div class="row">
-                                                    <div class="col-md-6 mb-2">
+                                                    <div class="col-md-6 mb-1">
                                                         <label class="form-label" for="card-first-name">First Name</label>
                                                         <input class="form-control" type="text" autocomplete="given-name" id="card-first-name" name="first_name" required>
                                                     </div>
-                                                    <div class="col-md-6 mb-2">
+                                                    <div class="col-md-6 mb-1">
                                                         <label class="form-label" for="card-last-name">Last Name</label>
                                                         <input class="form-control" type="text" autocomplete="family-name" id="card-last-name" name="last_name" required>
                                                     </div>
                                                 </div>
-                                                <div class="mb-2">
+                                                <div class="mb-1">
                                                     <label class="form-label" for="card-email">Email address</label>
                                                     <input class="form-control" type="email" autocomplete="email" id="card-email" name="email" required>
                                                 </div>
@@ -398,8 +399,8 @@
 
                                             <!-- Step 2: Contact & ID -->
                                             <div class="step-content d-none" id="step-2">
-                                                <h5 class="mb-3 text-primary">Contact & Identification</h5>
-                                                    <div class="mb-2">
+                                                <h5 class="mb-2 text-primary">Contact & Identification</h5>
+                                                    <div class="mb-1">
                                                         <label class="form-label" for="id_phone_0">Phone Number</label>
                                                         <div class="input-group">
                                                             {{ step2_form.phone }}
@@ -410,7 +411,7 @@
                                                             </div>
                                                         {% endif %}
                                                     </div>
-                                                <div class="mb-2">
+                                                <div class="mb-1">
                                                     <label class="form-label" for="card-national-id">National ID</label>
                                                     <input class="form-control" type="text" id="card-national-id" name="national_id" required>
                                                 </div>
@@ -418,9 +419,9 @@
 
                                             <!-- Step 3: Security -->
                                             <div class="step-content d-none" id="step-3">
-                                                <h5 class="mb-3 text-primary">Account Security</h5>
+                                                <h5 class="mb-2 text-primary">Account Security</h5>
                                                 <div class="row gx-2">
-                                                    <div class="mb-2 col-sm-6">
+                                                    <div class="mb-1 col-sm-6">
                                                         <label class="form-label" for="card-password">Password</label>
                                                         <div class="password-input-container">
                                                             <input class="form-control" type="password" autocomplete="new-password" id="card-password" name="password" required>
@@ -428,7 +429,7 @@
                                                                 <img src="{% static 'login_static/images/icons/show.png' %}" alt="Show password" style="width: 20px; height: 20px;">
                                                             </button>
                                                         </div>
-                                                        <div class="password-strength mt-2" id="passwordStrength">
+                                                        <div class="password-strength mt-1" id="passwordStrength">
                                                             <div class="progress" style="height: 4px;">
                                                                 <div class="progress-bar" id="strengthBar" style="width: 0%"></div>
                                                             </div>
@@ -438,7 +439,7 @@
                                                             Password must be at least 8 characters with uppercase, lowercase, number, and special character.
                                                         </div>
                                                     </div>
-                                                    <div class="mb-2 col-sm-6">
+                                                    <div class="mb-1 col-sm-6">
                                                         <label class="form-label" for="card-confirm-password">Confirm Password</label>
                                                         <div class="password-input-container">
                                                             <input class="form-control" type="password" autocomplete="new-password" id="card-confirm-password" name="confirm_password" required>
@@ -449,14 +450,14 @@
                                                         <div class="form-text" id="confirmPasswordHelp"></div>
                                                     </div>
                                                 </div>
-                                                <div class="form-check mb-2">
+                                                <div class="form-check mb-1">
                                                     <input class="form-check-input" type="checkbox" id="card-register-checkbox" name="terms" required>
                                                     <label class="form-label" for="card-register-checkbox">I accept the <a href="#!">terms</a> and <a class="white-space-nowrap" href="#!">privacy policy</a></label>
                                                 </div>
                                             </div>
 
                                             <!-- Navigation Buttons -->
-                                            <div class="d-flex justify-content-between mt-3">
+                                            <div class="d-flex justify-content-between mt-2">
                                                 <button type="button" class="btn btn-outline-secondary d-none" id="prev-btn">
                                                     <i class="fas fa-arrow-left me-2"></i>Previous
                                                 </button>
@@ -469,11 +470,11 @@
                                                 </button>
                                             </div>
                                         </form>
-                                        <div class="position-relative mt-3">
+                                        <div class="position-relative mt-2">
                                             <hr>
                                             <div class="divider-content-center">or register with</div>
                                         </div>
-                                        <div class="row g-2 mt-2">
+                                        <div class="row g-1 mt-1">
                                             <div class="col-sm-6">
                                                 <a class="btn btn-outline-google-plus btn-sm d-block w-100" href="#" onclick="alert('Google registration not implemented')">
                                                     <span class="fab fa-google-plus-g me-2" data-fa-transform="grow-8"></span>google
