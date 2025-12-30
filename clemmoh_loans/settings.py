@@ -70,8 +70,6 @@ INSTALLED_APPS += [
 # Third-party apps
 INSTALLED_APPS += [
     'django_countries',
-    'django_celery_beat',
-    'django_celery_results',
     # 'django_ratelimit',  # TODO: Enable in production with proper Redis setup
 ]
 
@@ -189,6 +187,15 @@ DATABASES = {
         'HOST': os.getenv('DATABASE_HOST', 'localhost'),
         'PORT': os.getenv('DATABASE_PORT', '5432'),
     }
+}
+
+
+# Django 6.0 Background Tasks Configuration
+# https://docs.djangoproject.com/en/6.0/ref/tasks/
+TASKS = {
+    'default': {
+        'BACKEND': 'django.tasks.backends.immediate.ImmediateBackend',  # Synchronous execution for reliability
+    },
 }
 
 

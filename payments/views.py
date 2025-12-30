@@ -237,12 +237,15 @@ def api_initiate_payment(request):
         # Schedule immediate verification attempts (will handle when payment is actually made)
         try:
             from .tasks import verify_payment_task
+            from django.utils import timezone
+            from datetime import timedelta
+            
             # Schedule first check after 30 seconds
-            verify_payment_task.apply_async(args=[tx_ref], countdown=30)  # type: ignore[attr-defined]
+            verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=30))
             # Schedule backup checks at 2, 5, and 10 minutes
-            verify_payment_task.apply_async(args=[tx_ref], countdown=120)  # type: ignore[attr-defined]
-            verify_payment_task.apply_async(args=[tx_ref], countdown=300)  # type: ignore[attr-defined]
-            verify_payment_task.apply_async(args=[tx_ref], countdown=600)  # type: ignore[attr-defined]
+            verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=120))
+            verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=300))
+            verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=600))
             logger.info(f"Scheduled automatic verification checks for {tx_ref}")
         except Exception as task_error:
             logger.warning(f"Could not schedule verification tasks: {task_error}")
@@ -463,13 +466,15 @@ def paychangu_webhook(request):
                 if webhook.verification_attempts < 5 and 'permanent' not in message.lower():
                     try:
                         from .tasks import verify_payment_task
+                        from django.utils import timezone
+                        from datetime import timedelta
                         
                         # Progressive retry schedule for better success rate
                         retry_delays = [60, 120, 300, 600, 1200]  # 1min, 2min, 5min, 10min, 20min
                         delay = retry_delays[min(webhook.verification_attempts, 4)]
                         
                         # Schedule automatic retry
-                        verify_payment_task.apply_async(args=[tx_ref], countdown=delay)  # type: ignore[attr-defined]
+                        verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=delay))
                         logger.info(f"🔄 AUTO-RETRY SCHEDULED: Attempt {webhook.verification_attempts + 1}/5 in {delay}s for {tx_ref}")
                         logger.info(f"   Reason: Loan uncleared, PayChangu payment needs verification")
                     except Exception as task_error:

@@ -1,198 +1,59 @@
+{% extends "landing/base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
 
-<head>
-  <meta charset="utf-8">
-  <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>Clemmoh | Loans</title>
-  <meta name="description" content="">
-  <meta name="keywords" content="">
+{% block title %}Clemmoh | Loans{% endblock %}
 
-  <!-- Favicons -->
-  <!-- Provide multiple sizes so browsers can pick a larger icon when available -->
-  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'web_files/img/clemo-loans-logo.png' %}">
-  <link rel="icon" type="image/png" sizes="64x64" href="{% static 'web_files/img/clemo-loans-logo.png' %}">
-  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'web_files/img/clemo-loans-logo.png' %}" type="image/png">
-  <link rel="shortcut icon" href="{% static 'web_files/img/clemo-loans-logo.png' %}" type="image/png">
-  <meta name="msapplication-TileImage" content="{% static 'web_files/img/clemo-loans-logo.png' %}">
+{% block body_attrs %} class="index-page"{% endblock %}
 
-  <!-- Fonts -->
-  <link href="https://fonts.googleapis.com" rel="preconnect">
-  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Nunito:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+{% block extra_head %}
+<style>
+:root {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #0d6efd;
+  --bs-btn-border-color: #0d6efd;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #0b5ed7;
+  --bs-btn-hover-border-color: #0a58ca;
+  --bs-btn-focus-shadow-rgb: 49, 132, 253;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #0a58ca;
+  --bs-btn-active-border-color: #0a53be;
+  --bs-btn-active-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.125);
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #0d6efd;
+  --bs-btn-disabled-border-color: #0d6efd;
+}
 
-  <!-- Vendor CSS Files -->
-  <link href="{% static 'landing/assets/vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
-  <link href="{% static 'landing/assets/vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
-  <link href="{% static 'landing/assets/vendor/aos/aos.css' %}" rel="stylesheet">
-  <link href="{% static 'landing/assets/vendor/glightbox/css/glightbox.min.css' %}" rel="stylesheet">
-  <link href="{% static 'landing/assets/vendor/swiper/swiper-bundle.min.css' %}" rel="stylesheet">
+.color-blue, .color-orange, .color-green, .color-pink {
+  color: #0d6efd !important;
+}
 
-  <!-- Main CSS File -->
-  <link href="{% static 'landing/assets/css/main.css' %}" rel="stylesheet">
+.bi {
+  color: #0d6efd !important;
+}
 
-  <style>
-    .btn-primary {
-      background-color: white !important;
-      color: #0d6efd !important;
-      border: 1px solid #0d6efd !important;
-    }
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      transition: all 0.3s ease;
-      background-color: #0d6efd !important;
-      color: white !important;
-    }
-    .btn-getstarted, .btn-get-started {
-      background-color: #0d6efd !important;
-      color: white !important;
-    }
-    .btn-getstarted:hover, .btn-get-started:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      transition: all 0.3s ease;
-      background-color: #0056b3 !important;
-    }
-    .navmenu .dropdown ul {
-      position: fixed !important;
-      z-index: 2147483647 !important;
-      background-color: white !important;
-      border: 1px solid #ddd !important;
-      border-radius: 4px !important;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
-      min-width: 200px !important;
-      display: none !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      will-change: transform, opacity, left, top;
-    }
-    .navmenu .dropdown:hover ul {
-      display: block !important;
-    }
-    .navmenu .listing-dropdown ul {
-      position: fixed !important;
-      z-index: 2147483647 !important;
-      background-color: white !important;
-      border: 1px solid #ddd !important;
-      border-radius: 4px !important;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
-      min-width: 200px !important;
-      display: none !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      will-change: transform, opacity, left, top;
-    }
-    .navmenu .listing-dropdown:hover ul {
-      display: block !important;
-    }
-    .index-page.scrolled .header {
-      --background-color: rgba(255, 255, 255, 0.6) !important;
-      backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
-    }
-  </style>
+.btn .bi {
+  color: #fff !important;
+}
 
-  <!-- =======================================================
-  * Template Name: FlexStart
-  * Template URL: https://bootstrapmade.com/flexstart-bootstrap-startup-template/
-  * Updated: Nov 01 2024 with Bootstrap v5.3.3
-  * Author: BootstrapMade.com
-  * License: https://bootstrapmade.com/license/
-  ======================================================== -->
-</head>
+/* Make login text blue */
+a[href*="login"] span {
+  color: #012970 !important;
+}
+/* Make login text white on hover */
+a[href*="login"]:hover span {
+  color: #fff !important;
+}
+</style>
+{% endblock %}
 
-<body class="index-page">
+{% block content %}
 
-  <header id="header" class="header d-flex align-items-center fixed-top">
-    <div class="container-fluid container-xl position-relative d-flex align-items-center">
-
-      <a href="/" class="logo d-flex align-items-center me-auto">
-        <!-- Logo image -->
-        <img src="{% static 'landing/assets/img/logo.png' %}" alt="Clemmoh logo">
-        <h1 class="sitename">Clemmoh</h1>
-      </a>
-
-      <nav id="navmenu" class="navmenu me-3">
-        <ul>
-          <li><a href="#hero" class="active">Home<br></a></li>
-          <li><a href="#about">About</a></li>
-          <li><a href="#services">Services</a></li>
-          <li><a href="#portfolio">Portfolio</a></li>
-          <li><a href="#team">Team</a></li>
-          <li><a href="blog.html">Blog</a></li>
-          <li class="dropdown"><a href="#"><span>Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
-            <ul>
-              <li><a href="#">Dropdown 1</a></li>
-              <li class="dropdown"><a href="#"><span>Deep Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
-                <ul>
-                  <li><a href="#">Deep Dropdown 1</a></li>
-                  <li><a href="#">Deep Dropdown 2</a></li>
-                  <li><a href="#">Deep Dropdown 3</a></li>
-                  <li><a href="#">Deep Dropdown 4</a></li>
-                  <li><a href="#">Deep Dropdown 5</a></li>
-                </ul>
-              </li>
-              <li><a href="#">Dropdown 2</a></li>
-              <li><a href="#">Dropdown 3</a></li>
-              <li><a href="#">Dropdown 4</a></li>
-            </ul>
-          </li>
-          <li class="listing-dropdown"><a href="#"><span>Listing Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
-            <ul>
-              <li>
-                <a href="#">Column 1 link 1</a>
-                <a href="#">Column 1 link 2</a>
-                <a href="#">Column 1 link 3</a>
-              </li>
-              <li>
-                <a href="#">Column 2 link 1</a>
-                <a href="#">Column 2 link 2</a>
-                <a href="#">Column 3 link 3</a>
-              </li>
-              <li>
-                <a href="#">Column 3 link 1</a>
-                <a href="#">Column 3 link 2</a>
-                <a href="#">Column 3 link 3</a>
-              </li>
-              <li>
-                <a href="#">Column 4 link 1</a>
-                <a href="#">Column 4 link 2</a>
-                <a href="#">Column 4 link 3</a>
-              </li>
-              <li>
-                <a href="#">Column 5 link 1</a>
-                <a href="#">Column 5 link 2</a>
-                <a href="#">Column 5 link 3</a>
-              </li>
-            </ul>
-          </li>
-          
-          <li class="d-md-none"><a class="btn btn-primary btn-sm fw-semi-bold d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:login' %}" aria-label="Login"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i><span>Login</span></a></li>
-          <li class="d-md-none"><a class="btn btn-primary btn-sm fw-semi-bold btn-getstarted d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:signup' %}" aria-label="Get Started"><span>Get Started</span><i class="bi bi-arrow-right ms-1"></i></a></li>
-        </ul>
-        <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
-      </nav>
-
-      <div class="header-buttons d-none d-md-flex align-items-center ms-auto">
-        <a class="btn btn-primary btn-sm fw-semi-bold me-0 d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:login' %}" aria-label="Login">
-          <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>
-          <span>Login</span>
-        </a>
-        <a class="btn btn-primary btn-sm fw-semi-bold btn-getstarted flex-md-shrink-0 d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:signup' %}"  aria-label="Get Started">
-          <span>Get Started</span>
-          <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-        </a>
-      </div>
-
-    </div>
-  </header>
 
   <main class="main">
 
     <!-- Hero Section -->
-    <section id="hero" class="hero section">
+    <section id="hero" class="hero section" style="min-height: 100vh;">
 
       <div class="container">
         <div class="row gy-4">
@@ -200,7 +61,7 @@
             <h1 data-aos="fade-up">Quick loans, flexible terms, your convenience first</h1>
             <p data-aos="fade-up" data-aos-delay="100">Clemmoh | Loans Reliable weekly loans with rates that suit your schedule</p>
             <div class="d-flex flex-column flex-md-row" data-aos="fade-up" data-aos-delay="200">
-              <a href="{% url 'users:signup' %}" class="btn-get-started">Get Started <i class="bi bi-arrow-right"></i></a>
+              <a href="{% url 'users:signup' %}" class="btn btn-primary btn-lg fw-semi-bold" style="border-radius: 0.25rem;">Get Started <i class="bi bi-arrow-right"></i></a>
             </div>
           </div>
           <div class="col-lg-6 order-1 order-lg-2 hero-img" data-aos="zoom-out">
@@ -225,7 +86,7 @@
                 At Clemmoh Loans, we are committed to providing accessible and flexible loan options tailored to meet your personal and business needs. With a focus on transparency, quick approvals, and competitive rates, we help you achieve your goals without the hassle.
               </p>
               <div class="text-center text-lg-start">
-                <a href="#" class="btn-read-more d-inline-flex align-items-center justify-content-center align-self-center">
+                <a href="#" class="btn btn-primary btn-lg fw-semi-bold d-inline-flex align-items-center justify-content-center align-self-center">
                   <span>Read More</span>
                   <i class="bi bi-arrow-right"></i>
                 </a>
@@ -304,7 +165,7 @@
 
           <div class="col-lg-3 col-md-6">
             <div class="stats-item d-flex align-items-center w-100 h-100">
-              <i class="bi bi-journal-richtext color-orange flex-shrink-0" style="color: #ee6c20;"></i>
+              <i class="bi bi-journal-richtext color-orange flex-shrink-0" style="color: #0d6efd;"></i>
               <div>
                 <span data-purecounter-start="0" data-purecounter-end="850" data-purecounter-duration="1" class="purecounter"></span>
                 <p>Loans Approved</p>
@@ -314,7 +175,7 @@
 
           <div class="col-lg-3 col-md-6">
             <div class="stats-item d-flex align-items-center w-100 h-100">
-              <i class="bi bi-headset color-green flex-shrink-0" style="color: #15be56;"></i>
+              <i class="bi bi-headset color-green flex-shrink-0" style="color: #0d6efd;"></i>
               <div>
                 <span data-purecounter-start="0" data-purecounter-end="5000" data-purecounter-duration="1" class="purecounter"></span>
                 <p>Hours Of Support</p>
@@ -324,7 +185,7 @@
 
           <div class="col-lg-3 col-md-6">
             <div class="stats-item d-flex align-items-center w-100 h-100">
-              <i class="bi bi-people color-pink flex-shrink-0" style="color: #bb0852;"></i>
+              <i class="bi bi-people color-pink flex-shrink-0" style="color: #0d6efd;"></i>
               <div>
                 <span data-purecounter-start="0" data-purecounter-end="25" data-purecounter-duration="1" class="purecounter"></span>
                 <p>Expert Staff</p>
@@ -573,7 +434,7 @@
               <h3 style="color: #20c997;">Basic Loan</h3>
               <div class="price"><sup>$</sup>500<span> - $5,000</span></div>
               <div class="icon">
-                <i class="bi bi-box" style="color: #20c997;"></i>
+                <i class="bi bi-box" style="color: #0d6efd;"></i>
               </div>
               <ul>
                 <li>Up to 12 months</li>
@@ -592,7 +453,7 @@
               <h3 style="color: #0dcaf0;">Standard Loan</h3>
               <div class="price"><sup>$</sup>5,000<span> - $20,000</span></div>
               <div class="icon">
-                <i class="bi bi-send" style="color: #0dcaf0;"></i>
+                <i class="bi bi-send" style="color: #0d6efd;"></i>
               </div>
               <ul>
                 <li>Up to 24 months</li>
@@ -610,7 +471,7 @@
               <h3 style="color: #fd7e14;">Premium Loan</h3>
               <div class="price"><sup>$</sup>20,000<span> - $50,000</span></div>
               <div class="icon">
-                <i class="bi bi-airplane" style="color: #fd7e14;"></i>
+                <i class="bi bi-airplane" style="color: #0d6efd;"></i>
               </div>
               <ul>
                 <li>Up to 36 months</li>
@@ -1358,7 +1219,8 @@
           </div>
 
           <div class="col-lg-6">
-            <form action="forms/contact.php" method="post" class="php-email-form" data-aos="fade-up" data-aos-delay="200">
+            <form action="{% url 'users:contact' %}" method="post" class="php-email-form" data-aos="fade-up" data-aos-delay="200">
+              {% csrf_token %}
               <div class="row gy-4">
 
                 <div class="col-md-6">
@@ -1382,7 +1244,7 @@
                   <div class="error-message"></div>
                   <div class="sent-message">Your message has been sent. Thank you!</div>
 
-                  <button type="submit">Send Message</button>
+                  <button type="submit" class="btn btn-primary btn-lg fw-semi-bold" style="border-radius: 0.25rem;">Send Message</button>
                 </div>
 
               </div>
@@ -1397,240 +1259,4 @@
 
   </main>
 
-  <footer id="footer" class="footer">
-
-    <div class="footer-newsletter">
-      <div class="container">
-        <div class="row justify-content-center text-center">
-          <div class="col-lg-6">
-            <h4>Join Our Newsletter</h4>
-            <p>Subscribe to our newsletter and receive the latest news about our products and services!</p>
-            <form action="forms/newsletter.php" method="post" class="php-email-form">
-              <div class="newsletter-form"><input type="email" name="email"><input type="submit" value="Subscribe"></div>
-              <div class="loading">Loading</div>
-              <div class="error-message"></div>
-              <div class="sent-message">Your subscription request has been sent. Thank you!</div>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="container footer-top">
-      <div class="row gy-4">
-        <div class="col-lg-4 col-md-6 footer-about">
-          <a href="index.html" class="d-flex align-items-center">
-            <span class="sitename">FlexStart</span>
-          </a>
-          <div class="footer-contact pt-3">
-            <p>A108 Adam Street</p>
-            <p>New York, NY 535022</p>
-            <p class="mt-3"><strong>Phone:</strong> <span>+1 5589 55488 55</span></p>
-            <p><strong>Email:</strong> <span>info@example.com</span></p>
-          </div>
-        </div>
-
-        <div class="col-lg-2 col-md-3 footer-links">
-          <h4>Useful Links</h4>
-          <ul>
-            <li><i class="bi bi-chevron-right"></i> <a href="#">Home</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#">About us</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#">Services</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#">Terms of service</a></li>
-          </ul>
-        </div>
-
-        <div class="col-lg-2 col-md-3 footer-links">
-          <h4>Our Services</h4>
-          <ul>
-            <li><i class="bi bi-chevron-right"></i> <a href="#">Web Design</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#">Web Development</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#">Product Management</a></li>
-            <li><i class="bi bi-chevron-right"></i> <a href="#">Marketing</a></li>
-          </ul>
-        </div>
-
-        <div class="col-lg-4 col-md-12">
-          <h4>Follow Us</h4>
-          <p>Cras fermentum odio eu feugiat lide par naso tierra videa magna derita valies</p>
-          <div class="social-links d-flex">
-            <a href=""><i class="bi bi-twitter-x"></i></a>
-            <a href=""><i class="bi bi-facebook"></i></a>
-            <a href=""><i class="bi bi-instagram"></i></a>
-            <a href=""><i class="bi bi-linkedin"></i></a>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-    <div class="container copyright text-center mt-4">
-      <p>© <span>Copyright</span> <strong class="px-1 sitename">FlexStart</strong> <span>All Rights Reserved</span></p>
-      <div class="credits">
-        <!-- All the links in the footer should remain intact. -->
-        <!-- You can delete the links only if you've purchased the pro version. -->
-        <!-- Licensing information: https://bootstrapmade.com/license/ -->
-        <!-- Purchase the pro version with working PHP/AJAX contact form: [buy-url] -->
-        Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a> Distributed by <a href=“https://themewagon.com>ThemeWagon
-      </div>
-    </div>
-
-  </footer>
-
-  <!-- Scroll Top -->
-  <a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
-
-  <!-- Vendor JS Files -->
-  <script src="{% static 'landing/assets/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
-  <script src="{% static 'landing/assets/vendor/php-email-form/validate.js' %}"></script>
-  <script src="{% static 'landing/assets/vendor/aos/aos.js' %}"></script>
-  <script src="{% static 'landing/assets/vendor/glightbox/js/glightbox.min.js' %}"></script>
-  <script src="{% static 'landing/assets/vendor/purecounter/purecounter_vanilla.js' %}"></script>
-  <script src="{% static 'landing/assets/vendor/imagesloaded/imagesloaded.pkgd.min.js' %}"></script>
-  <script src="{% static 'landing/assets/vendor/isotope-layout/isotope.pkgd.min.js' %}"></script>
-  <script src="{% static 'landing/assets/vendor/swiper/swiper-bundle.min.js' %}"></script>
-
-  <!-- Main JS File -->
-  <script src="{% static 'landing/assets/js/main.js' %}"></script>
-
-  <!-- Small script to toggle translucent blurred header on scroll -->
-  <script>
-  (function(){
-    var header = document.getElementById('header');
-    if (!header) return;
-    function onScroll(){
-      if (window.scrollY > 10) header.classList.add('header-scrolled');
-      else header.classList.remove('header-scrolled');
-    }
-    window.addEventListener('load', onScroll);
-    window.addEventListener('scroll', onScroll, {passive:true});
-  })();
-  </script>
-
-  <!-- Script: ensure dropdowns are detached to body and positioned fixed so they overlay everything -->
-  <script>
-  (function(){
-    function setupDropdowns(){
-      var header = document.getElementById('header');
-      if(header) header.style.zIndex = '2147483646';
-      var dropdownItems = document.querySelectorAll('.navmenu li.dropdown, .navmenu li.listing-dropdown');
-      var openMenus = new Set();
-
-      function hideAll(){
-        openMenus.forEach(function(m){ m.style.display = 'none'; });
-        openMenus.clear();
-      }
-
-      dropdownItems.forEach(function(li){
-        var trigger = li.querySelector(':scope > a');
-        var menu = li.querySelector(':scope > ul');
-        if(!trigger || !menu) return;
-
-        // detach menu into body to escape stacking contexts/filters
-        if (!menu.__detached) {
-          menu.__placeholder = document.createComment('dropdown-placeholder');
-          menu.__originalParent = menu.parentNode;
-          menu.__originalParent.replaceChild(menu.__placeholder, menu);
-          document.body.appendChild(menu);
-          menu.__detached = true;
-        }
-
-        // base fixed styles
-        menu.style.position = 'fixed';
-        menu.style.zIndex = '2147483647';
-        menu.style.backdropFilter = 'none';
-        menu.style.WebkitBackdropFilter = 'none';
-        menu.style.display = 'none';
-        menu.style.pointerEvents = 'auto';
-
-        function measureAndPosition(m){
-          // make visible off-screen to measure
-          m.style.visibility = 'hidden';
-          m.style.display = 'block';
-          var rect = trigger.getBoundingClientRect();
-          var left = rect.left;
-          var top = rect.bottom + 6;
-          var menuWidth = m.offsetWidth || 200;
-          if (left + menuWidth > window.innerWidth - 8) left = Math.max(8, window.innerWidth - menuWidth - 8);
-          // ensure top not off-screen vertically
-          if (top + m.offsetHeight > window.innerHeight - 8) top = Math.max(8, rect.top - m.offsetHeight - 6);
-          m.style.left = left + 'px';
-          m.style.top = top + 'px';
-          m.style.visibility = '';
-        }
-
-        function showMenu(){
-          measureAndPosition(menu);
-          menu.style.display = 'block';
-          openMenus.add(menu);
-        }
-        function hideMenu(){
-          menu.style.display = 'none';
-          openMenus.delete(menu);
-        }
-
-        li.addEventListener('mouseenter', showMenu);
-        li.addEventListener('mouseleave', hideMenu);
-        trigger.addEventListener('focus', showMenu);
-        trigger.addEventListener('blur', hideMenu);
-
-        // nested dropdowns handling (also detached)
-        var nested = menu.querySelectorAll('li.dropdown, li.listing-dropdown');
-        nested.forEach(function(nli){
-          var nTrigger = nli.querySelector(':scope > a');
-          var nMenu = nli.querySelector(':scope > ul');
-          if(!nTrigger || !nMenu) return;
-          if (!nMenu.__detached) {
-            nMenu.__placeholder = document.createComment('dropdown-placeholder');
-            nMenu.__originalParent = nMenu.parentNode;
-            nMenu.__originalParent.replaceChild(nMenu.__placeholder, nMenu);
-            document.body.appendChild(nMenu);
-            nMenu.__detached = true;
-          }
-          nMenu.style.position = 'fixed';
-          nMenu.style.zIndex = '2147483647';
-          nMenu.style.display = 'none';
-
-          function showNested(){
-            // measure and position next to trigger
-            nMenu.style.visibility = 'hidden';
-            nMenu.style.display = 'block';
-            var r = nTrigger.getBoundingClientRect();
-            var nx = r.right + 6;
-            var ny = r.top;
-            if (nx + nMenu.offsetWidth > window.innerWidth - 8) nx = Math.max(8, r.left - nMenu.offsetWidth - 6);
-            if (ny + nMenu.offsetHeight > window.innerHeight - 8) ny = Math.max(8, window.innerHeight - nMenu.offsetHeight - 8);
-            nMenu.style.left = nx + 'px';
-            nMenu.style.top = ny + 'px';
-            nMenu.style.visibility = '';
-            openMenus.add(nMenu);
-          }
-          function hideNested(){ nMenu.style.display = 'none'; openMenus.delete(nMenu); }
-          nli.addEventListener('mouseenter', showNested);
-          nli.addEventListener('mouseleave', hideNested);
-          nTrigger.addEventListener('focus', showNested);
-          nTrigger.addEventListener('blur', hideNested);
-        });
-      });
-
-      // hide when clicking outside or on resize/scroll
-      document.addEventListener('click', function(e){
-        // if click inside any open menu or on a trigger, ignore
-        for (var m of openMenus) {
-          if (m.contains(e.target)) return;
-        }
-        // also allow clicks on nav triggers
-        if (e.target.closest('.navmenu')) return;
-        hideAll();
-      }, {passive:true});
-      window.addEventListener('resize', hideAll, {passive:true});
-      window.addEventListener('scroll', hideAll, {passive:true});
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupDropdowns);
-    else setupDropdowns();
-  })();
-  </script>
-
-</body>
-
-</html>
+{% endblock %}

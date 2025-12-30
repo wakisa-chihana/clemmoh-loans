@@ -96,7 +96,7 @@ urlpatterns = [
     path('system-admin/api/penalty-stats/', views.system_admin_penalty_stats_api, name='system_admin_penalty_stats_api'),
     path('system-admin/api/penalty-logs/', views.system_admin_penalty_logs_api, name='system_admin_penalty_logs_api'),
     path('system-admin/api/penalty-scheduler/', views.system_admin_penalty_scheduler_api, name='system_admin_penalty_scheduler_api'),
-    # API to check Celery task status for penalty processing
+    # API to check Django background task status for penalty processing
     path('system-admin/api/penalty-task-status/', views.system_admin_penalty_task_status_api, name='system_admin_penalty_task_status_api'),
     
     # System Admin loan API endpoints
@@ -124,5 +124,6 @@ urlpatterns = [
     path('system-admin/export-data/', views.system_admin_export_data, name='system_admin_export_data'),
     path('system-admin/clear-sessions/', views.system_admin_clear_sessions, name='system_admin_clear_sessions'),
     
+    path('contact/', views.contact, name='contact'),
     path('logout/', views.logout_view, name='logout'),
 ]

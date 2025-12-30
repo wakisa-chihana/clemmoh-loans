@@ -19,7 +19,7 @@ import random
 import string
 import json
 from dateutil.relativedelta import relativedelta
-from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument, Device
+from .models import PendingRegistration, EmailVerification, User, VerificationAttempt, UserDocument, Device, ContactForm
 
 logger = logging.getLogger(__name__)
 from .email_utils import send_two_factor_email
@@ -1058,7 +1058,7 @@ def admin_penalty_processing(request):
 
                 # Execute penalty processing asynchronously via Django background tasks
                 from loans.tasks import apply_manual_penalties_task
-                apply_manual_penalties_task.enqueue(
+                task_result = apply_manual_penalties_task.enqueue(
                     loan_ids=loan_ids,
                     processing_date=processing_date,
                     apply_penalties=apply_penalties,
@@ -1070,57 +1070,53 @@ def admin_penalty_processing(request):
                 )
 
                 # Store task ID in session for status tracking
-                request.session['penalty_task_id'] = task.id
+                request.session['penalty_task_id'] = task_result.id
 
-                messages.info(request, f"✅ Penalty processing started asynchronously. Task ID: {task.id}. Check the processing results below for completion status.")
+                messages.info(request, f"✅ Penalty processing started asynchronously. Task ID: {task_result.id}. Check the processing results below for completion status.")
 
-                # Try to get immediate result (for fast operations)
-                try:
-                    result = task.get(timeout=10)  # 10 second timeout
-                    penalties_count = result.get('penalties_applied', 0)
-                    reschedulings_count = result.get('reschedulings_triggered', 0)
-                    success_rate = result.get('success_rate', 100)
-                    total_loans = result.get('total_loans_checked', 0)
+                # Since we're using immediate backend, task has already completed
+                # Get the result directly
+                result = task_result.return_value
+                penalties_count = result.get('penalties_applied', 0)
+                reschedulings_count = result.get('reschedulings_triggered', 0)
+                success_rate = result.get('success_rate', 100)
+                total_loans = result.get('total_loans_checked', 0)
 
-                    # Prepare success message
-                    detailed_note = " (summary only - detailed results not shown for large batches)" if total_loans > 50 else ""
-                    
-                    if success_rate == 100:
-                        messages.success(request, f"✅ Processing completed successfully for {total_loans} loans{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
-                    else:
-                        messages.warning(request, f"⚠️ Processing completed with {success_rate:.1f}% success rate{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
+                # Prepare success message
+                detailed_note = " (summary only - detailed results not shown for large batches)" if total_loans > 50 else ""
+                
+                if success_rate == 100:
+                    messages.success(request, f"✅ Processing completed successfully for {total_loans} loans{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
+                else:
+                    messages.warning(request, f"⚠️ Processing completed with {success_rate:.1f}% success rate{detailed_note}. Applied {penalties_count} penalties and triggered {reschedulings_count} reschedulings.")
 
-                    # Store results in session for display
-                    show_detailed_results = total_loans <= 50
-                    
-                    results_data = {
-                        'success': success_rate >= 90,
-                        'details': {
-                            'total_loans_checked': total_loans,
-                            'penalties_applied': penalties_count,
-                            'reschedulings_triggered': reschedulings_count,
-                            'loans_with_penalties': penalties_count,  # Simplified for async
-                            'loans_rescheduled': reschedulings_count,
-                            'loans_skipped': total_loans - penalties_count - reschedulings_count,
-                            'processing_errors': 0,
-                            'success_rate': success_rate,
-                            'show_detailed_results': show_detailed_results
-                        }
+                # Store results in session for display
+                show_detailed_results = total_loans <= 50
+                
+                results_data = {
+                    'success': success_rate >= 90,
+                    'details': {
+                        'total_loans_checked': total_loans,
+                        'penalties_applied': penalties_count,
+                        'reschedulings_triggered': reschedulings_count,
+                        'loans_with_penalties': penalties_count,  # Simplified for async
+                        'loans_rescheduled': reschedulings_count,
+                        'loans_skipped': total_loans - penalties_count - reschedulings_count,
+                        'processing_errors': 0,
+                        'success_rate': success_rate,
+                        'show_detailed_results': show_detailed_results
                     }
-                    
-                    # Only include detailed lists for smaller batches
-                    if show_detailed_results:
-                        results_data.update({
-                            'penalties_list': result.get('penalties_list', []),
-                            'reschedulings_list': result.get('reschedulings_list', []),
-                            'errors_list': result.get('errors_list', [])
-                        })
-                    
-                    request.session['penalty_results'] = results_data
-
-                except Exception:
-                    # Task is still running or failed to get result quickly
-                    messages.info(request, "🔄 Penalty processing is running in the background. Results will be available shortly.")
+                }
+                
+                # Only include detailed lists for smaller batches
+                if show_detailed_results:
+                    results_data.update({
+                        'penalties_list': result.get('penalties_list', []),
+                        'reschedulings_list': result.get('reschedulings_list', []),
+                        'errors_list': result.get('errors_list', [])
+                    })
+                
+                request.session['penalty_results'] = results_data
 
             except Exception as e:
                 messages.error(request, f"❌ Error during penalty processing: {str(e)}")
@@ -4664,7 +4660,7 @@ def system_admin_penalty_scheduler_api(request):
 
 
 def system_admin_penalty_task_status_api(request):
-    """API endpoint to return Celery task status for penalty processing.
+    """API endpoint to return Django background task status for penalty processing.
     Accepts optional `task_id` GET parameter; if not provided tries session['penalty_task_id'].
     """
     if not request.user.is_authenticated:
@@ -4677,36 +4673,25 @@ def system_admin_penalty_task_status_api(request):
     if not task_id:
         return JsonResponse({'success': False, 'error': 'No task_id provided'}, status=400)
 
-    try:
-        from celery.result import AsyncResult
-        from clemmoh_loans.celery import app as celery_app
-
-        async_res = AsyncResult(task_id, app=celery_app)
-        status = async_res.status
-        ready = async_res.ready()
-        result = None
-        # Only include the result payload when ready to avoid blocking
-        if ready:
-            try:
-                result = async_res.result
-            except Exception:
-                result = None
-
-        response = {
+    # With Django immediate backend, tasks complete synchronously
+    # Check if results are available in session
+    results = request.session.get('penalty_results')
+    if results:
+        return JsonResponse({
             'success': True,
-            'task_id': str(task_id),
-            'status': status,
-            'ready': ready,
-            'result': result
-        }
-
-        return JsonResponse(response)
-
-    except Exception as e:
-        import traceback
-        logger.error(f'Penalty task status API error: {str(e)}')
-        logger.error(traceback.format_exc())
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+            'task_id': task_id,
+            'status': 'SUCCESS',
+            'ready': True,
+            'result': results
+        })
+    else:
+        return JsonResponse({
+            'success': False,
+            'task_id': task_id,
+            'status': 'PENDING',
+            'ready': False,
+            'error': 'Task results not found in session'
+        })
 
 def system_admin_branches_api(request):
     """Proxy branches API calls to the loans app."""
@@ -5602,3 +5587,25 @@ def user_payments_history_api(request):
 
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
+
+
+
+def contact(request):
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        email = request.POST.get('email')
+        subject = request.POST.get('subject')
+        message = request.POST.get('message')
+        
+        if name and email and subject and message:
+            ContactForm.objects.create(
+                name=name,
+                email=email,
+                subject=subject,
+                message=message
+            )
+            return HttpResponse('OK')
+        else:
+            return HttpResponse('All fields are required.', status=400)
+    
+    return HttpResponse('Invalid request method.', status=405)

@@ -518,3 +518,34 @@ class UserDocument(models.Model):
 			# Don't fail the operation if logging fails
 			print(f"Failed to log document rejection: {e}")
 
+
+class ContactForm(models.Model):
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    subject = models.CharField(max_length=200)
+    message = models.TextField()
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    is_read = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = 'Contact Form Submission'
+        verbose_name_plural = 'Contact Form Submissions'
+        ordering = ['-submitted_at']
+
+    def __str__(self):
+        return f"{self.name} - {self.subject}"
+
+
+class NewsletterSubscription(models.Model):
+    email = models.EmailField(unique=True)
+    subscribed_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = 'Newsletter Subscription'
+        verbose_name_plural = 'Newsletter Subscriptions'
+        ordering = ['-subscribed_at']
+
+    def __str__(self):
+        return self.email
+

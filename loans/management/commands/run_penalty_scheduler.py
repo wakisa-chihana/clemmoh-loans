@@ -7,7 +7,7 @@ import datetime
 
 
 class Command(BaseCommand):
-    help = 'DEPRECATED: Run penalty scheduler (use Celery Beat instead). This command is kept for backward compatibility.'
+    help = 'Run penalty scheduler using Django 6.0 background tasks. For production, use cron jobs instead.'
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -24,14 +24,15 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write(
             self.style.WARNING(
-                '⚠️  DEPRECATED: This scheduler is deprecated. Use Celery Beat instead:\n'
-                '   celery -A clemmoh_loans beat --loglevel=info\n'
-                '   celery -A clemmoh_loans worker --loglevel=info'
+                '⚠️  This command uses Django 6.0 background tasks. For production scheduling, set up cron jobs:\n'
+                '   # Run every 5 hours and daily at 1:00 PM\n'
+                '   0 */5 * * * /path/to/python manage.py run_penalty_scheduler --once\n'
+                '   0 13 * * * /path/to/python manage.py run_penalty_scheduler --once'
             )
         )
 
         if options['once']:
-            self.stdout.write('Running penalty application once (via Celery task)...')
+            self.stdout.write('Running penalty application once (via Django background task)...')
             self.run_penalty_application(options['dry_run'])
             return
 

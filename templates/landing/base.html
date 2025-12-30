@@ -1,0 +1,19 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Clemmoh Loans{% endblock %}</title>
+    {% include "landing/includes/css_links.html" %}
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body {% block body_attrs %}{% endblock %}>
+    {% include "landing/includes/header.html" %}
+    {% block content %}{% endblock %}
+    {% include "landing/includes/footer.html" %}
+    {% include "landing/includes/js_link.html" %}
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

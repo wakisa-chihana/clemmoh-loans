@@ -1,0 +1,108 @@
+  {% load static %}
+
+<style>
+/* Button styles matching auth/login.html */
+.btn {
+    border-radius: 0.25rem;
+    transition: all 0.2s ease;
+}
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.btn:focus,
+.btn:active {
+    box-shadow: none !important;
+    outline: none !important;
+}
+</style>
+  
+  <header id="header" class="header new-scroll d-flex align-items-center fixed-top">
+    <div class="container-fluid container-xl position-relative d-flex align-items-center">
+
+      <a href="/" class="logo d-flex align-items-center me-auto">
+        <!-- Logo image -->
+        <img src="{% static 'landing/assets/img/logo.png' %}" alt="Clemmoh logo">
+        <h1 class="sitename" style="font-size:1.5rem; white-space:nowrap;">Clemmoh Loans</h1>
+      </a>
+
+      <nav id="navmenu" class="navmenu me-3">
+        <ul>
+          <li><a href="#hero" class="active">Home<br></a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#services">Services</a></li>
+          <li><a href="#portfolio">Portfolio</a></li>
+          <li><a href="#team">Team</a></li>
+          <li><a href="blog.html">Blog</a></li>
+          <li class="dropdown"><a href="#"><span>Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+            <ul>
+              <li><a href="#">Dropdown 1</a></li>
+              <li class="dropdown"><a href="#"><span>Deep Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+                <ul>
+                  <li><a href="#">Deep Dropdown 1</a></li>
+                  <li><a href="#">Deep Dropdown 2</a></li>
+                  <li><a href="#">Deep Dropdown 3</a></li>
+                  <li><a href="#">Deep Dropdown 4</a></li>
+                  <li><a href="#">Deep Dropdown 5</a></li>
+                </ul>
+              </li>
+              <li><a href="#">Dropdown 2</a></li>
+              <li><a href="#">Dropdown 3</a></li>
+              <li><a href="#">Dropdown 4</a></li>
+            </ul>
+          </li>
+          <li class="listing-dropdown"><a href="#"><span>Listing Dropdown</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+            <ul>
+              <li>
+                <a href="#">Column 1 link 1</a>
+                <a href="#">Column 1 link 2</a>
+                <a href="#">Column 1 link 3</a>
+              </li>
+              <li>
+                <a href="#">Column 2 link 1</a>
+                <a href="#">Column 2 link 2</a>
+                <a href="#">Column 3 link 3</a>
+              </li>
+              <li>
+                <a href="#">Column 3 link 1</a>
+                <a href="#">Column 3 link 2</a>
+                <a href="#">Column 3 link 3</a>
+              </li>
+              <li>
+                <a href="#">Column 4 link 1</a>
+                <a href="#">Column 4 link 2</a>
+                <a href="#">Column 4 link 3</a>
+              </li>
+              <li>
+                <a href="#">Column 5 link 1</a>
+                <a href="#">Column 5 link 2</a>
+                <a href="#">Column 5 link 3</a>
+              </li>
+            </ul>
+          </li>
+          
+          <li class="d-md-none" style="margin-left: 10px; margin-top: 10px;"><a id="mobile-getstarted-btn" class="btn btn-primary btn-sm fw-semi-bold btn-getstarted d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:signup' %}" aria-label="Get Started"><span>Get Started</span><i class="bi bi-arrow-right ms-1"></i></a></li>
+        </ul>
+        <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
+      </nav>
+
+      <div class="header-buttons d-none d-md-flex align-items-center ms-auto">
+        <a class="btn btn-primary btn-sm fw-semi-bold me-0 d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:login' %}" aria-label="Login">
+          <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>
+          <span>Login</span>
+        </a>
+        <a class="btn btn-primary btn-sm fw-semi-bold btn-getstarted flex-md-shrink-0 d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:signup' %}"  aria-label="Get Started">
+          <span>Get Started</span>
+          <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+        </a>
+      </div>
+
+    </div>
+
+    <div class="mobile-login-btn d-md-none" style="position: absolute; right: 80px; top: 50%; transform: translateY(-50%);">
+      <a class="btn btn-primary btn-sm fw-semi-bold d-flex align-items-center" style="border-radius: 0.25rem;" href="{% url 'users:login' %}" aria-label="Login">
+        <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>
+        <span>Login</span>
+      </a>
+    </div>
+  </header>
