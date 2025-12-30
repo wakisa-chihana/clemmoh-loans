@@ -1,5 +1,4 @@
 from django.core.management.base import BaseCommand, CommandError
-from django import background_tasks
 from loans.tasks import apply_manual_penalties_task
 from logs.utils import log_activity
 
