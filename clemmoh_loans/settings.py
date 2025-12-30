@@ -70,6 +70,7 @@ INSTALLED_APPS += [
 # Third-party apps
 INSTALLED_APPS += [
     'django_countries',
+    'background_task',
     # 'django_ratelimit',  # TODO: Enable in production with proper Redis setup
 ]
 

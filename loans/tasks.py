@@ -1,18 +1,27 @@
-from django.tasks import task
+from background_task import background
 from django.utils import timezone
 from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
-from logs.utils import log_activity
+from logs.utils import log_activity, log_background_task
 import logging
+import time
 
 logger = logging.getLogger(__name__)
 
 
-@task
+@background
 def apply_daily_penalties_task():
     """
     Django background task to apply daily penalties to overdue loans.
     Runs automatically via scheduler.
     """
+    start_time = time.time()
+    
+    # Create background task audit entry
+    task_audit = log_background_task(
+        task_name='apply_daily_penalties_task',
+        status='running'
+    )
+    
     try:
         logger.info("Starting scheduled penalty application task")
 
@@ -22,7 +31,8 @@ def apply_daily_penalties_task():
             description='Automated penalty processing executed via Django background tasks',
             metadata={
                 'scheduler': 'django_background',
-                'timestamp': timezone.now().isoformat()
+                'timestamp': timezone.now().isoformat(),
+                'task_audit_id': task_audit.id
             }
         )
 
@@ -35,6 +45,19 @@ def apply_daily_penalties_task():
         success_rate = result.get('success_rate', 100)
         processing_errors = result.get('processing_errors', [])
 
+        # Update task audit with results
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_completed(
+            result_summary={
+                'penalties_applied': penalties_count,
+                'reschedulings_triggered': reschedulings_count,
+                'success_rate': success_rate,
+                'total_loans_checked': analysis['total_loans_checked'],
+                'processing_errors_count': len(processing_errors)
+            },
+            execution_time_ms=execution_time
+        )
+
         # Log results
         log_activity(
             action='automated_penalty_completed',
@@ -46,7 +69,8 @@ def apply_daily_penalties_task():
                 'success_rate': success_rate,
                 'processing_errors': len(processing_errors),
                 'process_id': result.get('process_id'),
-                'total_loans_checked': analysis['total_loans_checked']
+                'total_loans_checked': analysis['total_loans_checked'],
+                'task_audit_id': task_audit.id
             }
         )
 
@@ -61,6 +85,12 @@ def apply_daily_penalties_task():
         }
 
     except Exception as exc:
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_failed(
+            error_details=str(exc),
+            execution_time_ms=execution_time
+        )
+        
         logger.error(f"Penalty application task failed: {str(exc)}")
 
         # Log the failure
@@ -70,7 +100,8 @@ def apply_daily_penalties_task():
             metadata={
                 'scheduler': 'django_background',
                 'error': str(exc),
-                'error_type': type(exc).__name__
+                'error_type': type(exc).__name__,
+                'task_audit_id': task_audit.id
             }
         )
 
@@ -78,7 +109,7 @@ def apply_daily_penalties_task():
         raise exc
 
 
-@task
+@background
 def apply_manual_penalties_task(loan_ids=None, processing_date=None, apply_penalties=True,
                                trigger_rescheduling=True, max_penalty_days=None,
                                grace_period_days=None, force_processing=False, user_id=None):
@@ -86,17 +117,36 @@ def apply_manual_penalties_task(loan_ids=None, processing_date=None, apply_penal
     Celery task to apply penalties manually with custom parameters.
     Can be called from web interface or API.
     """
+    start_time = time.time()
+    
+    # Get user if provided
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    user = None
+    if user_id:
+        try:
+            user = User.objects.get(id=user_id)
+        except User.DoesNotExist:
+            pass
+
+    # Create background task audit entry
+    task_audit = log_background_task(
+        task_name='apply_manual_penalties_task',
+        user=user,
+        status='running',
+        parameters={
+            'loan_ids': loan_ids,
+            'processing_date': str(processing_date) if processing_date else None,
+            'apply_penalties': apply_penalties,
+            'trigger_rescheduling': trigger_rescheduling,
+            'max_penalty_days': max_penalty_days,
+            'grace_period_days': grace_period_days,
+            'force_processing': force_processing,
+            'user_id': user_id
+        }
+    )
+    
     try:
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-
-        user = None
-        if user_id:
-            try:
-                user = User.objects.get(id=user_id)
-            except User.DoesNotExist:
-                pass
-
         logger.info(f"Starting manual penalty application task (user: {user.email if user else 'system'})")
 
         # Log the manual execution
@@ -112,7 +162,8 @@ def apply_manual_penalties_task(loan_ids=None, processing_date=None, apply_penal
                 'trigger_rescheduling': trigger_rescheduling,
                 'max_penalty_days': max_penalty_days,
                 'grace_period_days': grace_period_days,
-                'force_processing': force_processing
+                'force_processing': force_processing,
+                'task_audit_id': task_audit.id
             }
         )
 
@@ -133,6 +184,21 @@ def apply_manual_penalties_task(loan_ids=None, processing_date=None, apply_penal
         success_rate = result.get('success_rate', 100)
         processing_errors = result.get('processing_errors', [])
 
+        # Update task audit with results
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_completed(
+            result_summary={
+                'penalties_applied': penalties_count,
+                'reschedulings_triggered': reschedulings_count,
+                'success_rate': success_rate,
+                'total_loans_checked': analysis['total_loans_checked'],
+                'processing_errors_count': len(processing_errors),
+                'penalties_list': result['penalties_applied'][:10],
+                'reschedulings_list': result['reschedulings_triggered'][:10]
+            },
+            execution_time_ms=execution_time
+        )
+
         # Log results
         log_activity(
             action='manual_penalty_completed_async',
@@ -145,7 +211,8 @@ def apply_manual_penalties_task(loan_ids=None, processing_date=None, apply_penal
                 'success_rate': success_rate,
                 'processing_errors': len(processing_errors),
                 'process_id': result.get('process_id'),
-                'total_loans_checked': analysis['total_loans_checked']
+                'total_loans_checked': analysis['total_loans_checked'],
+                'task_audit_id': task_audit.id
             }
         )
 
@@ -163,6 +230,12 @@ def apply_manual_penalties_task(loan_ids=None, processing_date=None, apply_penal
         }
 
     except Exception as exc:
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_failed(
+            error_details=str(exc),
+            execution_time_ms=execution_time
+        )
+        
         logger.error(f"Manual penalty application task failed: {str(exc)}")
 
         # Log the failure
@@ -172,7 +245,8 @@ def apply_manual_penalties_task(loan_ids=None, processing_date=None, apply_penal
             metadata={
                 'user_id': user_id,
                 'error': str(exc),
-                'error_type': type(exc).__name__
+                'error_type': type(exc).__name__,
+                'task_audit_id': task_audit.id
             }
         )
 

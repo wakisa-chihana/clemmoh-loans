@@ -204,29 +204,60 @@ class SystemAudit(models.Model):
         return f"SystemAudit {self.action} ({status}) - {self.component or 'system'}"
 
 
-class APIAudit(models.Model):
-    endpoint = models.CharField(max_length=200)
-    method = models.CharField(max_length=10)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='api_audits')
-    ip_address = models.GenericIPAddressField(null=True, blank=True)
-    user_agent = models.TextField(null=True, blank=True)
-    status_code = models.IntegerField()
-    response_time_ms = models.IntegerField(null=True, blank=True)
-    request_size_bytes = models.IntegerField(null=True, blank=True)
-    response_size_bytes = models.IntegerField(null=True, blank=True)
-    request_params = models.JSONField(null=True, blank=True, default=dict)
-    response_summary = models.JSONField(null=True, blank=True, default=dict)
-    error_details = models.TextField(null=True, blank=True)
+class BackgroundTasksAudit(models.Model):
+    task_name = models.CharField(max_length=200, help_text="Name of the background task function")
+    task_id = models.CharField(max_length=100, null=True, blank=True, help_text="Unique task identifier")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='background_task_audits')
+    status = models.CharField(max_length=20, choices=[
+        ('pending', 'Pending'),
+        ('running', 'Running'),
+        ('completed', 'Completed'),
+        ('failed', 'Failed'),
+        ('cancelled', 'Cancelled'),
+    ], default='pending')
+    parameters = models.JSONField(null=True, blank=True, default=dict, help_text="Parameters passed to the task")
+    result_summary = models.JSONField(null=True, blank=True, default=dict, help_text="Summary of task results")
+    error_details = models.TextField(null=True, blank=True, help_text="Error message if task failed")
+    execution_time_ms = models.IntegerField(null=True, blank=True, help_text="Total execution time in milliseconds")
+    started_at = models.DateTimeField(null=True, blank=True, help_text="When the task started")
+    completed_at = models.DateTimeField(null=True, blank=True, help_text="When the task completed")
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ('-created_at',)
         indexes = [
-            models.Index(fields=['endpoint', 'method']),
+            models.Index(fields=['task_name', 'status']),
             models.Index(fields=['created_at']),
             models.Index(fields=['user']),
-            models.Index(fields=['status_code']),
+            models.Index(fields=['status']),
+            models.Index(fields=['task_id']),
         ]
 
     def __str__(self):
-        return f"APIAudit {self.method} {self.endpoint} ({self.status_code}) - {self.user or 'anonymous'}"
+        return f"BackgroundTasksAudit {self.task_name} ({self.status}) - {self.user or 'system'}"
+
+    def mark_started(self):
+        """Mark the task as started"""
+        self.status = 'running'
+        self.started_at = timezone.now()
+        self.save(update_fields=['status', 'started_at'])
+
+    def mark_completed(self, result_summary=None, execution_time_ms=None):
+        """Mark the task as completed"""
+        self.status = 'completed'
+        self.completed_at = timezone.now()
+        if result_summary:
+            self.result_summary = result_summary
+        if execution_time_ms:
+            self.execution_time_ms = execution_time_ms
+        self.save(update_fields=['status', 'completed_at', 'result_summary', 'execution_time_ms'])
+
+    def mark_failed(self, error_details=None, execution_time_ms=None):
+        """Mark the task as failed"""
+        self.status = 'failed'
+        self.completed_at = timezone.now()
+        if error_details:
+            self.error_details = error_details
+        if execution_time_ms:
+            self.execution_time_ms = execution_time_ms
+        self.save(update_fields=['status', 'completed_at', 'error_details', 'execution_time_ms'])

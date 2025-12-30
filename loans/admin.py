@@ -673,7 +673,7 @@ class PenaltyProcessingView(View):
 from django.views.generic import ListView
 from django.contrib.admin.views.decorators import staff_member_required
 from django.utils.decorators import method_decorator
-from logs.models import ActivityLog
+from logs.models import ActivityLog, BackgroundTasksAudit
 
 
 @method_decorator(staff_member_required, name='dispatch')
@@ -681,31 +681,23 @@ class PenaltyExecutionHistoryView(ListView):
     """
     Admin view to display all penalty execution history.
     """
-    model = ActivityLog
+    model = BackgroundTasksAudit
     template_name = 'admin/loans/penalty_execution_history.html'
     context_object_name = 'executions'
     paginate_by = 50
 
     def get_queryset(self):
-        queryset = ActivityLog.objects.filter(
-            action__in=[
-                'automated_penalty_execution',
-                'automated_penalty_completed',
-                'automated_penalty_error',
-                'manual_penalty_execution',
-                'manual_penalty_completed',
-                'manual_penalty_error',
-                'penalty_batch_summary',
-                'penalty_process_completed',
-                'penalty_config_loaded',
-                'penalty_validation_completed'
+        queryset = BackgroundTasksAudit.objects.filter(
+            task_name__in=[
+                'apply_daily_penalties_task',
+                'apply_manual_penalties_task'
             ]
         ).order_by('-created_at')
 
         # Apply filters
-        action_filter = self.request.GET.get('action')
-        if action_filter:
-            queryset = queryset.filter(action=action_filter)
+        status_filter = self.request.GET.get('status')
+        if status_filter:
+            queryset = queryset.filter(status=status_filter)
 
         date_from = self.request.GET.get('date_from')
         if date_from:

@@ -187,19 +187,6 @@ class ActivityLoggingMiddleware(MiddlewareMixin):
 
         # Create ActivityLog for the request
         try:
-            from .models import APIAudit
-            
-            # Create API audit for better tracking
-            APIAudit.objects.create(
-                endpoint=request.path,
-                method=request.method,
-                user=getattr(request, 'user', None) if getattr(request, 'user', None) and getattr(request.user, 'is_authenticated', False) else None,
-                ip_address=ip,
-                user_agent=user_agent,
-                status_code=0,  # Will be updated in process_response
-                request_params=metadata.get('GET', {}),
-            )
-            
             # Also create activity log for important requests
             ActivityLog.objects.create(
                 user=getattr(request, 'user', None) if getattr(request, 'user', None) and getattr(request.user, 'is_authenticated', False) else None,
@@ -214,56 +201,22 @@ class ActivityLoggingMiddleware(MiddlewareMixin):
 
     def process_response(self, request, response):
         try:
-            # Update API audit with response information
+            # Log security events for failed requests
             if _should_log_request(request):
-                from .models import APIAudit
-                ip = request.META.get('HTTP_X_FORWARDED_FOR', '') or request.META.get('REMOTE_ADDR')
-                if isinstance(ip, str) and ',' in ip:
-                    ip = ip.split(',')[0].strip()
-                
-                try:
-                    # Find the most recent API audit for this request
-                    api_audit = APIAudit.objects.filter(
-                        endpoint=request.path,
-                        method=request.method,
-                        ip_address=ip,
-                        status_code=0
-                    ).order_by('-created_at').first()
-                    
-                    if api_audit:
-                        api_audit.status_code = response.status_code
-                        api_audit.response_size_bytes = len(response.content) if hasattr(response, 'content') else 0
-                        
-                        # Add error details for error responses
-                        if response.status_code >= 400:
-                            try:
-                                if hasattr(response, 'content'):
-                                    content = response.content.decode('utf-8')[:500]
-                                    api_audit.error_details = content
-                            except:
-                                pass
-                        
-                        api_audit.save(update_fields=['status_code', 'response_size_bytes', 'error_details'])
-                        
-                        # Log security events for failed requests
-                        if response.status_code in [401, 403, 404] and _is_sensitive_endpoint(request.path):
-                            from .utils import log_security_event
-                            log_security_event(
-                                event_type='unauthorized_access',
-                                severity='medium' if response.status_code == 404 else 'high',
-                                user=getattr(request, 'user', None) if hasattr(request, 'user') else None,
-                                description=f"Access denied: {response.status_code} for {request.path}",
-                                metadata={
-                                    'status_code': response.status_code,
-                                    'endpoint': request.path,
-                                    'method': request.method
-                                },
-                                request=request
-                            )
-                except Exception:
-                    pass
-            
-            clear_current_user()
+                if response.status_code in [401, 403, 404] and _is_sensitive_endpoint(request.path):
+                    from .utils import log_security_event
+                    log_security_event(
+                        event_type='unauthorized_access',
+                        severity='medium' if response.status_code == 404 else 'high',
+                        user=getattr(request, 'user', None) if hasattr(request, 'user') else None,
+                        description=f"Access denied: {response.status_code} for {request.path}",
+                        metadata={
+                            'status_code': response.status_code,
+                            'endpoint': request.path,
+                            'method': request.method
+                        },
+                        request=request
+                    )
         except Exception:
             pass
         return response

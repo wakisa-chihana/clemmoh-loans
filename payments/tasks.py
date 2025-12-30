@@ -7,15 +7,17 @@ webhook fails or the user's network connection is lost.
 """
 
 import logging
-from django.tasks import task
+from background_task import background
 from django.utils import timezone
 from .services import paychangu_service
 from .models import PaymentWebhook
+from logs.utils import log_background_task
+import time
 
 logger = logging.getLogger(__name__)
 
 
-@task
+@background
 def verify_payment_task(tx_ref, max_retries=5):
     """
     Django background task to verify a specific payment.
@@ -27,6 +29,18 @@ def verify_payment_task(tx_ref, max_retries=5):
     Returns:
         dict: Verification result
     """
+    start_time = time.time()
+    
+    # Create background task audit entry
+    task_audit = log_background_task(
+        task_name='verify_payment_task',
+        status='running',
+        parameters={
+            'tx_ref': tx_ref,
+            'max_retries': max_retries
+        }
+    )
+    
     try:
         logger.info(f"Starting payment verification task for tx_ref: {tx_ref}")
         
@@ -39,6 +53,13 @@ def verify_payment_task(tx_ref, max_retries=5):
             'verified_at': timezone.now().isoformat(),
         }
         
+        # Update task audit with results
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_completed(
+            result_summary=result,
+            execution_time_ms=execution_time
+        )
+        
         if success:
             logger.info(f"Payment verification successful: {tx_ref}")
         else:
@@ -47,6 +68,12 @@ def verify_payment_task(tx_ref, max_retries=5):
         return result
         
     except Exception as exc:
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_failed(
+            error_details=str(exc),
+            execution_time_ms=execution_time
+        )
+        
         logger.error(f"Payment verification task failed for {tx_ref}: {str(exc)}")
         
         # Update webhook with error information
@@ -61,7 +88,7 @@ def verify_payment_task(tx_ref, max_retries=5):
         raise exc
 
 
-@task
+@background
 def background_verify_payments_task(hours_back=24):
     """
     Django background task for background payment verification.
@@ -72,10 +99,32 @@ def background_verify_payments_task(hours_back=24):
     Returns:
         dict: Verification results summary
     """
+    start_time = time.time()
+    
+    # Create background task audit entry
+    task_audit = log_background_task(
+        task_name='background_verify_payments_task',
+        status='running',
+        parameters={
+            'hours_back': hours_back
+        }
+    )
+    
     try:
         logger.info(f"Starting background payment verification for last {hours_back} hours")
         
         results = paychangu_service.background_verify_payments(hours_back)
+        
+        # Update task audit with results
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_completed(
+            result_summary={
+                'completed_at': timezone.now().isoformat(),
+                'hours_back': hours_back,
+                'results': results
+            },
+            execution_time_ms=execution_time
+        )
         
         logger.info(f"Background verification completed: {results}")
         
@@ -86,11 +135,17 @@ def background_verify_payments_task(hours_back=24):
         }
         
     except Exception as exc:
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_failed(
+            error_details=str(exc),
+            execution_time_ms=execution_time
+        )
+        
         logger.error(f"Background payment verification task failed: {str(exc)}")
         raise exc
 
 
-@task
+@background
 def schedule_payment_verification_task(tx_ref, delay_seconds=300):
     """
     Django background task to schedule payment verification with delay.
@@ -119,11 +174,19 @@ def schedule_payment_verification_task(tx_ref, delay_seconds=300):
         raise
 
 
-@task
+@background
 def retry_failed_verifications_task():
     """
     Retry failed payment verifications that haven't exceeded max attempts.
     """
+    start_time = time.time()
+    
+    # Create background task audit entry
+    task_audit = log_background_task(
+        task_name='retry_failed_verifications_task',
+        status='running'
+    )
+    
     try:
         logger.info("Starting retry of failed payment verifications")
         
@@ -149,11 +212,24 @@ def retry_failed_verifications_task():
             # Schedule individual verification
             verify_payment_task.enqueue(webhook.tx_ref)
         
+        # Update task audit with results
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_completed(
+            result_summary=results,
+            execution_time_ms=execution_time
+        )
+        
         logger.info(f"Scheduled {results['total_retried']} payment verifications for retry")
         
         return results
         
     except Exception as exc:
+        execution_time = int((time.time() - start_time) * 1000)
+        task_audit.mark_failed(
+            error_details=str(exc),
+            execution_time_ms=execution_time
+        )
+        
         logger.error(f"Failed to retry payment verifications: {str(exc)}")
         raise
 

@@ -295,28 +295,25 @@ def log_security_event(event_type, severity='medium', user=None, description=Non
     )
 
 
-def log_document_activity(document, action, user=None, description=None, metadata=None, request=None):
-    """Log document-related activities"""
-    from users.models import UserDocument
+def log_background_task(task_name, task_id=None, user=None, parameters=None, status='pending'):
+    """Create a BackgroundTasksAudit entry for tracking background task execution.
+
+    - `task_name`: name of the background task function (required)
+    - `task_id`: optional unique task identifier
+    - `user`: optional user who triggered the task
+    - `parameters`: optional dict of parameters passed to the task
+    - `status`: initial status ('pending', 'running', 'completed', 'failed', 'cancelled')
+    """
+    from .models import BackgroundTasksAudit
     
-    if not isinstance(document, UserDocument):
-        return
-        
-    enhanced_metadata = {
-        'document_id': str(document.pk),
-        'document_type': document.document_type,
-        'document_status': document.status,
-        'owner_email': document.user.email if document.user else None,
-    }
+    # Sanitize parameters
+    if parameters:
+        parameters = sanitize_sensitive_data(parameters)
     
-    if metadata:
-        enhanced_metadata.update(metadata)
-    
-    log_activity(
+    return BackgroundTasksAudit.objects.create(
+        task_name=task_name,
+        task_id=task_id,
         user=user,
-        action=f"document.{action}",
-        obj=document,
-        description=description or f"Document {action}",
-        metadata=enhanced_metadata,
-        request=request
+        status=status,
+        parameters=parameters or {},
     )

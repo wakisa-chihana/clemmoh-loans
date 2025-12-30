@@ -4,7 +4,7 @@ from django.utils.safestring import mark_safe
 from .models import (
     ActivityLog, UserAudit, LoanAudit, AdminAudit, 
     SecurityAudit, PaymentAudit, DocumentAudit, 
-    SystemAudit, APIAudit
+    SystemAudit, BackgroundTasksAudit
 )
 
 
@@ -217,14 +217,26 @@ class SystemAuditAdmin(admin.ModelAdmin):
     readonly_fields = ('created_at',)
 
 
-@admin.register(APIAudit)
-class APIAuditAdmin(admin.ModelAdmin):
-    list_display = ('method', 'endpoint', 'status_code', 'user', 'response_time_ms', 'created_at')
-    list_filter = ('method', 'status_code', 'created_at')
-    search_fields = ('endpoint', 'user__email', 'ip_address')
+@admin.register(BackgroundTasksAudit)
+class BackgroundTasksAuditAdmin(admin.ModelAdmin):
+    list_display = ('task_name', 'status', 'user', 'execution_time_ms', 'started_at', 'completed_at', 'created_at')
+    list_filter = ('status', 'task_name', 'created_at')
+    search_fields = ('task_name', 'task_id', 'user__email', 'error_details')
     raw_id_fields = ('user',)
     ordering = ('-created_at',)
-    readonly_fields = ('created_at',)
+    readonly_fields = ('created_at', 'started_at', 'completed_at')
+    
+    fieldsets = (
+        ('Task Information', {
+            'fields': ('task_name', 'task_id', 'status', 'user')
+        }),
+        ('Execution Details', {
+            'fields': ('parameters', 'result_summary', 'error_details', 'execution_time_ms')
+        }),
+        ('Timestamps', {
+            'fields': ('started_at', 'completed_at', 'created_at')
+        }),
+    )
     
     def get_queryset(self, request):
         return super().get_queryset(request).select_related('user')
