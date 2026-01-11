@@ -28,7 +28,6 @@ from notifications.models import Notification
 from payments.models import Payment
 from django.db.models import Sum, Max, Q, Avg, Count, F
 from django.db import models
-from django.utils import timezone
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from datetime import datetime, timedelta
 from django.core.cache import cache

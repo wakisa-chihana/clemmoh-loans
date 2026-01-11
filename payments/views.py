@@ -237,7 +237,6 @@ def api_initiate_payment(request):
         # Schedule immediate verification attempts (will handle when payment is actually made)
         try:
             from .tasks import verify_payment_task
-            from django.utils import timezone
             from datetime import timedelta
             
             # Schedule first check after 30 seconds
@@ -466,7 +465,6 @@ def paychangu_webhook(request):
                 if webhook.verification_attempts < 5 and 'permanent' not in message.lower():
                     try:
                         from .tasks import verify_payment_task
-                        from django.utils import timezone
                         from datetime import timedelta
                         
                         # Progressive retry schedule for better success rate
@@ -1261,7 +1259,6 @@ def api_mark_payment_verified(request):
 
 def get_time_ago(datetime_obj):
     """Helper function to get human readable time ago"""
-    from django.utils import timezone
     now = timezone.now()
     diff = now - datetime_obj
     

@@ -171,7 +171,6 @@ def schedule_payment_verification_task(tx_ref, delay_seconds=300):
     except Exception as exc:
         logger.error(f"Failed to schedule payment verification for {tx_ref}: {str(exc)}")
         raise
-        raise
 
 
 @background
