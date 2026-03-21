@@ -5,6 +5,7 @@ from django.utils import timezone
 
 class Conversation(models.Model):
 	participants = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='conversations')
+	archived_by = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='archived_conversations', blank=True)
 	subject = models.CharField(max_length=255, null=True, blank=True)
 	created_at = models.DateTimeField(default=timezone.now)
 	updated_at = models.DateTimeField(auto_now=True)

@@ -47,6 +47,7 @@ def api_conversations(request):
     try:
         user = request.user
         is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
+        archived_only = request.GET.get('archived', 'false').lower() in ('1', 'true', 'yes')
 
         if is_admin:
             # Admin view: only conversations for loans in their branch
@@ -54,6 +55,11 @@ def api_conversations(request):
         else:
             # User view: all their conversations
             conversations = MessagingService.get_conversations_for_user(user)
+
+        if archived_only:
+            conversations = conversations.filter(archived_by=user)
+        else:
+            conversations = conversations.exclude(archived_by=user)
 
         conversations = conversations.prefetch_related(
             'participants', 'messages', 'messages__tagged_users'
@@ -541,6 +547,8 @@ def api_search_conversations(request):
         user = request.user
         is_admin = getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)
 
+        archived_only = request.GET.get('archived', 'false').lower() in ('1', 'true', 'yes')
+
         # Search conversations where user is participant
         conversations = Conversation.objects.filter(
             participants=user
@@ -549,7 +557,14 @@ def api_search_conversations(request):
             Q(messages__body__icontains=query) |
             Q(messages__sender__first_name__icontains=query) |
             Q(messages__sender__last_name__icontains=query)
-        ).distinct().select_related().prefetch_related(
+        )
+
+        if archived_only:
+            conversations = conversations.filter(archived_by=user)
+        else:
+            conversations = conversations.exclude(archived_by=user)
+
+        conversations = conversations.distinct().select_related().prefetch_related(
             'participants', 'messages', 'messages__sender'
         )[:20]
 
@@ -603,3 +618,46 @@ def api_delete_conversation(request, conversation_id):
     except Exception as e:
         logging.exception('api_delete_conversation failed')
         return JsonResponse({'error': 'Failed to delete conversation', 'detail': str(e)}, status=500)
+
+
+@login_required
+def api_archive_conversation(request, conversation_id):
+    """Archive a conversation for the current user only."""
+    try:
+        if request.method != 'POST':
+            return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+        conversation = get_object_or_404(Conversation, id=conversation_id)
+        user = request.user
+
+        # User must be participant to archive this conversation in their own list.
+        if not conversation.participants.filter(id=user.id).exists():
+            return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
+
+        conversation.archived_by.add(user)
+        return JsonResponse({'success': True, 'message': 'Conversation archived'})
+
+    except Exception as e:
+        logging.exception('api_archive_conversation failed')
+        return JsonResponse({'error': 'Failed to archive conversation', 'detail': str(e)}, status=500)
+
+
+@login_required
+def api_unarchive_conversation(request, conversation_id):
+    """Unarchive a conversation for the current user only."""
+    try:
+        if request.method != 'POST':
+            return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+        conversation = get_object_or_404(Conversation, id=conversation_id)
+        user = request.user
+
+        if not conversation.participants.filter(id=user.id).exists():
+            return JsonResponse({'error': 'Access denied', 'reason': 'insufficient_permissions'}, status=403)
+
+        conversation.archived_by.remove(user)
+        return JsonResponse({'success': True, 'message': 'Conversation unarchived'})
+
+    except Exception as e:
+        logging.exception('api_unarchive_conversation failed')
+        return JsonResponse({'error': 'Failed to unarchive conversation', 'detail': str(e)}, status=500)

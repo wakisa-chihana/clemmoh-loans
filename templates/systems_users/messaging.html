@@ -40,6 +40,12 @@
         </button>
       </div>
       <div class="card-body p-0">
+        <div class="px-3 pt-3 pb-2 border-bottom d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-primary" id="active-view-btn" onclick="switchConversationView('active')" style="font-size: 0.7rem;">Active</button>
+          <button class="btn btn-sm btn-outline-secondary" id="archived-view-btn" onclick="switchConversationView('archived')" style="font-size: 0.7rem;">
+            <i class="fas fa-archive me-1"></i>Archived
+          </button>
+        </div>
         <!-- Search Box -->
         <div class="p-3 border-bottom">
           <div class="input-group input-group-sm">
@@ -130,7 +136,7 @@
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="#"><i class="fas fa-info-circle me-2"></i>Conversation Info</a></li>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item text-muted" href="#"><i class="fas fa-archive me-2"></i>Archive</a></li>
+                <li><a class="dropdown-item text-muted" id="archive-action-link" href="#" onclick="handleArchiveAction(event)"><i class="fas fa-archive me-2"></i><span id="archive-action-label">Archive</span></a></li>
               </ul>
             </div>
           </div>
@@ -286,6 +292,7 @@
   let reconnectAttempts = 0;
   const MAX_RECONNECT_ATTEMPTS = 5;
   const RECONNECT_DELAY = 3000;
+  let currentConversationView = 'active';
 
   function getWebSocketURL(path) {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -510,6 +517,36 @@
     }
   }
 
+  function updateArchiveActionUI() {
+    const label = document.getElementById('archive-action-label');
+    if (label) {
+      label.textContent = currentConversationView === 'archived' ? 'Unarchive' : 'Archive';
+    }
+  }
+
+  function switchConversationView(view) {
+    currentConversationView = view === 'archived' ? 'archived' : 'active';
+    const activeBtn = document.getElementById('active-view-btn');
+    const archivedBtn = document.getElementById('archived-view-btn');
+
+    if (activeBtn && archivedBtn) {
+      if (currentConversationView === 'archived') {
+        activeBtn.className = 'btn btn-sm btn-outline-secondary';
+        archivedBtn.className = 'btn btn-sm btn-primary';
+      } else {
+        activeBtn.className = 'btn btn-sm btn-primary';
+        archivedBtn.className = 'btn btn-sm btn-outline-secondary';
+      }
+    }
+
+    updateArchiveActionUI();
+    localStorage.removeItem('currentConversationId');
+    currentConversationId = null;
+    document.getElementById('messages-container').style.display = 'none';
+    document.getElementById('no-conversation-selected').classList.remove('d-none');
+    loadConversations();
+  }
+
   function playNotificationSound() {
     // Optional: Add notification sound
     try {
@@ -545,6 +582,7 @@
 
   // Initialize messaging page
   document.addEventListener('DOMContentLoaded', async function() {
+    updateArchiveActionUI();
     await loadConversations();
     
     // Restore last selected conversation if available, otherwise select first if exists
@@ -626,7 +664,8 @@
     try {
       showConversationsSkeleton();
       
-      const response = await fetch('/messaging/api/conversations/', {
+      const query = currentConversationView === 'archived' ? '?archived=true' : '';
+      const response = await fetch(`/messaging/api/conversations/${query}`, {
         credentials: 'same-origin',
         headers: { 'X-CSRFToken': getCookie('csrftoken') }
       });
@@ -696,10 +735,8 @@
       container.innerHTML = `
         <div class="text-center p-4">
           <i class="fas fa-envelope" style="font-size: 2rem; color: #dee2e6;"></i>
-          <p class="text-muted mt-2 mb-0">No conversations yet</p>
-          <button class="btn btn-sm btn-primary mt-2" onclick="showNewMessageModal()">
-            Start a conversation
-          </button>
+          <p class="text-muted mt-2 mb-0">${currentConversationView === 'archived' ? 'No archived conversations' : 'No conversations yet'}</p>
+          ${currentConversationView === 'active' ? '<button class="btn btn-sm btn-primary mt-2" onclick="showNewMessageModal()">Start a conversation</button>' : '<small class="text-muted d-block mt-2">Archive chats from the menu to find them here.</small>'}
         </div>
       `;
       return;
@@ -759,7 +796,7 @@
             <span class="conv-spinner ms-2" id="conv-loading-${conv.id}" style="display:none;">
               <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
             </span>
-            ${conv.unread_count > 0 ? ('<div class="ms-2"><span class="badge bg-danger rounded-pill">' + conv.unread_count + '</span></div>') : ''}
+            ${currentConversationView === 'archived' ? ('<button class="btn btn-sm btn-outline-secondary ms-2" onclick="unarchiveConversation(\'' + conv.id + '\', event)" style="font-size:0.65rem;">Unarchive</button>') : (conv.unread_count > 0 ? ('<div class="ms-2"><span class="badge bg-danger rounded-pill">' + conv.unread_count + '</span></div>') : '')}
           </div>
         </div>
       `;
@@ -1168,6 +1205,98 @@
       // Remove loading state
       setLoading(sendButton, false);
     }
+  }
+
+  async function archiveCurrentConversation(event) {
+    if (event) event.preventDefault();
+    if (!currentConversationId) {
+      showToast('Select a conversation first', 'warning');
+      return;
+    }
+
+    try {
+      const response = await fetch(`/messaging/api/conversations/${currentConversationId}/archive/`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({})
+      });
+
+      if (!response.ok) throw new Error('Failed to archive conversation');
+
+      // Remove archived conversation from current list.
+      const archivedId = String(currentConversationId);
+      conversations = (conversations || []).filter(c => String(c.id) !== archivedId);
+      localStorage.removeItem('currentConversationId');
+      currentConversationId = null;
+
+      renderConversations(conversations);
+      document.getElementById('messages-container').style.display = 'none';
+      document.getElementById('no-conversation-selected').classList.remove('d-none');
+
+      showToast('Conversation archived', 'success');
+
+      // Refresh list from server to keep pagination/counts accurate.
+      await loadConversations();
+    } catch (error) {
+      console.error('Error archiving conversation:', error);
+      showToast('Failed to archive conversation. Please try again.', 'error');
+    }
+  }
+
+  async function unarchiveCurrentConversation(event) {
+    if (event) event.preventDefault();
+    if (!currentConversationId) {
+      showToast('Select a conversation first', 'warning');
+      return;
+    }
+    await unarchiveConversation(currentConversationId);
+  }
+
+  async function unarchiveConversation(conversationId, event = null) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    try {
+      const response = await fetch(`/messaging/api/conversations/${conversationId}/unarchive/`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({})
+      });
+
+      if (!response.ok) throw new Error('Failed to unarchive conversation');
+
+      conversations = (conversations || []).filter(c => String(c.id) !== String(conversationId));
+      if (String(currentConversationId) === String(conversationId)) {
+        localStorage.removeItem('currentConversationId');
+        currentConversationId = null;
+        document.getElementById('messages-container').style.display = 'none';
+        document.getElementById('no-conversation-selected').classList.remove('d-none');
+      }
+
+      renderConversations(conversations);
+      showToast('Conversation moved back to active chats', 'success');
+      await loadConversations();
+    } catch (error) {
+      console.error('Error unarchiving conversation:', error);
+      showToast('Failed to unarchive conversation. Please try again.', 'error');
+    }
+  }
+
+  function handleArchiveAction(event) {
+    if (currentConversationView === 'archived') {
+      return unarchiveCurrentConversation(event);
+    }
+    return archiveCurrentConversation(event);
   }
 
   // Utility functions
