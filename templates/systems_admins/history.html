@@ -748,6 +748,10 @@
                 });
 
                 const response = await fetch(`/system-admin/api/loans-history/?${queryParams}`);
+                if (response.status === 401) {
+                  window.location.href = '/login/';
+                  return;
+                }
                 if (!response.ok) throw new Error('Failed to fetch loans history');
                 
                 const data = await response.json();
@@ -788,6 +792,10 @@
                 });
 
                 const response = await fetch(`/system-admin/api/payments-history/?${queryParams}`);
+                if (response.status === 401) {
+                  window.location.href = '/login/';
+                  return;
+                }
                 if (!response.ok) throw new Error('Failed to fetch payments history');
                 
                 const data = await response.json();
@@ -1106,6 +1114,10 @@
             async function loadTrendCharts() {
               try {
                 const response = await fetch('/system-admin/api/history-analytics/');
+                if (response.status === 401) {
+                  window.location.href = '/login/';
+                  return;
+                }
                 if (!response.ok) throw new Error('Failed to fetch analytics data');
                 
                 const data = await response.json();
@@ -1324,6 +1336,10 @@
                   body: JSON.stringify({ tx_ref: paymentId })
                 })
                 .then(async response => {
+                  if (response.status === 401) {
+                    window.location.href = '/login/';
+                    return;
+                  }
                   let data = null;
                   try {
                     data = await response.json();
@@ -1376,6 +1392,10 @@
               try {
                 // Fetch single payment JSON from admin API (supports ?payment_id=)
                 let resp = await fetch(`/system-admin/api/payments/?payment_id=${id}`);
+                if (resp.status === 401) {
+                  window.location.href = '/login/';
+                  return;
+                }
                 if (resp.ok) {
                   const contentType = resp.headers.get('content-type') || '';
                   if (contentType.includes('application/json')) {
@@ -1419,6 +1439,10 @@
               try {
                 // Fetch single loan JSON from admin API
                 let resp = await fetch(`/system-admin/api/loan-details/${id}/`);
+                if (resp.status === 401) {
+                  window.location.href = '/login/';
+                  return;
+                }
                 if (resp.ok) {
                   const contentType = resp.headers.get('content-type') || '';
                   if (contentType.includes('application/json')) {

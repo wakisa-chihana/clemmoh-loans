@@ -874,6 +874,10 @@
                 });
 
                 const response = await fetch(`/api/loans-history/?${queryParams}`);
+                if (response.status === 401) {
+                  window.location.href = '/login/';
+                  return;
+                }
                 if (!response.ok) throw new Error('Failed to fetch loans history');
                 
                 const data = await response.json();
@@ -928,6 +932,10 @@
                 });
 
                 const response = await fetch(`/api/payments-history/?${queryParams}`);
+                if (response.status === 401) {
+                  window.location.href = '/login/';
+                  return;
+                }
                 if (!response.ok) throw new Error('Failed to fetch payments history');
                 
                 const data = await response.json();
@@ -1247,6 +1255,10 @@
             async function loadTrendCharts() {
               try {
                 const response = await fetch('/api/history-analytics/');
+                if (response.status === 401) {
+                  window.location.href = '/login/';
+                  return;
+                }
                 if (!response.ok) throw new Error('Failed to fetch analytics data');
                 
                 const data = await response.json();

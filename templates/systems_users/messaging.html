@@ -243,9 +243,32 @@
     messagesCache = {};
   }
 
+  function toSafeTimestamp(value) {
+    const time = new Date(value).getTime();
+    return Number.isFinite(time) ? time : 0;
+  }
+
+  function sortMessagesChronologically(messages) {
+    return [...(messages || [])].sort((a, b) => {
+      const timeDiff = toSafeTimestamp(a.sent_at) - toSafeTimestamp(b.sent_at);
+      if (timeDiff !== 0) return timeDiff;
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
+  }
+
+  function sortConversationsByLatest(conversationList) {
+    return [...(conversationList || [])].sort((a, b) => {
+      const aLatest = a?.last_message?.sent_at || a?.last_message_time || a?.created_at;
+      const bLatest = b?.last_message?.sent_at || b?.last_message_time || b?.created_at;
+      const timeDiff = toSafeTimestamp(bLatest) - toSafeTimestamp(aLatest);
+      if (timeDiff !== 0) return timeDiff;
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
+  }
+
   function saveMessagesCache(convId, messages) {
     try {
-      messagesCache[convId] = messages;
+      messagesCache[convId] = sortMessagesChronologically(messages);
       localStorage.setItem(CACHE_KEY, JSON.stringify(messagesCache));
     } catch (e) {
       console.warn('Failed to save messages cache', e);
@@ -253,7 +276,7 @@
   }
 
   function getCachedMessages(convId) {
-    return messagesCache[convId] || [];
+    return sortMessagesChronologically(messagesCache[convId] || []);
   }
 
   // WebSocket management
@@ -409,14 +432,28 @@
     const userId = event.user_id || (event.reaction && event.reaction.user_id);
 
     if (!messageId) return;
-    const cached = getCachedMessages(messageId);
-    const message = cached.find(m => String(m.id) === String(messageId));
-    if (message) {
+    let foundConversationId = null;
+    let cached = [];
+    let message = null;
+
+    Object.keys(messagesCache).some((convId) => {
+      const convMessages = getCachedMessages(convId);
+      const match = convMessages.find(m => String(m.id) === String(messageId));
+      if (match) {
+        foundConversationId = convId;
+        cached = convMessages;
+        message = match;
+        return true;
+      }
+      return false;
+    });
+
+    if (message && foundConversationId) {
       if (!message.reactions) message.reactions = {};
       message.reactions[userId] = emoji;
-      saveMessagesCache(message.conversation_id, cached);
+      saveMessagesCache(foundConversationId, cached);
 
-      if (String(currentConversationId) === String(message.conversation_id)) {
+      if (String(currentConversationId) === String(foundConversationId)) {
         renderMessages(cached);
       }
     }
@@ -466,6 +503,7 @@
       } else {
         conversations.unshift(conv);
       }
+      conversations = sortConversationsByLatest(conversations);
       renderConversations(conversations);
     } catch (e) {
       console.warn('updateConversationInfo failed', e);
@@ -609,7 +647,7 @@
       }
 
       const data = await response.json();
-      conversations = data.conversations;
+      conversations = sortConversationsByLatest(data.conversations || []);
       
       hideConversationsSkeleton();
       renderConversations(conversations);
@@ -652,8 +690,9 @@
 
   function renderConversations(conversations) {
     const container = document.getElementById('conversations-list');
+    const orderedConversations = sortConversationsByLatest(conversations || []);
     
-    if (conversations.length === 0) {
+    if (orderedConversations.length === 0) {
       container.innerHTML = `
         <div class="text-center p-4">
           <i class="fas fa-envelope" style="font-size: 2rem; color: #dee2e6;"></i>
@@ -666,7 +705,7 @@
       return;
     }
 
-    container.innerHTML = conversations.map(conv => {
+    container.innerHTML = orderedConversations.map(conv => {
       const participant = conv.participants[0];
       const lastMessage = conv.last_message;
       const timeAgo = lastMessage ? formatTimeAgo(new Date(lastMessage.sent_at)) : formatTimeAgo(new Date(conv.created_at));
@@ -827,8 +866,9 @@
 
   function renderMessages(messages) {
     const container = document.getElementById('messages-list');
+    const orderedMessages = sortMessagesChronologically(messages || []);
 
-    if (messages.length === 0) {
+    if (orderedMessages.length === 0) {
       container.innerHTML = `
         <div class="text-center p-4">
           <p class="text-muted">No messages in this conversation yet.</p>
@@ -838,10 +878,10 @@
       return;
     }
 
-    container.innerHTML = messages.map((message, index) => {
+    container.innerHTML = orderedMessages.map((message, index) => {
       const isCurrentUser = message.sender.is_current_user;
       const messageTime = formatTime(new Date(message.sent_at));
-      const showAvatar = index === 0 || messages[index - 1].sender.is_current_user !== isCurrentUser;
+      const showAvatar = index === 0 || orderedMessages[index - 1].sender.is_current_user !== isCurrentUser;
       
       // Check if this is a loan rejection message
       const isLoanRejection = message.body.startsWith('[LOAN REJECTED]');

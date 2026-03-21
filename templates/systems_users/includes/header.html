@@ -21,8 +21,20 @@
                 <a class="nav-link px-0 notification-indicator notification-indicator-warning notification-indicator-fill fa-icon-wait" href="../app/e-commerce/shopping-cart.html"><span class="fas fa-shopping-cart" data-fa-transform="shrink-7" style="font-size: 33px;"></span><span class="notification-indicator-number"></span></a>
             </li>
             <li class="nav-item dropdown">
-                <a class="nav-link notification-indicator notification-indicator-primary px-0 fa-icon-wait" id="navbarDropdownNotification" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" data-hide-on-body-scroll="data-hide-on-body-scroll"><span class="fas fa-bell" data-fa-transform="shrink-6" style="font-size: 33px;"></span></a>
-                <div class="dropdown-menu dropdown-caret dropdown-caret dropdown-menu-end dropdown-menu-card dropdown-menu-notification dropdown-caret-bg" aria-labelledby="navbarDropdownNotification">
+                <a class="nav-link notification-indicator notification-indicator-primary px-0 fa-icon-wait js-notification-trigger" id="navbarDropdownNotificationDesktop" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" data-hide-on-body-scroll="data-hide-on-body-scroll"><span class="fas fa-bell" data-fa-transform="shrink-6" style="font-size: 33px;"></span><span class="notification-indicator-number js-notification-badge" style="display:none;">0</span></a>
+                <div class="dropdown-menu dropdown-caret dropdown-caret dropdown-menu-end dropdown-menu-card dropdown-menu-notification dropdown-caret-bg p-0 notify-dropdown-panel" aria-labelledby="navbarDropdownNotificationDesktop" style="min-width: 360px;">
+                    <div class="card border-0 notify-card">
+                        <div class="card-header py-2 d-flex justify-content-between align-items-center notify-header">
+                            <h6 class="mb-0" style="font-size:0.8rem;"><i class="fas fa-bell me-1"></i>Recent updates</h6>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-link p-0 small js-mark-all-read">Mark all read</button>
+                                <a href="{% url 'notifications:user_notifications' %}" class="small">View all</a>
+                            </div>
+                        </div>
+                        <div class="card-body p-0 js-notification-dropdown-content notify-body">
+                            <div class="text-center text-muted p-3" style="font-size:0.75rem;">Loading updates...</div>
+                        </div>
+                    </div>
                 </div>
             </li>
             <li class="nav-item dropdown px-1">
@@ -62,3 +74,419 @@
         <hr class="my-2 d-none d-lg-block">
     </div>
 </nav>
+
+<style>
+    .notify-dropdown-panel {
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 20px 44px rgba(17, 24, 39, 0.22);
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .notify-card {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 251, 255, 0.78) 100%);
+    }
+
+    .notify-header {
+        background: linear-gradient(135deg, rgba(13, 110, 253, 0.12) 0%, rgba(23, 162, 184, 0.1) 100%);
+        border-bottom: 1px solid rgba(13, 110, 253, 0.15);
+    }
+
+    .notify-body {
+        background: transparent;
+    }
+
+    .notify-dropdown-panel .js-notification-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(13, 110, 253, 0.45) rgba(0, 0, 0, 0.04);
+    }
+
+    .notify-dropdown-panel .js-notification-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .notify-dropdown-panel .js-notification-scroll::-webkit-scrollbar-thumb {
+        background: rgba(13, 110, 253, 0.4);
+        border-radius: 999px;
+    }
+
+    .notify-dropdown-panel .js-notification-scroll::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.05);
+    }
+
+    .notify-dropdown-panel .dropdown-item,
+    .notify-dropdown-panel .btn-link,
+    .notify-dropdown-panel a {
+        text-decoration: none !important;
+    }
+
+    .notify-dropdown-panel .dropdown-item {
+        transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .notify-dropdown-panel .dropdown-item:hover,
+    .notify-dropdown-panel .dropdown-item:focus {
+        background-color: rgba(13, 110, 253, 0.08);
+        transform: translateX(1px);
+    }
+
+    .notify-dropdown-panel .js-mark-all-read,
+    .notify-dropdown-panel .small {
+        text-decoration: none !important;
+    }
+</style>
+
+<script>
+    (function () {
+        if (window.__userNotificationDropdownInitialized) return;
+        window.__userNotificationDropdownInitialized = true;
+
+        const notificationsApi = '/notifications/api/notifications/?status=unread&per_page=20';
+        const markAllReadApi = '/notifications/api/mark-all-read/';
+        const conversationsApi = '/messaging/api/conversations/';
+        const notificationsPageUrl = '{% url "notifications:user_notifications" %}';
+        const messagingPageUrl = '{% url "messaging:user_messaging" %}';
+        const REFRESH_INTERVAL_MS = 5000;
+        let refreshTimer = null;
+        let dropdownOpenCount = 0;
+        let isLoading = false;
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
+        }
+
+        function timeAgo(dateText) {
+            const date = new Date(dateText);
+            const diff = Date.now() - date.getTime();
+            const mins = Math.floor(diff / 60000);
+            const hours = Math.floor(mins / 60);
+            const days = Math.floor(hours / 24);
+            if (!Number.isFinite(mins)) return '';
+            if (mins < 1) return 'now';
+            if (mins < 60) return mins + 'm';
+            if (hours < 24) return hours + 'h';
+            if (days < 7) return days + 'd';
+            return date.toLocaleDateString();
+        }
+
+        function getDayGroup(dateText) {
+            const value = new Date(dateText);
+            if (!Number.isFinite(value.getTime())) return 'Earlier';
+
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            const messageDay = new Date(value.getFullYear(), value.getMonth(), value.getDate());
+
+            if (messageDay.getTime() === today.getTime()) return 'Today';
+            if (messageDay.getTime() === yesterday.getTime()) return 'Yesterday';
+            return 'Earlier';
+        }
+
+        function startAutoRefresh() {
+            if (refreshTimer) return;
+            refreshTimer = setInterval(() => {
+                if (dropdownOpenCount > 0) {
+                    loadDropdownContent();
+                }
+            }, REFRESH_INTERVAL_MS);
+        }
+
+        function stopAutoRefresh() {
+            if (refreshTimer) {
+                clearInterval(refreshTimer);
+                refreshTimer = null;
+            }
+        }
+
+        function setBadgeCount(count) {
+            document.querySelectorAll('.js-notification-badge').forEach((badge) => {
+                if (count > 0) {
+                    badge.style.display = 'inline-block';
+                    badge.textContent = count > 9 ? '9+' : String(count);
+                } else {
+                    badge.style.display = 'none';
+                    badge.textContent = '0';
+                }
+            });
+        }
+
+        function openConversation(convId) {
+            try {
+                localStorage.setItem('currentConversationId', String(convId));
+            } catch (e) {
+                console.warn('Failed to store conversation id', e);
+            }
+            window.location.href = messagingPageUrl;
+        }
+
+        window.openConversationFromNotificationDropdown = openConversation;
+
+        async function loadDropdownContent() {
+            const contentBlocks = document.querySelectorAll('.js-notification-dropdown-content');
+            if (!contentBlocks.length || isLoading) return;
+
+            isLoading = true;
+
+            try {
+                const [notificationsResp, conversationsResp] = await Promise.all([
+                    fetch(notificationsApi, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+                    }),
+                    fetch(conversationsApi, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: { 'X-CSRFToken': getCookie('csrftoken') }
+                    })
+                ]);
+
+                if (!notificationsResp.ok || !conversationsResp.ok) {
+                    throw new Error('Failed to load dropdown data');
+                }
+
+                const notificationsData = await notificationsResp.json();
+                const conversationsData = await conversationsResp.json();
+
+                const notifications = notificationsData.notifications || [];
+                const unreadConversations = (conversationsData.conversations || [])
+                    .filter((conv) => (conv.unread_count || 0) > 0)
+                    .slice(0, 8);
+                const totalUnreadMessages = (conversationsData.conversations || [])
+                    .reduce((acc, conv) => acc + (conv.unread_count || 0), 0);
+                const unreadNotifications = (notificationsData.stats && notificationsData.stats.unread) || notifications.length || 0;
+
+                setBadgeCount(unreadNotifications + totalUnreadMessages);
+
+                const feedItems = [];
+
+                notifications.forEach((item) => {
+                    feedItems.push({
+                        kind: 'notification',
+                        id: item.id,
+                        createdAt: item.created_at,
+                        label: 'Notification',
+                        title: item.type ? item.type.toUpperCase() : 'UPDATE',
+                        body: item.message || '',
+                        href: notificationsPageUrl
+                    });
+                });
+
+                unreadConversations.forEach((conv) => {
+                    const sentAt = (conv.last_message && conv.last_message.sent_at) || conv.created_at;
+                    const preview = (conv.last_message && conv.last_message.body) ? conv.last_message.body : 'New message';
+                    feedItems.push({
+                        kind: 'message',
+                        createdAt: sentAt,
+                        label: 'Message',
+                        title: conv.subject || 'Conversation',
+                        body: preview,
+                        unreadCount: conv.unread_count || 0,
+                        conversationId: conv.id
+                    });
+                });
+
+                feedItems.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+                let html = '<div class="js-notification-scroll" style="max-height: 240px; overflow-y: auto;">';
+                let currentGroup = '';
+
+                if (feedItems.length > 0) {
+                    feedItems.forEach((entry) => {
+                        const group = getDayGroup(entry.createdAt);
+                        if (group !== currentGroup) {
+                            currentGroup = group;
+                            html += '<div class="px-3 py-2 bg-light border-top border-bottom small fw-bold text-muted">' + group + '</div>';
+                        }
+
+                        if (entry.kind === 'notification') {
+                            html += '<div class="px-3 py-2 border-bottom">'
+                                + '<div class="d-flex justify-content-between align-items-start">'
+                                + '<div style="max-width: 245px;">'
+                                + '<div class="fw-bold" style="font-size:0.72rem;">' + escapeHtml(entry.label) + ': ' + escapeHtml(entry.title) + '</div>'
+                                + '<div class="text-muted" style="font-size:0.7rem;">' + escapeHtml(entry.body).slice(0, 90) + '</div>'
+                                + '<div class="d-flex gap-3 mt-1">'
+                                + '<a class="small text-primary text-decoration-none" style="font-size:0.68rem;" href="' + notificationsPageUrl + '">View full</a>'
+                                + '<button type="button" class="btn btn-link p-0 small text-success js-mark-one-read" style="font-size:0.68rem;" data-notification-id="' + String(entry.id || '') + '">Mark as read</button>'
+                                + '</div>'
+                                + '</div>'
+                                + '<small class="text-muted ms-2" style="font-size:0.65rem;">' + timeAgo(entry.createdAt) + '</small>'
+                                + '</div>'
+                                + '</div>';
+                        } else {
+                            html += '<div class="px-3 py-2 border-bottom">'
+                                + '<div class="d-flex justify-content-between align-items-start">'
+                                + '<div style="max-width: 220px;">'
+                                + '<div class="fw-bold" style="font-size:0.72rem;">' + escapeHtml(entry.label) + ': ' + escapeHtml(entry.title) + '</div>'
+                                + '<div class="text-muted" style="font-size:0.7rem;">' + escapeHtml(entry.body).slice(0, 80) + '</div>'
+                                + '<div class="d-flex gap-3 mt-1">'
+                                + '<button type="button" class="btn btn-link p-0 small text-primary js-view-conversation" style="font-size:0.68rem;" data-conversation-id="' + String(entry.conversationId) + '">View full</button>'
+                                + '<button type="button" class="btn btn-link p-0 small text-success js-mark-conversation-read" style="font-size:0.68rem;" data-conversation-id="' + String(entry.conversationId) + '">Mark as read</button>'
+                                + '</div>'
+                                + '</div>'
+                                + '<div class="ms-2 text-end">'
+                                + '<span class="badge bg-danger rounded-pill">' + String(entry.unreadCount || 0) + '</span>'
+                                + '<div class="text-muted" style="font-size:0.65rem;">' + timeAgo(entry.createdAt) + '</div>'
+                                + '</div>'
+                                + '</div>'
+                                + '</div>';
+                        }
+                    });
+                } else {
+                    html += '<div class="text-center text-muted p-3" style="font-size:0.75rem;">No new notifications or messages</div>';
+                }
+
+                html += '</div>';
+
+                html += '<div class="p-2 border-top d-flex gap-2">'
+                    + '<a class="btn btn-sm btn-outline-primary w-50" href="' + notificationsPageUrl + '">All notifications</a>'
+                    + '<a class="btn btn-sm btn-outline-info w-50" href="' + messagingPageUrl + '">Open messages</a>'
+                    + '</div>';
+
+                contentBlocks.forEach((block) => {
+                    block.innerHTML = html;
+                });
+            } catch (error) {
+                console.error('Failed to load notification dropdown:', error);
+                contentBlocks.forEach((block) => {
+                    block.innerHTML = '<div class="text-center text-danger p-3" style="font-size:0.75rem;">Failed to load updates</div>';
+                });
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        async function markAllRead(button) {
+            if (!button) return;
+            const originalText = button.textContent;
+            button.textContent = 'Marking...';
+            button.disabled = true;
+            try {
+                const response = await fetch(markAllReadApi, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({})
+                });
+                if (!response.ok) throw new Error('Failed to mark all as read');
+                await loadDropdownContent();
+            } catch (error) {
+                console.error('Failed to mark notifications as read:', error);
+            } finally {
+                button.textContent = originalText;
+                button.disabled = false;
+            }
+        }
+
+        async function markNotificationAsRead(notificationId) {
+            if (!notificationId) return;
+            try {
+                const response = await fetch('/notifications/api/mark-read/', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ notification_ids: [Number(notificationId)] })
+                });
+                if (!response.ok) throw new Error('Failed to mark notification as read');
+                await loadDropdownContent();
+            } catch (error) {
+                console.error('markNotificationAsRead failed:', error);
+            }
+        }
+
+        async function markConversationAsRead(conversationId) {
+            if (!conversationId) return;
+            try {
+                const response = await fetch('/messaging/api/conversations/' + conversationId + '/messages/?page=1&page_size=1', {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { 'X-CSRFToken': getCookie('csrftoken') }
+                });
+                if (!response.ok) throw new Error('Failed to mark conversation as read');
+                await loadDropdownContent();
+            } catch (error) {
+                console.error('markConversationAsRead failed:', error);
+            }
+        }
+
+        document.addEventListener('shown.bs.dropdown', function (event) {
+            const dropdownRoot = event.target;
+            const hasNotificationTrigger = dropdownRoot && dropdownRoot.querySelector && dropdownRoot.querySelector('.js-notification-trigger');
+            if (hasNotificationTrigger) {
+                dropdownOpenCount += 1;
+                startAutoRefresh();
+                loadDropdownContent();
+            }
+        });
+
+        document.addEventListener('hidden.bs.dropdown', function (event) {
+            const dropdownRoot = event.target;
+            const hasNotificationTrigger = dropdownRoot && dropdownRoot.querySelector && dropdownRoot.querySelector('.js-notification-trigger');
+            if (hasNotificationTrigger) {
+                dropdownOpenCount = Math.max(0, dropdownOpenCount - 1);
+                if (dropdownOpenCount === 0) {
+                    stopAutoRefresh();
+                }
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            const button = event.target.closest('.js-mark-all-read');
+            if (button) {
+                event.preventDefault();
+                markAllRead(button);
+                return;
+            }
+
+            const markOneReadButton = event.target.closest('.js-mark-one-read');
+            if (markOneReadButton) {
+                event.preventDefault();
+                markNotificationAsRead(markOneReadButton.getAttribute('data-notification-id'));
+                return;
+            }
+
+            const markConversationButton = event.target.closest('.js-mark-conversation-read');
+            if (markConversationButton) {
+                event.preventDefault();
+                markConversationAsRead(markConversationButton.getAttribute('data-conversation-id'));
+                return;
+            }
+
+            const viewConversationButton = event.target.closest('.js-view-conversation');
+            if (viewConversationButton) {
+                event.preventDefault();
+                openConversation(viewConversationButton.getAttribute('data-conversation-id'));
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', loadDropdownContent);
+    })();
+</script>
