@@ -12,14 +12,32 @@ services:
     environment:
       DEBUG: "False"
       DATABASE_ENGINE: django.db.backends.postgresql
-      DATABASE_HOST: ${DATABASE_HOST}
-      DATABASE_PORT: ${DATABASE_PORT:-5432}
-      DATABASE_NAME: ${DATABASE_NAME}
-      DATABASE_USER: ${DATABASE_USER}
-      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_HOST: db               # <-- CHANGE THIS
+      DATABASE_PORT: 5432
+      DATABASE_NAME: clemmohloans_db
+      DATABASE_USER: mydbuser
+      DATABASE_PASSWORD: mydbpassword
       SECRET_KEY: ${SECRET_KEY}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
       EXTERNAL_DOMAIN: ${EXTERNAL_DOMAIN}
       USE_HTTPS: ${USE_HTTPS:-true}
+    depends_on:
+      - db
     env_file:
       - .env
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_DB: clemmohloans_db
+      POSTGRES_USER: mydbuser
+      POSTGRES_PASSWORD: mydbpassword
+    volumes:
+      - dbdata:/var/lib/postgresql/data/
+    expose:
+      - "5432"
+    # Optionally: add healthcheck here
+
+volumes:
+  dbdata:
