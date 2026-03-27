@@ -7,9 +7,8 @@ services:
       dockerfile: Dockerfile
     container_name: clemmoh_app
     restart: always
-    # Share the host network so the container can reach PostgreSQL
-    # running on the same VPS via localhost:5432.
-    network_mode: host
+    ports:
+      - "8000:8000"
     environment:
       DEBUG: "False"
       DATABASE_ENGINE: django.db.backends.postgresql

@@ -168,17 +168,16 @@ DATABASE_HOST=db
 DATABASE_NAME=clemmoh_loans
 ```
 
-**Production** (VPS — database on the same server):
+**Production** (VPS — remote PostgreSQL server):
 ```bash
 DEBUG=False
-DATABASE_HOST=localhost
+DATABASE_HOST=<your-remote-postgres-server-ip>
 DATABASE_NAME=clemmohloans_db
 SECRET_KEY=your-very-secret-key
 DJANGO_ALLOWED_HOSTS=your-domain.com,63.250.42.205
 ```
-> **Note**: Use `DATABASE_HOST=localhost` (not the public IP) when PostgreSQL is installed
-> directly on the same VPS. The container runs with `--network=host` so `localhost` inside
-> the container resolves to the VPS's own loopback interface where PostgreSQL listens.
+> **Note**: Set `DATABASE_HOST` to the IP or hostname of your PostgreSQL server.
+> The container uses standard bridge networking, so it can reach any remote host.
 
 ---
 
@@ -193,12 +192,17 @@ chmod 700 ~/.ssh
 
 ### 2. Database Connection Error
 ```bash
-# PostgreSQL is on the same VPS — verify it is running and listening on localhost
-sudo systemctl status postgresql
-psql -h localhost -U clemmohloans -d clemmohloans_db
+# Verify DATABASE_HOST in your .env points to the correct remote PostgreSQL server
+# The value should be the IP or hostname of the DB server, e.g.:
+#   DATABASE_HOST=203.0.113.10
 
-# Ensure DATABASE_HOST=localhost in your .env (NOT the public IP).
-# The container uses --network=host so "localhost" resolves to the VPS loopback.
+# Test connectivity from the VPS to the database server
+psql -h "$DATABASE_HOST" -U clemmohloans -d clemmohloans_db
+
+# Ensure the remote PostgreSQL server allows connections from this VPS IP:
+#   1. Check pg_hba.conf on the DB server allows the VPS IP
+#   2. Check the firewall on the DB server permits port 5432 from the VPS IP
+sudo systemctl status postgresql
 ```
 
 ### 3. Port Already in Use
