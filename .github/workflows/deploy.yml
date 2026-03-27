@@ -51,6 +51,8 @@ jobs:
           DATABASE_NAME: test_db
           DATABASE_USER: postgres
           DATABASE_PASSWORD: postgres
+          PAYCHANGU_PUBLIC_KEY: pub-test-dummy
+          PAYCHANGU_SECRET_KEY: sec-test-dummy
         run: python manage.py migrate --noinput
 
       - name: Run tests
@@ -58,6 +60,10 @@ jobs:
           DATABASE_HOST: localhost
           DATABASE_PORT: 5432
           DATABASE_NAME: test_db
+          DATABASE_USER: postgres
+          DATABASE_PASSWORD: postgres
+          PAYCHANGU_PUBLIC_KEY: pub-test-dummy
+          PAYCHANGU_SECRET_KEY: sec-test-dummy
           DATABASE_USER: postgres
           DATABASE_PASSWORD: postgres
         run: python manage.py test --noinput
