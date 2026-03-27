@@ -168,14 +168,20 @@ DATABASE_HOST=db
 DATABASE_NAME=clemmoh_loans
 ```
 
-**Production** (VPS):
+**Production** (VPS — PostgreSQL on the same server):
 ```bash
 DEBUG=False
-DATABASE_HOST=63.250.42.205
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
 DATABASE_NAME=clemmohloans_db
+DATABASE_USER=clemmohloans
+DATABASE_PASSWORD=your-password
 SECRET_KEY=your-very-secret-key
 DJANGO_ALLOWED_HOSTS=your-domain.com,63.250.42.205
 ```
+> **Note**: The container runs with `--network=host` so it shares the VPS network stack.
+> Use `DATABASE_HOST=localhost` (or `127.0.0.1`) to reach PostgreSQL running on the same VPS.
+> If PostgreSQL is on a **separate** server, set `DATABASE_HOST` to that server's IP.
 
 ---
 
@@ -190,8 +196,22 @@ chmod 700 ~/.ssh
 
 ### 2. Database Connection Error
 ```bash
-# Check if remote DB is accessible from VPS
-psql -h 63.250.42.205 -U clemmohloans -d clemmohloans_db
+# If PostgreSQL is on the SAME VPS as the app:
+#   Set DATABASE_HOST=localhost in your .env (not the VPS external IP).
+#   The container uses --network=host, so localhost = the VPS itself.
+
+# If PostgreSQL is on a DIFFERENT server:
+#   Set DATABASE_HOST to that server's IP/hostname.
+
+# Test PostgreSQL connectivity from the VPS (before starting container):
+nc -z -w5 localhost 5432 && echo "PostgreSQL reachable" || echo "Connection refused"
+
+# Check PostgreSQL is listening:
+sudo systemctl status postgresql
+
+# If connection is still refused, check PostgreSQL listen_addresses:
+sudo grep listen_addresses /etc/postgresql/*/main/postgresql.conf
+# Should include 'localhost' or '*'
 ```
 
 ### 3. Port Already in Use

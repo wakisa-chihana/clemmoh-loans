@@ -132,10 +132,36 @@ jobs:
           # Copy environment file
           cp /home/wakisa/env_files/.env $APP_DIR/.env
 
+          # Check that required DB env vars are present. Django settings.py reads
+          # DATABASE_* first, falling back to POSTGRES_* if DATABASE_* is absent.
+          # Either prefix is valid; mixing prefixes is also supported.
           echo 'Preflight: checking DB env vars in env file...'
-          grep -E '^DATABASE_HOST=' $APP_DIR/.env >/dev/null
-          grep -E '^DATABASE_NAME=' $APP_DIR/.env >/dev/null
-          grep -E '^DATABASE_USER=' $APP_DIR/.env >/dev/null
+          grep -E '^(DATABASE_HOST|POSTGRES_HOST)=' $APP_DIR/.env >/dev/null || { echo 'Missing DATABASE_HOST or POSTGRES_HOST in .env'; exit 1; }
+          grep -E '^(DATABASE_NAME|POSTGRES_DB)=' $APP_DIR/.env >/dev/null || { echo 'Missing DATABASE_NAME or POSTGRES_DB in .env'; exit 1; }
+          grep -E '^(DATABASE_USER|POSTGRES_USER)=' $APP_DIR/.env >/dev/null || { echo 'Missing DATABASE_USER or POSTGRES_USER in .env'; exit 1; }
+          grep -E '^(DATABASE_PASSWORD|POSTGRES_PASSWORD)=' $APP_DIR/.env >/dev/null || { echo 'Missing DATABASE_PASSWORD or POSTGRES_PASSWORD in .env'; exit 1; }
+
+          # Extract the database host and port from .env for the TCP connectivity test.
+          # Strips optional surrounding quotes so the raw IP/hostname is used.
+          DB_HOST=$(grep -E '^(DATABASE_HOST|POSTGRES_HOST)=' $APP_DIR/.env | head -1 | cut -d= -f2 | tr -d "\"'")
+          DB_PORT=$(grep -E '^(DATABASE_PORT|POSTGRES_PORT)=' $APP_DIR/.env | head -1 | cut -d= -f2 | tr -d "\"'")
+          DB_PORT=${DB_PORT:-5432}
+
+          # Verify the PostgreSQL server is reachable from the VPS on the DB port
+          # BEFORE pulling the image or starting the container. This surfaces
+          # "Connection refused" errors immediately with an actionable message.
+          echo "Preflight: testing TCP connectivity to PostgreSQL at ${DB_HOST}:${DB_PORT}..."
+          if nc -z -w 5 "$DB_HOST" "$DB_PORT" 2>/dev/null; then
+            echo "PostgreSQL port is reachable."
+          else
+            echo "ERROR: Cannot reach PostgreSQL at ${DB_HOST}:${DB_PORT} from this VPS."
+            echo "Possible causes:"
+            echo "  1. PostgreSQL is not running on that host."
+            echo "  2. PostgreSQL listen_addresses does not include the server's public interface."
+            echo "  3. A firewall is blocking port ${DB_PORT} from this VPS IP."
+            echo "  4. pg_hba.conf does not allow connections from this VPS."
+            exit 1
+          fi
           
           # Pull the pre-built image from GHCR with credentials
           podman pull --creds wakisa-chihana:$GHCR_TOKEN ghcr.io/wakisa-chihana/clemmoh-loans:main
@@ -148,10 +174,14 @@ jobs:
           podman stop clemmoh_app 2>/dev/null || true
           podman rm clemmoh_app 2>/dev/null || true
           
-          # Run the new container with the pre-built image
+          # Run the new container with host networking so the container
+          # shares the VPS network stack. This allows DATABASE_HOST=localhost
+          # (or 127.0.0.1) to reach PostgreSQL running on the same VPS.
+          # With --network=host, port mapping (-p) is not used — gunicorn
+          # binds directly to 0.0.0.0:8000 on the host interface.
           podman run -d \
             --name clemmoh_app \
-            -p 8000:8000 \
+            --network=host \
             --env-file $APP_DIR/.env \
             ghcr.io/wakisa-chihana/clemmoh-loans:main
           
