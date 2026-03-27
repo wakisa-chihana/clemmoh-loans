@@ -136,19 +136,16 @@ jobs:
             # Copy environment file
             cp /home/wakisa/env_files/.env .env
       
-      - name: Copy code to VPS
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts || true
-          rsync -avz \
-            --exclude='.git' \
-            --exclude='__pycache__' \
-            --exclude='*.pyc' \
-            --exclude='.pytest_cache' \
-            --exclude='venv' \
-            --exclude='node_modules' \
-            -e ssh \
-            . wakisa@${{ secrets.VPS_HOST }}:${{ secrets.APP_DIR }}/
+      - name: Copy code via SCP
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: 22
+          source: "."
+          target: ${{ secrets.APP_DIR }}
+          overwrite: true
       
       - name: Build and run on VPS
         uses: appleboy/ssh-action@v1.0.0
