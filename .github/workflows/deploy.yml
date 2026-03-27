@@ -13,7 +13,7 @@ env:
 
 jobs:
   test:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     
     services:
       postgres:
@@ -115,46 +115,37 @@ jobs:
 
   deploy:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Deploy to VPS
-        uses: appleboy/ssh-action@v1.0.0
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          password: ${{ secrets.VPS_PASSWORD }}
-          port: 22
-          script: |
-            APP_DIR=${{ secrets.APP_DIR }}
-            mkdir -p $APP_DIR
-            cd $APP_DIR
-            
-            # Copy environment file
-            cp /home/wakisa/env_files/.env .env
-            
-            # Pull the pre-built image from GHCR
-            podman pull ghcr.io/${{ github.repository }}:main
-            
-            # Stop and remove old container if it exists
-            podman stop clemmoh_app 2>/dev/null || true
-            podman rm clemmoh_app 2>/dev/null || true
-            
-            # Run the new container with the pre-built image
-            podman run -d \
-              --name clemmoh_app \
-              -p 8000:8000 \
-              --env-file .env \
-              ghcr.io/${{ github.repository }}:main
-            
-            # Wait for container to start
-            sleep 10
-            
-            # Check if container is running
-            podman ps | grep clemmoh_app || echo "Container failed to start"
+      - name: Deploy container
+        run: |
+          APP_DIR=/home/wakisa/apps
+          mkdir -p $APP_DIR
+          
+          # Copy environment file
+          cp /home/wakisa/env_files/.env $APP_DIR/.env
+          
+          # Pull the pre-built image from GHCR
+          podman pull ghcr.io/wakisa-chihana/clemmoh-loans:main
+          
+          # Stop and remove old container if it exists
+          podman stop clemmoh_app 2>/dev/null || true
+          podman rm clemmoh_app 2>/dev/null || true
+          
+          # Run the new container with the pre-built image
+          podman run -d \
+            --name clemmoh_app \
+            -p 8000:8000 \
+            --env-file $APP_DIR/.env \
+            ghcr.io/wakisa-chihana/clemmoh-loans:main
+          
+          # Wait for container to start
+          sleep 10
+          
+          # Check if container is running
+          podman ps | grep clemmoh_app || echo "Container failed to start"
             
             # Wait for container to start
             sleep 10
