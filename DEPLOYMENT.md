@@ -168,14 +168,17 @@ DATABASE_HOST=db
 DATABASE_NAME=clemmoh_loans
 ```
 
-**Production** (VPS):
+**Production** (VPS — database on the same server):
 ```bash
 DEBUG=False
-DATABASE_HOST=63.250.42.205
+DATABASE_HOST=localhost
 DATABASE_NAME=clemmohloans_db
 SECRET_KEY=your-very-secret-key
 DJANGO_ALLOWED_HOSTS=your-domain.com,63.250.42.205
 ```
+> **Note**: Use `DATABASE_HOST=localhost` (not the public IP) when PostgreSQL is installed
+> directly on the same VPS. The container runs with `--network=host` so `localhost` inside
+> the container resolves to the VPS's own loopback interface where PostgreSQL listens.
 
 ---
 
@@ -190,8 +193,12 @@ chmod 700 ~/.ssh
 
 ### 2. Database Connection Error
 ```bash
-# Check if remote DB is accessible from VPS
-psql -h 63.250.42.205 -U clemmohloans -d clemmohloans_db
+# PostgreSQL is on the same VPS — verify it is running and listening on localhost
+sudo systemctl status postgresql
+psql -h localhost -U clemmohloans -d clemmohloans_db
+
+# Ensure DATABASE_HOST=localhost in your .env (NOT the public IP).
+# The container uses --network=host so "localhost" resolves to the VPS loopback.
 ```
 
 ### 3. Port Already in Use

@@ -132,6 +132,9 @@ jobs:
           # Copy environment file
           cp /home/wakisa/env_files/.env $APP_DIR/.env
 
+          # Check that required DB env vars are present. Django settings.py reads
+          # DATABASE_* first, falling back to POSTGRES_* if DATABASE_* is absent.
+          # Either prefix is valid; mixing prefixes is also supported.
           echo 'Preflight: checking DB env vars in env file...'
           grep -E '^(DATABASE_HOST|POSTGRES_HOST)=' $APP_DIR/.env >/dev/null || { echo 'Missing DATABASE_HOST or POSTGRES_HOST in .env'; exit 1; }
           grep -E '^(DATABASE_NAME|POSTGRES_DB)=' $APP_DIR/.env >/dev/null || { echo 'Missing DATABASE_NAME or POSTGRES_DB in .env'; exit 1; }
