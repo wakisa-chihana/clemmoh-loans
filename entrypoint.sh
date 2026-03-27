@@ -7,7 +7,7 @@ RETRY=0
 until pg_isready -h "${DATABASE_HOST:-localhost}" -p "${DATABASE_PORT:-5432}" -q; do
   RETRY=$((RETRY + 1))
   if [ "$RETRY" -ge "$MAX_RETRIES" ]; then
-    echo "Database did not become ready after ${MAX_RETRIES} attempts. Exiting."
+    echo "Failed to connect to database after ${MAX_RETRIES} attempts. Exiting."
     exit 1
   fi
   echo "Database is not ready yet (attempt ${RETRY}/${MAX_RETRIES}) - waiting..."
