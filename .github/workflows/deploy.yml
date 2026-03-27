@@ -129,10 +129,21 @@ jobs:
           password: ${{ secrets.VPS_PASSWORD }}
           port: 22
           script: |
-            cd ${{ secrets.APP_DIR }}
+            APP_DIR=${{ secrets.APP_DIR }}
+            
+            # Initialize git repo if it doesn't exist
+            if [ ! -d "$APP_DIR/.git" ]; then
+              cd /home/wakisa
+              git clone https://github.com/wakisa-chihana/clemmoh-loans.git apps
+              cd $APP_DIR
+            else
+              cd $APP_DIR
+              git fetch origin
+              git reset --hard origin/main
+            fi
+            
+            # Copy environment file
             cp /home/wakisa/env_files/.env .env
-            git fetch origin
-            git reset --hard origin/main
             
             # Build the Podman image
             podman build -t clemmoh-loans:latest .
