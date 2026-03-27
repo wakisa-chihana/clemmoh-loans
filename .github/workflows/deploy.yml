@@ -143,8 +143,8 @@ jobs:
 
           # Extract the database host and port from .env for the TCP connectivity test.
           # Strips optional surrounding quotes so the raw IP/hostname is used.
-          DB_HOST=$(grep -E '^(DATABASE_HOST|POSTGRES_HOST)=' $APP_DIR/.env | head -1 | cut -d= -f2 | tr -d '"'"'")
-          DB_PORT=$(grep -E '^DATABASE_PORT=' $APP_DIR/.env | head -1 | cut -d= -f2 | tr -d '"'"'")
+          DB_HOST=$(grep -E '^(DATABASE_HOST|POSTGRES_HOST)=' $APP_DIR/.env | head -1 | cut -d= -f2 | tr -d "\"'")
+          DB_PORT=$(grep -E '^(DATABASE_PORT|POSTGRES_PORT)=' $APP_DIR/.env | head -1 | cut -d= -f2 | tr -d "\"'")
           DB_PORT=${DB_PORT:-5432}
 
           # Verify the PostgreSQL server is reachable from the VPS on the DB port
@@ -174,12 +174,14 @@ jobs:
           podman stop clemmoh_app 2>/dev/null || true
           podman rm clemmoh_app 2>/dev/null || true
           
-          # Run the new container with the pre-built image.
-          # Bridge networking is used so the container can reach a remote
-          # PostgreSQL server via the DATABASE_HOST set in the .env file.
+          # Run the new container with host networking so the container
+          # shares the VPS network stack. This allows DATABASE_HOST=localhost
+          # (or 127.0.0.1) to reach PostgreSQL running on the same VPS.
+          # With --network=host, port mapping (-p) is not used — gunicorn
+          # binds directly to 0.0.0.0:8000 on the host interface.
           podman run -d \
             --name clemmoh_app \
-            -p 8000:8000 \
+            --network=host \
             --env-file $APP_DIR/.env \
             ghcr.io/wakisa-chihana/clemmoh-loans:main
           

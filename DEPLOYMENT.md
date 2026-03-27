@@ -168,16 +168,20 @@ DATABASE_HOST=db
 DATABASE_NAME=clemmoh_loans
 ```
 
-**Production** (VPS — remote PostgreSQL server):
+**Production** (VPS — PostgreSQL on the same server):
 ```bash
 DEBUG=False
-DATABASE_HOST=<your-remote-postgres-server-ip>
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
 DATABASE_NAME=clemmohloans_db
+DATABASE_USER=clemmohloans
+DATABASE_PASSWORD=your-password
 SECRET_KEY=your-very-secret-key
 DJANGO_ALLOWED_HOSTS=your-domain.com,63.250.42.205
 ```
-> **Note**: Set `DATABASE_HOST` to the IP or hostname of your PostgreSQL server.
-> The container uses standard bridge networking, so it can reach any remote host.
+> **Note**: The container runs with `--network=host` so it shares the VPS network stack.
+> Use `DATABASE_HOST=localhost` (or `127.0.0.1`) to reach PostgreSQL running on the same VPS.
+> If PostgreSQL is on a **separate** server, set `DATABASE_HOST` to that server's IP.
 
 ---
 
@@ -192,17 +196,22 @@ chmod 700 ~/.ssh
 
 ### 2. Database Connection Error
 ```bash
-# Verify DATABASE_HOST in your .env points to the correct remote PostgreSQL server
-# The value should be the IP or hostname of the DB server, e.g.:
-#   DATABASE_HOST=203.0.113.10
+# If PostgreSQL is on the SAME VPS as the app:
+#   Set DATABASE_HOST=localhost in your .env (not the VPS external IP).
+#   The container uses --network=host, so localhost = the VPS itself.
 
-# Test connectivity from the VPS to the database server
-psql -h "$DATABASE_HOST" -U clemmohloans -d clemmohloans_db
+# If PostgreSQL is on a DIFFERENT server:
+#   Set DATABASE_HOST to that server's IP/hostname.
 
-# Ensure the remote PostgreSQL server allows connections from this VPS IP:
-#   1. Check pg_hba.conf on the DB server allows the VPS IP
-#   2. Check the firewall on the DB server permits port 5432 from the VPS IP
+# Test PostgreSQL connectivity from the VPS (before starting container):
+nc -z -w5 localhost 5432 && echo "PostgreSQL reachable" || echo "Connection refused"
+
+# Check PostgreSQL is listening:
 sudo systemctl status postgresql
+
+# If connection is still refused, check PostgreSQL listen_addresses:
+sudo grep listen_addresses /etc/postgresql/*/main/postgresql.conf
+# Should include 'localhost' or '*'
 ```
 
 ### 3. Port Already in Use
