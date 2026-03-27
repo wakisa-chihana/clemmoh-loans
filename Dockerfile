@@ -26,6 +26,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Create non-root user for security
 RUN useradd -m -u 1000 django
 
+# Create logs directory
+RUN mkdir -p /app/logs && chown -R django:django /app/logs
+
 # Copy Python dependencies from builder
 COPY --from=builder /root/.local /home/django/.local
 ENV PATH=/home/django/.local/bin:$PATH

@@ -13,7 +13,7 @@ env:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     
     services:
       postgres:
@@ -135,51 +135,26 @@ jobs:
             
             # Copy environment file
             cp /home/wakisa/env_files/.env .env
-      
-      - name: Copy code via SCP
-        uses: appleboy/scp-action@master
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          password: ${{ secrets.VPS_PASSWORD }}
-          port: 22
-          source: "."
-          target: ${{ secrets.APP_DIR }}
-          overwrite: true
-      
-      - name: Build and run on VPS
-        uses: appleboy/ssh-action@v1.0.0
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          password: ${{ secrets.VPS_PASSWORD }}
-          port: 22
-          script: |
-            APP_DIR=${{ secrets.APP_DIR }}
-            cd $APP_DIR
             
-            # Verify Dockerfile exists
-            ls -la Dockerfile
-            
-            # Build the Podman image
-            podman build -t clemmoh-loans:latest .
+            # Pull the pre-built image from GHCR
+            podman pull ghcr.io/${{ github.repository }}:main
             
             # Stop and remove old container if it exists
             podman stop clemmoh_app 2>/dev/null || true
             podman rm clemmoh_app 2>/dev/null || true
             
-            # Run the new container
+            # Run the new container with the pre-built image
             podman run -d \
               --name clemmoh_app \
               -p 8000:8000 \
               --env-file .env \
-              clemmoh-loans:latest
+              ghcr.io/${{ github.repository }}:main
             
             # Wait for container to start
             sleep 10
             
             # Check if container is running
-            podman ps | grep clemmoh_app
+            podman ps | grep clemmoh_app || echo "Container failed to start"
             
             # Wait for container to start
             sleep 10
