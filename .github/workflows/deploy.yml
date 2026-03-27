@@ -133,14 +133,30 @@ jobs:
             cp /home/wakisa/env_files/.env .env
             git fetch origin
             git reset --hard origin/main
-            docker compose -f docker-compose.prod.yml down
-            docker compose -f docker-compose.prod.yml pull
-            docker compose -f docker-compose.prod.yml up -d
+            
+            # Build the Podman image
+            podman build -t clemmoh-loans:latest .
+            
+            # Stop and remove old container if it exists
+            podman stop clemmoh_app 2>/dev/null || true
+            podman rm clemmoh_app 2>/dev/null || true
+            
+            # Run the new container
+            podman run -d \
+              --name clemmoh_app \
+              -p 8000:8000 \
+              --env-file .env \
+              clemmoh-loans:latest
+            
+            # Wait for container to start
             sleep 10
+            
+            # Check if container is running
+            podman ps | grep clemmoh_app
 
       - name: Verify deployment
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
         run: |
           echo "Checking deployment status..."
-          curl -f http://$VPS_HOST/health/ || echo "Health check pending..."
+          curl -f http://$VPS_HOST:8000/ || echo "Health check pending..."
