@@ -119,6 +119,10 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
     steps:
+      - name: Login to GHCR
+        run: |
+          echo "${{ secrets.CR_PAT }}" | podman login -u wakisa-chihana --password-stdin ghcr.io
+
       - name: Deploy container
         run: |
           APP_DIR=/home/wakisa/apps
