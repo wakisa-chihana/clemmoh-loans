@@ -119,13 +119,9 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
     steps:
-      - name: Login to GHCR
+      - name: Deploy container
         env:
           GHCR_TOKEN: ${{ secrets.CR_PAT }}
-        run: |
-          podman login -u wakisa-chihana -p "$GHCR_TOKEN" ghcr.io
-
-      - name: Deploy container
         run: |
           APP_DIR=/home/wakisa/apps
           mkdir -p $APP_DIR
@@ -133,8 +129,8 @@ jobs:
           # Copy environment file
           cp /home/wakisa/env_files/.env $APP_DIR/.env
           
-          # Pull the pre-built image from GHCR
-          podman pull ghcr.io/wakisa-chihana/clemmoh-loans:main
+          # Pull the pre-built image from GHCR with credentials
+          podman pull --creds wakisa-chihana:$GHCR_TOKEN ghcr.io/wakisa-chihana/clemmoh-loans:main
           
           # Stop and remove old container if it exists
           podman stop clemmoh_app 2>/dev/null || true
