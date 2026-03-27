@@ -64,8 +64,6 @@ jobs:
           DATABASE_PASSWORD: postgres
           PAYCHANGU_PUBLIC_KEY: pub-test-dummy
           PAYCHANGU_SECRET_KEY: sec-test-dummy
-          DATABASE_USER: postgres
-          DATABASE_PASSWORD: postgres
         run: python manage.py test --noinput
 
       - name: Check code quality
