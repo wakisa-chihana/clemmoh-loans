@@ -133,9 +133,9 @@ jobs:
           cp /home/wakisa/env_files/.env $APP_DIR/.env
 
           echo 'Preflight: checking DB env vars in env file...'
-          grep -E '^DATABASE_HOST=' $APP_DIR/.env >/dev/null
-          grep -E '^DATABASE_NAME=' $APP_DIR/.env >/dev/null
-          grep -E '^DATABASE_USER=' $APP_DIR/.env >/dev/null
+          grep -E '^(DATABASE_HOST|POSTGRES_HOST)=' $APP_DIR/.env >/dev/null
+          grep -E '^(DATABASE_NAME|POSTGRES_DB)=' $APP_DIR/.env >/dev/null
+          grep -E '^(DATABASE_USER|POSTGRES_USER)=' $APP_DIR/.env >/dev/null
           
           # Pull the pre-built image from GHCR with credentials
           podman pull --creds wakisa-chihana:$GHCR_TOKEN ghcr.io/wakisa-chihana/clemmoh-loans:main

@@ -185,7 +185,7 @@ DATABASES = {
         'NAME': os.getenv('DATABASE_NAME', os.getenv('POSTGRES_DB', 'clemmoh_loans')),
         'USER': os.getenv('DATABASE_USER', os.getenv('POSTGRES_USER', '')),
         'PASSWORD': os.getenv('DATABASE_PASSWORD', os.getenv('POSTGRES_PASSWORD', '')),
-        'HOST': os.getenv('DATABASE_HOST', 'localhost'),
+        'HOST': os.getenv('DATABASE_HOST', os.getenv('POSTGRES_HOST', 'localhost')),
         'PORT': os.getenv('DATABASE_PORT', '5432'),
     }
 }
