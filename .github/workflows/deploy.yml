@@ -87,18 +87,8 @@ jobs:
 
       - name: Log in to Container Registry
         uses: docker/login-action@v3
-          
-          echo 'Preflight: checking DB env vars in env file...'
-          grep -E '^DATABASE_HOST=' $APP_DIR/.env >/dev/null
-          grep -E '^DATABASE_NAME=' $APP_DIR/.env >/dev/null
-          grep -E '^DATABASE_USER=' $APP_DIR/.env >/dev/null
-          
         with:
           registry: ${{ env.REGISTRY }}
-          
-          echo 'Preflight: verifying env vars visible in container...'
-          podman run --rm --env-file $APP_DIR/.env ghcr.io/wakisa-chihana/clemmoh-loans:main \
-            python -c "import os; print('DATABASE_HOST=' + os.getenv('DATABASE_HOST','')); print('DATABASE_NAME=' + os.getenv('DATABASE_NAME',''))"
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
@@ -141,9 +131,18 @@ jobs:
           
           # Copy environment file
           cp /home/wakisa/env_files/.env $APP_DIR/.env
+
+          echo 'Preflight: checking DB env vars in env file...'
+          grep -E '^DATABASE_HOST=' $APP_DIR/.env >/dev/null
+          grep -E '^DATABASE_NAME=' $APP_DIR/.env >/dev/null
+          grep -E '^DATABASE_USER=' $APP_DIR/.env >/dev/null
           
           # Pull the pre-built image from GHCR with credentials
           podman pull --creds wakisa-chihana:$GHCR_TOKEN ghcr.io/wakisa-chihana/clemmoh-loans:main
+
+          echo 'Preflight: verifying env vars visible in container...'
+          podman run --rm --env-file $APP_DIR/.env ghcr.io/wakisa-chihana/clemmoh-loans:main \
+            python -c "import os; print('DATABASE_HOST=' + os.getenv('DATABASE_HOST','')); print('DATABASE_NAME=' + os.getenv('DATABASE_NAME',''))"
           
           # Stop and remove old container if it exists
           podman stop clemmoh_app 2>/dev/null || true
