@@ -52,7 +52,7 @@ def log_view_activity(action=None, description=None, severity='low'):
                 return response
                 
             except Exception as e:
-                # Log failed access
+                #lo Log failed access
                 log_activity(
                     user=request.user if hasattr(request, 'user') and request.user.is_authenticated else None,
                     action=f"{action or view_func.__name__}_failed",
