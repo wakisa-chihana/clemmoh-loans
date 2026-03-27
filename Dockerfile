@@ -33,6 +33,9 @@ ENV PATH=/home/django/.local/bin:$PATH
 # Copy application code
 COPY --chown=django:django . .
 
+# Make entrypoint executable
+RUN chmod +x /app/entrypoint.sh
+
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
