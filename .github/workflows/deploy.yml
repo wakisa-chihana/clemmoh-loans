@@ -118,30 +118,21 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Deploy to VPS
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
-          APP_DIR: ${{ secrets.APP_DIR }}
-        run: |
-          mkdir -p ~/.ssh
-          echo "$VPS_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p ${VPS_SSH_PORT:-22} $VPS_HOST >> ~/.ssh/known_hosts 2>/dev/null || true
-          
-          ssh -i ~/.ssh/deploy_key -p ${VPS_SSH_PORT:-22} $VPS_USER@$VPS_HOST << 'EOF'
-          set -e
-          cd ${{ secrets.APP_DIR }}
-          git fetch origin
-          git reset --hard origin/main
-          docker compose -f docker-compose.prod.yml down
-          docker compose -f docker-compose.prod.yml pull
-          docker compose -f docker-compose.prod.yml up -d
-          docker compose -f docker-compose.prod.yml logs -f app &
-          sleep 10
-          exit 0
-          EOF
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: 22
+          script: |
+            cd ${{ secrets.APP_DIR }}
+            cp /home/wakisa/env_files/.env .env
+            git fetch origin
+            git reset --hard origin/main
+            docker compose -f docker-compose.prod.yml down
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d
+            sleep 10
 
       - name: Verify deployment
         env:
