@@ -7,7 +7,7 @@ class LogsConfig(AppConfig):
     verbose_name = 'Activity Logs'
     
     def ready(self):
-        # Import signal handlers to ensure they're connected when app is ready
+        # hh Import signal handlers to ensure they're connected when app is ready
         try:
             from . import signals  # noqa: F401
             from . import security_signals  # noqa: F401
