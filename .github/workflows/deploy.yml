@@ -147,17 +147,11 @@ jobs:
           sleep 10
           
           # Check if container is running
-          podman ps | grep clemmoh_app || echo "Container failed to start"
-            
-            # Wait for container to start
-            sleep 10
-            
-            # Check if container is running
-            podman ps | grep clemmoh_app
+          podman ps | grep clemmoh_app
 
       - name: Verify deployment
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
         run: |
           echo "Checking deployment status..."
-          curl -f http://$VPS_HOST:8000/ || echo "Health check pending..."
+          curl -f http://$VPS_HOST:8000/ || echo "App is starting..."
