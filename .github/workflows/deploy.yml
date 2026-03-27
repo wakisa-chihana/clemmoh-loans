@@ -143,8 +143,8 @@ jobs:
 
           # Extract the database host and port from .env for the TCP connectivity test.
           # Strips optional surrounding quotes so the raw IP/hostname is used.
-          DB_HOST=$(grep -E '^(DATABASE_HOST|POSTGRES_HOST)=' $APP_DIR/.env | head -1 | cut -d= -f2 | sed 's/["'\'']//g')
-          DB_PORT=$(grep -E '^DATABASE_PORT=' $APP_DIR/.env | head -1 | cut -d= -f2 | sed 's/["'\'']//g')
+          DB_HOST=$(grep -E '^(DATABASE_HOST|POSTGRES_HOST)=' $APP_DIR/.env | head -1 | cut -d= -f2 | tr -d '"'"'")
+          DB_PORT=$(grep -E '^DATABASE_PORT=' $APP_DIR/.env | head -1 | cut -d= -f2 | tr -d '"'"'")
           DB_PORT=${DB_PORT:-5432}
 
           # Verify the PostgreSQL server is reachable from the VPS on the DB port

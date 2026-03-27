@@ -4,7 +4,7 @@ set -e
 echo "Waiting for database to be ready..."
 MAX_RETRIES=30
 RETRY=0
-until pg_isready -h "${DATABASE_HOST:-localhost}" -p "${DATABASE_PORT:-5432}"; do
+until pg_isready -h "${DATABASE_HOST:-localhost}" -p "${DATABASE_PORT:-5432}" -U "${DATABASE_USER:-postgres}"; do
   RETRY=$((RETRY + 1))
   if [ "$RETRY" -ge "$MAX_RETRIES" ]; then
     echo "Failed to connect to database at ${DATABASE_HOST:-localhost}:${DATABASE_PORT:-5432} after ${MAX_RETRIES} attempts. Exiting."
