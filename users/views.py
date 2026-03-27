@@ -367,7 +367,7 @@ def ajax_login(request):
                     user=failed_user,
                     action='account_locked',
                     description='Account locked due to too many failed login attempts',
-                    ip=ip,
+                    ip=request.META.get('REMOTE_ADDR'),
                 )
             else:
                 failed_user.save()

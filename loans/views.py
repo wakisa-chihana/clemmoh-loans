@@ -6,7 +6,7 @@ from django.db.models import Max, Q, Sum, Avg, Count
 from django.db.models.functions import TruncMonth
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
+from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from .models import Loan, LoanSchedule
 from loans.services.loan_calculator import LoanCalculator
 from datetime import timedelta
