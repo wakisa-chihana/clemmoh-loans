@@ -125,6 +125,7 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.CR_PAT }}
         run: |
+          set -euo pipefail
           APP_DIR=/home/wakisa/apps
           mkdir -p $APP_DIR
           
@@ -149,7 +150,12 @@ jobs:
           sleep 10
           
           # Check if container is running
-          podman ps | grep clemmoh_app
+          if ! podman ps --format '{{.Names}}' | grep -q '^clemmoh_app$'; then
+            echo 'Container is not running. Printing diagnostics...'
+            podman ps -a
+            podman logs clemmoh_app || true
+            exit 1
+          fi
 
       - name: Verify deployment
         env:
