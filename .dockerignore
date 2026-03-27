@@ -14,7 +14,6 @@ build
 htmlcov
 .DS_Store
 *.log
-logs/
 .vscode
 .idea
 *.swp
