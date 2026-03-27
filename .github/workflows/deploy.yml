@@ -120,8 +120,10 @@ jobs:
 
     steps:
       - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.CR_PAT }}
         run: |
-          echo "${{ secrets.CR_PAT }}" | podman login -u wakisa-chihana --password-stdin ghcr.io
+          podman login -u wakisa-chihana -p "$GHCR_TOKEN" ghcr.io
 
       - name: Deploy container
         run: |
