@@ -141,8 +141,8 @@ jobs:
           podman pull --creds wakisa-chihana:$GHCR_TOKEN ghcr.io/wakisa-chihana/clemmoh-loans:main
 
           echo 'Preflight: verifying env vars visible in container...'
-          podman run --rm --env-file $APP_DIR/.env ghcr.io/wakisa-chihana/clemmoh-loans:main \
-            python -c "import os; print('DATABASE_HOST=' + os.getenv('DATABASE_HOST','')); print('DATABASE_NAME=' + os.getenv('DATABASE_NAME',''))"
+          podman run --rm --entrypoint python --env-file $APP_DIR/.env ghcr.io/wakisa-chihana/clemmoh-loans:main \
+            -c "import os; print('DATABASE_HOST=' + os.getenv('DATABASE_HOST','')); print('DATABASE_NAME=' + os.getenv('DATABASE_NAME',''))"
           
           # Stop and remove old container if it exists
           podman stop clemmoh_app 2>/dev/null || true
