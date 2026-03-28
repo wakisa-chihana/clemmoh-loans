@@ -155,7 +155,7 @@ SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 
 
 # ---------------------------------------------------------------------------
-# DATABASE
+# DATABASE g
 # ---------------------------------------------------------------------------
 
 import dj_database_url
