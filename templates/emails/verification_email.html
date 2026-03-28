@@ -5,50 +5,122 @@
     <meta name='viewport' content='width=device-width,initial-scale=1'>
     <title>Verify Your Account</title>
     <style>
-        body { margin: 0; padding: 0; background: white; font-family: Arial, sans-serif; color: black; }
-        .container { width: 100%; padding: 20px; }
-        .logo { text-align: center; margin-bottom: 20px; }
-        .logo img { max-width: 200px; }
-        .content { line-height: 1.6; }
-        .code { font-size: 24px; font-weight: bold; text-align: center; margin: 20px 0; font-family: monospace; }
-        .footer { margin-top: 40px; font-size: 12px; color: #666; text-align: center; }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f3f4f6;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #222;
+        }
+        .container {
+            width: 100%;
+            min-height: 100vh;
+            padding: 40px 0;
+            background: #f3f4f6;
+        }
+        .card {
+            max-width: 420px;
+            margin: 40px auto;
+            background: rgba(255,255,255,0.85);
+            border-radius: 18px;
+            box-shadow: 0 8px 32px 0 rgba(31,38,135,0.10);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(200,200,200,0.18);
+            padding: 32px 28px 24px 28px;
+        }
+        .logo {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+        .logo img {
+            max-width: 160px;
+            filter: grayscale(1) brightness(0.7);
+        }
+        .content {
+            line-height: 1.7;
+            color: #444;
+        }
+        .content h2 {
+            font-weight: 600;
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #222;
+        }
+        .code {
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin: 24px 0 18px 0;
+            font-family: 'Fira Mono', 'Consolas', monospace;
+            letter-spacing: 2px;
+            color: #333;
+            background: rgba(240,240,240,0.7);
+            border-radius: 8px;
+            padding: 12px 0;
+            box-shadow: 0 2px 8px 0 rgba(31,38,135,0.04);
+        }
+        .verify-link {
+            display: inline-block;
+            background: #e5e7eb;
+            color: #222;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 10px 28px;
+            border-radius: 6px;
+            margin: 10px 0 18px 0;
+            box-shadow: 0 2px 8px 0 rgba(31,38,135,0.04);
+            transition: background 0.2s;
+        }
+        .verify-link:hover {
+            background: #d1d5db;
+        }
+        .footer {
+            margin-top: 36px;
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+        }
         @media screen and (max-width: 600px) {
-            .container { padding: 10px; }
-            .logo img { max-width: 150px; }
-            .footer { margin-top: 20px; font-size: 11px; }
+            .container { padding: 10px 0; }
+            .card { padding: 18px 6px 14px 6px; }
+            .logo img { max-width: 110px; }
+            .footer { margin-top: 18px; font-size: 11px; }
         }
     </style>
 </head>
 <body>
     <div class='container'>
-        <div class='logo'>
-            <img src='https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2' alt='Company Logo'>
-        </div>
-        <div class='content'>
-            <h2>Hello {{ first_name }},</h2>
-            <p>
-                Thank you for creating your account. To complete your registration and secure your account,
-                please verify your email address using the verification code below.
-            </p>
-            <div class='code'>{{ verification_code }}</div>
-            <p style='text-align:center'>
-                <a href='{{ verification_link }}'>Verify Email Address</a>
-            </p>
-            <p>
-                Alternatively, you can copy and paste this link into your browser:<br>
-                <a href='{{ verification_link }}'>{{ verification_link }}</a>
-            </p>
-            <p>
-                <strong>Security Notice:</strong> This verification code expires in 24 hours.
-                If you didn't create an account, please ignore this email.
-            </p>
-            <p>
-                Need help? Contact our support team or visit our help center.
-            </p>
-        </div>
-        <div class='footer'>
-            <p>© {{ current_year }} All rights reserved.</p>
-            <p>This is an automated message, please do not reply to this email.</p>
+        <div class='card'>
+            <div class='logo'>
+                <img src='https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2' alt='Company Logo'>
+            </div>
+            <div class='content'>
+                <h2>Hello {{ first_name }},</h2>
+                <p>
+                    Thank you for creating your account. To complete your registration and secure your account,
+                    please verify your email address using the verification code below.
+                </p>
+                <div class='code'>{{ verification_code }}</div>
+                <div style='text-align:center'>
+                    <a class='verify-link' href='{{ verification_link }}'>Verify Email Address</a>
+                </div>
+                <p style='font-size:13px; color:#666; margin-top:18px;'>
+                    Alternatively, you can copy and paste this link into your browser:<br>
+                    <a href='{{ verification_link }}' style='color:#666;'>{{ verification_link }}</a>
+                </p>
+                <p style='font-size:13px; color:#666;'>
+                    <strong>Security Notice:</strong> This verification code expires in 24 hours.<br>
+                    If you didn't create an account, please ignore this email.
+                </p>
+                <p style='font-size:13px; color:#666;'>
+                    Need help? Contact our support team or visit our help center.
+                </p>
+            </div>
+            <div class='footer'>
+                <p>© {{ current_year }} All rights reserved.</p>
+                <p>This is an automated message, please do not reply to this email.</p>
+            </div>
         </div>
     </div>
 </body>
