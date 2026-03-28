@@ -20,8 +20,7 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     env:
-      DATABASE_URL: postgresql://clemmohloans:Wakisa122002@localhost:5432/clemmohloans_db
-      PGPASSWORD: Wakisa122002
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
       SECRET_KEY: replace-me-with-strong-random-string
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
       PAYCHANGU_PUBLIC_KEY: dummy
