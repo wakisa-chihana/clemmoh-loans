@@ -5,47 +5,119 @@
     <meta name='viewport' content='width=device-width,initial-scale=1'>
     <title>Welcome!</title>
     <style>
-        body { margin: 0; padding: 0; background: white; font-family: Arial, sans-serif; color: black; }
-        .container { width: 100%; padding: 20px; }
-        .logo { text-align: center; margin-bottom: 20px; }
-        .logo img { max-width: 200px; }
-        .content { line-height: 1.6; }
-        .footer { margin-top: 40px; font-size: 12px; color: #666; text-align: center; }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f3f4f6;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #222;
+        }
+        .container {
+            width: 100%;
+            min-height: 100vh;
+            padding: 40px 0;
+            background: #f3f4f6;
+        }
+        .card {
+            max-width: 420px;
+            margin: 40px auto;
+            background: rgba(255,255,255,0.85);
+            border-radius: 18px;
+            box-shadow: 0 8px 32px 0 rgba(31,38,135,0.10);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(200,200,200,0.18);
+            padding: 32px 28px 24px 28px;
+        }
+        .logo {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+        .logo img {
+            max-width: 160px;
+            filter: grayscale(1) brightness(0.7);
+        }
+        .content {
+            line-height: 1.7;
+            color: #444;
+        }
+        .content h2 {
+            font-weight: 600;
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #222;
+        }
+        .content h3 {
+            font-size: 1.1rem;
+            color: #333;
+            margin-top: 18px;
+        }
+        .content ul {
+            margin: 0 0 18px 18px;
+            padding: 0;
+        }
+        .content li {
+            margin-bottom: 6px;
+        }
+        .dashboard-link {
+            display: inline-block;
+            background: #e5e7eb;
+            color: #222;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 10px 28px;
+            border-radius: 6px;
+            margin: 10px 0 18px 0;
+            box-shadow: 0 2px 8px 0 rgba(31,38,135,0.04);
+            transition: background 0.2s;
+        }
+        .dashboard-link:hover {
+            background: #d1d5db;
+        }
+        .footer {
+            margin-top: 36px;
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+        }
         @media screen and (max-width: 600px) {
-            .container { padding: 10px; }
-            .logo img { max-width: 150px; }
-            .footer { margin-top: 20px; font-size: 11px; }
+            .container { padding: 10px 0; }
+            .card { padding: 18px 6px 14px 6px; }
+            .logo img { max-width: 110px; }
+            .footer { margin-top: 18px; font-size: 11px; }
         }
     </style>
 </head>
 <body>
     <div class='container'>
-        <div class='logo'>
-            <img src='https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2' alt='Company Logo'>
-        </div>
-        <div class='content'>
-            <h2>Hello {{ first_name }},</h2>
-            <p>
-                Congratulations! Your account has been successfully verified and is now active.
-                We're excited to help you achieve your financial goals with our secure and efficient loan services.
-            </p>
-            <h3>What you can do now:</h3>
-            <ul>
-                <li>Apply for competitive personal loans</li>
-                <li>Track your loan applications in real-time</li>
-                <li>Manage repayment schedules easily</li>
-                <li>Access your account dashboard 24/7</li>
-                <li>Get instant loan decisions</li>
-            </ul>
-            <p style='text-align:center'>
-                <a href='#'>Access Your Dashboard</a>
-            </p>
-            <p>
-                Questions? Our support team is here to help you every step of the way.
-            </p>
-        </div>
-        <div class='footer'>
-            <p>© {{ current_year }} All rights reserved.</p>
+        <div class='card'>
+            <div class='logo'>
+                <img src='https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2' alt='Company Logo'>
+            </div>
+            <div class='content'>
+                <h2>Hello {{ first_name }},</h2>
+                <p>
+                    Congratulations! Your account has been successfully verified and is now active.<br>
+                    We're excited to help you achieve your financial goals with our secure and efficient loan services.
+                </p>
+                <h3>What you can do now:</h3>
+                <ul>
+                    <li>Apply for competitive personal loans</li>
+                    <li>Track your loan applications in real-time</li>
+                    <li>Manage repayment schedules easily</li>
+                    <li>Access your account dashboard 24/7</li>
+                    <li>Get instant loan decisions</li>
+                </ul>
+                <div style='text-align:center'>
+                    <a class='dashboard-link' href='#'>Access Your Dashboard</a>
+                </div>
+                <p style='font-size:13px; color:#666; margin-top:18px;'>
+                    Questions? Our support team is here to help you every step of the way.
+                </p>
+            </div>
+            <div class='footer'>
+                <p>© {{ current_year }} All rights reserved.</p>
+            </div>
         </div>
     </div>
 </body>
