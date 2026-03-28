@@ -1,3 +1,7 @@
+def test_error(request):
+    """A view to intentionally raise an error for testing 500 handler."""
+    raise Exception("Test 500 error handler.")
+
 from django.http import HttpResponse, Http404, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
@@ -279,7 +283,17 @@ def handler500(request):
         'debug': settings.DEBUG,
     }
 
-    return render(request, 'errors/500.html', context, status=500)
+    try:
+        return render(request, 'errors/500.html', context, status=500)
+    except Exception as template_error:
+        # Fallback: simple plain text error page if template rendering fails
+        from django.http import HttpResponse
+        return HttpResponse(
+            '<h1>Internal Server Error (500)</h1>'
+            '<p>Sorry, something went wrong and the error page could not be displayed.</p>'
+            f'<pre>{str(template_error)}</pre>',
+            status=500
+        )
 
 
 from django_ratelimit.decorators import ratelimit
