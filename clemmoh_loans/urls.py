@@ -1,3 +1,6 @@
+# Custom error handlers for production
+handler404 = 'users.views.handler404'
+handler500 = 'users.views.handler500'
 """
 URL configuration for clemmoh_loans project.
 
