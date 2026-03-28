@@ -153,20 +153,31 @@ RATELIMIT_CACHE_BACKEND = 'ratelimit'
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 
 
+
 # ---------------------------------------------------------------------------
 # DATABASE
 # ---------------------------------------------------------------------------
 
-DATABASES = {
-    'default': {
-        'ENGINE': os.getenv('DATABASE_ENGINE', 'django.db.backends.postgresql'),
-        'NAME': os.getenv('DATABASE_NAME', os.getenv('POSTGRES_DB', 'clemmoh_loans')),
-        'USER': os.getenv('DATABASE_USER', os.getenv('POSTGRES_USER', '')),
-        'PASSWORD': os.getenv('DATABASE_PASSWORD', os.getenv('POSTGRES_PASSWORD', '')),
-        'HOST': os.getenv('DATABASE_HOST', 'localhost'),
-        'PORT': os.getenv('DATABASE_PORT', '5432'),
+import dj_database_url
+
+if os.getenv('DATABASE_URL'):
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=os.getenv('DATABASE_URL'),
+            conn_max_age=600
+        )
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': os.getenv('DATABASE_ENGINE', 'django.db.backends.postgresql'),
+            'NAME': os.getenv('DATABASE_NAME', os.getenv('POSTGRES_DB', 'clemmoh_loans')),
+            'USER': os.getenv('DATABASE_USER', os.getenv('POSTGRES_USER', '')),
+            'PASSWORD': os.getenv('DATABASE_PASSWORD', os.getenv('POSTGRES_PASSWORD', '')),
+            'HOST': os.getenv('DATABASE_HOST', 'localhost'),
+            'PORT': os.getenv('DATABASE_PORT', '5432'),
+        }
+    }
 
 
 # ---------------------------------------------------------------------------
