@@ -6,7 +6,7 @@ on:
       - main
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -23,6 +23,8 @@ jobs:
       DATABASE_URL: postgresql://clemmohloans:Wakisa122002@localhost:5432/clemmohloans_db
       SECRET_KEY: replace-me-with-strong-random-string
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      PAYCHANGU_PUBLIC_KEY: dummy
+      PAYCHANGU_SECRET_KEY: dummy
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python
@@ -42,6 +44,12 @@ jobs:
       - name: Collect static files
         run: |
           python manage.py collectstatic --noinput
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
