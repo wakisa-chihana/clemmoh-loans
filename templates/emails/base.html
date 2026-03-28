@@ -8,34 +8,40 @@
         body, html {
             margin: 0;
             padding: 0;
-            background: #f4f7fa;
+            background: #f5f5f5;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #333;
+            color: #222;
             line-height: 1.6;
         }
         .container {
             width: 100%;
             max-width: 600px;
-            margin: 20px auto;
-            background: #ffffff;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin: 32px auto;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 1px 4px rgba(60,64,67,0.08), 0 1.5px 6px 0 rgba(60,64,67,0.08);
             overflow: hidden;
+            border: 1px solid #ececec;
         }
         .header {
-            background: linear-gradient(135deg, #0056b3 0%, #003d82 100%);
-            padding: 30px 20px;
+            background: #fff;
+            padding: 32px 24px 18px 24px;
             text-align: center;
-            color: white;
+            color: #222;
         }
         .header h1 {
             margin: 0;
-            font-size: 24px;
-            font-weight: 600;
+            font-size: 22px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+        }
+        .header-divider {
+            border-bottom: 1px solid #ececec;
+            margin: 0 24px;
         }
         .content {
-            padding: 30px 20px;
-            color: #555;
+            padding: 32px 24px 24px 24px;
+            color: #444;
         }
         .content h2 {
             color: #0056b3;
@@ -56,17 +62,22 @@
         }
         .btn {
             display: inline-block;
-            padding: 12px 24px;
-            background: #0056b3;
-            color: white;
+            padding: 11px 24px;
+            background: #1a73e8;
+            color: #fff !important;
             text-decoration: none;
-            border-radius: 5px;
-            font-weight: 600;
+            border-radius: 4px;
+            font-weight: 500;
             text-align: center;
-            margin: 10px 0;
+            margin: 14px 0 8px 0;
+            box-shadow: none;
+            border: none;
+            font-size: 15px;
+            letter-spacing: 0.01em;
+            transition: background 0.2s;
         }
         .btn:hover {
-            background: #003d82;
+            background: #1765c1;
         }
         table {
             width: 100%;
@@ -85,11 +96,12 @@
             color: #333;
         }
         .highlight {
-            background: #e8f4fd;
-            padding: 20px;
+            background: #f1f3f4;
+            padding: 18px 20px;
             border-radius: 6px;
-            border-left: 4px solid #0056b3;
-            margin: 20px 0;
+            border-left: 4px solid #1a73e8;
+            margin: 22px 0;
+            color: #333;
         }
         .logo {
             text-align: center;
@@ -143,10 +155,11 @@
     <div class="container">
         <div class="header">
             <div class="logo">
-                <img src="https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2" alt="Clemmoh Loans Logo">
+                <img src="https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2" alt="Clemmoh Loans Logo" style="max-height: 48px;">
             </div>
             <h1>{% block header_title %}Clemmoh Loans{% endblock %}</h1>
         </div>
+        <div class="header-divider"></div>
         <div class="content">
             {% block content %}{% endblock %}
         </div>
