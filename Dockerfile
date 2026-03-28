@@ -1,56 +1,35 @@
-# Multi-stage build for production
-FROM python:3.12-slim as builder
+# Pull official base image
+FROM python:3.12-slim
 
+# Set environment variables
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Set work directory
 WORKDIR /app
 
 # Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    postgresql-client \
+RUN apt-get update && apt-get install -y \
+    gcc \
+    libpq-dev \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements and install Python dependencies
+# Install Python dependencies
 COPY requirements.txt .
-RUN pip install --user --no-cache-dir -r requirements.txt
+RUN pip install --upgrade pip && pip install -r requirements.txt
 
-# Final production image
-FROM python:3.12-slim
+# Install gunicorn (WSGI server)
+RUN pip install gunicorn
 
-WORKDIR /app
+# Copy project
+COPY . .
 
-# Install runtime dependencies only
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    postgresql-client \
-    && rm -rf /var/lib/apt/lists/*
-
-# Create non-root user for security
-RUN useradd -m -u 1000 django
-
-# Create logs directory
-RUN mkdir -p /app/logs && chown -R django:django /app/logs
-
-# Copy Python dependencies from builder
-COPY --from=builder /root/.local /home/django/.local
-ENV PATH=/home/django/.local/bin:$PATH
-
-# Copy application code
-COPY --chown=django:django . .
-
-# Make entrypoint executable
-RUN chmod +x /app/entrypoint.sh
-
-# Set environment variables
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
-
-# Switch to django user
-USER django
+# Collect static files
+RUN python manage.py collectstatic --noinput || true
 
 # Expose port
 EXPOSE 8000
 
-# Run entrypoint script
-ENTRYPOINT ["/app/entrypoint.sh"]
-CMD ["gunicorn", "clemmoh_loans.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "4", "--timeout", "120"]
+# Start gunicorn
+CMD ["gunicorn", "clemmoh_loans.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]

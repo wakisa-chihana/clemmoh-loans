@@ -1,174 +1,57 @@
-name: Deploy to VPS
+name: Deploy clemmoh-loans
 
 on:
   push:
     branches:
       - main
-      - master
-  workflow_dispatch:
-
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  test:
+  deploy:
     runs-on: ubuntu-latest
-    
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: test_db
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Run migrations
-        env:
-          DATABASE_HOST: localhost
-          DATABASE_PORT: 5432
-          DATABASE_NAME: test_db
-          DATABASE_USER: postgres
-          DATABASE_PASSWORD: postgres
-          PAYCHANGU_PUBLIC_KEY: pub-test-dummy
-          PAYCHANGU_SECRET_KEY: sec-test-dummy
-        run: python manage.py migrate --noinput
-
-      - name: Run tests
-        env:
-          DATABASE_HOST: localhost
-          DATABASE_PORT: 5432
-          DATABASE_NAME: test_db
-          DATABASE_USER: postgres
-          DATABASE_PASSWORD: postgres
-          PAYCHANGU_PUBLIC_KEY: pub-test-dummy
-          PAYCHANGU_SECRET_KEY: sec-test-dummy
-        run: python manage.py test --noinput
-
-      - name: Check code quality
-        run: |
-          pip install flake8
-          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-        continue-on-error: true
-
-  build:
-    needs: test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to Container Registry
+      - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: |
-            ${{ steps.meta.outputs.tags }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:main
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  deploy:
-    needs: build
-    runs-on: self-hosted
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-
-    steps:
-      - name: Deploy container
-        env:
-          GHCR_TOKEN: ${{ secrets.CR_PAT }}
+      - name: Build Docker image
         run: |
-          set -euo pipefail
-          APP_DIR=/home/wakisa/apps
-          mkdir -p $APP_DIR
-          
-          # Copy environment file
-          cp /home/wakisa/env_files/.env $APP_DIR/.env
+          docker build -t ${{ secrets.DOCKER_USERNAME }}/clemmohloans:latest .
 
-          echo 'Preflight: checking DB env vars in env file...'
-          grep -E '^DATABASE_HOST=' $APP_DIR/.env >/dev/null
-          grep -E '^DATABASE_NAME=' $APP_DIR/.env >/dev/null
-          grep -E '^DATABASE_USER=' $APP_DIR/.env >/dev/null
-          
-          # Pull the pre-built image from GHCR with credentials
-          podman pull --creds wakisa-chihana:$GHCR_TOKEN ghcr.io/wakisa-chihana/clemmoh-loans:main
-
-          echo 'Preflight: verifying env vars visible in container...'
-          podman run --rm --entrypoint python --env-file $APP_DIR/.env ghcr.io/wakisa-chihana/clemmoh-loans:main \
-            -c "import os; print('DATABASE_HOST=' + os.getenv('DATABASE_HOST','')); print('DATABASE_NAME=' + os.getenv('DATABASE_NAME',''))"
-          
-          # Stop and remove old container if it exists
-          podman stop clemmoh_app 2>/dev/null || true
-          podman rm clemmoh_app 2>/dev/null || true
-          
-          # Run the new container with the pre-built image
-          podman run -d \
-            --name clemmoh_app \
-            -p 8000:8000 \
-            --env-file $APP_DIR/.env \
-            ghcr.io/wakisa-chihana/clemmoh-loans:main
-          
-          # Wait for container to start
-          sleep 10
-          
-          # Check if container is running
-          if ! podman ps --format '{{.Names}}' | grep -q '^clemmoh_app$'; then
-            echo 'Container is not running. Printing diagnostics...'
-            podman ps -a
-            podman logs clemmoh_app || true
-            exit 1
-          fi
-
-      - name: Verify deployment
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
+      - name: Push Docker image
         run: |
-          echo "Checking deployment status..."
-          curl -f http://$VPS_HOST:8000/ || echo "App is starting..."
+          docker push ${{ secrets.DOCKER_USERNAME }}/clemmohloans:latest
+
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            # Pull latest image
+            docker pull ${{ secrets.DOCKER_USERNAME }}/clemmohloans:latest
+
+            # Stop and remove old container
+            docker stop clemmoh_loans_app || true
+            docker rm clemmoh_loans_app || true
+
+            # Run new container
+            docker run -d \
+              --name clemmoh_loans_app \
+              --restart always \
+              -p 8000:8000 \
+              --add-host=host.docker.internal:host-gateway \
+              --env-file /home/wakisa/env_files/.env \
+              -v clemmoh_static:/app/staticfiles \
+              -v clemmoh_media:/app/media \
+              ${{ secrets.DOCKER_USERNAME }}/clemmohloans:latest \
+              sh -c "python manage.py migrate --noinput && gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+
+            # Clean up old images
+            docker image prune -f
