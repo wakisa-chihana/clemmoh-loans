@@ -72,15 +72,18 @@ LOGIN_URL = '/login/'
 SESSION_COOKIE_AGE = 1800
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_SAVE_EVERY_REQUEST = True
+
+USE_HTTPS = os.getenv('USE_HTTPS', 'false').lower() == 'true'
+
 if DEBUG:
     SESSION_COOKIE_SECURE = False
     CSRF_COOKIE_SECURE = False
     SESSION_COOKIE_SAMESITE = 'Lax'
 else:
-    USE_HTTPS = os.getenv('USE_HTTPS', 'false').lower() == 'true'
     SESSION_COOKIE_SECURE = USE_HTTPS
     CSRF_COOKIE_SECURE = USE_HTTPS
     SESSION_COOKIE_SAMESITE = 'Lax'
+
 SESSION_COOKIE_HTTPONLY = True
 
 MIDDLEWARE = [
@@ -152,9 +155,8 @@ RATELIMIT_CACHE_BACKEND = 'ratelimit'
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 
 
-
 # ---------------------------------------------------------------------------
-# DATABASE g
+# DATABASE
 # ---------------------------------------------------------------------------
 
 import dj_database_url
@@ -283,7 +285,6 @@ if EXTERNAL_DOMAIN:
 # EXTERNAL / TUNNEL CONFIG
 # ---------------------------------------------------------------------------
 
-USE_HTTPS = os.getenv('USE_HTTPS', 'false').lower() == 'true'
 if USE_HTTPS and EXTERNAL_DOMAIN:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = False
@@ -312,12 +313,58 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = False
 SECURE_HSTS_PRELOAD = False
 SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 
+# ---------------------------------------------------------------------------
+# CONTENT SECURITY POLICY
+# Allow self-hosted static files + common CDNs used by the app
+# ---------------------------------------------------------------------------
+
 CSP_DEFAULT_SRC = ("'self'",)
-CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", "https://fonts.googleapis.com")
-CSP_FONT_SRC = ("'self'", "https://fonts.gstatic.com", "https://fonts.googleapis.com")
-CSP_SCRIPT_SRC = ("'self'", "'unsafe-inline'")
-CSP_IMG_SRC = ("'self'", "data:", "https:")
-CSP_CONNECT_SRC = ("'self'",)
+
+CSP_STYLE_SRC = (
+    "'self'",
+    "'unsafe-inline'",
+    "https://fonts.googleapis.com",
+    "https://cdn.jsdelivr.net",
+    "https://cdnjs.cloudflare.com",
+    "https://unpkg.com",
+)
+
+CSP_FONT_SRC = (
+    "'self'",
+    "data:",
+    "https://fonts.gstatic.com",
+    "https://fonts.googleapis.com",
+    "https://cdn.jsdelivr.net",
+    "https://cdnjs.cloudflare.com",
+    "https://unpkg.com",
+)
+
+CSP_SCRIPT_SRC = (
+    "'self'",
+    "'unsafe-inline'",
+    "'unsafe-eval'",
+    "https://cdn.jsdelivr.net",
+    "https://cdnjs.cloudflare.com",
+    "https://unpkg.com",
+)
+
+CSP_IMG_SRC = (
+    "'self'",
+    "data:",
+    "blob:",
+    "https:",
+)
+
+CSP_CONNECT_SRC = (
+    "'self'",
+    "ws:",
+    "wss:",
+)
+
+CSP_WORKER_SRC = (
+    "'self'",
+    "blob:",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -393,4 +440,3 @@ LOGGING = {
 # ---------------------------------------------------------------------------
 # CUSTOM ERROR HANDLERS
 # ---------------------------------------------------------------------------
-
