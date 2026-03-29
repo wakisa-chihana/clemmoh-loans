@@ -39,6 +39,11 @@ urlpatterns = [
     path('system-admin/api/penalty-logs/', penalty_logs_api),
 ]
 
-# Serve static files during development
-if settings.DEBUG:
+
+# Serve static files in production for local testing (not for real production use)
+from django.conf import settings
+from django.conf.urls.static import static
+if not settings.DEBUG:
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+else:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])
