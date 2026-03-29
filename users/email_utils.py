@@ -7,6 +7,7 @@ import threading
 import io
 import traceback
 from pathlib import Path
+from .models import AdminProfile
 
 
 def _write_smtp_debug(smtp_log, success=True, exception_info=None):
@@ -871,3 +872,42 @@ def send_loan_rejection_email(loan, rejection_reason=None, request=None, async_s
         # Send synchronously - exceptions will propagate to caller
         _send_email(subject, html_content, to_email, from_email)
         return True
+
+
+def send_admin_assignment_email(admin_profile, assigned_by=None):
+    """
+    Send an email to a user when they are assigned as a branch admin.
+    """
+    user = admin_profile.user
+    branch = admin_profile.branch
+    assigned_by_name = assigned_by.get_full_name() if assigned_by else 'System'
+    context = {
+        'branch_name': branch.branch_name if branch else 'N/A',
+        'assigned_by_name': assigned_by_name,
+        'assigned_at': timezone.now(),
+    }
+    html_content = render_to_string('emails/admin_assignment_notification.html', context)
+    subject = f"You have been assigned as {branch.branch_name} Branch Admin"
+    to_email = user.email
+    from_email = 'clemmohloans@gmail.com'
+    _send_email(subject, html_content, to_email, from_email)
+
+
+def send_commission_awarded_email(commission):
+    """
+    Send an email to the admin when their commission is awarded.
+    """
+    admin = commission.admin
+    user = admin.user
+    context = {
+        'loan_id': commission.loan.id,
+        'commission_amount': commission.commission_amount,
+        'commission_percentage': commission.commission_percentage,
+        'awarded_at': commission.awarded_at or timezone.now(),
+    }
+    html_content = render_to_string('emails/commission_awarded_notification.html', context)
+    subject = f"Commission Awarded for Loan #{commission.loan.id}"
+    to_email = user.email
+    from_email = 'clemmohloans@gmail.com'
+    from .email_utils import _send_email
+    _send_email(subject, html_content, to_email, from_email)

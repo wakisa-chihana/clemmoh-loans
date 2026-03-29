@@ -1,67 +1,41 @@
-<!doctype html>
-<html lang='en'>
-<head>
-    <meta charset='utf-8'>
-    <meta name='viewport' content='width=device-width,initial-scale=1'>
-    <title>Loan Application Approved</title>
-    <style>
-        body { margin: 0; padding: 0; background: white; font-family: Arial, sans-serif; color: black; }
-        .container { width: 100%; padding: 20px; }
-        .logo { text-align: center; margin-bottom: 20px; }
-        .logo img { max-width: 200px; }
-        .content { line-height: 1.6; }
-        .success-box { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; padding: 15px; border-radius: 5px; margin: 20px 0; }
-        .footer { margin-top: 40px; font-size: 12px; color: #666; text-align: center; }
-        @media screen and (max-width: 600px) {
-            .container { padding: 10px; }
-            .logo img { max-width: 150px; }
-            .success-box { padding: 10px; margin: 15px 0; }
-            .footer { margin-top: 20px; font-size: 11px; }
-        }
-    </style>
-</head>
-<body>
-    <div class='container'>
-        <div class='logo'>
-            <img src='https://drive.google.com/uc?export=view&id=1-8oFbjY3kT568dTRUguI77M3G9NUjqK2' alt='Company Logo'>
-        </div>
-        <div class='content'>
-            <h2>Congratulations! Your Loan Application Has Been Approved</h2>
-            <div class='success-box'>
-                <strong>Great news!</strong> Your loan application has been reviewed and approved. You can now proceed with your loan agreement.
-            </div>
-            <h3>Application Details</h3>
-            <p><strong>Application ID:</strong> {{ application_id }}</p>
-            <p><strong>Full Name:</strong> {{ first_name }} {{ last_name }}</p>
-            <p><strong>Email:</strong> {{ email }}</p>
-            <p><strong>Phone:</strong> {{ phone|default:"Not provided" }}</p>
-            <p><strong>Branch:</strong> {{ branch_name }}</p>
-            <p><strong>Loan Amount:</strong> MWK {{ amount|floatformat:2 }}</p>
-            <p><strong>Duration:</strong> {{ duration_weeks }} week{{ duration_weeks|pluralize }}</p>
-            <p><strong>Weekly Payment:</strong> MWK {{ weekly_payment|floatformat:2 }}</p>
-            <p><strong>Total Amount:</strong> MWK {{ total_amount|floatformat:2 }}</p>
-            <p><strong>Approved Date:</strong> {{ approved_at|date:"M d, Y \a\t H:i" }}</p>
-            {% if due_date %}
-            <p><strong>First Payment Due Date:</strong> {{ due_date|date:"M d, Y" }}</p>
-            {% endif %}
-            <h3>Next Steps</h3>
-            <ul>
-                <li>Review your loan agreement carefully</li>
-                <li>Sign the agreement electronically or visit your branch</li>
-                <li>Make your first payment on the due date</li>
-                <li>Set up automatic payments if available</li>
-            </ul>
-            <p>
-                Questions about your approved loan? Contact us at support@clemmohloans.com or call us at +265 123 456 789
-            </p>
-            <p style='text-align:center; margin-top: 30px;'>
-                <a href='{{ loan_details_url }}' style='background: #28a745; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;'>View Loan Details</a>
-            </p>
-        </div>
-        <div class='footer'>
-            <p>© {{ current_year }} Clemmoh Loans. All rights reserved.</p>
-            <p>This is an automated message. Please do not reply to this email.</p>
-        </div>
-    </div>
-</body>
-</html>
+{% extends "emails/base.html" %}
+{% block title %}Loan Application Approved{% endblock %}
+{% block header_title %}Loan Application Approved{% endblock %}
+{% block content %}
+<h2 style="color: #28a745;">Congratulations! Your Loan Application Has Been Approved</h2>
+<div class="highlight" style="background: #e6f4ea; border-left: 4px solid #28a745;">
+    <strong>Great news!</strong> Your loan application has been reviewed and approved. You can now proceed with your loan agreement.
+</div>
+<h3>Application Details</h3>
+<table>
+    <tr><th>Application ID</th><td>{{ application_id }}</td></tr>
+    <tr><th>Full Name</th><td>{{ first_name }} {{ last_name }}</td></tr>
+    <tr><th>Email</th><td>{{ email }}</td></tr>
+    <tr><th>Phone</th><td>{{ phone|default:"Not provided" }}</td></tr>
+    <tr><th>Branch</th><td>{{ branch_name }}</td></tr>
+    <tr><th>Loan Amount</th><td>MWK {{ amount|floatformat:2 }}</td></tr>
+    <tr><th>Duration</th><td>{{ duration_weeks }} week{{ duration_weeks|pluralize }}</td></tr>
+    <tr><th>Weekly Payment</th><td>MWK {{ weekly_payment|floatformat:2 }}</td></tr>
+    <tr><th>Total Amount</th><td>MWK {{ total_amount|floatformat:2 }}</td></tr>
+    <tr><th>Approved Date</th><td>{{ approved_at|date:"M d, Y \a\t H:i" }}</td></tr>
+    {% if due_date %}
+    <tr><th>First Payment Due Date</th><td>{{ due_date|date:"M d, Y" }}</td></tr>
+    {% endif %}
+    {% if admin_phone %}
+    <tr><th>Approving Admin Phone</th><td>{{ admin_phone }}</td></tr>
+    {% endif %}
+</table>
+<h3>Next Steps</h3>
+<ul>
+    <li>Review your loan agreement carefully</li>
+    <li>Sign the agreement electronically or visit your branch</li>
+    <li>Make your first payment on the due date</li>
+    <li>Set up automatic payments if available</li>
+</ul>
+<p>
+    Questions about your approved loan? Contact us at <a href="mailto:clemmohloans@gmail.com">clemmohloans@gmail.com</a>{% if admin_phone %} or call your admin at <b>{{ admin_phone }}</b>{% endif %}.
+</p>
+<p style="text-align:center; margin-top: 30px;">
+    <a href="{{ loan_details_url }}" class="btn">View Loan Details</a>
+</p>
+{% endblock %}

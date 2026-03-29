@@ -1,0 +1,19 @@
+{% extends "emails/base.html" %}
+{% block title %}Commission Awarded{% endblock %}
+{% block header_title %}Commission Awarded{% endblock %}
+{% block content %}
+<h2 style="color: #1a73e8;">Your Commission Has Been Awarded</h2>
+<div class="highlight" style="background: #e6f0fa; border-left: 4px solid #1a73e8;">
+    <strong>Congratulations!</strong> You have been awarded a commission for a fully repaid loan.
+</div>
+<h3>Commission Details</h3>
+<table>
+    <tr><th>Loan ID</th><td>{{ loan_id }}</td></tr>
+    <tr><th>Amount Awarded</th><td>MWK {{ commission_amount|floatformat:2 }}</td></tr>
+    <tr><th>Commission Rate</th><td>{{ commission_percentage }}%</td></tr>
+    <tr><th>Date Awarded</th><td>{{ awarded_at|date:"M d, Y H:i" }}</td></tr>
+</table>
+<p>
+    Thank you for your contribution to Clemmoh Loans. You can view your awarded commissions on your admin dashboard.
+</p>
+{% endblock %}

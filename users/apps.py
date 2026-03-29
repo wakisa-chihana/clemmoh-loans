@@ -1,4 +1,6 @@
 from django.apps import AppConfig
+# Ensure signals are imported so admin assignment emails are sent
+import users.signals
 
 
 class UsersConfig(AppConfig):

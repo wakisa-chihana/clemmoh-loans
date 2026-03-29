@@ -1,0 +1,17 @@
+{% extends "emails/base.html" %}
+{% block title %}Admin Assignment Notification{% endblock %}
+{% block header_title %}Branch Admin Assignment{% endblock %}
+{% block content %}
+<h2>You've Been Assigned as a Branch Administrator</h2>
+<div class="highlight">
+    <strong>Congratulations!</strong> You have been assigned as an administrator for the <b>{{ branch_name }}</b> branch on Clemmoh Loans.
+</div>
+<p>As a branch admin, you can now manage users, review loan applications, and oversee branch operations.</p>
+<h3>Assignment Details</h3>
+<ul>
+    <li><strong>Branch:</strong> {{ branch_name }}</li>
+    <li><strong>Assigned By:</strong> {{ assigned_by_name }}</li>
+    <li><strong>Assignment Date:</strong> {{ assigned_at|date:"M d, Y H:i" }}</li>
+</ul>
+<p>If you have any questions or need support, contact us at <a href="mailto:clemmohloans@gmail.com">clemmohloans@gmail.com</a>.</p>
+{% endblock %}
