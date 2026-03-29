@@ -5,7 +5,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.core.exceptions import ValidationError
 from decimal import Decimal, ROUND_HALF_UP
 
-
+# HEY
 class InterestRateCategory(models.Model):
 	"""
 	Defines loan amount categories for interest rate calculation.
