@@ -1,7 +1,29 @@
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
-from .models import Loan
+from .models import Loan, LoanCommission
+from django.conf import settings
+from django.core.mail import send_mail
+@receiver(post_save, sender=LoanCommission)
+def send_commission_awarded_email(sender, instance, created, **kwargs):
+    """
+    Send an email to the admin when a commission is awarded.
+    Only send when awarded is set to True and was previously False.
+    """
+    if not instance.awarded:
+        return
+    # Only send if just awarded (not on every save)
+    if not created:
+        try:
+            old = LoanCommission.objects.get(pk=instance.pk)
+            if old.awarded:
+                return  # Already awarded before
+        except LoanCommission.DoesNotExist:
+            pass
+    subject = "Commission Awarded"
+    message = f"Dear {instance.admin.get_full_name() or instance.admin.username},\n\nYou have been awarded a commission of MWK {instance.amount} for loan ID {instance.loan_id}.\n\nThank you for your work."
+    recipient = [instance.admin.email]
+    send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, recipient, fail_silently=True)
 from messaging.services.messaging_service import MessagingService
 from messaging.models import LoanRejectionReason
 from loans.services.penalty_rescheduling_service import PenaltyReschedulingService

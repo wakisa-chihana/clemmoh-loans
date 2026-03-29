@@ -198,7 +198,7 @@ class InterestRateConfig(models.Model):
         
 		Returns:
 			Decimal: The interest rate, or None if not found
-		"""
+		 """
 		if as_of_date is None:
 			as_of_date = timezone.now().date()
         
@@ -226,7 +226,7 @@ class InterestRateConfig(models.Model):
         
 		Returns:
 			InterestRateCategory: The matching category, or None
-		"""
+		 """
 		categories = InterestRateCategory.objects.filter(is_active=True).order_by('min_amount')
 		for category in categories:
 			if category.contains_amount(amount):
@@ -549,7 +549,7 @@ class PenaltyConfiguration(models.Model):
 		
 		Returns:
 			int: Maximum penalty days, or None if no configs
-		"""
+		 """
 		if as_of_date is None:
 			as_of_date = timezone.now().date()
 		
@@ -573,7 +573,7 @@ class PenaltyConfiguration(models.Model):
 		
 		Returns:
 			PenaltyConfiguration: The config for the day, or None if not found
-		"""
+		 """
 		if as_of_date is None:
 			as_of_date = timezone.now().date()
 		
@@ -600,7 +600,7 @@ class PenaltyConfiguration(models.Model):
 			
 		Returns:
 			Decimal: The calculated penalty amount (full precision)
-		"""
+		 """
 		if self.penalty_type == 'fixed':
 			return self.penalty_value
 		else:  # percentage
@@ -674,7 +674,7 @@ class GracePeriodConfiguration(models.Model):
 		
 		Returns:
 			GracePeriodConfiguration: The active config, or None
-		"""
+		 """
 		if as_of_date is None:
 			as_of_date = timezone.now().date()
 		
@@ -747,7 +747,7 @@ class ReschedulingConfiguration(models.Model):
 		
 		Returns:
 			int: Maximum penalty days, or None if no penalty configs
-		"""
+		 """
 		return PenaltyConfiguration.get_max_penalty_days(self.effective_from)
 
 	@classmethod
@@ -760,7 +760,7 @@ class ReschedulingConfiguration(models.Model):
 		
 		Returns:
 			ReschedulingConfiguration: The active config, or None
-		"""
+		 """
 		if as_of_date is None:
 			as_of_date = timezone.now().date()
 		
@@ -820,3 +820,84 @@ class LoanSchedule(models.Model):
 
 	def __str__(self):
 		return f"Schedule {self.pk} for Loan {self.loan_id} due {self.due_date}"
+
+
+# --- Commission Configuration Model ---
+class CommissionConfiguration(models.Model):
+    """
+    Stores the commission percentage for admins. Only one active config at a time.
+    """
+    percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="Commission percentage (e.g., 2.5 for 2.5%)"
+    )
+    effective_from = models.DateField(default=timezone.now)
+    effective_to = models.DateField(null=True, blank=True, help_text="Date until which this config is effective (null = indefinite)")
+    is_active = models.BooleanField(default=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_commission_configs',
+        help_text="User who created this configuration"
+    )
+
+    class Meta:
+        verbose_name = 'Commission Configuration'
+        verbose_name_plural = 'Commission Configurations'
+        ordering = ['-effective_from']
+        indexes = [
+            models.Index(fields=['is_active', 'effective_from']),
+        ]
+
+    def __str__(self):
+        return f"{self.percentage}% from {self.effective_from}"
+
+    @classmethod
+    def get_active_percentage(cls, as_of_date=None):
+        """
+        Get the currently active commission percentage.
+        """
+        if as_of_date is None:
+            as_of_date = timezone.now().date()
+        config = cls.objects.filter(
+            is_active=True,
+            effective_from__lte=as_of_date
+        ).filter(
+            models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=as_of_date)
+        ).order_by('-effective_from').first()
+        return config.percentage if config else Decimal('0.00')
+
+
+# --- Commission Model ---
+class LoanCommission(models.Model):
+    """
+    Stores calculated commission for each loan and admin, using the config at approval time.
+    The amount is persisted and does not change if the config changes later.
+    """
+    loan = models.ForeignKey('Loan', on_delete=models.CASCADE, related_name='commissions')
+    admin = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='loan_commissions')
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    percentage_used = models.DecimalField(max_digits=5, decimal_places=2, help_text="Commission percentage used at calculation time")
+    calculated_at = models.DateTimeField(default=timezone.now)
+    awarded = models.BooleanField(default=False, help_text="True if commission is awarded (loan fully repaid)")
+    awarded_at = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = 'Loan Commission'
+        verbose_name_plural = 'Loan Commissions'
+        ordering = ('-calculated_at',)
+        indexes = [
+            models.Index(fields=['admin', 'calculated_at']),
+            models.Index(fields=['loan', 'admin']),
+        ]
+
+    def __str__(self):
+        return f"Commission {self.amount} for Loan {self.loan_id} to Admin {self.admin_id}"

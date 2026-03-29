@@ -7,7 +7,7 @@ from django.db.models.functions import TruncMonth
 from django.views.decorators.http import require_http_methods
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
-from .models import Loan, LoanSchedule
+from .models import Loan, LoanSchedule, LoanCommission
 from loans.services.loan_calculator import LoanCalculator
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
