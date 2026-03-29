@@ -65,22 +65,18 @@
               </div>
             </div>
 
-            <!-- Active Loans -->
+
+            <!-- Awarded Commission -->
             <div class="col-6 col-md-3">
               <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
                 <div class="card-body position-relative">
-                  <!-- Skeleton Loading -->
-                  <div class="skeleton-loader">
-                    <div class="skeleton skeleton-title"></div>
-                    <div class="skeleton skeleton-number"></div>
-                    <div class="skeleton skeleton-text" style="width: 70%;"></div>
-                  </div>
-                  <!-- Real Content -->
                   <div class="real-content">
-                    <h6 class="mb-1" style="font-size: 0.7rem;">Active Loans<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;" id="active-badge">...</span></h6>
-                    <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="active-count" data-countup='{"endValue":0}'>0</div>
-                    <a class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;" href="/system-admin/loans/?status=active">Manage active<span class="fas fa-angle-right ms-1" data-fa-transform="down-1"></span></a>
+                    <h6 class="mb-1" style="font-size: 0.7rem;">Awarded Commission</h6>
+                    <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;">
+                      MWK {{ total_awarded_commission|floatformat:2 }}
+                    </div>
+                    <span class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;">Total awarded to you</span>
                   </div>
                 </div>
               </div>

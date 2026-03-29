@@ -4,6 +4,8 @@ from django.utils import timezone
 from .models import Loan, LoanCommission
 from django.conf import settings
 from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.utils.html import strip_tags
 @receiver(post_save, sender=LoanCommission)
 def send_commission_awarded_email(sender, instance, created, **kwargs):
     """
@@ -21,9 +23,16 @@ def send_commission_awarded_email(sender, instance, created, **kwargs):
         except LoanCommission.DoesNotExist:
             pass
     subject = "Commission Awarded"
-    message = f"Dear {instance.admin.get_full_name() or instance.admin.username},\n\nYou have been awarded a commission of MWK {instance.amount} for loan ID {instance.loan_id}.\n\nThank you for your work."
+    context = {
+        'loan_id': instance.loan_id,
+        'commission_amount': instance.amount,
+        'commission_percentage': instance.percentage_used,
+        'awarded_at': instance.awarded_at or instance.calculated_at,
+    }
+    html_message = render_to_string('emails/commission_awarded_notification.html', context)
+    plain_message = strip_tags(html_message)
     recipient = [instance.admin.email]
-    send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, recipient, fail_silently=True)
+    send_mail(subject, plain_message, settings.DEFAULT_FROM_EMAIL, recipient, html_message=html_message, fail_silently=True)
 from messaging.services.messaging_service import MessagingService
 from messaging.models import LoanRejectionReason
 from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
