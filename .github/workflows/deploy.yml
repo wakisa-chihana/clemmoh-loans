@@ -87,7 +87,7 @@ jobs:
               -v clemmoh_static:/app/staticfiles \
               -v clemmoh_media:/app/media \
               ${{ secrets.DOCKER_USERNAME }}/clemmohloans:latest \
-              sh -c "python manage.py migrate --noinput && gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+              sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 3"
 
             # Clean up old images
             docker image prune -f
