@@ -417,95 +417,34 @@ a[href*="login"]:hover span {
 
     <!-- Pricing Section -->
     <section id="pricing" class="pricing section">
-
-      <!-- Section Title -->
       <div class="container section-title" data-aos="fade-up">
         <h2>Pricing</h2>
         <p>Check Our Affordable Pricing<br></p>
-      </div><!-- End Section Title -->
-
-      <div class="container">
-
-        <div class="row gy-4">
-
-          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="100">
-            <div class="pricing-tem">
-              <h3 style="color: #20c997;">Basic Loan</h3>
-              <div class="price"><sup>$</sup>500<span> - $5,000</span></div>
-              <div class="icon">
-                <i class="bi bi-box" style="color: #0d6efd;"></i>
-              </div>
-              <ul>
-                <li>Up to 12 months</li>
-                <li>Low interest rate</li>
-                <li>Quick approval</li>
-                <li style="color: #dc3545; font-weight: 600;">Collateral is a must</li>
-                <li class="na">Flexible terms</li>
-              </ul>
-              <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
-            </div>
-          </div><!-- End Pricing Item -->
-
-          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="200">
-            <div class="pricing-tem">
-              <span class="featured">Featured</span>
-              <h3 style="color: #0dcaf0;">Standard Loan</h3>
-              <div class="price"><sup>$</sup>5,000<span> - $20,000</span></div>
-              <div class="icon">
-                <i class="bi bi-send" style="color: #0d6efd;"></i>
-              </div>
-              <ul>
-                <li>Up to 24 months</li>
-                <li>Low interest rate</li>
-                <li>Quick approval</li>
-                <li>Flexible terms</li>
-                <li class="na">Priority support</li>
-              </ul>
-              <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
-            </div>
-          </div><!-- End Pricing Item -->
-
-          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="300">
-            <div class="pricing-tem">
-              <h3 style="color: #fd7e14;">Premium Loan</h3>
-              <div class="price"><sup>$</sup>20,000<span> - $50,000</span></div>
-              <div class="icon">
-                <i class="bi bi-airplane" style="color: #0d6efd;"></i>
-              </div>
-              <ul>
-                <li>Up to 36 months</li>
-                <li>Low interest rate</li>
-                <li>Quick approval</li>
-                <li>Flexible terms</li>
-                <li>Priority support</li>
-              </ul>
-              <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
-            </div>
-          </div><!-- End Pricing Item -->
-
-          <div class="col-lg-3 col-md-6" data-aos="zoom-in" data-aos-delay="400">
-            <div class="pricing-tem">
-              <h3 style="color: #0d6efd;">Business Loan</h3>
-              <div class="price"><sup>$</sup>50,000<span> - $100,000</span></div>
-              <div class="icon">
-                <i class="bi bi-rocket" style="color: #0d6efd;"></i>
-              </div>
-              <ul>
-                <li>Up to 60 months</li>
-                <li>Low interest rate</li>
-                <li>Quick approval</li>
-                <li>Flexible terms</li>
-                <li>Priority support</li>
-              </ul>
-              <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
-            </div>
-          </div><!-- End Pricing Item -->
-
-        </div><!-- End pricing row -->
-
       </div>
-
-    </section><!-- /Pricing Section -->
+      <div class="container" id="dynamic-pricing">
+        <div class="row gy-4">
+          {% for item in pricing %}
+            <div class="col-lg-3 col-md-6">
+              <div class="pricing-tem">
+                <h3>{{ item.category.label }}</h3>
+                <div class="price">
+                  {{ item.category.min_amount }}
+                  {% if item.category.max_amount %} - {{ item.category.max_amount }}{% endif %}
+                </div>
+                <ul>
+                  {% for rate in item.rates %}
+                    <li>{{ rate.duration_weeks }} week{% if rate.duration_weeks > 1 %}s{% endif %}: {{ rate.interest_rate }}% interest</li>
+                  {% empty %}
+                    <li>No rates configured</li>
+                  {% endfor %}
+                </ul>
+                <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
 
     <!-- Faq Section -->
     <section id="faq" class="faq section">

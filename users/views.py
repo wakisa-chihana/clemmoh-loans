@@ -3874,8 +3874,17 @@ def forgot_password_page(request):
 
 
 def landing_page(request):
-    """Render the public landing page."""
-    return render(request, 'landing/index.html')
+    """Render the public landing page with dynamic pricing."""
+    from loans.models import InterestRateCategory, InterestRateConfig
+    categories = InterestRateCategory.objects.filter(is_active=True).order_by('min_amount')
+    pricing = []
+    for cat in categories:
+        rates = InterestRateConfig.objects.filter(category=cat, is_active=True).order_by('duration_weeks')
+        pricing.append({
+            'category': cat,
+            'rates': rates,
+        })
+    return render(request, 'landing/index.html', {'pricing': pricing})
 
 
 def blog_page(request):
