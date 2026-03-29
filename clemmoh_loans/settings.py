@@ -68,20 +68,19 @@ AUTH_USER_MODEL = 'users.User'
 # Authentication settings
 LOGIN_URL = '/login/'
 
-# Session settings for 1-hour inactivity timeout
-SESSION_COOKIE_AGE = 3600
+# Session settings for 30-minute inactivity timeout
+SESSION_COOKIE_AGE = 1800
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_SAVE_EVERY_REQUEST = True
-
 if DEBUG:
     SESSION_COOKIE_SECURE = False
     CSRF_COOKIE_SECURE = False
     SESSION_COOKIE_SAMESITE = 'Lax'
 else:
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-    SESSION_COOKIE_SAMESITE = 'Strict'
-
+    USE_HTTPS = os.getenv('USE_HTTPS', 'false').lower() == 'true'
+    SESSION_COOKIE_SECURE = USE_HTTPS
+    CSRF_COOKIE_SECURE = USE_HTTPS
+    SESSION_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_HTTPONLY = True
 
 MIDDLEWARE = [
