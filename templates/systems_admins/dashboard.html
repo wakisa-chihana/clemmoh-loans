@@ -24,7 +24,7 @@
           <!-- Dashboard Statistics Cards -->
           <div class="row g-3 mb-2">
             <!-- Total Loans -->
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-3 dashboard-stat-col mb-2 mb-md-0">
               <div class="card overflow-hidden position-relative" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
                 <div class="card-body position-relative">
@@ -45,7 +45,7 @@
             </div>
 
             <!-- Pending Approvals -->
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-3 dashboard-stat-col mb-2 mb-md-0">
               <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
                 <div class="card-body position-relative">
@@ -67,7 +67,7 @@
 
 
             <!-- Awarded Commission -->
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-3 dashboard-stat-col mb-2 mb-md-0">
               <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
                 <div class="card-body position-relative">
@@ -80,8 +80,8 @@
                   <!-- Real Content -->
                   <div class="real-content">
                     <h6 class="mb-1" style="font-size: 0.7rem;">Awarded Commission</h6>
-                    <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;">
-                      MWK {{ total_awarded_commission|floatformat:2 }}
+                    <div class="mb-2 fw-normal font-sans-serif text-success" style="font-size: 1.2rem;" id="total-awarded-commission">
+                      MWK 0.00
                     </div>
                     <span class="fw-semi-bold text-nowrap" style="font-size: 0.7rem;">Total awarded to you</span>
                   </div>
@@ -90,7 +90,7 @@
             </div>
 
             <!-- Overdue Loans -->
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-3 dashboard-stat-col mb-2 mb-md-0">
               <div class="card overflow-hidden" style="min-width: 12rem">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
                 <div class="card-body position-relative">
@@ -390,7 +390,7 @@
           <div class="row g-3 mt-3">
             <!-- Top 5 Borrowers (moved here) -->
             <div class="col-lg-6">
-              <div class="card h-100">
+              <div class="card h-100 border" style="box-shadow:none; border-radius:0; border:1px solid #e0e0e0;">
                 <div class="card-header bg-body-tertiary">
                   <h6 class="mb-0" style="font-size: 0.7rem;">Top 5 Borrowers</h6>
                 </div>
@@ -449,7 +449,7 @@
             </div>
             <!-- Payment Activity -->
             <div class="col-lg-6">
-              <div class="card h-100">
+              <div class="card h-100 border" style="box-shadow:none; border-radius:0; border:1px solid #e0e0e0;">
                 <div class="card-header bg-body-tertiary d-flex justify-content-between">
                   <h6 class="mb-0" style="font-size: 0.75rem;">Recent Payments<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">History</span></h6>
                   <a class="btn btn-falcon-default btn-sm" style="font-size: 0.7rem;" href="/system-admin/payments/">View all</a>
@@ -533,7 +533,7 @@
           <!-- System Health Indicators -->
           <div class="row g-3 mt-3">
             <div class="col-lg-12">
-              <div class="card">
+              <div class="card border" style="box-shadow:none; border-radius:0; border:1px solid #e0e0e0;">
                 <div class="card-header bg-body-tertiary">
                   <h6 class="mb-0" style="font-size: 0.7rem;">System Overview</h6>
                 </div>
@@ -619,43 +619,37 @@
             });
 
             async function loadDashboardData() {
-              if (isLoading) return; // Prevent concurrent requests
+              if (isLoading) return;
               isLoading = true;
-
+              // Show skeletons
+              document.querySelectorAll('.skeleton-loader').forEach(el => el.style.display = 'block');
+              document.querySelectorAll('.real-content').forEach(el => el.style.display = 'none');
               try {
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 8000);
-
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
                 const response = await fetch('/system-admin/api/dashboard-stats/', {
-                  signal: controller.signal,
+                  method: 'GET',
                   headers: {
-                    'Cache-Control': 'max-age=300'
-                  }
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/json'
+                  },
+                  credentials: 'same-origin'
                 });
-                clearTimeout(timeoutId);
-
                 if (!response.ok) {
-                  throw new Error('Failed to fetch dashboard data');
+                  let msg = 'Failed to load dashboard data';
+                  if (response.status === 401) {
+                    msg = 'You are not logged in. Please log in to view the dashboard.';
+                  } else if (response.status === 403) {
+                    msg = 'You do not have permission to view this dashboard.';
+                  }
+                  throw new Error(msg);
                 }
                 const data = await response.json();
-
-                requestAnimationFrame(() => {
-                  updateDashboard(data);
-                });
-
+                updateDashboard(data);
               } catch (error) {
                 console.error('Error loading dashboard data:', error);
-                // No debug/test fallback — use only real DB data. Show error state.
-                try { hideAllSkeletons(); } catch (e) { /* noop */ }
-                let errorMsg = 'Failed to load dashboard data — check server or authentication';
-                if (error && error.response && error.response.status === 401) {
-                  errorMsg = 'You are not logged in. Please log in to view the dashboard.';
-                } else if (error && error.response && error.response.status === 403) {
-                  errorMsg = 'You do not have permission to view this dashboard.';
-                } else if (error && error.message && error.message.includes('Failed to fetch')) {
-                  errorMsg = 'Could not connect to the server. Please check your network.';
-                }
-                try { showToast(errorMsg, 'warning'); } catch (e) { /* noop */ }
+                try { hideAllSkeletons(); } catch (e) {}
+                let errorMsg = error.message || 'Failed to load dashboard data.';
+                try { showToast(errorMsg, 'warning'); } catch (e) {}
               } finally {
                 isLoading = false;
               }
@@ -711,6 +705,9 @@
               document.getElementById('total-repaid').textContent = 'MWK ' + parseFloat(data.total_repaid).toLocaleString();
               document.getElementById('total-penalties').textContent = 'MWK ' + parseFloat(data.total_penalties).toLocaleString();
               document.getElementById('total-users').textContent = data.total_users;
+              if (typeof data.total_awarded_commission !== 'undefined') {
+                document.getElementById('total-awarded-commission').textContent = 'MWK ' + parseFloat(data.total_awarded_commission).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+              }
             }
 
             function updateSystemOverview(data) {
@@ -1096,8 +1093,10 @@
                 btn.classList.add('loading-placeholder');
                 btn.setAttribute('aria-busy', 'true');
                 setTimeout(() => {
-                  btn.classList.remove('loading-placeholder');
-                  btn.removeAttribute('aria-busy');
+                  if (btn) {
+                    btn.classList.remove('loading-placeholder');
+                    btn.removeAttribute('aria-busy');
+                  }
                 }, 1000);
               }
             }
@@ -1251,12 +1250,41 @@
               
               // Clean up after toast is hidden
               toastElement.addEventListener('hidden.bs.toast', () => {
-                toastElement.remove();
+                if (toastElement) toastElement.remove();
               });
             }
           </script>
 
           <style>
+            /* Dashboard Stat Cards Responsive Spacing */
+            @media (max-width: 767.98px) {
+              .dashboard-stat-col {
+                margin-bottom: 0.7rem !important;
+              }
+              .dashboard-stat-col .card {
+                min-width: 100% !important;
+                padding: 0.3rem 0.2rem !important;
+              }
+              .dashboard-stat-col .card-body {
+                padding: 0.7rem 0.2rem 0.7rem 0.2rem !important;
+              }
+              .dashboard-stat-col .real-content h6,
+              .dashboard-stat-col .real-content span,
+              .dashboard-stat-col .real-content a {
+                font-size: 0.65rem !important;
+              }
+              .dashboard-stat-col .real-content div[id$='count'],
+              .dashboard-stat-col .real-content div.text-success,
+              .dashboard-stat-col .real-content div.text-warning,
+              .dashboard-stat-col .real-content div.text-info,
+              .dashboard-stat-col .real-content div.text-danger {
+                font-size: 0.95rem !important;
+              }
+              .dashboard-stat-col .real-content .badge {
+                font-size: 0.6rem !important;
+                padding: 0.2em 0.4em !important;
+              }
+            }
             .bg-holder.bg-card {
               opacity: 0.7;
             }
