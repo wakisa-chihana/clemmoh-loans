@@ -1,55 +1,92 @@
-{% extends "base.html" %}
 {% load static %}
-
-{% block title %}Page Not Found - Clemmoh Loans{% endblock %}
-
-{% block content %}
-<div class="container-fluid">
-    <div class="row justify-content-center align-items-center min-vh-100">
-        <div class="col-12 col-md-6 col-lg-4 text-center">
-            <div class="card border-0 shadow-lg">
-                <div class="card-body p-5">
-                    <!-- Error Icon -->
-                    <div class="mb-4">
-                        <i class="bi bi-exclamation-triangle text-warning" style="font-size: 4rem;"></i>
-                    </div>
-
-                    <!-- Error Code -->
-                    <h1 class="display-1 fw-bold text-muted mb-2">404</h1>
-
-                    <!-- Error Title -->
-                    <h2 class="h4 mb-3">Page Not Found</h2>
-
-                    <!-- Error Message -->
-                    <p class="text-muted mb-4">
-                        The page you're looking for doesn't exist or has been moved.
-                    </p>
-
-                    <!-- Action Buttons -->
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-center">
-                        <a href="{% url 'users:landing' %}" class="btn btn-primary px-4">
-                            <i class="bi bi-house-door me-2"></i>Go Home
+<!DOCTYPE html>
+<html data-bs-theme="light" lang="en-US" dir="ltr">
+<head>
+    <title>Page Not Found - Clemmoh Loans</title>
+    <link rel="icon" href="{% static 'web_files/img/clemo-loans-logo.png' %}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="{% static 'assets/css/bootstrap-icons.css' %}" rel="stylesheet">
+    <link href="{% static 'assets/css/theme.min.css' %}" rel="stylesheet">
+    <link href="{% static 'assets/css/user.min.css' %}" rel="stylesheet">
+    <style>
+        body {
+            background: #f8fafc;
+        }
+        .min-vh-100 { min-height: 100vh; }
+        .bg-auth-circle-shape {
+            position: absolute;
+            top: -60px;
+            left: -60px;
+            opacity: 0.15;
+            z-index: 0;
+        }
+        .bg-auth-circle-shape-2 {
+            position: absolute;
+            bottom: -40px;
+            right: -40px;
+            opacity: 0.12;
+            z-index: 0;
+        }
+        .card {
+            border-radius: 1.25rem;
+            box-shadow: 0 0.5rem 2rem rgba(0,0,0,0.08);
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 1.2s, transform 1.2s;
+        }
+        .card.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .btn {
+            border-radius: 0.4rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <img class="bg-auth-circle-shape" src="{% static 'assets/img/icons/spot-illustrations/bg-shape.png' %}" alt="" width="250">
+        <img class="bg-auth-circle-shape-2" src="{% static 'assets/img/icons/spot-illustrations/shape-1.png' %}" alt="" width="150">
+        <div class="row min-vh-100 flex-center g-0">
+            <div class="col-11 col-sm-10 col-lg-8 col-xxl-5 py-3 position-relative">
+                <div class="card overflow-hidden z-1 mx-auto" style="max-width: 420px;">
+                    <div class="card-body p-5 text-center">
+                        <a class="mb-3 d-inline-block" href="{% url 'users:landing' %}">
+                            <img src="{% static 'web_files/img/clemmoh-loans-white.png' %}" alt="Clemmoh Loans" style="height: 70px;">
                         </a>
-                        <button onclick="history.back()" class="btn btn-outline-secondary px-4">
-                            <i class="bi bi-arrow-left me-2"></i>Go Back
-                        </button>
-                    </div>
-
-                    <!-- Additional Help -->
-                    <div class="mt-4 pt-3 border-top">
-                        <small class="text-muted">
-                            If you believe this is an error, please contact our support team.
-                        </small>
+                        <div class="mb-4 mt-2">
+                            <i class="bi bi-exclamation-triangle text-warning" style="font-size: 3.5rem;"></i>
+                        </div>
+                        <h1 class="display-4 fw-bold text-muted mb-2">404</h1>
+                        <h2 class="h4 mb-3">Page Not Found</h2>
+                        <p class="text-muted mb-4">
+                            The page you're looking for doesn't exist or has been moved.
+                        </p>
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-center mb-3">
+                            <a href="{% url 'users:landing' %}" class="btn btn-primary px-4">
+                                <i class="bi bi-house-door me-2"></i>Go Home
+                            </a>
+                            <button onclick="history.back()" class="btn btn-outline-secondary px-4">
+                                <i class="bi bi-arrow-left me-2"></i>Go Back
+                            </button>
+                        </div>
+                        <div class="mt-4 pt-3 border-top">
+                            <small class="text-muted">
+                                If you believe this is an error, please contact our support team.<br>
+                                <span class="d-block mt-1">support@clemmohloans.com</span>
+                            </small>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</div>
-
-<style>
-.min-vh-100 {
-    min-height: 100vh;
-}
-</style>
-{% endblock %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                document.querySelector('.card').classList.add('show');
+            }, 100);
+        });
+    </script>
+</body>
+</html>
