@@ -735,6 +735,10 @@ def admin_dashboard_api(request):
                 'total_borrowed': float(borrower['total_borrowed'])
             })
         
+        # Calculate total awarded commission for this admin
+        from loans.models import LoanCommission
+        total_awarded_commission = LoanCommission.objects.filter(admin=request.user, awarded=True).aggregate(total=Sum('amount'))['total'] or 0
+
         response_data = {
             'total_loans': total_loans,
             'pending_count': pending_count,
@@ -753,6 +757,7 @@ def admin_dashboard_api(request):
             'recent_payments': recent_payments,
             'loan_status_distribution': loan_status_distribution,
             'top_borrowers': top_borrowers_list,
+            'total_awarded_commission': float(total_awarded_commission),
         }
         
         return JsonResponse(response_data)

@@ -602,7 +602,13 @@ def my_loans(request):
 	user = request.user
 	
 	# Get base queryset
-	base_loans = Loan.objects.filter(user=user).select_related('branch').prefetch_related('schedules', 'penalties')
+	base_loans = Loan.objects.filter(user=user).select_related('branch').only(
+		'id', 'user', 'branch', 'amount', 'current_interest_rate', 'current_duration_weeks',
+		'duration_months', 'status', 'applied_at', 'approved_at', 'closed_at', 'monthly_payment',
+		'amount_paid', 'remaining_balance', 'next_payment_date', 'payments_made', 'total_payments',
+		'credit_score', 'total_repayment_due', 'days_remaining_to_final_payment',
+		'effective_grace_period_days', 'effective_days_overdue', 'total_penalties'
+	)
 	
 	# Apply search filter
 	search_query = request.GET.get('search', '').strip()
@@ -655,8 +661,12 @@ def my_loans(request):
 	# Build loans data from paginated results
 	loans_data = []
 	for loan in page_obj:
-		schedules = loan.schedules.all().order_by('due_date')
-		penalties = loan.penalties.all()
+		schedules = loan.schedules.only(
+			'id', 'due_date', 'principal_due', 'interest_due', 'total_due', 'paid', 'paid_at'
+		).order_by('due_date')
+		penalties = loan.penalties.only(
+			'id', 'penalty_date', 'penalty_amount', 'reason'
+		)
 		
 		loan_data = {
 			"loan_id": loan.id,

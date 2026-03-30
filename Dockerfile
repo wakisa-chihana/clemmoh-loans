@@ -31,5 +31,5 @@ RUN python manage.py collectstatic --noinput || true
 # Expose port
 EXPOSE 8000
 
-# Start gunicorn
-CMD ["gunicorn", "clemmoh_loans.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2"]
+# Start app with migrations and collectstatic
+CMD sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 2"
