@@ -545,19 +545,19 @@ select option[value="Loading durations..."] {
               <div style="background: #f9fafb; border-radius: 0.5rem; border: 1px solid #e5e7eb; padding: 1rem; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);">
               <div class="d-flex justify-content-between mb-3">
                 <div>
-                  <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">Estimated weekly payment</p>
-                  <p style="font-size: 1rem; font-weight: 600; color: #111827; margin: 0;">MWK <span id="estimatedPayment">3,600</span></p>
+                  <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">Estimated weekly payment based on your loan</p>
+                  <p style="font-size: 1rem; font-weight: 600; color: #111827; margin: 0;"> <span id="estimatedPayment"></span></p>
                 </div>
                 <div class="text-end">
-                  <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">Interest rate</p>
-                  <p style="font-size: 0.8rem; font-weight: 500; color: #374151; margin: 0;">18% p.a.</p>
+                  <p style="font-size: 0.7rem; color: #6b7280; margin-bottom: 0.25rem;">Interest rate are into categories</p>
+                  <p style="font-size: 0.8rem; font-weight: 500; color: #374151; margin: 0;"></p>
                 </div>
               </div>
 
               <div class="row g-2 text-center" style="font-size: 0.7rem; color: #6b7280;">
                 <div class="col-6">
                   <p style="font-weight: 500; color: #111827; margin-bottom: 0.25rem;">Min Amount</p>
-                  <p style="margin: 0;">MWK 50,000</p>
+                  <p style="margin: 0;">MWK 1000</p>
                 </div>
                 <div class="col-6">
                   <p style="font-weight: 500; color: #111827; margin-bottom: 0.25rem;">Max Amount</p>
@@ -630,6 +630,13 @@ select option[value="Loading durations..."] {
       </div>
 
       <!-- Form Container -->
+      <!-- Loading overlay -->
+      <div id="formLoadingOverlay" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(255,255,255,0.7);z-index:9999;align-items:center;justify-content:center;">
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div class="spinner-border text-primary" role="status" style="width:3rem;height:3rem;"></div>
+          <span style="margin-top:1rem;font-weight:500;color:#2563eb;">Submitting...</span>
+        </div>
+      </div>
       <form id="loanApplicationForm" method="post" enctype="multipart/form-data" style="background: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); overflow: hidden; border: 1px solid #e5e7eb;">
         {% csrf_token %}
 
@@ -1977,72 +1984,109 @@ document.addEventListener('DOMContentLoaded', () => {
 // Intercept form submit to POST via fetch and show success modal + download option
 const loanForm = document.getElementById('loanApplicationForm');
 if (loanForm) {
+  let lastSubmissionFormData = null;
+  let retryTimeout = null;
+  function submitLoanForm(formData, action, csrfToken, submitBtn, overlay, retryCount = 0) {
+    const xhr = new XMLHttpRequest();
+    let timedOut = false;
+    const TIMEOUT_MS = 20000; // 20 seconds
+    xhr.open('POST', action);
+    xhr.withCredentials = true;
+    if (csrfToken) {
+      try { xhr.setRequestHeader('X-CSRFToken', csrfToken); } catch (e) { /* some browsers may restrict setting headers on FormData sends */ }
+    }
+
+    const cleanup = () => {
+      if (submitBtn) submitBtn.disabled = false;
+      if (overlay) overlay.style.display = 'none';
+      if (retryTimeout) { clearTimeout(retryTimeout); retryTimeout = null; }
+    };
+
+    retryTimeout = setTimeout(() => {
+      timedOut = true;
+      xhr.abort();
+      cleanup();
+      showRetryToast('Submission timed out. Please check your connection and try again.', formData, action, csrfToken, submitBtn, overlay, retryCount);
+    }, TIMEOUT_MS);
+
+    xhr.onload = function() {
+      cleanup();
+      try {
+        let data;
+        try { data = JSON.parse(xhr.responseText); } catch (e) { data = { success: xhr.status >= 200 && xhr.status < 300 }; }
+        if (data && data.success) {
+          if (data.application_id) {
+            const receiptIdEl = document.getElementById('receiptApplicationId');
+            if (receiptIdEl) receiptIdEl.textContent = data.application_id;
+            const appIdEls = document.querySelectorAll('.font-mono');
+            appIdEls.forEach(el => {
+              if (el.textContent && el.textContent.includes('Pending')) {
+                el.textContent = data.application_id;
+              }
+            });
+          }
+          try { markSubmissionSuccess(data.application_id); } catch (e) { console.warn('markSubmissionSuccess failed', e); }
+          showSubmissionSuccess(data);
+        } else {
+          const msg = (data && data.error) ? data.error : 'Submission failed. Please try again.';
+          showRetryToast(msg, formData, action, csrfToken, submitBtn, overlay, retryCount);
+        }
+      } catch (err) {
+        console.error('Submission parse error:', err);
+        showRetryToast('Submission failed. Unexpected response from server.', formData, action, csrfToken, submitBtn, overlay, retryCount);
+      }
+    };
+
+    xhr.onerror = function() {
+      cleanup();
+      if (!timedOut) {
+        showRetryToast('Submission failed due to network error.', formData, action, csrfToken, submitBtn, overlay, retryCount);
+      }
+    };
+
+    xhr.send(formData);
+  }
+
+  function showRetryToast(message, formData, action, csrfToken, submitBtn, overlay, retryCount) {
+    lastSubmissionFormData = { formData, action, csrfToken, submitBtn, overlay, retryCount };
+    let toast = document.createElement('div');
+    toast.className = 'toast-notification error';
+    toast.style.pointerEvents = 'auto';
+    toast.innerHTML = `
+      <div style="display:flex;align-items:center;gap:0.5rem;">
+        <span style="font-weight:600;">${message}</span>
+        <button id="retrySubmitBtn" style="margin-left:1rem;background:#2563eb;color:#fff;border:none;padding:0.25rem 0.75rem;border-radius:0.25rem;cursor:pointer;">Retry</button>
+      </div>
+    `;
+    toast.querySelector('#retrySubmitBtn').onclick = function() {
+      toast.remove();
+      if (formData && action && csrfToken) {
+        if (submitBtn) submitBtn.disabled = true;
+        if (overlay) overlay.style.display = 'flex';
+        submitLoanForm(formData, action, csrfToken, submitBtn, overlay, (retryCount || 0) + 1);
+      }
+    };
+    document.getElementById('toastContainer').appendChild(toast);
+    setTimeout(() => { if (toast.parentElement) toast.remove(); }, 12000);
+  }
+
   loanForm.addEventListener('submit', function(e) {
     e.preventDefault();
-    // Simple UX: disable submit button while submitting
+    const overlay = document.getElementById('formLoadingOverlay');
+    if (overlay) overlay.style.display = 'flex';
     const submitBtn = document.getElementById('submitBtn');
     if (submitBtn) { submitBtn.disabled = true; }
-
     try {
       const formData = new FormData(loanForm);
       const action = loanForm.getAttribute('action') || window.location.href;
-
-      // Get CSRF token value if present
       const csrfEl = document.querySelector('[name=csrfmiddlewaretoken]');
       const csrfToken = csrfEl ? csrfEl.value : null;
-
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', action);
-      xhr.withCredentials = true;
-      if (csrfToken) {
-        try { xhr.setRequestHeader('X-CSRFToken', csrfToken); } catch (e) { /* some browsers may restrict setting headers on FormData sends */ }
-      }
-
-      xhr.onload = function() {
-        try {
-          let data;
-          try { data = JSON.parse(xhr.responseText); } catch (e) { data = { success: xhr.status >= 200 && xhr.status < 300 }; }
-
-          if (data && data.success) {
-            if (data.application_id) {
-              // Prefer explicit receipt element
-              const receiptIdEl = document.getElementById('receiptApplicationId');
-              if (receiptIdEl) {
-                receiptIdEl.textContent = data.application_id;
-              }
-              // Fallback: replace generic font-mono placeholders
-              const appIdEls = document.querySelectorAll('.font-mono');
-              appIdEls.forEach(el => {
-                if (el.textContent && el.textContent.includes('Pending')) {
-                  el.textContent = data.application_id;
-                }
-              });
-            }
-            try { markSubmissionSuccess(data.application_id); } catch (e) { console.warn('markSubmissionSuccess failed', e); }
-            showSubmissionSuccess(data);
-          } else {
-            const msg = (data && data.error) ? data.error : 'Submission failed. Please try again.';
-            showToast(msg, 'error');
-          }
-        } catch (err) {
-          console.error('Submission parse error:', err);
-          showToast('Submission failed. Unexpected response from server.', 'error');
-        } finally {
-          if (submitBtn) { submitBtn.disabled = false; }
-        }
-      };
-
-      xhr.onerror = function() {
-        console.error('XHR network error');
-        showToast('Submission failed due to network error.', 'error');
-        if (submitBtn) { submitBtn.disabled = false; }
-      };
-
-      xhr.send(formData);
+      submitLoanForm(formData, action, csrfToken, submitBtn, overlay);
     } catch (err) {
       console.error('Submission error:', err);
-      showToast('Submission failed. Please check your connection and try again.', 'error');
+      showRetryToast('Submission failed. Please check your connection and try again.', null, null, null, submitBtn, overlay);
       if (submitBtn) { submitBtn.disabled = false; }
+      if (overlay) overlay.style.display = 'none';
     }
   });
 }
@@ -2130,7 +2174,23 @@ async function downloadReceipt() {
     await ensurePdfLibs();
     const receiptContent = document.getElementById('receipt-content');
     if (!receiptContent) throw new Error('Receipt content not found');
+    // Save original style
+    const originalWidth = receiptContent.style.width;
+    const originalMaxWidth = receiptContent.style.maxWidth;
+    const originalTransform = receiptContent.style.transform;
+    // Force desktop width for capture
+    receiptContent.style.width = '900px';
+    receiptContent.style.maxWidth = '900px';
+    receiptContent.style.transform = 'scale(1)';
+    // Center on screen for capture
+    receiptContent.scrollIntoView({ block: 'center', inline: 'center' });
+    // Wait a tick for style to apply
+    await new Promise(r => setTimeout(r, 100));
     const canvas = await html2canvas(receiptContent, { scale: 2, useCORS: true, logging: false });
+    // Restore original style
+    receiptContent.style.width = originalWidth;
+    receiptContent.style.maxWidth = originalMaxWidth;
+    receiptContent.style.transform = originalTransform;
     const imgData = canvas.toDataURL('image/png');
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF('portrait', 'mm', 'a4');
