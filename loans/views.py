@@ -677,41 +677,41 @@ def my_loans(request):
 			"duration_weeks": loan.current_duration_weeks,
 			"duration_months": loan.duration_months,
 			"status": loan.status,
-			"applied_at": loan.applied_at.isoformat(),
-			"approved_at": loan.approved_at.isoformat() if loan.approved_at else None,
-			"closed_at": loan.closed_at.isoformat() if loan.closed_at else None,
-			"monthly_payment": float(loan.monthly_payment),
-			"total_paid": float(loan.amount_paid),
-			"remaining_balance": float(loan.remaining_balance),
-			"next_payment_date": loan.next_payment_date.isoformat() if loan.next_payment_date else None,
-			"payments_made": loan.payments_made,
-			"total_payments": loan.total_payments,
-			"credit_score": loan.credit_score,
-			"total_repayment_due": float(loan.total_repayment_due),
-			"progress": min(100, int((loan.amount_paid / (loan.amount_paid + loan.remaining_balance)) * 100)) if (loan.amount_paid + loan.remaining_balance) > 0 else 0,
+			"applied_at": loan.applied_at.isoformat() if loan.applied_at else None,
+			"approved_at": loan.approved_at.isoformat() if getattr(loan, 'approved_at', None) else None,
+			"closed_at": loan.closed_at.isoformat() if getattr(loan, 'closed_at', None) else None,
+			"monthly_payment": float(getattr(loan, 'monthly_payment', 0) or 0),
+			"total_paid": float(getattr(loan, 'amount_paid', 0) or 0),
+			"remaining_balance": float(getattr(loan, 'remaining_balance', 0) or 0),
+			"next_payment_date": loan.next_payment_date.isoformat() if getattr(loan, 'next_payment_date', None) else None,
+			"payments_made": getattr(loan, 'payments_made', 0) or 0,
+			"total_payments": getattr(loan, 'total_payments', 0) or 0,
+			"credit_score": getattr(loan, 'credit_score', 0) or 0,
+			"total_repayment_due": float(getattr(loan, 'total_repayment_due', 0) or 0),
+			"progress": min(100, int((getattr(loan, 'amount_paid', 0) / (getattr(loan, 'amount_paid', 0) + getattr(loan, 'remaining_balance', 0))) * 100)) if (getattr(loan, 'amount_paid', 0) + getattr(loan, 'remaining_balance', 0)) > 0 else 0,
 			# Penalty-related information
-			"days_remaining_to_final_payment": loan.days_remaining_to_final_payment,
-			"effective_grace_period_days": loan.effective_grace_period_days,
-			"effective_days_overdue": loan.effective_days_overdue,
+			"days_remaining_to_final_payment": getattr(loan, 'days_remaining_to_final_payment', 0) or 0,
+			"effective_grace_period_days": getattr(loan, 'effective_grace_period_days', 0) or 0,
+			"effective_days_overdue": getattr(loan, 'effective_days_overdue', 0) or 0,
 			"has_penalties": penalties.exists(),
-			"total_penalties": float(loan.total_penalties),
+			"total_penalties": float(getattr(loan, 'total_penalties', 0) or 0),
 			"schedules": [
 				{
 					"schedule_id": schedule.id,
-					"due_date": schedule.due_date.isoformat(),
-					"principal_due": float(schedule.principal_due),
-					"interest_due": float(schedule.interest_due),
-					"total_due": float(schedule.total_due),
-					"paid": schedule.paid,
-					"paid_at": schedule.paid_at.isoformat() if schedule.paid_at else None
+					"due_date": schedule.due_date.isoformat() if schedule.due_date else None,
+					"principal_due": float(getattr(schedule, 'principal_due', 0) or 0),
+					"interest_due": float(getattr(schedule, 'interest_due', 0) or 0),
+					"total_due": float(getattr(schedule, 'total_due', 0) or 0),
+					"paid": getattr(schedule, 'paid', False),
+					"paid_at": schedule.paid_at.isoformat() if getattr(schedule, 'paid_at', None) else None
 				} for schedule in schedules
 			],
 			"penalties": [
 				{
 					"penalty_id": penalty.id,
-					"penalty_date": penalty.penalty_date.isoformat(),
-					"penalty_amount": float(penalty.penalty_amount),
-					"reason": penalty.reason
+					"penalty_date": penalty.penalty_date.isoformat() if getattr(penalty, 'penalty_date', None) else None,
+					"penalty_amount": float(getattr(penalty, 'penalty_amount', 0) or 0),
+					"reason": getattr(penalty, 'reason', '')
 				} for penalty in penalties
 			],
 			"audit_trail": [],  # TODO: Implement audit trail if needed
@@ -888,21 +888,21 @@ def my_loans(request):
 		})
 	
 	# Build user data
-	user_data = {
-		"user": {
-			"user_id": str(user.id),
-			"first_name": user.first_name,
-			"last_name": user.last_name,
-			"email": user.email,
-			"phone": getattr(user, 'phone', ''),
-			"id_number": getattr(user, 'id_number', ''),
-			"address": getattr(user, 'address', ''),
-			"date_of_birth": getattr(user, 'date_of_birth', None),
-			"employment_status": getattr(user, 'employment_status', ''),
-			"monthly_income": getattr(user, 'monthly_income', 0),
-			"created_at": user.created_at.isoformat(),
-			"updated_at": user.updated_at.isoformat()
-		},
+	   user_data = {
+		   "user": {
+			   "user_id": str(user.id),
+			   "first_name": getattr(user, 'first_name', ''),
+			   "last_name": getattr(user, 'last_name', ''),
+			   "email": getattr(user, 'email', ''),
+			   "phone": getattr(user, 'phone', ''),
+			   "id_number": getattr(user, 'id_number', ''),
+			   "address": getattr(user, 'address', ''),
+			   "date_of_birth": user.date_of_birth.isoformat() if getattr(user, 'date_of_birth', None) else None,
+			   "employment_status": getattr(user, 'employment_status', ''),
+			   "monthly_income": getattr(user, 'monthly_income', 0),
+			   "created_at": user.created_at.isoformat() if getattr(user, 'created_at', None) else None,
+			   "updated_at": user.updated_at.isoformat() if getattr(user, 'updated_at', None) else None
+		   },
 		"loans": loans_data,
 		"statistics": {
 			"summary": {
