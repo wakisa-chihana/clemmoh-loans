@@ -416,35 +416,114 @@ a[href*="login"]:hover span {
     </section><!-- /Services Section -->
 
     <!-- Pricing Section -->
-    <section id="pricing" class="pricing section">
+      <section id="pricing" class="rates section">
       <div class="container section-title" data-aos="fade-up">
-        <h2>Pricing</h2>
-        <p>Check Our Affordable Pricing<br></p>
+          <h2><i class="bi bi-cash-coin me-2"></i>Rates</h2>
+        <p>Check Our Affordable Rates<br></p>
       </div>
       <div class="container" id="dynamic-pricing">
         <div class="row gy-4">
           {% for item in pricing %}
-            <div class="col-lg-3 col-md-6">
-              <div class="pricing-tem">
-                <h3>{{ item.category.label }}</h3>
-                <div class="price">
-                  {{ item.category.min_amount }}
-                  {% if item.category.max_amount %} - {{ item.category.max_amount }}{% endif %}
+            <div class="col-lg-4 col-md-6">
+              <div class="rate-card shadow-sm rounded-4 h-100 d-flex flex-column align-items-stretch position-relative" data-aos="fade-up" data-aos-delay="{{ forloop.counter0|add:1 }}00">
+                <div class="rate-card-header d-flex align-items-center gap-2 mb-2">
+                  <span class="rate-icon flex-shrink-0"><i class="bi bi-piggy-bank-fill"></i></span>
+                  <h3 class="mb-0 flex-grow-1">{{ item.category.label }}</h3>
                 </div>
-                <ul>
+                <div class="rate-amount mb-2">
+                  <span class="amount-range">MWK {{ item.category.min_amount }}{% if item.category.max_amount %} - {{ item.category.max_amount }}{% endif %}</span>
+                </div>
+                <ul class="rate-list mb-3">
                   {% for rate in item.rates %}
-                    <li>{{ rate.duration_weeks }} week{% if rate.duration_weeks > 1 %}s{% endif %}: {{ rate.interest_rate }}% interest</li>
+                    <li><span class="fw-bold">{{ rate.duration_weeks }} week{% if rate.duration_weeks > 1 %}s{% endif %}</span>: <span class="text-primary">{{ rate.interest_rate }}% interest</span></li>
                   {% empty %}
-                    <li>No rates configured</li>
+                    <li class="text-muted">No rates configured</li>
                   {% endfor %}
                 </ul>
-                <a href="#" class="btn btn-primary btn-sm fw-semi-bold" style="border-radius: 0.25rem;">Apply Now</a>
+                <div class="mt-auto">
+                  <a href="#" class="btn btn-primary btn-lg w-100 fw-bold apply-btn">Apply Now <i class="bi bi-arrow-right ms-1"></i></a>
+                </div>
               </div>
             </div>
           {% endfor %}
         </div>
       </div>
     </section>
+/* --- Rates Section Modern Styles --- */
+.rates .rate-card {
+  background: #fff;
+  border: 1px solid #e9ecef;
+  box-shadow: 0 2px 16px rgba(13,110,253,0.04);
+  padding: 2rem 1.5rem 1.5rem 1.5rem;
+  transition: box-shadow 0.2s, transform 0.2s;
+  min-height: 340px;
+  position: relative;
+}
+.rates .rate-card:hover {
+  box-shadow: 0 6px 32px rgba(13,110,253,0.10);
+  transform: translateY(-4px) scale(1.02);
+  border-color: #0d6efd33;
+}
+.rates .rate-card-header {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.rates .rate-icon {
+  font-size: 2rem;
+  color: #0d6efd;
+  background: #e7f1ff;
+  border-radius: 50%;
+  padding: 0.5rem 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rates .rate-amount {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #198754;
+  margin-bottom: 0.5rem;
+}
+.rates .amount-range {
+  background: #f8f9fa;
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  display: inline-block;
+}
+.rates .rate-list {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 1rem;
+}
+.rates .rate-list li {
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
+}
+.rates .apply-btn {
+  border-radius: 0.5rem;
+  font-size: 1rem;
+  box-shadow: 0 2px 8px rgba(13,110,253,0.08);
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.rates .apply-btn:hover {
+  background: #198754;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(25,135,84,0.12);
+}
+@media (max-width: 991.98px) {
+  .rates .rate-card {
+    padding: 1.5rem 1rem 1rem 1rem;
+    min-height: 320px;
+  }
+}
+@media (max-width: 767.98px) {
+  .rates .rate-card {
+    padding: 1rem 0.5rem 1rem 0.5rem;
+    min-height: 260px;
+  }
+}
+</style>
 
     <!-- Faq Section -->
     <section id="faq" class="faq section">
