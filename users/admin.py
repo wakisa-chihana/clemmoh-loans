@@ -1,4 +1,8 @@
 from django.contrib import admin
+admin.site.site_header = 'ClemmohLoans Administration'
+admin.site.site_title = 'ClemmohLoans Admin Portal'
+admin.site.index_title = 'ClemmohLoans Administration'
+from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.html import format_html
 from django.urls import reverse
@@ -47,20 +51,27 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ('email', 'first_name', 'last_name', 'phone', 'id_number')
     ordering = ('-created_at',)
     date_hierarchy = 'created_at'
-    readonly_fields = ('id', 'created_at', 'updated_at', 'password_hash')
+    readonly_fields = (
+        'id', 'created_at', 'updated_at', 'deleted_at', 'password_hash', 'is_staff',
+        'profile_picture', 'bio', 'failed_logins', 'locked', 'gamification_points',
+        'two_factor_enabled', 'is_online', 'last_seen', 'admin_profile',
+    )
     
     fieldsets = (
         ('Personal Information', {
-            'fields': ('email', 'first_name', 'last_name', 'phone', 'id_number')
+            'fields': ('id', 'email', 'first_name', 'last_name', 'phone', 'id_number', 'profile_picture', 'bio')
         }),
         ('Account Status', {
-            'fields': ('is_active', 'is_verified', 'two_factor_enabled', 'locked')
+            'fields': ('is_active', 'is_verified', 'two_factor_enabled', 'locked', 'is_online', 'last_seen')
         }),
         ('Security', {
-            'fields': ('password', 'failed_logins', 'gamification_points')
+            'fields': ('password', 'password_hash', 'failed_logins', 'gamification_points')
+        }),
+        ('Admin Profile', {
+            'fields': ('admin_profile',)
         }),
         ('Permissions', {
-            'fields': ('groups', 'user_permissions'),
+            'fields': ('groups', 'user_permissions', 'is_staff'),
             'classes': ('collapse',)
         }),
         ('Important Dates', {

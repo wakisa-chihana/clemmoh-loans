@@ -3,6 +3,7 @@
 {% block content %}
 
 
+
 <style>
 /* Enhanced Skeleton Loading Styles */
 .skeleton {
@@ -22,6 +23,17 @@
   }
   100% {
     background-position: -200% 0;
+  }
+}
+/* Widen main container on all screens */
+.container-fluid.p-3 {
+  max-width: 98vw;
+}
+@media (max-width: 767.98px) {
+  .container-fluid.p-3 {
+    max-width: 99vw;
+    padding-left: 2vw !important;
+    padding-right: 2vw !important;
   }
 }
 </style>

@@ -552,16 +552,20 @@ def ajax_login(request):
 def admin_dashboard_api(request):
     """API endpoint for admin dashboard statistics."""
     if not request.user.is_authenticated:
-        return JsonResponse({'error': 'Unauthorized'}, status=401)
+           return JsonResponse({'error': 'Unauthorized'}, status=401)
     
-    if not (request.user.is_staff or request.user.is_superuser):
+
+    admin_profile = getattr(request.user, 'admin_profile', None)
+    is_super_admin = getattr(admin_profile, 'super_admin', False)
+    is_supervisor = (
+        getattr(admin_profile, 'role', None) is not None and
+        getattr(admin_profile.role, 'role_name', '').lower() == 'supervisor'
+    )
+    # Only allow if all three are True
+    if not (request.user.is_staff and is_super_admin and is_supervisor):
         return JsonResponse({'error': 'Forbidden'}, status=403)
-    
-    # Create cache key based on user and branch
-    admin_branch = None
-    if hasattr(request.user, 'admin_profile') and request.user.admin_profile.branch:
-        admin_branch = request.user.admin_profile.branch
-    
+
+    admin_branch = getattr(admin_profile, 'branch', None)
     cache_key = f"admin_dashboard_{request.user.id}_{admin_branch.id if admin_branch else 'global'}"
     
     # Protect the whole processing block so backend exceptions return JSON and are logged
@@ -573,9 +577,7 @@ def admin_dashboard_api(request):
         from datetime import datetime, timedelta
         
         # Base loan queryset - filter by branch if admin has one assigned
-        loan_queryset = Loan.objects.all()
-        if admin_branch and not request.user.is_superuser:
-            loan_queryset = loan_queryset.filter(branch=admin_branch)
+        loan_queryset = Loan.objects.all() if request.user.is_superuser else Loan.objects.filter(branch=admin_branch)
 
         logger.info(f"admin_dashboard_api: loan_queryset prepared for user={request.user.id}, branch={admin_branch.id if admin_branch else 'global'}")
         
