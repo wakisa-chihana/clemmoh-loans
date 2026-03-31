@@ -888,21 +888,22 @@ def my_loans(request):
 		})
 	
 	# Build user data
-	   user_data = {
-		   "user": {
-			   "user_id": str(user.id),
-			   "first_name": getattr(user, 'first_name', ''),
-			   "last_name": getattr(user, 'last_name', ''),
-			   "email": getattr(user, 'email', ''),
-			   "phone": getattr(user, 'phone', ''),
-			   "id_number": getattr(user, 'id_number', ''),
-			   "address": getattr(user, 'address', ''),
-			   "date_of_birth": user.date_of_birth.isoformat() if getattr(user, 'date_of_birth', None) else None,
-			   "employment_status": getattr(user, 'employment_status', ''),
-			   "monthly_income": getattr(user, 'monthly_income', 0),
-			   "created_at": user.created_at.isoformat() if getattr(user, 'created_at', None) else None,
-			   "updated_at": user.updated_at.isoformat() if getattr(user, 'updated_at', None) else None
-		   },
+# Build user data
+	user_data = {
+		"user": {
+			"user_id": str(user.id),
+			"first_name": getattr(user, 'first_name', ''),
+			"last_name": getattr(user, 'last_name', ''),
+			"email": getattr(user, 'email', ''),
+			"phone": getattr(user, 'phone', ''),
+			"id_number": getattr(user, 'id_number', ''),
+			"address": getattr(user, 'address', ''),
+			"date_of_birth": user.date_of_birth.isoformat() if getattr(user, 'date_of_birth', None) else None,
+			"employment_status": getattr(user, 'employment_status', ''),
+			"monthly_income": getattr(user, 'monthly_income', 0),
+			"created_at": user.created_at.isoformat() if getattr(user, 'created_at', None) else None,
+			"updated_at": user.updated_at.isoformat() if getattr(user, 'updated_at', None) else None
+		},
 		"loans": loans_data,
 		"statistics": {
 			"summary": {
