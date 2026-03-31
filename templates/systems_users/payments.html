@@ -1229,7 +1229,14 @@ function renderLoans(loans) {
         return;
     }
     
-    container.innerHTML = loans.map((loan, index) => `
+    container.innerHTML = loans.map((loan, index) => {
+        let statusLabel = loan.status;
+        let badgeColor = getStatusColor(loan);
+        if (loan.verification_status === 'verified') {
+            statusLabel = 'SUCCESSFUL';
+            badgeColor = 'success';
+        }
+        return `
         <div class="loan-card p-3 border-bottom" 
              data-loan-id="${loan.id}" 
              onclick="selectLoan(${userLoans.indexOf(loan)})" 
@@ -1241,7 +1248,6 @@ function renderLoans(loans) {
                         Loan #${loan.id}
                     </h6>
                     <p class="text-muted mb-2 small" style="font-size: 0.75rem;">${loan.loan_purpose}</p>
-                    
                     <div class="row g-2 small">
                         <div class="col-6">
                             <span class="text-muted" style="font-size: 0.7rem;">Original Amount:</span><br>
@@ -1252,7 +1258,6 @@ function renderLoans(loans) {
                             <strong class="text-primary" style="font-size: 0.8rem;">MWK ${loan.weekly_payment.toLocaleString()}</strong>
                         </div>
                     </div>
-                    
                     ${loan.due_date ? `
                         <div class="mt-2 small">
                             <span class="text-muted" style="font-size: 0.7rem;">Due Date:</span>
@@ -1260,9 +1265,8 @@ function renderLoans(loans) {
                         </div>
                     ` : ''}
                 </div>
-                
                 <div class="text-end ms-3">
-                    <span class="badge bg-${getStatusColor(loan.status)} mb-2" style="font-size: 0.65rem;">${loan.status.toUpperCase()}</span>
+                    <span class="badge bg-${badgeColor} mb-2" style="font-size: 0.65rem;">${statusLabel.toUpperCase()}</span>
                     <div>
                         <small class="text-muted d-block" style="font-size: 0.7rem;">Balance</small>
                         <h6 class="mb-0" style="color: #dc3545; font-size: 0.9rem;">MWK ${loan.remaining_balance.toLocaleString()}</h6>
@@ -1270,7 +1274,8 @@ function renderLoans(loans) {
                 </div>
             </div>
         </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 function filterLoans() {
@@ -1643,8 +1648,18 @@ async function initiatePayment() {
 }
 
 function getStatusColor(status) {
+    // Accepts either a string or a payment object
+    if (typeof status === 'object' && status !== null) {
+        if (status.verification_status === 'verified') {
+            return 'success';
+        }
+        if (status.status === 'overdue') return 'danger';
+        if (status.status === 'active') return 'primary';
+        if (status.status === 'pending') return 'warning';
+        return 'secondary';
+    }
     const colors = {
-        'approved': 'success',
+        'approved': 'primary',
         'active': 'primary',
         'overdue': 'danger',
         'pending': 'warning'

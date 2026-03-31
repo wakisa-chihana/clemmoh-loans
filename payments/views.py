@@ -988,13 +988,15 @@ def api_admin_payments(request):
         payments_data = []
         for payment in payments_page:
             user = payment.loan.user
+            # Only label as 'successful' if verification_status == 'verified'
+            status_label = 'successful' if payment.verification_status == 'verified' else payment.status
             payments_data.append({
                 'id': payment.id,
                 'amount': float(payment.amount),
                 'payment_date': payment.payment_date.isoformat(),
                 'payment_method': payment.payment_method or 'N/A',
                 'transaction_id': payment.transaction_id or 'N/A',
-                'status': payment.status,
+                'status': status_label,
                 'verification_status': payment.verification_status,
                 'tx_ref': payment.tx_ref or 'N/A',
                 'verification_attempts': payment.verification_attempts,

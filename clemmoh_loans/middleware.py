@@ -16,8 +16,11 @@ class SecurityHeadersMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
 
-        # Check if this is a payment-related page
-        is_payment_page = request.path.startswith('/payments/')
+        # Check if this is a payment-related page (support both /payments/ and /systems_users/payments/)
+        is_payment_page = (
+            request.path.startswith('/payments/') or
+            request.path.startswith('/systems_users/payments/')
+        )
 
         # Add security headers
         response['X-Content-Type-Options'] = 'nosniff'
