@@ -1491,7 +1491,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
 
       const wrapper = document.createElement('div');
-      wrapper.style.cssText = 'position: fixed; left: -9999px; top: 0; opacity: 0; pointer-events: none; background: white; width: 794px; padding: 0;';
+      wrapper.style.cssText = 'position: fixed; left: -9999px; top: 0; opacity: 0; pointer-events: none; background: white; width: auto; max-width: 794px; padding: 0; margin: 0; box-sizing: border-box;';
       wrapper.appendChild(clone);
       document.body.appendChild(wrapper);
       return { wrapper, clone };
@@ -1524,8 +1524,9 @@ document.addEventListener('DOMContentLoaded', function() {
           }
           
           .max-w-7xl {
-            max-width: 900px !important;
+            max-width: 100% !important;
             padding: 0 !important;
+            margin: 0 !important;
           }
           
           .header-grid {
@@ -1542,18 +1543,24 @@ document.addEventListener('DOMContentLoaded', function() {
           div[style*="grid-template-columns: repeat(auto-fit"] {
             grid-template-columns: repeat(2, 1fr) !important;
             gap: 1.5rem !important;
+            width: 100% !important;
+            overflow: visible !important;
           }
           
           /* 3-column for summary cards */
           div[style*="minmax(160px"] {
             grid-template-columns: repeat(3, 1fr) !important;
             gap: 1rem !important;
+            width: 100% !important;
+            overflow: visible !important;
           }
           
           /* 4-column for loan details */
           div[style*="minmax(150px"] {
             grid-template-columns: repeat(4, 1fr) !important;
             gap: 1rem !important;
+            width: 100% !important;
+            overflow: visible !important;
           }
           
           /* Ensure proper spacing and layout */
@@ -1571,30 +1578,34 @@ document.addEventListener('DOMContentLoaded', function() {
           print-color-adjust: exact !important;
           position: relative !important;
           width: 100% !important;
-          max-width: 794px !important; /* A4 width at 96dpi */
-          margin: 0 auto !important;
-          padding: 1.5rem !important;
-          box-sizing: border-box !important; /* Include padding in width calculation */
+          max-width: 100% !important;
+          margin: 0 !important;
+          padding: 2rem !important;
+          box-sizing: border-box !important;
           box-shadow: none !important;
           border: none !important;
           border-radius: 0 !important;
           font-size: 14px !important;
-          overflow: hidden !important;
+          display: block !important;
+          left: 0 !important;
+          right: 0 !important;
         }
 
         /* Ensure all children respect bounds */
         #receipt-content > * {
+          width: 100% !important;
           max-width: 100% !important;
           box-sizing: border-box !important;
-          overflow: hidden !important;
+          margin-left: 0 !important;
+          margin-right: 0 !important;
         }
 
         /* All grid elements must respect container width */
         #receipt-content [style*="display: grid"],
         #receipt-content [style*="grid-template"] {
+          width: 100% !important;
           max-width: 100% !important;
           box-sizing: border-box !important;
-          width: 100% !important;
         }
 
         .info-card {
@@ -1606,8 +1617,8 @@ document.addEventListener('DOMContentLoaded', function() {
           color-adjust: exact !important;
           print-color-adjust: exact !important;
           box-sizing: border-box !important;
+          width: 100% !important;
           max-width: 100% !important;
-          overflow: hidden !important;
         }
 
         .summary-card {
@@ -1615,8 +1626,8 @@ document.addEventListener('DOMContentLoaded', function() {
           color-adjust: exact !important;
           print-color-adjust: exact !important;
           box-sizing: border-box !important;
+          width: 100% !important;
           max-width: 100% !important;
-          overflow: hidden !important;
         }
 
         .summary-card:first-child {
@@ -1640,16 +1651,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
       const canvas = await html2canvas(pdfClone, {
         backgroundColor: '#ffffff',
-        scale: 1, // Use native resolution - don't scale up or down
+        scale: 2,
         useCORS: true,
         allowTaint: false,
         logging: false,
         scrollX: 0,
-        scrollY: 0,
-        foreignObjectRendering: false,
+        scrollY: -window.scrollY,
+        foreignObjectRendering: true,
         imageTimeout: 15000,
-        windowHeight: pdfClone.scrollHeight, // Use actual content height
-        windowWidth: 794 // Match wrapper width exactly (A4 at 96dpi)
+        windowHeight: pdfClone.offsetHeight,
+        windowWidth: pdfClone.offsetWidth
       });
 
       try { pdfWrapper.remove(); } catch {}
@@ -1658,30 +1669,52 @@ document.addEventListener('DOMContentLoaded', function() {
       const A4_WIDTH_MM = 210;
       const A4_HEIGHT_MM = 297;
       const DPI = 96;
+      const SCALE = 2;
       
-      // Convert canvas pixels to PDF dimensions
-      const pixelsPerMM = DPI / 25.4;
+      // Convert canvas pixels to PDF dimensions accounting for scale
+      const pixelsPerMM = (DPI / 25.4) * SCALE;
       const pdfWidth = A4_WIDTH_MM;
       const pdfHeight = (canvas.height / pixelsPerMM);
       
-      // Let's use portrait orientation with custom height
+      // Use portrait orientation with custom height for multiple pages
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
-        format: [pdfWidth, Math.min(pdfHeight + 10, A4_HEIGHT_MM * 3)], // Allow multiple pages if needed
+        format: [pdfWidth, Math.ceil(pdfHeight)],
         compress: true
       });
 
-      // Add image at full width, starting from top
+      // Add image centered and properly sized
+      const imgWidth = pdfWidth;
+      const imgHeight = pdfHeight;
+      
       pdf.addImage(
         canvas.toDataURL('image/png', 1.0),
         'PNG',
         0,
         0,
-        pdfWidth,
-        pdfHeight
+        imgWidth,
+        imgHeight
       );
+
+      // Handle multiple pages if content is longer than one page
+      let heightLeft = imgHeight - A4_HEIGHT_MM;
+      let position = 0;
+      
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(
+          canvas.toDataURL('image/png', 1.0),
+          'PNG',
+          0,
+          position,
+          imgWidth,
+          imgHeight
+        );
+        heightLeft -= A4_HEIGHT_MM;
+      }
 
       pdf.setProperties({
         title: 'Clemmoh Loans - Payment Receipt',
@@ -1727,8 +1760,9 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             
             .max-w-7xl {
-              max-width: 900px !important;
+              max-width: 100% !important;
               padding: 0 !important;
+              margin: 0 !important;
             }
             
             .header-grid {
@@ -1745,18 +1779,24 @@ document.addEventListener('DOMContentLoaded', function() {
             div[style*="grid-template-columns: repeat(auto-fit"] {
               grid-template-columns: repeat(2, 1fr) !important;
               gap: 1.5rem !important;
+              width: 100% !important;
+              overflow: visible !important;
             }
             
             /* 3-column for summary cards */
             div[style*="minmax(160px"] {
               grid-template-columns: repeat(3, 1fr) !important;
               gap: 1rem !important;
+              width: 100% !important;
+              overflow: visible !important;
             }
             
             /* 4-column for loan details */
             div[style*="minmax(150px"] {
               grid-template-columns: repeat(4, 1fr) !important;
               gap: 1rem !important;
+              width: 100% !important;
+              overflow: visible !important;
             }
             
             /* Ensure proper spacing and layout */
@@ -1774,13 +1814,34 @@ document.addEventListener('DOMContentLoaded', function() {
             print-color-adjust: exact !important;
             position: relative !important;
             width: 100% !important;
-            max-width: 800px !important; /* Force desktop width */
-            margin: 0 auto !important;
+            max-width: 100% !important;
+            margin: 0 !important;
             padding: 2rem !important;
+            box-sizing: border-box !important;
             box-shadow: none !important;
             border: none !important;
             border-radius: 0 !important;
-            font-size: 14px !important; /* Desktop font size */
+            font-size: 14px !important;
+            display: block !important;
+            left: 0 !important;
+            right: 0 !important;
+          }
+
+          /* Ensure all children respect bounds */
+          #receipt-content > * {
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+          }
+
+          /* All grid elements must respect container width */
+          #receipt-content [style*="display: grid"],
+          #receipt-content [style*="grid-template"] {
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
           }
 
           .info-card {
@@ -1791,12 +1852,18 @@ document.addEventListener('DOMContentLoaded', function() {
             -webkit-print-color-adjust: exact !important;
             color-adjust: exact !important;
             print-color-adjust: exact !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            max-width: 100% !important;
           }
 
           .summary-card {
             -webkit-print-color-adjust: exact !important;
             color-adjust: exact !important;
             print-color-adjust: exact !important;
+            box-sizing: border-box !important;
+            width: 100% !important;
+            max-width: 100% !important;
           }
 
           .summary-card:first-child {
@@ -1820,8 +1887,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const canvas = await html2canvas(pngClone, {
           backgroundColor: '#ffffff',
-          scale: 3,
-          useCORS: true
+          scale: 2,
+          useCORS: true,
+          allowTaint: false,
+          logging: false,
+          scrollX: 0,
+          scrollY: -window.scrollY,
+          foreignObjectRendering: true,
+          imageTimeout: 15000,
+          windowHeight: pngClone.offsetHeight,
+          windowWidth: pngClone.offsetWidth
         });
 
         try { pngWrapper.remove(); } catch {}
