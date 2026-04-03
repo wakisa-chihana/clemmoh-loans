@@ -623,8 +623,26 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       }
 
+      // Render inside a fixed A4-width wrapper so the captured canvas is predictable and centered.
+      // (html2canvas + jsPDF can otherwise introduce horizontal drift depending on scroll/layout.)
       const wrapper = document.createElement('div');
-      wrapper.style.cssText = 'position: fixed; left: -9999px; top: 0; opacity: 0; pointer-events: none; background: white;';
+      wrapper.style.cssText = [
+        'position: fixed',
+        'left: 0',
+        'top: 0',
+        'transform: translateX(-200vw)',
+        'pointer-events: none',
+        'background: white',
+        'width: 794px',
+        'padding: 0',
+        'margin: 0',
+        'box-sizing: border-box',
+        'display: flex',
+        'justify-content: center',
+        'align-items: flex-start',
+        'overflow: visible',
+        'visibility: visible'
+      ].join('; ') + ';';
       wrapper.appendChild(clone);
       document.body.appendChild(wrapper);
       return { wrapper, clone };
@@ -667,9 +685,9 @@ document.addEventListener('DOMContentLoaded', function() {
           color-adjust: exact !important;
           print-color-adjust: exact !important;
           position: relative !important;
-          width: 100% !important;
-          max-width: 800px !important; /* Force desktop width */
-          margin: 0 auto !important;
+          width: 760px !important;
+          max-width: 760px !important;
+          margin: 0 !important;
           padding: 2rem !important;
           box-shadow: none !important;
           border: none !important;
@@ -700,18 +718,19 @@ document.addEventListener('DOMContentLoaded', function() {
       `;
       pdfClone.appendChild(desktopStyle);
 
-      const canvas = await html2canvas(pdfClone, {
+      // Capture the wrapper (fixed A4 width) so the receipt is centered in the canvas.
+      const canvas = await html2canvas(pdfWrapper, {
         backgroundColor: '#ffffff',
-        scale: 2, // Reduced scale for better fit
+        scale: 2,
         useCORS: true,
-        allowTaint: false,
+        allowTaint: true,
         logging: false,
-        width: pdfClone.offsetWidth,
-        height: pdfClone.offsetHeight,
         scrollX: 0,
         scrollY: 0,
-        foreignObjectRendering: false,
-        imageTimeout: 15000
+        width: pdfWrapper.scrollWidth,
+        height: pdfWrapper.scrollHeight,
+        windowHeight: pdfWrapper.scrollHeight,
+        windowWidth: pdfWrapper.scrollWidth
       });
 
       try { pdfWrapper.remove(); } catch {}
@@ -724,34 +743,25 @@ document.addEventListener('DOMContentLoaded', function() {
         compress: true
       });
 
-      const pageWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
-      const margin = 5; // Reduced margin for more space
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
 
-      // Calculate scaling to fit entire content on one page
-      const imgAspectRatio = canvas.width / canvas.height;
-      const availableWidth = pageWidth - (margin * 2);
-      const availableHeight = pageHeight - (margin * 2);
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      const maxWidth = pageWidth - (margin * 2);
+      const maxHeight = pageHeight - (margin * 2);
 
-      let imgWidth = availableWidth;
-      let imgHeight = availableWidth / imgAspectRatio;
+      let imgWidth = maxWidth;
+      let imgHeight = (canvasHeight * imgWidth) / canvasWidth;
 
-      // If height exceeds available space, scale down proportionally
-      if (imgHeight > availableHeight) {
-        imgHeight = availableHeight;
-        imgWidth = availableHeight * imgAspectRatio;
-
-        // If width now exceeds available space, scale down further
-        if (imgWidth > availableWidth) {
-          const scaleFactor = availableWidth / imgWidth;
-          imgWidth *= scaleFactor;
-          imgHeight *= scaleFactor;
-        }
+      if (imgHeight > maxHeight) {
+        imgHeight = maxHeight;
+        imgWidth = (canvasWidth * imgHeight) / canvasHeight;
       }
 
-      // Center the image on the page
       const xOffset = (pageWidth - imgWidth) / 2;
-      const yOffset = (pageHeight - imgHeight) / 2;
+      const yOffset = margin;
 
       pdf.addImage(
         canvas.toDataURL('image/png', 1.0),
@@ -816,9 +826,9 @@ document.addEventListener('DOMContentLoaded', function() {
             color-adjust: exact !important;
             print-color-adjust: exact !important;
             position: relative !important;
-            width: 100% !important;
-            max-width: 800px !important; /* Force desktop width */
-            margin: 0 auto !important;
+            width: 760px !important;
+            max-width: 760px !important;
+            margin: 0 !important;
             padding: 2rem !important;
             box-shadow: none !important;
             border: none !important;
@@ -849,10 +859,18 @@ document.addEventListener('DOMContentLoaded', function() {
         `;
         pngClone.appendChild(pngDesktopStyle);
 
-        const canvas = await html2canvas(pngClone, {
+        const canvas = await html2canvas(pngWrapper, {
           backgroundColor: '#ffffff',
-          scale: 3,
-          useCORS: true
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          logging: false,
+          scrollX: 0,
+          scrollY: 0,
+          width: pngWrapper.scrollWidth,
+          height: pngWrapper.scrollHeight,
+          windowHeight: pngWrapper.scrollHeight,
+          windowWidth: pngWrapper.scrollWidth
         });
 
         try { pngWrapper.remove(); } catch {}
