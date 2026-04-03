@@ -602,13 +602,7 @@ def my_loans(request):
 	user = request.user
 	
 	# Get base queryset
-	base_loans = Loan.objects.filter(user=user).select_related('branch').only(
-		'id', 'user', 'branch', 'amount', 'current_interest_rate', 'current_duration_weeks',
-		'duration_months', 'status', 'applied_at', 'approved_at', 'closed_at', 'monthly_payment',
-		'amount_paid', 'remaining_balance', 'next_payment_date', 'payments_made', 'total_payments',
-		'credit_score', 'total_repayment_due', 'days_remaining_to_final_payment', 'grace_period_days',
-		'total_penalties'
-	)
+	base_loans = Loan.objects.filter(user=user).select_related('branch')
 	
 	# Apply search filter
 	search_query = request.GET.get('search', '').strip()
