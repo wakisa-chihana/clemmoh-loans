@@ -1651,12 +1651,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
       const canvas = await html2canvas(pdfClone, {
         backgroundColor: '#ffffff',
-        scale: 2,
+        scale: 1,
         useCORS: true,
         allowTaint: false,
         logging: false,
         scrollX: 0,
-        scrollY: -window.scrollY,
+        scrollY: 0,
         foreignObjectRendering: true,
         imageTimeout: 15000,
         windowHeight: pdfClone.offsetHeight,
@@ -1665,56 +1665,40 @@ document.addEventListener('DOMContentLoaded', function() {
 
       try { pdfWrapper.remove(); } catch {}
 
-      // Calculate proper PDF dimensions
+      // Calculate PDF dimensions for single page
       const A4_WIDTH_MM = 210;
       const A4_HEIGHT_MM = 297;
-      const DPI = 96;
-      const SCALE = 2;
+      const PDF_MARGIN_MM = 10;
+      const usableWidth = A4_WIDTH_MM - (PDF_MARGIN_MM * 2);
       
-      // Convert canvas pixels to PDF dimensions accounting for scale
-      const pixelsPerMM = (DPI / 25.4) * SCALE;
-      const pdfWidth = A4_WIDTH_MM;
-      const pdfHeight = (canvas.height / pixelsPerMM);
+      // Calculate aspect ratio from canvas
+      const canvasAspectRatio = canvas.width / canvas.height;
+      const pdfImageWidth = usableWidth;
+      const pdfImageHeight = pdfImageWidth / canvasAspectRatio;
       
-      // Use portrait orientation with custom height for multiple pages
+      // Create single page PDF
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
-        format: [pdfWidth, Math.ceil(pdfHeight)],
+        format: 'a4',
         compress: true
       });
 
-      // Add image centered and properly sized
-      const imgWidth = pdfWidth;
-      const imgHeight = pdfHeight;
+      // Add image centered on page
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const xPosition = (pageWidth - pdfImageWidth) / 2;
+      const yPosition = PDF_MARGIN_MM;
       
       pdf.addImage(
-        canvas.toDataURL('image/png', 1.0),
+        canvas.toDataURL('image/png', 0.95),
         'PNG',
-        0,
-        0,
-        imgWidth,
-        imgHeight
+        xPosition,
+        yPosition,
+        pdfImageWidth,
+        pdfImageHeight
       );
-
-      // Handle multiple pages if content is longer than one page
-      let heightLeft = imgHeight - A4_HEIGHT_MM;
-      let position = 0;
-      
-      while (heightLeft >= 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(
-          canvas.toDataURL('image/png', 1.0),
-          'PNG',
-          0,
-          position,
-          imgWidth,
-          imgHeight
-        );
-        heightLeft -= A4_HEIGHT_MM;
-      }
 
       pdf.setProperties({
         title: 'Clemmoh Loans - Payment Receipt',
@@ -1892,7 +1876,7 @@ document.addEventListener('DOMContentLoaded', function() {
           allowTaint: false,
           logging: false,
           scrollX: 0,
-          scrollY: -window.scrollY,
+          scrollY: 0,
           foreignObjectRendering: true,
           imageTimeout: 15000,
           windowHeight: pngClone.offsetHeight,
