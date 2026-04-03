@@ -1491,7 +1491,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
 
       const wrapper = document.createElement('div');
-      wrapper.style.cssText = 'position: fixed; left: -9999px; top: 0; opacity: 0; pointer-events: none; background: white; width: auto; max-width: 794px; padding: 0; margin: 0; box-sizing: border-box;';
+      wrapper.style.cssText = 'position: absolute; left: 0; top: -9999px; opacity: 1; pointer-events: none; background: white; width: auto; max-width: 794px; padding: 0; margin: 0; box-sizing: border-box; display: block; visibility: visible;';
       wrapper.appendChild(clone);
       document.body.appendChild(wrapper);
       return { wrapper, clone };
@@ -1577,8 +1577,8 @@ document.addEventListener('DOMContentLoaded', function() {
           color-adjust: exact !important;
           print-color-adjust: exact !important;
           position: relative !important;
-          width: 100% !important;
-          max-width: 100% !important;
+          width: 760px !important;
+          max-width: 760px !important;
           margin: 0 !important;
           padding: 2rem !important;
           box-sizing: border-box !important;
@@ -1651,16 +1651,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
       const canvas = await html2canvas(pdfClone, {
         backgroundColor: '#ffffff',
-        scale: 1,
+        scale: 2,
         useCORS: true,
-        allowTaint: false,
+        allowTaint: true,
         logging: false,
         scrollX: 0,
         scrollY: 0,
-        foreignObjectRendering: true,
-        imageTimeout: 15000,
-        windowHeight: pdfClone.offsetHeight,
-        windowWidth: pdfClone.offsetWidth
+        windowHeight: pdfClone.scrollHeight,
+        windowWidth: pdfClone.scrollWidth
       });
 
       try { pdfWrapper.remove(); } catch {}
@@ -1668,15 +1666,12 @@ document.addEventListener('DOMContentLoaded', function() {
       // Calculate PDF dimensions for single page
       const A4_WIDTH_MM = 210;
       const A4_HEIGHT_MM = 297;
-      const PDF_MARGIN_MM = 10;
-      const usableWidth = A4_WIDTH_MM - (PDF_MARGIN_MM * 2);
       
-      // Calculate aspect ratio from canvas
-      const canvasAspectRatio = canvas.width / canvas.height;
-      const pdfImageWidth = usableWidth;
-      const pdfImageHeight = pdfImageWidth / canvasAspectRatio;
+      // Use canvas dimensions directly
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
       
-      // Create single page PDF
+      // Create single page PDF with standard A4
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({
         orientation: 'portrait',
@@ -1685,19 +1680,30 @@ document.addEventListener('DOMContentLoaded', function() {
         compress: true
       });
 
-      // Add image centered on page
+      // Calculate scaling to fit on A4 page
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
-      const xPosition = (pageWidth - pdfImageWidth) / 2;
-      const yPosition = PDF_MARGIN_MM;
+      const margin = 10;
+      const maxWidth = pageWidth - (margin * 2);
+      const maxHeight = pageHeight - (margin * 2);
+      
+      // Calculate scale factor to fit content
+      const widthScale = maxWidth / (canvasWidth / 96 * 25.4);
+      const heightScale = maxHeight / (canvasHeight / 96 * 25.4);
+      const scale = Math.min(widthScale, heightScale, 1); // Don't upscale
+      
+      const imgWidth = (canvasWidth / 96 * 25.4) * scale;
+      const imgHeight = (canvasHeight / 96 * 25.4) * scale;
+      const xPos = (pageWidth - imgWidth) / 2;
+      const yPos = margin;
       
       pdf.addImage(
         canvas.toDataURL('image/png', 0.95),
         'PNG',
-        xPosition,
-        yPosition,
-        pdfImageWidth,
-        pdfImageHeight
+        xPos,
+        yPos,
+        imgWidth,
+        imgHeight
       );
 
       pdf.setProperties({
@@ -1873,14 +1879,12 @@ document.addEventListener('DOMContentLoaded', function() {
           backgroundColor: '#ffffff',
           scale: 2,
           useCORS: true,
-          allowTaint: false,
+          allowTaint: true,
           logging: false,
           scrollX: 0,
           scrollY: 0,
-          foreignObjectRendering: true,
-          imageTimeout: 15000,
-          windowHeight: pngClone.offsetHeight,
-          windowWidth: pngClone.offsetWidth
+          windowHeight: pngClone.scrollHeight,
+          windowWidth: pngClone.scrollWidth
         });
 
         try { pngWrapper.remove(); } catch {}
