@@ -4,50 +4,149 @@
 
 {% include "systems_users/includes/mobile_header.html" %}
 
-<div class="row justify-content-center align-items-center" style="min-height: 70vh;">
-    <div class="col-12 col-md-8 col-lg-6">
-        <div class="card border-0 shadow-lg" style="border-radius: 1.5rem;">
-            <div class="card-body p-5 text-center">
-                <!-- Error Icon -->
-                <div class="mb-4">
-                    <div style="font-size: 4rem; color: #ff6b6b; margin-bottom: 1rem;">
-                        <i class="fas fa-server"></i>
-                    </div>
-                </div>
-                
-                <!-- Error Code -->
-                <h1 class="display-4 fw-bold text-dark mb-2" style="font-size: 3.5rem;">500</h1>
-                
-                <!-- Error Title -->
-                <h2 class="h3 mb-3 text-dark fw-semibold">Internal Server Error</h2>
-                
-                <!-- Error Description -->
-                <p class="text-muted fs-5 mb-4 lead">
-                    Something went wrong on our end. Our team has been notified and is working to resolve this issue.
-                </p>
-                
-                <!-- Action Buttons -->
-                <div class="d-flex gap-3 justify-content-center mb-4">
-                    <a href="{% url 'users:dashboard' %}" class="btn btn-primary btn-lg rounded-pill px-5">
-                        <i class="fas fa-home me-2"></i>Go to Dashboard
-                    </a>
-                    <button onclick="window.location.reload()" class="btn btn-outline-primary btn-lg rounded-pill px-5">
-                        <i class="fas fa-redo-alt me-2"></i>Try Again
-                    </button>
-                </div>
-                
-                <!-- Support Info -->
-                <div class="alert alert-light border-1 py-3" style="border-color: #dee2e6;">
-                    <p class="text-muted fs-10 mt-2 mb-2">
-                        <strong>Experiencing issues?</strong> Please contact our support team
-                    </p>
-                    <p class="text-muted fs-10 mb-0">
-                        <a href="mailto:clemmohloans@gmail.com" class="text-primary text-decoration-none fw-semibold">
-                            clemmohloans@gmail.com
-                        </a>
-                    </p>
-                </div>
-            </div>
+<style>
+    .error-container {
+        min-height: calc(100vh - 200px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+    }
+    
+    .error-card {
+        background: #fff;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        padding: 3rem 2rem;
+        max-width: 600px;
+        width: 100%;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+    
+    .error-code {
+        font-size: 5rem;
+        font-weight: 300;
+        letter-spacing: 2px;
+        color: #1f2937;
+        margin: 0;
+        text-align: center;
+    }
+    
+    .error-title {
+        font-size: 1.5rem;
+        font-weight: 500;
+        color: #202124;
+        text-align: center;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .error-description {
+        font-size: 0.95rem;
+        color: #5f6368;
+        line-height: 1.6;
+        text-align: center;
+        margin-bottom: 2.5rem;
+    }
+    
+    .error-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    @media (max-width: 480px) {
+        .error-actions {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    .error-btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: 4px;
+        font-size: 0.95rem;
+        font-weight: 500;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        text-align: center;
+    }
+    
+    .error-btn-primary {
+        background-color: #1a73e8;
+        color: #fff;
+    }
+    
+    .error-btn-primary:hover {
+        background-color: #1665d8;
+        box-shadow: 0 1px 3px rgba(26, 115, 232, 0.3);
+    }
+    
+    .error-btn-secondary {
+        background-color: transparent;
+        color: #1a73e8;
+        border: 1px solid #dadce0;
+    }
+    
+    .error-btn-secondary:hover {
+        background-color: #f8f9fa;
+        border-color: #d0d0d0;
+    }
+    
+    .error-support {
+        background-color: #f8f9fa;
+        border: 1px solid #dadce0;
+        border-radius: 4px;
+        padding: 1.25rem;
+        text-align: center;
+    }
+    
+    .error-support-title {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: #202124;
+        margin-bottom: 0.5rem;
+    }
+    
+    .error-support-link {
+        font-size: 0.9rem;
+        color: #1a73e8;
+        text-decoration: none;
+    }
+    
+    .error-support-link:hover {
+        text-decoration: underline;
+    }
+</style>
+
+<div class="error-container">
+    <div class="error-card">
+        <h1 class="error-code">500</h1>
+        <h2 class="error-title">Server error</h2>
+        <p class="error-description">
+            Something went wrong on our end. Our team has been notified and is working to fix the issue. Please try again later.
+        </p>
+        
+        <div class="error-actions">
+            <a href="{% url 'users:dashboard' %}" class="error-btn error-btn-primary">
+                <i class="fas fa-arrow-left me-2"></i>Go to Dashboard
+            </a>
+            <button onclick="window.location.reload()" class="error-btn error-btn-secondary">
+                <i class="fas fa-redo me-2"></i>Try Again
+            </button>
+        </div>
+        
+        <div class="error-support">
+            <div class="error-support-title">Need immediate help?</div>
+            <p style="margin: 0.5rem 0 0 0; font-size: 0.9rem; color: #5f6368;">
+                Contact us at <a href="mailto:clemmohloans@gmail.com" class="error-support-link">clemmohloans@gmail.com</a>
+            </p>
         </div>
     </div>
 </div>
