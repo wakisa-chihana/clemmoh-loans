@@ -28,10 +28,14 @@ def loan_details(request, loan_id):
 
 	Access is allowed for the loan owner or staff users.
 	"""
+	# ALWAYS fetch fresh from database - no caching
 	loan = get_object_or_404(
 		Loan.objects.select_related('user', 'branch').prefetch_related('schedules', 'penalties', 'payments', 'audits'),
 		pk=loan_id,
 	)
+	
+	# Force refresh from database to ensure we have latest values
+	loan.refresh_from_db()
 
 	# Permission: only the owner or staff/admin can view
 	user = getattr(request, 'user', None)
@@ -659,6 +663,9 @@ def my_loans(request):
 	# Build loans data from paginated results - ONLY include fields the template needs
 	loans_data = []
 	for loan in page_obj:
+		# REFRESH each loan from database to get actual current values
+		loan.refresh_from_db()
+		
 		# Calculate progress only if needed
 		total_due = (getattr(loan, 'amount_paid', 0) or 0) + (getattr(loan, 'remaining_balance', 0) or 0)
 		progress = min(100, int((getattr(loan, 'amount_paid', 0) or 0) / total_due * 100)) if total_due > 0 else 0
@@ -753,15 +760,16 @@ def my_loans(request):
 	monthly_trends = []  # Empty list to avoid expensive PaymentWebhook query on list view
 	
 	# Loan performance data (only for paginated loans shown on this page)
+	# Use fresh data from already-refreshed loans
 	loan_performance = [
 		{
 			"loan": f"Loan #{loan.id}",
 			"branch": loan.branch.branch_name if loan.branch else "Unknown",
 			"status": loan.status,
-			"progress": getattr(loan, 'progress', 0),
-			"remaining": float(loan.remaining_balance),
-			"paid": float(loan.amount_paid),
-			"amount": float(loan.total_repayment_due)
+			"progress": min(100, int((loan.amount_paid or 0) / (loan.amount_paid + loan.remaining_balance) * 100) if (loan.amount_paid + loan.remaining_balance) > 0 else 0),
+			"remaining": float(loan.remaining_balance or 0),
+			"paid": float(loan.amount_paid or 0),
+			"amount": float(loan.total_repayment_due or 0)
 		} for loan in page_obj
 	]
 	
@@ -772,8 +780,8 @@ def my_loans(request):
 		if branch_name not in branch_stats:
 			branch_stats[branch_name] = {"count": 0, "amount": 0, "paid": 0}
 		branch_stats[branch_name]["count"] += 1
-		branch_stats[branch_name]["amount"] += loan.amount
-		branch_stats[branch_name]["paid"] += loan.amount_paid
+		branch_stats[branch_name]["amount"] += float(loan.amount or 0)
+		branch_stats[branch_name]["paid"] += float(loan.amount_paid or 0)
 	
 	branch_distribution = [
 		{
