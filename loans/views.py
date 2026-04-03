@@ -601,8 +601,12 @@ def my_loans(request):
 	
 	user = request.user
 	
-	# Get base queryset
-	base_loans = Loan.objects.filter(user=user).select_related('branch')
+	# Get base queryset with related objects pre-loaded
+	from django.db.models import Prefetch
+	base_loans = Loan.objects.filter(user=user).select_related('branch').prefetch_related(
+		Prefetch('schedules'),
+		Prefetch('penalties')
+	)
 	
 	# Apply search filter
 	search_query = request.GET.get('search', '').strip()
@@ -652,61 +656,25 @@ def my_loans(request):
 	paginator = Paginator(loans, 10)  # Show 10 loans per page
 	page_obj = paginator.get_page(page_number)
 	
-	# Build loans data from paginated results
+	# Build loans data from paginated results - ONLY include fields the template needs
 	loans_data = []
 	for loan in page_obj:
-		schedules = loan.schedules.all().order_by('due_date')
-		penalties = loan.penalties.all()
+		# Calculate progress only if needed
+		total_due = (getattr(loan, 'amount_paid', 0) or 0) + (getattr(loan, 'remaining_balance', 0) or 0)
+		progress = min(100, int((getattr(loan, 'amount_paid', 0) or 0) / total_due * 100)) if total_due > 0 else 0
 		
 		loan_data = {
 			"loan_id": loan.id,
-			"user_id": user.id,
-			"branch": loan.branch.branch_name if loan.branch else None,
 			"amount": float(loan.amount),
 			"interest_rate": float(loan.current_interest_rate),
 			"duration_weeks": loan.current_duration_weeks,
-			"duration_months": loan.duration_months,
 			"status": loan.status,
 			"applied_at": loan.applied_at.isoformat() if loan.applied_at else None,
-			"approved_at": loan.approved_at.isoformat() if getattr(loan, 'approved_at', None) else None,
-			"closed_at": loan.closed_at.isoformat() if getattr(loan, 'closed_at', None) else None,
-			"monthly_payment": float(getattr(loan, 'monthly_payment', 0) or 0),
+			"branch": loan.branch.branch_name if loan.branch else "Unknown",
 			"total_paid": float(getattr(loan, 'amount_paid', 0) or 0),
-			"remaining_balance": float(getattr(loan, 'remaining_balance', 0) or 0),
-			"next_payment_date": loan.next_payment_date.isoformat() if getattr(loan, 'next_payment_date', None) else None,
-			"payments_made": getattr(loan, 'payments_made', 0) or 0,
-			"total_payments": getattr(loan, 'total_payments', 0) or 0,
-			"credit_score": getattr(loan, 'credit_score', 0) or 0,
-			"total_repayment_due": float(getattr(loan, 'total_repayment_due', 0) or 0),
-			"progress": min(100, int((getattr(loan, 'amount_paid', 0) / (getattr(loan, 'amount_paid', 0) + getattr(loan, 'remaining_balance', 0))) * 100)) if (getattr(loan, 'amount_paid', 0) + getattr(loan, 'remaining_balance', 0)) > 0 else 0,
-			# Penalty-related information
-			"days_remaining_to_final_payment": getattr(loan, 'days_remaining_to_final_payment', 0) or 0,
-			"effective_grace_period_days": getattr(loan, 'effective_grace_period_days', 0) or 0,
-			"effective_days_overdue": getattr(loan, 'effective_days_overdue', 0) or 0,
-			"has_penalties": penalties.exists(),
-			"total_penalties": float(getattr(loan, 'total_penalties', 0) or 0),
-			"schedules": [
-				{
-					"schedule_id": schedule.id,
-					"due_date": schedule.due_date.isoformat() if schedule.due_date else None,
-					"principal_due": float(getattr(schedule, 'principal_due', 0) or 0),
-					"interest_due": float(getattr(schedule, 'interest_due', 0) or 0),
-					"total_due": float(getattr(schedule, 'total_due', 0) or 0),
-					"paid": getattr(schedule, 'paid', False),
-					"paid_at": schedule.paid_at.isoformat() if getattr(schedule, 'paid_at', None) else None
-				} for schedule in schedules
-			],
-			"penalties": [
-				{
-					"penalty_id": penalty.id,
-					"penalty_date": penalty.penalty_date.isoformat() if getattr(penalty, 'penalty_date', None) else None,
-					"penalty_amount": float(getattr(penalty, 'penalty_amount', 0) or 0),
-					"reason": getattr(penalty, 'reason', '')
-				} for penalty in penalties
-			],
-			"audit_trail": [],  # TODO: Implement audit trail if needed
-			"penalty_count": penalties.count(),
-			"audit_count": 0  # TODO: Implement audit count if needed
+			"monthly_payment": float(getattr(loan, 'total_repayment_due', 0) or 0),
+			"next_payment_date": loan.due_date.isoformat() if loan.due_date else None,
+			"progress": progress,
 		}
 		loans_data.append(loan_data)
 	
@@ -770,112 +738,88 @@ def my_loans(request):
 	avg_interest_rate = status_counts['avg_interest_rate'] or 0
 	avg_credit_score = status_counts['avg_credit_score'] or 0
 	
-	# Calculate current credit score based on loan history
+	# Calculate current credit score based on paginated loans only
 	base_score = 300  # Starting credit score
-	loans_for_trend = loans.order_by('applied_at')[:6]
-	last_loan = loans.order_by('applied_at').last()
 	current_credit_score = base_score
-	if last_loan:
+	if len(page_obj) > 0:
+		last_loan = page_obj[0]  # Most recent from page
 		if last_loan.amount_paid and last_loan.amount:
 			repayment_ratio = last_loan.amount_paid / last_loan.amount
 			current_credit_score += int(repayment_ratio * 200)
-		current_credit_score += (len(loans_for_trend) - 1) * 50
+		current_credit_score += (len(page_obj) - 1) * 50
 		current_credit_score = min(max(current_credit_score, 300), 850)
 	
-	# Monthly trends - payments by month
-	from django.db.models.functions import TruncMonth
-	monthly_payments = PaymentWebhook.objects.filter(
-		loan__user=user,
-		status='successful',
-		is_verified=True
-	).annotate(
-		month=TruncMonth('created_at')
-	).values('month').annotate(
-		amount=Sum('amount'),
-		count=Count('id')
-	).order_by('month')
+	# Monthly trends - simplified (not querying all payments, just using summary)
+	monthly_trends = []  # Empty list to avoid expensive PaymentWebhook query on list view
 	
-	monthly_trends = [
-		{
-			"month": payment['month'].strftime('%b %Y'),
-			"amount": float(payment['amount']),
-			"count": payment['count']
-		} for payment in monthly_payments
-	]
-	
-	# Loan performance data (using full queryset for charts)
+	# Loan performance data (only for paginated loans shown on this page)
 	loan_performance = [
 		{
 			"loan": f"Loan #{loan.id}",
 			"branch": loan.branch.branch_name if loan.branch else "Unknown",
 			"status": loan.status,
-			"progress": min(100, int((loan.amount_paid / (loan.amount_paid + loan.remaining_balance)) * 100)) if (loan.amount_paid + loan.remaining_balance) > 0 else 0,
+			"progress": getattr(loan, 'progress', 0),
 			"remaining": float(loan.remaining_balance),
 			"paid": float(loan.amount_paid),
 			"amount": float(loan.total_repayment_due)
-		} for loan in loans
+		} for loan in page_obj
 	]
 	
-	# Branch distribution
-	branch_stats = loans.values('branch__branch_name').annotate(
-		count=Count('id'),
-		amount=Sum('amount'),
-		paid=Sum('amount_paid')
-	).order_by('branch__branch_name')
+	# Branch distribution (only for paginated loans)
+	branch_stats = {}
+	for loan in page_obj:
+		branch_name = loan.branch.branch_name if loan.branch else "Unknown"
+		if branch_name not in branch_stats:
+			branch_stats[branch_name] = {"count": 0, "amount": 0, "paid": 0}
+		branch_stats[branch_name]["count"] += 1
+		branch_stats[branch_name]["amount"] += loan.amount
+		branch_stats[branch_name]["paid"] += loan.amount_paid
 	
 	branch_distribution = [
 		{
-			"branch": stat['branch__branch_name'] or "Unknown",
-			"count": stat['count'],
-			"amount": float(stat['amount']),
-			"paid": float(stat['paid'] or 0)
-		} for stat in branch_stats
+			"branch": branch,
+			"count": stats["count"],
+			"amount": float(stats["amount"]),
+			"paid": float(stats["paid"])
+		} for branch, stats in branch_stats.items()
 	]
 	
-	# Payment history - recent payments
-	payment_history = LoanSchedule.objects.filter(
-		loan__user=user, 
-		paid=True
-	).select_related('loan', 'loan__branch').order_by('-paid_at')[:10]
+	# Payment history - recent payments from paginated loans only
+	payment_history_data = []
+	for loan in page_obj:
+		for schedule in loan.schedules.filter(paid=True).order_by('-paid_at')[:3]:
+			payment_history_data.append({
+				"schedule_id": schedule.id,
+				"loan_id": schedule.loan.id,
+				"branch": schedule.loan.branch.branch_name if schedule.loan.branch else "Unknown",
+				"due_date": schedule.due_date.isoformat(),
+				"paid_at": schedule.paid_at.isoformat(),
+				"principal_due": float(schedule.principal_due),
+				"interest_due": float(schedule.interest_due),
+				"total_due": float(schedule.total_due),
+				"paid": True,
+				"loan_status": schedule.loan.status
+			})
+	payment_history_data = payment_history_data[:10]
 	
-	payment_history_data = [
-		{
-			"schedule_id": payment.id,
-			"loan_id": payment.loan.id,
-			"branch": payment.loan.branch.branch_name if payment.loan.branch else "Unknown",
-			"due_date": payment.due_date.isoformat(),
-			"paid_at": payment.paid_at.isoformat(),
-			"principal_due": float(payment.principal_due),
-			"interest_due": float(payment.interest_due),
-			"total_due": float(payment.total_due),
-			"paid": True,
-			"loan_status": payment.loan.status
-		} for payment in payment_history
-	]
-	
-	# Upcoming payments
+	# Upcoming payments - from paginated loans only
 	today = timezone.now().date()
-	upcoming_schedules = LoanSchedule.objects.filter(
-		loan__user=user,
-		paid=False,
-		due_date__gte=today
-	).select_related('loan', 'loan__branch').order_by('due_date')[:5]
-	
 	upcoming_payments = []
-	for schedule in upcoming_schedules:
-		days_until_due = (schedule.due_date - today).days
-		upcoming_payments.append({
-			"schedule_id": schedule.id,
-			"loan_id": schedule.loan.id,
-			"branch": schedule.loan.branch.branch_name if schedule.loan.branch else "Unknown",
-			"loan_status": schedule.loan.status,
-			"due_date": schedule.due_date.isoformat(),
-			"principal_due": float(schedule.principal_due),
-			"interest_due": float(schedule.interest_due),
-			"total_due": float(schedule.total_due),
-			"days_until_due": days_until_due,
-			"is_overdue": days_until_due < 0
-		})
+	for loan in page_obj:
+		for schedule in loan.schedules.filter(paid=False, due_date__gte=today).order_by('due_date')[:2]:
+			days_until_due = (schedule.due_date - today).days
+			upcoming_payments.append({
+				"schedule_id": schedule.id,
+				"loan_id": schedule.loan.id,
+				"branch": schedule.loan.branch.branch_name if schedule.loan.branch else "Unknown",
+				"loan_status": schedule.loan.status,
+				"due_date": schedule.due_date.isoformat(),
+				"principal_due": float(schedule.principal_due),
+				"interest_due": float(schedule.interest_due),
+				"total_due": float(schedule.total_due),
+				"days_until_due": days_until_due,
+				"is_overdue": days_until_due < 0
+			})
 	
 	# Build user data
 	user_data = {
