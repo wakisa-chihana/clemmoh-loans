@@ -306,7 +306,7 @@ PAYMENT_MAX_RETRIES = int(os.getenv('PAYMENT_MAX_RETRIES', '3'))
 
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
-X_FRAME_OPTIONS = 'DENY'
+X_FRAME_OPTIONS = 'SAMEORIGIN'  # Allow iframes from same origin (needed for PayChangu integration)
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 SECURE_HSTS_SECONDS = 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = False
@@ -346,6 +346,7 @@ CSP_SCRIPT_SRC = (
     "https://cdn.jsdelivr.net",
     "https://cdnjs.cloudflare.com",
     "https://unpkg.com",
+    "https://in.paychangu.com",
 )
 
 CSP_IMG_SRC = (
@@ -359,6 +360,8 @@ CSP_CONNECT_SRC = (
     "'self'",
     "ws:",
     "wss:",
+    "https://api.paychangu.com",
+    "https://in.paychangu.com",
 )
 
 CSP_WORKER_SRC = (
