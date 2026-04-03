@@ -341,8 +341,7 @@ class PayChanguService:
                 if existing_payment:
                     if existing_payment.status == 'completed':
                         logger.info(f"Payment already exists and completed: {webhook.tx_ref}")
-                        # Don't return early - continue to update webhook with ALL API data below
-                        # Just skip creating a new payment record
+                        # Don't return early - continue to ensure balance is updated
                         payment = existing_payment
                         created = False
                     else:
@@ -372,28 +371,18 @@ class PayChanguService:
                 
                 if not created and payment.status == 'completed':
                     logger.warning(f"Payment already processed: {webhook.tx_ref}")
-                    # Still ensure loan balance is correct even for existing payments
+                    # CRITICAL: Still ensure loan balance is correct even for existing payments
                     if payment.loan:
-                        logger.info(f"Re-verifying loan balance for existing payment {webhook.tx_ref}")
+                        logger.info(f"🔄 Re-verifying loan balance for existing payment {webhook.tx_ref}")
                         self._update_loan_balance(payment.loan, payment.amount, webhook.tx_ref)
-                    # Don't return - continue to update webhook with API data below
                 
-                # Update payment if it was created as pending
-                if not created and payment.status != 'completed':
-                    payment.status = 'completed'
-                    payment.verification_status = 'verified'
-                    payment.verification_data = verification_data
-                    payment.save(update_fields=['status', 'verification_status', 'verification_data'])
-                
-                # CRITICAL: Update loan balance - ALWAYS to ensure correctness
+                # Update webhook and payment records with latest status
                 loan = webhook.loan
                 if not loan:
-                    logger.error(f"❌ No loan found for webhook {webhook.tx_ref}")
+                    logger.error(f"❌ Loan not found for webhook {webhook.tx_ref}")
                     return False
                 
-                logger.info(f"🔄 Clearing balance for Loan #{loan.id}...")
-                
-                # Capture previous balance before updating
+                # Capture previous balance for logging 
                 previous_balance = loan.remaining_balance
                 
                 # Check if this exact transaction already affected the loan balance
@@ -414,13 +403,18 @@ class PayChanguService:
                     logger.warning(f"⚠️ Duplicate payment detected for {webhook.tx_ref}, recalculating balance")
                     self._update_loan_balance(loan, Decimal('0'), webhook.tx_ref)
                 
-                # Capture new balance after updating
+                # Capture new balance after updating (refresh from DB)
+                loan.refresh_from_db()
                 new_balance = loan.remaining_balance
                 
                 # Update webhook with ALL PayChangu API response data
                 webhook.amount = api_amount  # CRITICAL: use API amount from PayChangu
                 webhook.currency = verification_data.get('currency', 'MWK')
                 webhook.status = verification_data.get('status', 'success')
+                webhook.processed = True
+                webhook.is_verified = True
+                webhook.verification_status = 'verified'
+                webhook.verified_at = timezone.now()
                 
                 # Payment method and channel details
                 authorization = verification_data.get('authorization') or payment_data.get('authorization', {})
@@ -444,41 +438,8 @@ class PayChanguService:
                     webhook.customer_first_name = customer.get('first_name')
                     webhook.customer_last_name = customer.get('last_name')
                 
-                # Event and metadata
-                webhook.event_type = payment_data.get('event_type', 'payment.completed')
-                webhook.metadata = payment_data.get('meta')
-                webhook.logs = payment_data.get('logs', [])
-                
-                # Timestamps from gateway
-                from django.utils.dateparse import parse_datetime
-                if payment_data.get('created_at'):
-                    try:
-                        webhook.created_at_gateway = parse_datetime(payment_data['created_at'])
-                    except Exception as e:
-                        logger.warning(f"Could not parse created_at: {e}")
-                if payment_data.get('updated_at'):
-                    try:
-                        webhook.updated_at_gateway = parse_datetime(payment_data['updated_at'])
-                    except Exception as e:
-                        logger.warning(f"Could not parse updated_at: {e}")
-                if authorization and authorization.get('completed_at'):
-                    try:
-                        webhook.completed_at = parse_datetime(authorization['completed_at'])
-                    except Exception as e:
-                        logger.warning(f"Could not parse completed_at: {e}")
-                        webhook.completed_at = timezone.now()
-                else:
-                    webhook.completed_at = timezone.now()
-                
-                # Mark webhook as processed and verified
-                webhook.processed = True
-                webhook.is_verified = True
-                webhook.verified_at = timezone.now()
-                webhook.verification_status = 'verified'
+                # Store raw API response
                 webhook.verification_data = verification_data
-                webhook.processing_errors = None
-                
-                # Save webhook with ALL API data
                 webhook.save()
                 logger.info(f"✓ Saved all PayChangu API data to webhook")
                 
@@ -524,6 +485,21 @@ class PayChanguService:
                 logger.info("="*70)
                 return True
                 
+        except Exception as e:
+            logger.error("="*70)
+            logger.error(f"❌ ERROR PROCESSING PAYMENT: {webhook.tx_ref}")
+            logger.error(f"   Error: {str(e)}")
+            import traceback
+            logger.error(f"Traceback: {traceback.format_exc()}")
+            logger.error("="*70)
+            
+            try:
+                webhook.processing_errors = str(e)
+                webhook.save(update_fields=['processing_errors'])
+            except:
+                pass
+            
+            return False
         except Exception as e:
             logger.error("="*70)
             logger.error(f"❌ ERROR PROCESSING PAYMENT: {webhook.tx_ref}")

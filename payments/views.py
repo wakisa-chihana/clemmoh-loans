@@ -240,11 +240,11 @@ def api_initiate_payment(request):
             from datetime import timedelta
             
             # Schedule first check after 30 seconds
-            verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=30))
+            verify_payment_task.schedule((tx_ref,), run_at=timezone.now() + timedelta(seconds=30))
             # Schedule backup checks at 2, 5, and 10 minutes
-            verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=120))
-            verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=300))
-            verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=600))
+            verify_payment_task.schedule((tx_ref,), run_at=timezone.now() + timedelta(seconds=120))
+            verify_payment_task.schedule((tx_ref,), run_at=timezone.now() + timedelta(seconds=300))
+            verify_payment_task.schedule((tx_ref,), run_at=timezone.now() + timedelta(seconds=600))
             logger.info(f"Scheduled automatic verification checks for {tx_ref}")
         except Exception as task_error:
             logger.warning(f"Could not schedule verification tasks: {task_error}")
@@ -472,7 +472,7 @@ def paychangu_webhook(request):
                         delay = retry_delays[min(webhook.verification_attempts, 4)]
                         
                         # Schedule automatic retry
-                        verify_payment_task.enqueue(tx_ref, run_after=timezone.now() + timedelta(seconds=delay))
+                        verify_payment_task.schedule((tx_ref,), run_at=timezone.now() + timedelta(seconds=delay))
                         logger.info(f"🔄 AUTO-RETRY SCHEDULED: Attempt {webhook.verification_attempts + 1}/5 in {delay}s for {tx_ref}")
                         logger.info(f"   Reason: Loan uncleared, PayChangu payment needs verification")
                     except Exception as task_error:
@@ -562,21 +562,30 @@ def payment_success(request):
     # If webhook exists and is verified/processed, show success
     if webhook and webhook.processed and webhook.is_verified and webhook.verification_status == 'verified':
         # Payment is verified, show success page
-        pass  # Continue to render success template
+        logger.info(f"✅ Webhook already verified for {tx_ref}")
+        # Refresh payment object to get latest status
+        payment = Payment.objects.filter(tx_ref=tx_ref).first()
     elif payment and payment.status == 'completed' and payment.verification_status == 'verified':
         # Payment record shows completed, show success
+        logger.info(f"✅ Payment already verified in database for {tx_ref}")
         pass  # Continue to render success template
     else:
         # Payment not verified in database, but API says success - process it
-        logger.info(f"API shows success but database not updated, processing payment: {tx_ref}")
+        logger.info(f"⚠️ API shows success but database not updated, processing payment immediately: {tx_ref}")
         try:
-            process_success, message = paychangu_service.verify_and_process_payment(tx_ref, force_reverify=True)
+            process_success, message = paychangu_service.verify_and_process_payment(tx_ref, force_reverify=True, force_complete=True)
             if not process_success:
-                logger.warning(f"Failed to process payment despite API success: {tx_ref} - {message}")
-                return redirect('/payments/')
+                logger.warning(f"❌ Failed to process payment despite API success: {tx_ref} - {message}")
+                # Don't redirect - still show success page since API confirmed payment
+            else:
+                logger.info(f"✅ Payment successfully processed: {tx_ref}")
+            # Refresh payment object to get latest status after processing
+            payment = Payment.objects.filter(tx_ref=tx_ref).first()
         except Exception as e:
-            logger.error(f"Error processing payment on success page: {tx_ref} - {str(e)}")
-            return redirect('/payments/')
+            logger.error(f"❌ Error processing payment on success page: {tx_ref} - {str(e)}")
+            # Still show success page since API confirmed payment
+            import traceback
+            logger.error(f"Traceback: {traceback.format_exc()}")
     
     # Extract loan ID from tx_ref if available
     loan = None
@@ -584,8 +593,16 @@ def payment_success(request):
         try:
             loan_id = tx_ref.split('_')[0][4:]  # Remove 'LOAN' prefix
             loan = Loan.objects.get(id=loan_id, user=request.user)
-        except (Loan.DoesNotExist, IndexError, ValueError):
+            # Refresh loan from database to get latest balance after verification
+            loan.refresh_from_db()
+            logger.info(f"✅ Loaded loan #{loan.id} with balance: {loan.remaining_balance}")
+        except (Loan.DoesNotExist, IndexError, ValueError) as e:
+            logger.warning(f"Could not load loan: {e}")
             pass
+    
+    # Ensure payment object is fresh (refresh if already loaded)
+    if payment:
+        payment.refresh_from_db()
     
     return render(request, 'systems_users/payments/payment_success.html', {
         'tx_ref': tx_ref,
