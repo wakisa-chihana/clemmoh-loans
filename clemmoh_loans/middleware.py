@@ -24,7 +24,13 @@ class SecurityHeadersMiddleware:
 
         # Add security headers
         response['X-Content-Type-Options'] = 'nosniff'
-        response['X-Frame-Options'] = 'DENY'
+        
+        # Relax X-Frame-Options for payment pages to allow PayChangu iframes
+        if not is_payment_page:
+            response['X-Frame-Options'] = 'DENY'
+        else:
+            response['X-Frame-Options'] = 'SAMEORIGIN'  # Allow iframes from same origin
+            
         response['X-XSS-Protection'] = '1; mode=block'
         response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
         response['Permissions-Policy'] = 'geolocation=(), microphone=(), camera=()'
@@ -84,17 +90,19 @@ class SecurityHeadersMiddleware:
 
         elif is_payment_page:
             # Relaxed CSP for payment pages to allow PayChangu integration
+            # PayChangu requires extensive permissions for inline checkout
             csp = (
-                "default-src 'self'; "
-                f"style-src 'self' 'unsafe-inline' {CDN_STYLE} https://in.paychangu.com; "
-                f"font-src 'self' data: {CDN_FONT}; "
-                f"script-src 'self' 'unsafe-inline' 'unsafe-eval' {CDN_SCRIPT} https://in.paychangu.com; "
+                "default-src 'self' https://in.paychangu.com https://api.paychangu.com; "
+                f"style-src 'self' 'unsafe-inline' {CDN_STYLE} https://in.paychangu.com https://api.paychangu.com; "
+                f"font-src 'self' data: {CDN_FONT} https://in.paychangu.com; "
+                f"script-src 'self' 'unsafe-inline' 'unsafe-eval' {CDN_SCRIPT} https://in.paychangu.com https://api.paychangu.com; "
                 "img-src 'self' data: blob: https: https://in.paychangu.com; "
-                "connect-src 'self' ws: wss: https://in.paychangu.com https://api.paychangu.com; "
-                "frame-src 'self' https://in.paychangu.com; "
-                "worker-src 'self' blob:; "
-                "frame-ancestors 'none'; "
-                "form-action 'self' https://in.paychangu.com; "
+                "connect-src 'self' ws: wss: https: https://api.paychangu.com https://in.paychangu.com https://paychangu.com; "
+                "frame-src 'self' https: https://in.paychangu.com https://api.paychangu.com; "
+                "worker-src 'self' blob: https://in.paychangu.com; "
+                "media-src 'self' https:; "
+                "frame-ancestors 'self'; "
+                "form-action 'self' https://in.paychangu.com https://api.paychangu.com; "
                 "object-src 'none'; "
                 "base-uri 'self';"
             )

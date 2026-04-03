@@ -984,19 +984,30 @@ body > .paychangu-overlay {
         <div class="alert alert-info border-0 mb-0 mx-3 mt-3">
             <small><i class="fas fa-info-circle me-2"></i>Complete your payment using the secure PayChangu payment form below.</small>
         </div>
-        <!-- Custom loading for PayChangu -->
-        <div id="paychangu-loading" class="p-4" style="display: none;">
-            <div class="skeleton" style="height: 40px; margin-bottom: 16px; border-radius: 8px;"></div>
-            <div class="skeleton" style="height: 200px; margin-bottom: 16px; border-radius: 8px;"></div>
-            <div class="row g-3">
-                <div class="col-6">
-                    <div class="skeleton" style="height: 80px; border-radius: 8px;"></div>
-                </div>
-                <div class="col-6">
-                    <div class="skeleton" style="height: 80px; border-radius: 8px;"></div>
+        <!-- Enhanced loading indicator for PayChangu -->
+        <div id="paychangu-loading" class="p-5 text-center" style="display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 400px;">
+            <div class="mb-4">
+                <div class="spinner-border" role="status" style="width: 3rem; height: 3rem; color: #0d6efd;">
+                    <span class="visually-hidden">Loading payment form...</span>
                 </div>
             </div>
-            <div class="skeleton" style="height: 50px; margin-top: 16px; border-radius: 8px;"></div>
+            <h6 class="text-muted mb-2">Securing Payment Gateway</h6>
+            <small class="text-muted d-block mb-4">Loading PayChangu payment form, please wait...</small>
+            
+            <!-- Skeleton loader as fallback -->
+            <div class="w-100" style="display: none;" id="skeleton-loader">
+                <div class="skeleton" style="height: 40px; margin-bottom: 16px; border-radius: 8px;"></div>
+                <div class="skeleton" style="height: 200px; margin-bottom: 16px; border-radius: 8px;"></div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="skeleton" style="height: 80px; border-radius: 8px;"></div>
+                    </div>
+                    <div class="col-6">
+                        <div class="skeleton" style="height: 80px; border-radius: 8px;"></div>
+                    </div>
+                </div>
+                <div class="skeleton" style="height: 50px; margin-top: 16px; border-radius: 8px;"></div>
+            </div>
         </div>
         <!-- PayChangu iframe will be inserted here with proper containment -->
         <div id="paychangu-iframe-container" style="max-width: 100%; overflow: hidden; padding: 20px;">
