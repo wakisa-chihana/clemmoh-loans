@@ -655,12 +655,8 @@ def my_loans(request):
 	# Build loans data from paginated results
 	loans_data = []
 	for loan in page_obj:
-		schedules = loan.schedules.only(
-			'id', 'due_date', 'principal_due', 'interest_due', 'total_due', 'paid', 'paid_at'
-		).order_by('due_date')
-		penalties = loan.penalties.only(
-			'id', 'penalty_date', 'penalty_amount', 'reason'
-		)
+		schedules = loan.schedules.all().order_by('due_date')
+		penalties = loan.penalties.all()
 		
 		loan_data = {
 			"loan_id": loan.id,
