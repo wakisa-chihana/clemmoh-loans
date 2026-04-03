@@ -127,39 +127,42 @@ def track_successful_login(sender, request, user, **kwargs):
             import hashlib
             device_hash = hashlib.md5(device_info.encode()).hexdigest()
             
-            device, created = Device.objects.get_or_create(
-                user=user,
-                device_hash=device_hash,
-                defaults={
-                    'device_name': 'Unknown Device',
-                    'ip_address': ip,
-                    'last_seen': timezone.now(),
-                    'metadata': {
-                        'user_agent': user_agent,
-                        'first_login': timezone.now().isoformat()
-                    }
-                }
-            )
-            
-            if created:
-                log_security_event(
-                    event_type='suspicious_activity',
-                    severity='medium',
+            try:
+                device, created = Device.objects.get_or_create(
                     user=user,
-                    description=f'Login from new device: {device_hash[:8]}...',
-                    metadata={
-                        'device_hash': device_hash,
-                        'new_device': True,
-                        'device_info': device_info[:100]
-                    },
-                    request=request
+                    device_hash=device_hash,
+                    defaults={
+                        'device_name': 'Unknown Device',
+                        'ip_address': ip,
+                        'last_seen': timezone.now(),
+                        'metadata': {
+                            'user_agent': user_agent,
+                            'first_login': timezone.now().isoformat()
+                        }
+                    }
                 )
-            else:
-                device.last_seen = timezone.now()
-                device.save()
                 
-    except Exception as e:
-        print(f"Error tracking successful login: {e}")
+                if created:
+                    log_security_event(
+                        event_type='suspicious_activity',
+                        severity='medium',
+                        user=user,
+                        description=f'Login from new device: {device_hash[:8]}...',
+                        metadata={
+                            'device_hash': device_hash,
+                            'new_device': True,
+                            'device_info': device_info[:100]
+                        },
+                        request=request
+                    )
+                else:
+                    device.last_seen = timezone.now()
+                    device.save(update_fields=['last_seen'])
+            except Exception as e:
+                # Handle race condition where device was created by another request
+                # Silently skip if device tracking fails - don't block login
+                import sys
+                print(f"Warning: Device tracking failed (race condition): {e}", file=sys.stderr)
 
 
 @receiver(post_save, sender=User)

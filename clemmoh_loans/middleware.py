@@ -161,22 +161,36 @@ class DeviceTrackingMiddleware:
             ua = None
 
         # Try to get existing device or create new one
-        device, created = Device.objects.get_or_create(
-            device_hash=device_hash,
-            defaults={
-                'user': user,
-                'session_key': session_key,
-                'device_name': self._extract_device_name(ua) if ua else 'Unknown Device',
-                'device_type': self._extract_device_type(ua) if ua else 'Unknown',
-                'os': ua.os.family if ua else 'Unknown',
-                'os_version': ua.os.version_string if ua else 'Unknown',
-                'browser': ua.browser.family if ua else 'Unknown',
-                'browser_version': ua.browser.version_string if ua else 'Unknown',
-                'ip_address': ip_address,
-                'first_seen': timezone.now(),
-                'is_trusted': True,
-            }
-        )
+        # Wrap in error handling to deal with race conditions
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                device, created = Device.objects.get_or_create(
+                    device_hash=device_hash,
+                    defaults={
+                        'user': user,
+                        'session_key': session_key,
+                        'device_name': self._extract_device_name(ua) if ua else 'Unknown Device',
+                        'device_type': self._extract_device_type(ua) if ua else 'Unknown',
+                        'os': ua.os.family if ua else 'Unknown',
+                        'os_version': ua.os.version_string if ua else 'Unknown',
+                        'browser': ua.browser.family if ua else 'Unknown',
+                        'browser_version': ua.browser.version_string if ua else 'Unknown',
+                        'ip_address': ip_address,
+                        'first_seen': timezone.now(),
+                        'is_trusted': True,
+                    }
+                )
+                break  # Successfully got or created, exit retry loop
+            except Exception as e:
+                if attempt == max_retries - 1:
+                    # Last attempt failed, log it but don't crash the middleware
+                    import sys
+                    print(f"Failed to track device after {max_retries} attempts: {e}", file=sys.stderr)
+                    return
+                # Wait a tiny bit before retrying
+                import time
+                time.sleep(0.01)
 
         if not created:
             # Update last seen and potentially device info if it was incomplete

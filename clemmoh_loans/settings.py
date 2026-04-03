@@ -318,7 +318,7 @@ SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 # Allow self-hosted static files + common CDNs used by the app
 # ---------------------------------------------------------------------------
 
-CSP_DEFAULT_SRC = ("'self'",)
+CSP_DEFAULT_SRC = ("'self'", "https://in.paychangu.com", "https://api.paychangu.com")
 
 CSP_STYLE_SRC = (
     "'self'",
@@ -327,6 +327,7 @@ CSP_STYLE_SRC = (
     "https://cdn.jsdelivr.net",
     "https://cdnjs.cloudflare.com",
     "https://unpkg.com",
+    "https://in.paychangu.com",
 )
 
 CSP_FONT_SRC = (
@@ -354,6 +355,18 @@ CSP_IMG_SRC = (
     "data:",
     "blob:",
     "https:",
+)
+
+CSP_FRAME_SRC = (
+    "'self'",
+    "https://in.paychangu.com",
+    "https://api.paychangu.com",
+)
+
+CSP_FORM_ACTION = (
+    "'self'",
+    "https://in.paychangu.com",
+    "https://api.paychangu.com",
 )
 
 CSP_CONNECT_SRC = (
