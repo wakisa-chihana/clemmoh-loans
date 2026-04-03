@@ -321,12 +321,11 @@
     line-height: 1.2 !important;
   }
   
-  /* Keep flex layout for action buttons - allow wrapping on mobile */
+  /* Keep flex layout for action buttons - don't stack vertically */
   div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
     gap: 0.5rem !important;
-    overflow-x: visible !important;
-    justify-content: center !important;
+    overflow-x: auto !important;
   }
   
   /* Make buttons fit in one line on mobile */
@@ -502,13 +501,12 @@
     line-height: 1.2 !important;
   }
   
-  /* Keep horizontal button layout - allow wrapping on extra small screens */
+  /* Keep horizontal button layout */
   div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
     gap: 0.4rem !important;
     padding: 1rem !important;
-    overflow-x: visible !important;
-    justify-content: center !important;
+    overflow-x: auto !important;
   }
   
   /* Make buttons fit in one line on extra small screens */
@@ -1302,7 +1300,7 @@
             <ul style="font-size: 0.8rem; color: #78350f; margin: 0; padding-left: 1.5rem; line-height: 1.75;">
               <li>This receipt confirms your payment transaction</li>
               <li>Your loan balance has been updated automatically</li>
-              <li>You will receive updates via email </li>
+              <li>You will receive updates via email and SMS</li>
               <li>Keep this receipt for your records</li>
               <li>Contact support if you have any questions</li>
             </ul>
@@ -1314,7 +1312,7 @@
               Payment confirmed on <span id="submitted-date" style="font-family: monospace;"></span>
             </p>
             <p style="font-size: 0.7rem; color: #d1d5db; margin: 0.5rem 0 0 0;">
-              Clemmoh Loans &bull; Trusted Financial Partner clemmohloans@gmail.com
+              Clemmoh Loans &bull; Trusted Financial Partner
             </p>
           </div>
         </div>
@@ -1493,7 +1491,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
 
       const wrapper = document.createElement('div');
-      wrapper.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 794px; max-width: 100%; padding: 0; margin: 0; background: white; visibility: hidden; box-sizing: border-box; z-index: -1;';
+      wrapper.style.cssText = 'position: fixed; left: -9999px; top: 0; opacity: 0; pointer-events: none; background: white; width: 794px; padding: 0;';
       wrapper.appendChild(clone);
       document.body.appendChild(wrapper);
       return { wrapper, clone };
