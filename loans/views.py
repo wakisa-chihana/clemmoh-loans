@@ -775,8 +775,27 @@ def my_loans(request):
 		current_credit_score += (len(page_obj) - 1) * 50
 		current_credit_score = min(max(current_credit_score, 300), 850)
 	
-	# Monthly trends - simplified (not querying all payments, just using summary)
-	monthly_trends = []  # Empty list to avoid expensive PaymentWebhook query on list view
+	# Monthly trends - Calculate from Payment model for past 6 months
+	six_months_ago = timezone.now() - timedelta(days=180)
+	monthly_trends_data = Payment.objects.filter(
+		loan__user=user,
+		status='completed',
+		payment_date__gte=six_months_ago
+	).annotate(
+		month_trunc=TruncMonth('payment_date')
+	).values('month_trunc').annotate(
+		total_amount=Sum('amount')
+	).order_by('month_trunc')
+	
+	# Format monthly trends for chart
+	monthly_trends = []
+	for item in monthly_trends_data:
+		if item['month_trunc']:
+			month_label = item['month_trunc'].strftime('%b %Y')  # e.g., "Nov 2025"
+			monthly_trends.append({
+				'month': month_label,
+				'amount': float(item['total_amount'] or 0)
+			})
 	
 	# Loan performance data (only for paginated loans shown on this page)
 	# Ensure fresh data by refreshing loans again

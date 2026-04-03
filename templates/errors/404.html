@@ -1,82 +1,55 @@
+{% extends "systems_users/base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html data-bs-theme="light" lang="en-US" dir="ltr">
-<head>
-    <title>Page Not Found - Clemmoh Loans</title>
-    <link rel="icon" href="{% static 'web_files/img/clemo-loans-logo.png' %}">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link href="{% static 'assets/css/bootstrap-icons.css' %}" rel="stylesheet">
-    <link href="{% static 'assets/css/theme.min.css' %}" rel="stylesheet">
-    <link href="{% static 'assets/css/user.min.css' %}" rel="stylesheet">
-    <style>
-        body {
-            background: #f8fafc;
-        }
-        .min-vh-100 { min-height: 100vh; }
-        .bg-auth-circle-shape {
-            position: absolute;
-            top: -60px;
-            left: -60px;
-            opacity: 0.15;
-            z-index: 0;
-        }
-        .bg-auth-circle-shape-2 {
-            position: absolute;
-            bottom: -40px;
-            right: -40px;
-            opacity: 0.12;
-            z-index: 0;
-        }
-        .card {
-            border-radius: 1.25rem;
-            box-shadow: 0 0.5rem 2rem rgba(0,0,0,0.08);
-            opacity: 0;
-            transform: translateY(50px);
-            transition: opacity 1.2s, transform 1.2s;
-        }
-        .card.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-        .btn {
-            border-radius: 0.4rem;
-        }
-    </style>
-</head>
-<body>
-    <div class="container-fluid">
-        <div class="row min-vh-100 flex-center g-0">
-            <div class="col-12 d-flex justify-content-center align-items-center" style="min-height: 100vh;">
-                <div class="card mx-auto" style="max-width: 350px; min-width: 300px; min-height: 260px; border-radius: 1rem; box-shadow: 0 0.5rem 2rem rgba(0,0,0,0.08);">
-                    <div class="card-body text-center p-4 d-flex flex-column justify-content-center align-items-center" style="height: 100%;">
-                        <h1 class="fw-bold text-muted mb-2" style="font-size: 2.5rem;">404</h1>
-                        <h2 class="h5 mb-3">Page Not Found</h2>
-                        <p class="text-muted mb-4" style="font-size: 1rem;">
-                            The page you're looking for doesn't exist or has been moved.
-                        </p>
-                        <div class="d-grid gap-2 d-md-flex justify-content-md-center mb-3">
-                            <a href="{% url 'users:landing' %}" class="btn btn-primary px-4">
-                                Go Home
-                            </a>
-                            <button onclick="history.back()" class="btn btn-outline-secondary px-4">
-                                Go Back
-                            </button>
-                        </div>
-                        <div class="mt-3 pt-2 border-top w-100">
-                            <small class="text-muted d-block">If you believe this is an error, please contact our support team:</small>
-                            <small class="text-muted d-block">clemmohloans@gmail.com</small>
-                        </div>
+{% block content %}
+
+{% include "systems_users/includes/mobile_header.html" %}
+
+<div class="row justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card border-0 shadow-lg" style="border-radius: 1.5rem;">
+            <div class="card-body p-5 text-center">
+                <!-- Error Icon -->
+                <div class="mb-4">
+                    <div style="font-size: 4rem; color: #dc3545; margin-bottom: 1rem;">
+                        <i class="fas fa-exclamation-circle"></i>
                     </div>
+                </div>
+                
+                <!-- Error Code -->
+                <h1 class="display-4 fw-bold text-dark mb-2" style="font-size: 3.5rem;">404</h1>
+                
+                <!-- Error Title -->
+                <h2 class="h3 mb-3 text-dark fw-semibold">Page Not Found</h2>
+                
+                <!-- Error Description -->
+                <p class="text-muted fs-5 mb-4 lead">
+                    The page you're looking for doesn't exist or has been moved. It might have been removed or you may have mistyped the URL.
+                </p>
+                
+                <!-- Action Buttons -->
+                <div class="d-flex gap-3 justify-content-center mb-4">
+                    <a href="{% url 'users:dashboard' %}" class="btn btn-primary btn-lg rounded-pill px-5">
+                        <i class="fas fa-home me-2"></i>Go to Dashboard
+                    </a>
+                    <button onclick="history.back()" class="btn btn-outline-primary btn-lg rounded-pill px-5">
+                        <i class="fas fa-arrow-left me-2"></i>Go Back
+                    </button>
+                </div>
+                
+                <!-- Support Info -->
+                <div class="alert alert-light border-1 py-3" style="border-color: #dee2e6;">
+                    <p class="text-muted fs-10 mt-2 mb-2">
+                        <strong>Need help?</strong> Contact our support team
+                    </p>
+                    <p class="text-muted fs-10 mb-0">
+                        <a href="mailto:clemmohloans@gmail.com" class="text-primary text-decoration-none fw-semibold">
+                            clemmohloans@gmail.com
+                        </a>
+                    </p>
                 </div>
             </div>
         </div>
     </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            setTimeout(function() {
-                document.querySelector('.card').classList.add('show');
-            }, 100);
-        });
-    </script>
-</body>
-</html>
+</div>
+
+{% endblock content %}
