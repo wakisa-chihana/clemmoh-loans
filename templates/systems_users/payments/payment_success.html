@@ -176,21 +176,339 @@
 @media (max-width: 768px) {
   .header-grid {
     grid-template-columns: 1fr !important;
+    gap: 0 !important;
   }
   
   .header-right {
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid #e5e7eb !important;
   }
 }
 
-/* Print styles */
+/* Mobile-specific responsive styles (phones: up to 768px) */
+@media (max-width: 768px) {
+  .flex-grow.p-3 {
+    padding: 0.75rem !important;
+  }
+  
+  .max-w-7xl {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+  
+  body, #main-content {
+    font-size: 14px;
+  }
+  
+  /* Adjust padding on receipt container for mobile */
+  #receipt-content {
+    padding: 1rem !important;
+    margin: 0 !important;
+  }
+  
+  /* Make small container widths readable */
+  #receipt-content > div[style*="text-align: center"] {
+    padding: 1rem !important;
+  }
+  
+  /* Improve info card spacing on mobile */
+  .info-card {
+    padding: 0.875rem !important;
+    margin-bottom: 0.75rem !important;
+    border-radius: 0.5rem !important;
+  }
+  
+  /* Summary cards responsive */
+  .summary-card {
+    padding: 0.875rem !important;
+    margin-bottom: 0.75rem !important;
+  }
+  
+  /* Ensure text is readable on mobile - prevent overflow */
+  p, span {
+    word-break: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  
+  /* Responsive detail grids - force single column on mobile */
+  div[style*="grid-template-columns: repeat(auto-fit"] {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem !important;
+  }
+  
+  /* Back button positioning on mobile - move below header */
+  .back-btn {
+    position: relative !important;
+    top: 0 !important;
+    left: 0 !important;
+    margin-bottom: 1rem !important;
+    display: block !important;
+  }
+  
+  /* Adjust heading sizes on mobile for better readability */
+  h1, h2 {
+    font-size: 1.25rem !important;
+    line-height: 1.5 !important;
+  }
+  
+  h3 {
+    font-size: 0.875rem !important;
+  }
+  
+  /* Adjust button sizes for mobile */
+  .btn, button {
+    font-size: 0.7rem !important;
+    padding: 0.5rem 1rem !important;
+    line-height: 1.2 !important;
+  }
+  
+  /* Make action buttons stacked on mobile for better UX */
+  div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
+    flex-direction: column !important;
+    gap: 0.75rem !important;
+  }
+  
+  /* Ensure buttons are readable */
+  .btn, .no-print .btn {
+    min-width: 100% !important;
+    text-align: center !important;
+  }
+  
+  /* Header logo should be smaller on mobile */
+  img[alt="Clemmoh Loans Logo"] {
+    width: 100px !important;
+    height: 100px !important;
+  }
+  
+  /* Receipt section header gradient should be adjusted for mobile */
+  div[style*="background: linear-gradient(135deg"] {
+    padding: 1rem !important;
+  }
+  
+  /* Reduce gap between detail sections on mobile */
+  div[style*="gap: 1.5rem"] {
+    gap: 1rem !important;
+  }
+}
+
+/* Extra small screens (<=480px) */
+@media (max-width: 480px) {
+  .flex-grow.p-3 {
+    padding: 0.5rem !important;
+  }
+  
+  #receipt-content {
+    padding: 0.75rem !important;
+  }
+  
+  .info-card {
+    padding: 0.75rem !important;
+    margin-bottom: 0.5rem !important;
+  }
+  
+  .summary-card {
+    padding: 0.75rem !important;
+  }
+  
+  /* Font sizes for very small screens */
+  body { font-size: 13px; }
+  
+  h1, h2 { font-size: 1.125rem !important; }
+  
+  .btn {
+    font-size: 0.65rem !important;
+    padding: 0.4rem 0.75rem !important;
+  }
+}
+
+/* Tablets (768px - 1024px) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  #receipt-content {
+    padding: 1.75rem !important;
+  }
+  
+  .info-card {
+    padding: 1.1rem !important;
+  }
+}
+
+/* Desktop print styles - ensure consistent layout */
 @media print {
-  .no-print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  .no-print, .no-print * {
     display: none !important;
+    visibility: hidden !important;
   }
   
   .print-only {
     display: block !important;
+  }
+  
+  /* Force white background and dark text for print */
+  html, body {
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    color: black !important;
+  }
+  
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.5;
+  }
+  
+  /* Receipt container print settings */
+  #main-content {
+    display: block !important;
+    background: white !important;
+  }
+  
+  .flex-grow {
+    display: block !important;
+    padding: 0.5in !important;
+  }
+  
+  .max-w-7xl {
+    max-width: 8.5in !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+  
+  #receipt-content {
+    max-width: 100% !important;
+    padding: 0.5in !important;
+    margin: 0 !important;
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+    border: none !important;
+    width: 8.5in !important;
+    page-break-after: auto !important;
+  }
+  
+  /* Preserve colors in print - all card types */
+  .info-card {
+    -webkit-print-color-adjust: exact !important;
+    color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    background: #fafafa !important;
+    border: 1px solid #e5e7eb !important;
+    padding: 0.75in !important;
+    margin-bottom: 0.5in !important;
+    page-break-inside: avoid !important;
+  }
+  
+  .summary-card {
+    -webkit-print-color-adjust: exact !important;
+    color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    padding: 0.5in !important;
+    margin-bottom: 0.5in !important;
+    page-break-inside: avoid !important;
+  }
+  
+  .summary-card:first-child {
+    background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+    color: white !important;
+  }
+  
+  .summary-card:not(:first-child) {
+    background: white !important;
+    border: 1px solid #e5e7eb !important;
+    color: #111827 !important;
+  }
+  
+  .status-badge {
+    -webkit-print-color-adjust: exact !important;
+    color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  .status-badge.completed {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+  }
+  
+  .status-badge.pending {
+    background: #fef3c7 !important;
+    color: #92400e !important;
+  }
+  
+  /* Remove watermark in print (it doesn't show well on paper) */
+  .watermark {
+    display: none !important;
+  }
+  
+  /* Prevent unwanted page breaks */
+  header, .header-grid {
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+  }
+  
+  /* Proper spacing between sections */
+  h1, h2, h3 {
+    page-break-after: avoid !important;
+    margin-top: 0.3in !important;
+    margin-bottom: 0.2in !important;
+  }
+  
+  /* Prevent table/grid section breaks */
+  div[style*="display: grid"] {
+    page-break-inside: avoid !important;
+  }
+  
+  /* Important info section */
+  div[style*="background: linear-gradient(to right, #fef3c7"] {
+    page-break-inside: avoid !important;
+    background: #fef9c3 !important;
+    border: 1px solid #fbbf24 !important;
+  }
+  
+  ul {
+    page-break-inside: avoid !important;
+    margin: 0.3in 0 !important;
+    padding-left: 0.4in !important;
+  }
+  
+  li {
+    margin: 0.1in 0 !important;
+  }
+  
+  /* Adjust text sizes for print readability */
+  body { font-size: 11pt !important; }
+  h1 { font-size: 18pt !important; }
+  h2 { font-size: 16pt !important; }
+  h3 { font-size: 12pt !important; }
+  
+  /* Ensure proper spacing */
+  p {
+    orphans: 3;
+    widows: 3;
+    page-break-inside: avoid;
+    margin: 0.1in 0 !important;
+  }
+  
+  /* Footer spacing */
+  #receipt-content > div:last-child {
+    border-top: 1px solid #e5e7eb !important;
+    padding-top: 0.3in !important;
+    margin-top: 0.5in !important;
+    page-break-before: avoid !important;
+  }
+  
+  /* Logo sizing for print */
+  img[alt="Clemmoh Loans Logo"] {
+    max-width: 100% !important;
+    height: auto !important;
+    page-break-inside: avoid !important;
   }
 }
 
@@ -870,27 +1188,63 @@ document.addEventListener('DOMContentLoaded', function() {
       const { wrapper: pdfWrapper, clone: pdfClone } = createSafeClone(receiptContent);
       await new Promise(resolve => setTimeout(resolve, 150));
 
-      // Apply desktop-forcing styles to ensure consistent layout
+      // Apply comprehensive desktop-forcing styles for PDF
       const desktopStyle = document.createElement('style');
       desktopStyle.textContent = `
-        /* Force desktop layout regardless of device - override all responsive styles */
+        /* Disable all mobile responsive styles by using screen media queries */
+        @media screen {
+          /* Force complete desktop layout */
+          * {
+            -webkit-print-color-adjust: exact !important;
+            color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+        }
+        
+        /* Force desktop grid layout regardless of media query */
         @media (max-width: 768px), (max-width: 576px), (max-width: 480px) {
+          /* Override ALL mobile styles */
+          .flex-grow.p-3 {
+            padding: 2rem !important;
+          }
+          
+          .max-w-7xl {
+            max-width: 900px !important;
+            padding: 0 !important;
+          }
+          
           .header-grid {
             grid-template-columns: 1fr 1fr !important;
+            gap: 0 !important;
           }
+          
           .header-right {
             border-top: none !important;
+            padding: 1.5rem 2rem !important;
           }
+          
           /* Force all grid layouts to desktop version */
-          #receipt-content > div:nth-child(3) {
-            grid-template-columns: 1fr 1fr !important;
+          div[style*="grid-template-columns: repeat(auto-fit"] {
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 1.5rem !important;
           }
-          #receipt-content > div:nth-child(4) > div:last-child {
+          
+          /* 3-column for summary cards */
+          div[style*="minmax(160px"] {
             grid-template-columns: repeat(3, 1fr) !important;
+            gap: 1rem !important;
           }
+          
+          /* 4-column for loan details */
+          div[style*="minmax(150px"] {
+            grid-template-columns: repeat(4, 1fr) !important;
+            gap: 1rem !important;
+          }
+          
           /* Ensure proper spacing and layout */
           .info-card, .summary-card {
             margin-bottom: 1rem !important;
+            padding: 1.25rem !important;
           }
         }
 
@@ -902,13 +1256,13 @@ document.addEventListener('DOMContentLoaded', function() {
           print-color-adjust: exact !important;
           position: relative !important;
           width: 100% !important;
-          max-width: 800px !important; /* Force desktop width */
+          max-width: 800px !important; /* A4 width */
           margin: 0 auto !important;
           padding: 2rem !important;
           box-shadow: none !important;
           border: none !important;
           border-radius: 0 !important;
-          font-size: 14px !important; /* Desktop font size */
+          font-size: 14px !important;
         }
 
         .info-card {
@@ -916,6 +1270,12 @@ document.addEventListener('DOMContentLoaded', function() {
           border-radius: 0.75rem !important;
           padding: 1.25rem !important;
           border: 1px solid #e5e7eb !important;
+          -webkit-print-color-adjust: exact !important;
+          color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+        .summary-card {
           -webkit-print-color-adjust: exact !important;
           color-adjust: exact !important;
           print-color-adjust: exact !important;
@@ -930,6 +1290,12 @@ document.addEventListener('DOMContentLoaded', function() {
           background: white !important;
           border: 1px solid #e5e7eb !important;
           color: #111827 !important;
+        }
+        
+        .status-badge {
+          -webkit-print-color-adjust: exact !important;
+          color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
       `;
       pdfClone.appendChild(desktopStyle);
@@ -1005,27 +1371,63 @@ document.addEventListener('DOMContentLoaded', function() {
         const { wrapper: pngWrapper, clone: pngClone } = createSafeClone(receiptContent);
         await new Promise(resolve => setTimeout(resolve, 100));
 
-        // Apply desktop-forcing styles to PNG clone as well
+        // Apply same desktop-forcing styles to PNG clone as well
         const pngDesktopStyle = document.createElement('style');
         pngDesktopStyle.textContent = `
-          /* Force desktop layout regardless of device - override all responsive styles */
+          /* Disable all mobile responsive styles by using screen media queries */
+          @media screen {
+            /* Force complete desktop layout */
+            * {
+              -webkit-print-color-adjust: exact !important;
+              color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+          }
+          
+          /* Force desktop grid layout regardless of media query */
           @media (max-width: 768px), (max-width: 576px), (max-width: 480px) {
+            /* Override ALL mobile styles */
+            .flex-grow.p-3 {
+              padding: 2rem !important;
+            }
+            
+            .max-w-7xl {
+              max-width: 900px !important;
+              padding: 0 !important;
+            }
+            
             .header-grid {
               grid-template-columns: 1fr 1fr !important;
+              gap: 0 !important;
             }
+            
             .header-right {
               border-top: none !important;
+              padding: 1.5rem 2rem !important;
             }
+            
             /* Force all grid layouts to desktop version */
-            #receipt-content > div:nth-child(3) {
-              grid-template-columns: 1fr 1fr !important;
+            div[style*="grid-template-columns: repeat(auto-fit"] {
+              grid-template-columns: repeat(2, 1fr) !important;
+              gap: 1.5rem !important;
             }
-            #receipt-content > div:nth-child(4) > div:last-child {
+            
+            /* 3-column for summary cards */
+            div[style*="minmax(160px"] {
               grid-template-columns: repeat(3, 1fr) !important;
+              gap: 1rem !important;
             }
+            
+            /* 4-column for loan details */
+            div[style*="minmax(150px"] {
+              grid-template-columns: repeat(4, 1fr) !important;
+              gap: 1rem !important;
+            }
+            
             /* Ensure proper spacing and layout */
             .info-card, .summary-card {
               margin-bottom: 1rem !important;
+              padding: 1.25rem !important;
             }
           }
 
@@ -1056,6 +1458,12 @@ document.addEventListener('DOMContentLoaded', function() {
             print-color-adjust: exact !important;
           }
 
+          .summary-card {
+            -webkit-print-color-adjust: exact !important;
+            color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
           .summary-card:first-child {
             background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
             color: white !important;
@@ -1065,6 +1473,12 @@ document.addEventListener('DOMContentLoaded', function() {
             background: white !important;
             border: 1px solid #e5e7eb !important;
             color: #111827 !important;
+          }
+          
+          .status-badge {
+            -webkit-print-color-adjust: exact !important;
+            color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
         `;
         pngClone.appendChild(pngDesktopStyle);
