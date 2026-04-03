@@ -234,20 +234,15 @@ def api_initiate_payment(request):
             notes=f'PayChangu payment initiated - {tx_ref}'
         )
         
-        # Schedule immediate verification attempts (will handle when payment is actually made)
+        # Schedule immediate verification attempt as failsafe (webhook/success page handle primary flow)
         try:
             from .tasks import verify_payment_task
-            from datetime import timedelta
             
-            # Schedule first check after 30 seconds
-            verify_payment_task.schedule((tx_ref,), run_at=timezone.now() + timedelta(seconds=30))
-            # Schedule backup checks at 2, 5, and 10 minutes
-            verify_payment_task.schedule((tx_ref,), run_at=timezone.now() + timedelta(seconds=120))
-            verify_payment_task.schedule((tx_ref,), run_at=timezone.now() + timedelta(seconds=300))
-            verify_payment_task.schedule((tx_ref,), run_at=timezone.now() + timedelta(seconds=600))
-            logger.info(f"Scheduled automatic verification checks for {tx_ref}")
+            # Schedule immediate check if webhook doesn't arrive
+            verify_payment_task.schedule((tx_ref,), run_at=timezone.now())
+            logger.info(f"Scheduled immediate verification check for {tx_ref}")
         except Exception as task_error:
-            logger.warning(f"Could not schedule verification tasks: {task_error}")
+            logger.warning(f"Could not schedule verification task: {task_error}")
         
         # Build callback and return URLs for external access
         base_url = getattr(settings, 'EXTERNAL_DOMAIN', None)
