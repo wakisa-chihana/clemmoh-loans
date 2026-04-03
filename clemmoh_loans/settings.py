@@ -320,6 +320,17 @@ SECURE_CROSS_ORIGIN_OPENER_POLICY = None
 
 CSP_DEFAULT_SRC = ("'self'", "https://in.paychangu.com", "https://api.paychangu.com")
 
+CSP_SCRIPT_SRC = (
+    "'self'",
+    "'unsafe-inline'",
+    "'unsafe-eval'",
+    "https://cdn.jsdelivr.net",
+    "https://cdnjs.cloudflare.com",
+    "https://unpkg.com",
+    "https://in.paychangu.com",
+    "https://api.paychangu.com",
+)
+
 CSP_STYLE_SRC = (
     "'self'",
     "'unsafe-inline'",
@@ -340,16 +351,6 @@ CSP_FONT_SRC = (
     "https://unpkg.com",
 )
 
-CSP_SCRIPT_SRC = (
-    "'self'",
-    "'unsafe-inline'",
-    "'unsafe-eval'",
-    "https://cdn.jsdelivr.net",
-    "https://cdnjs.cloudflare.com",
-    "https://unpkg.com",
-    "https://in.paychangu.com",
-)
-
 CSP_IMG_SRC = (
     "'self'",
     "data:",
@@ -361,6 +362,7 @@ CSP_FRAME_SRC = (
     "'self'",
     "https://in.paychangu.com",
     "https://api.paychangu.com",
+    "https:",
 )
 
 CSP_FORM_ACTION = (
@@ -375,12 +377,21 @@ CSP_CONNECT_SRC = (
     "wss:",
     "https://api.paychangu.com",
     "https://in.paychangu.com",
+    "https://paychangu.com",
 )
 
 CSP_WORKER_SRC = (
     "'self'",
     "blob:",
+    "https://in.paychangu.com",
 )
+
+CSP_OBJECT_SRC = ("'none'",)
+
+CSP_BASE_URI = ("'self'",)
+
+CSP_MEDIA_SRC = ("'self'", "https:")
+
 
 
 # ---------------------------------------------------------------------------
