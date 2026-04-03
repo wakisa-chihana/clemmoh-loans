@@ -390,13 +390,12 @@ class UserDocumentAdmin(admin.ModelAdmin):
 @admin.register(ContactForm)
 class ContactFormAdmin(admin.ModelAdmin):
     list_display = (
-        'name', 'email', 'subject_preview',
-        'status_display', 'created_at'
+        'name', 'email', 'subject_preview', 'is_read', 'submitted_at'
     )
-    list_filter = ('status', 'created_at')
+    list_filter = ('is_read', 'submitted_at')
     search_fields = ('name', 'email', 'subject', 'message')
-    ordering = ('-created_at',)
-    readonly_fields = ('id', 'created_at', 'ip_address', 'user_agent')
+    ordering = ('-submitted_at',)
+    readonly_fields = ('id', 'submitted_at')
     
     fieldsets = (
         ('Contact Information', {
@@ -406,14 +405,10 @@ class ContactFormAdmin(admin.ModelAdmin):
             'fields': ('message',)
         }),
         ('Status', {
-            'fields': ('status',)
-        }),
-        ('Request Details', {
-            'fields': ('ip_address', 'user_agent'),
-            'classes': ('collapse',)
+            'fields': ('is_read',)
         }),
         ('Metadata', {
-            'fields': ('created_at',),
+            'fields': ('submitted_at',),
             'classes': ('collapse',)
         }),
     )
@@ -424,51 +419,33 @@ class ContactFormAdmin(admin.ModelAdmin):
     def subject_preview(self, obj):
         return obj.subject[:50] + '...' if len(obj.subject) > 50 else obj.subject
     
-    @admin.display(description='Status')
-    def status_display(self, obj):
-        color_map = {
-            'new': '#007bff',
-            'read': '#28a745',
-            'responded': '#6c757d',
-        }
-        color = color_map.get(obj.status, '#6c757d')
-        return format_html(
-            '<span style="color: {}; font-weight: bold;">{}</span>',
-            color, obj.status.title()
-        )
-    
     @admin.action(description='Mark selected messages as read')
     def mark_as_read(self, request, queryset):
-        updated = queryset.update(status='read')
+        updated = queryset.update(is_read=True)
         self.message_user(request, f"{updated} messages were marked as read.")
     
     @admin.action(description='Mark selected messages as unread')
     def mark_as_unread(self, request, queryset):
-        updated = queryset.update(status='new')
+        updated = queryset.update(is_read=False)
         self.message_user(request, f"{updated} messages were marked as unread.")
 
 
 @admin.register(NewsletterSubscription)
 class NewsletterSubscriptionAdmin(admin.ModelAdmin):
     list_display = (
-        'email', 'is_active_display', 'subscribed_at',
-        'unsubscribed_at'
+        'email', 'is_active_display', 'subscribed_at'
     )
     list_filter = ('is_active', 'subscribed_at')
     search_fields = ('email',)
     ordering = ('-subscribed_at',)
-    readonly_fields = ('id', 'subscribed_at', 'unsubscribed_at', 'unsubscribe_token')
+    readonly_fields = ('id', 'subscribed_at')
     
     fieldsets = (
         ('Subscription Information', {
             'fields': ('email', 'is_active')
         }),
         ('Dates', {
-            'fields': ('subscribed_at', 'unsubscribed_at')
-        }),
-        ('Security', {
-            'fields': ('unsubscribe_token',),
-            'classes': ('collapse',)
+            'fields': ('subscribed_at',)
         }),
     )
     
@@ -488,6 +465,5 @@ class NewsletterSubscriptionAdmin(admin.ModelAdmin):
     
     @admin.action(description='Deactivate selected subscriptions')
     def deactivate_subscriptions(self, request, queryset):
-        from django.utils import timezone
-        updated = queryset.update(is_active=False, unsubscribed_at=timezone.now())
+        updated = queryset.update(is_active=False)
         self.message_user(request, f"{updated} subscriptions were deactivated.")
