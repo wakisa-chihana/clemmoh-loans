@@ -793,8 +793,10 @@ def my_loans(request):
 	]
 	
 	# Payment history - recent payments from paginated loans only
+	# Refresh loans to get latest schedule data
 	payment_history_data = []
 	for loan in page_obj:
+		loan.refresh_from_db()  # Ensure fresh loan data
 		for schedule in loan.schedules.filter(paid=True).order_by('-paid_at')[:3]:
 			payment_history_data.append({
 				"schedule_id": schedule.id,
@@ -814,6 +816,7 @@ def my_loans(request):
 	today = timezone.now().date()
 	upcoming_payments = []
 	for loan in page_obj:
+		loan.refresh_from_db()  # Ensure fresh loan data
 		for schedule in loan.schedules.filter(paid=False, due_date__gte=today).order_by('due_date')[:2]:
 			days_until_due = (schedule.due_date - today).days
 			upcoming_payments.append({
