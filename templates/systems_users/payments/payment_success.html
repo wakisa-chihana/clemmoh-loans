@@ -323,8 +323,23 @@
   
   /* Keep flex layout for action buttons - don't stack vertically */
   div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
-    flex-wrap: wrap !important;
-    gap: 0.6rem !important;
+    flex-wrap: nowrap !important;
+    gap: 0.5rem !important;
+    overflow-x: auto !important;
+  }
+  
+  /* Make buttons fit in one line on mobile */
+  div[style*="display: flex"][style*="justify-content: center"] .btn {
+    flex-shrink: 0 !important;
+    min-width: auto !important;
+    white-space: nowrap !important;
+    font-size: 0.7rem !important;
+    padding: 0.6rem 0.9rem !important;
+  }
+  
+  /* Button text should not wrap */
+  .btn span {
+    display: inline !important;
   }
   
   /* Ensure buttons are readable */
@@ -371,7 +386,15 @@
   header p, header span {
     font-size: 0.75rem !important;
   }
-}
+  
+  /* Prevent horizontal scroll from hidden PDF wrapper */
+  body {
+    overflow-x: hidden !important;
+  }
+  
+  #main-content {
+    overflow-x: hidden !important;
+  }
 
 /* Extra small screens (<=480px) - KEEP SAME LAYOUT WITH READABLE SIZES */
 @media (max-width: 480px) {
@@ -480,9 +503,31 @@
   
   /* Keep horizontal button layout */
   div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
-    flex-wrap: wrap !important;
-    gap: 0.6rem !important;
+    flex-wrap: nowrap !important;
+    gap: 0.4rem !important;
     padding: 1rem !important;
+    overflow-x: auto !important;
+  }
+  
+  /* Make buttons fit in one line on extra small screens */
+  div[style*="display: flex"][style*="justify-content: center"] .btn {
+    flex-shrink: 0 !important;
+    min-width: auto !important;
+    white-space: nowrap !important;
+    font-size: 0.65rem !important;
+    padding: 0.5rem 0.7rem !important;
+  }
+  
+  /* Button text should not wrap */
+  .btn span {
+    display: inline !important;
+  }
+  
+  /* Hide button icons on very small screens to save space */
+  div[style*="display: flex"][style*="justify-content: center"] .btn svg {
+    width: 12px !important;
+    height: 12px !important;
+    margin-right: 0.25rem !important;
   }
   
   /* Readable logo */
@@ -1273,22 +1318,22 @@
         </div>
 
         <!-- Download Button Section -->
-        <div class="no-print" style="display: flex; justify-content: center; gap: 1rem; padding: 1.5rem 2rem; border-top: 1px solid #e5e7eb; background: #fafafa; flex-wrap: wrap;">
-          <button id="download-btn" class="btn btn-success btn-sm rounded-pill download-btn" style="font-size: 0.75rem; padding: 0.75rem 1.5rem; display: inline-flex; align-items: center; transition: all 0.3s ease;">
+        <div class="no-print" style="display: flex; justify-content: center; gap: 1rem; padding: 1.5rem 2rem; border-top: 1px solid #e5e7eb; background: #fafafa; flex-wrap: nowrap; overflow-x: auto;">
+          <button id="download-btn" class="btn btn-success btn-sm rounded-pill download-btn" style="font-size: 0.75rem; padding: 0.75rem 1.5rem; display: inline-flex; align-items: center; transition: all 0.3s ease; flex-shrink: 0; white-space: nowrap;">
             <svg id="download-icon" width="16" height="16" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.5rem;">
               <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
             </svg>
             <span id="download-text">Download Receipt as PDF</span>
           </button>
           
-          <a href="{% url 'loans:my_loans' %}" class="btn btn-primary btn-sm rounded-pill" style="font-size: 0.75rem; padding: 0.75rem 1.5rem; text-decoration: none; display: inline-flex; align-items: center; transition: all 0.3s ease;">
+          <a href="{% url 'loans:my_loans' %}" class="btn btn-primary btn-sm rounded-pill" style="font-size: 0.75rem; padding: 0.75rem 1.5rem; text-decoration: none; display: inline-flex; align-items: center; transition: all 0.3s ease; flex-shrink: 0; white-space: nowrap;">
             <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.5rem;">
               <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
             </svg>
             Make Another Payment
           </a>
           
-          <a href="{% url 'users:dashboard' %}" class="btn btn-outline-primary btn-sm rounded-pill" style="font-size: 0.75rem; padding: 0.75rem 1.5rem; text-decoration: none; display: inline-flex; align-items: center; transition: all 0.3s ease;">
+          <a href="{% url 'users:dashboard' %}" class="btn btn-outline-primary btn-sm rounded-pill" style="font-size: 0.75rem; padding: 0.75rem 1.5rem; text-decoration: none; display: inline-flex; align-items: center; transition: all 0.3s ease; flex-shrink: 0; white-space: nowrap;">
             <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.5rem;">
               <path d="M10.707 2.293a1 1 0 00-1.414 0l-9 9a1 1 0 011.414 1.414L2 12.414V19a1 1 0 001 1h3a1 1 0 001-1v-3a1 1 0 011-1h2a1 1 0 011 1v3a1 1 0 001 1h3a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-9-9z"/>
             </svg>
