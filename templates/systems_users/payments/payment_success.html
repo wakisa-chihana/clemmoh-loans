@@ -1433,13 +1433,30 @@ document.addEventListener('DOMContentLoaded', function() {
           print-color-adjust: exact !important;
           position: relative !important;
           width: 100% !important;
-          max-width: 800px !important; /* A4 width */
+          max-width: 794px !important; /* A4 width at 96dpi */
           margin: 0 auto !important;
-          padding: 2rem !important;
+          padding: 1.5rem !important;
+          box-sizing: border-box !important; /* Include padding in width calculation */
           box-shadow: none !important;
           border: none !important;
           border-radius: 0 !important;
           font-size: 14px !important;
+          overflow: hidden !important;
+        }
+
+        /* Ensure all children respect bounds */
+        #receipt-content > * {
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          overflow: hidden !important;
+        }
+
+        /* All grid elements must respect container width */
+        #receipt-content [style*="display: grid"],
+        #receipt-content [style*="grid-template"] {
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          width: 100% !important;
         }
 
         .info-card {
@@ -1450,12 +1467,18 @@ document.addEventListener('DOMContentLoaded', function() {
           -webkit-print-color-adjust: exact !important;
           color-adjust: exact !important;
           print-color-adjust: exact !important;
+          box-sizing: border-box !important;
+          max-width: 100% !important;
+          overflow: hidden !important;
         }
 
         .summary-card {
           -webkit-print-color-adjust: exact !important;
           color-adjust: exact !important;
           print-color-adjust: exact !important;
+          box-sizing: border-box !important;
+          max-width: 100% !important;
+          overflow: hidden !important;
         }
 
         .summary-card:first-child {
@@ -1479,15 +1502,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
       const canvas = await html2canvas(pdfClone, {
         backgroundColor: '#ffffff',
-        scale: 1, // Use native resolution
+        scale: 1, // Use native resolution - don't scale up or down
         useCORS: true,
         allowTaint: false,
         logging: false,
-        width: 794, // A4 width at 96dpi (210mm)
         scrollX: 0,
         scrollY: 0,
         foreignObjectRendering: false,
-        imageTimeout: 15000
+        imageTimeout: 15000,
+        windowHeight: pdfClone.scrollHeight, // Use actual content height
+        windowWidth: 794 // Match wrapper width exactly (A4 at 96dpi)
       });
 
       try { pdfWrapper.remove(); } catch {}
