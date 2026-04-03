@@ -382,7 +382,6 @@ class Loan(models.Model):
 			return self.grace_period_days
 		
 		# Fall back to global configuration
-		from .models import GracePeriodConfiguration
 		today = timezone.now().date()
 		grace_config = GracePeriodConfiguration.get_active_config(today)
 		return grace_config.grace_period_days if grace_config else 0

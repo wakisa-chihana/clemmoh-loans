@@ -9,7 +9,8 @@ from django.urls import reverse
 from django.utils.safestring import mark_safe
 from .models import (
     User, AdminProfile, Branch, Role, PendingRegistration, Device,
-    VerificationAttempt, EmailVerification, AuditLog, UserDocument
+    VerificationAttempt, EmailVerification, AuditLog, UserDocument,
+    ContactForm, NewsletterSubscription
 )
 
 
@@ -384,3 +385,109 @@ class UserDocumentAdmin(admin.ModelAdmin):
     def mark_pending(self, request, queryset):
         updated = queryset.update(status='pending')
         self.message_user(request, f"{updated} documents were marked as pending.")
+
+
+@admin.register(ContactForm)
+class ContactFormAdmin(admin.ModelAdmin):
+    list_display = (
+        'name', 'email', 'subject_preview',
+        'status_display', 'created_at'
+    )
+    list_filter = ('status', 'created_at')
+    search_fields = ('name', 'email', 'subject', 'message')
+    ordering = ('-created_at',)
+    readonly_fields = ('id', 'created_at', 'ip_address', 'user_agent')
+    
+    fieldsets = (
+        ('Contact Information', {
+            'fields': ('name', 'email', 'subject')
+        }),
+        ('Message', {
+            'fields': ('message',)
+        }),
+        ('Status', {
+            'fields': ('status',)
+        }),
+        ('Request Details', {
+            'fields': ('ip_address', 'user_agent'),
+            'classes': ('collapse',)
+        }),
+        ('Metadata', {
+            'fields': ('created_at',),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    actions = ['mark_as_read', 'mark_as_unread']
+    
+    @admin.display(description='Subject Preview')
+    def subject_preview(self, obj):
+        return obj.subject[:50] + '...' if len(obj.subject) > 50 else obj.subject
+    
+    @admin.display(description='Status')
+    def status_display(self, obj):
+        color_map = {
+            'new': '#007bff',
+            'read': '#28a745',
+            'responded': '#6c757d',
+        }
+        color = color_map.get(obj.status, '#6c757d')
+        return format_html(
+            '<span style="color: {}; font-weight: bold;">{}</span>',
+            color, obj.status.title()
+        )
+    
+    @admin.action(description='Mark selected messages as read')
+    def mark_as_read(self, request, queryset):
+        updated = queryset.update(status='read')
+        self.message_user(request, f"{updated} messages were marked as read.")
+    
+    @admin.action(description='Mark selected messages as unread')
+    def mark_as_unread(self, request, queryset):
+        updated = queryset.update(status='new')
+        self.message_user(request, f"{updated} messages were marked as unread.")
+
+
+@admin.register(NewsletterSubscription)
+class NewsletterSubscriptionAdmin(admin.ModelAdmin):
+    list_display = (
+        'email', 'is_active_display', 'subscribed_at',
+        'unsubscribed_at'
+    )
+    list_filter = ('is_active', 'subscribed_at')
+    search_fields = ('email',)
+    ordering = ('-subscribed_at',)
+    readonly_fields = ('id', 'subscribed_at', 'unsubscribed_at', 'unsubscribe_token')
+    
+    fieldsets = (
+        ('Subscription Information', {
+            'fields': ('email', 'is_active')
+        }),
+        ('Dates', {
+            'fields': ('subscribed_at', 'unsubscribed_at')
+        }),
+        ('Security', {
+            'fields': ('unsubscribe_token',),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    actions = ['activate_subscriptions', 'deactivate_subscriptions']
+    
+    @admin.display(description='Status')
+    def is_active_display(self, obj):
+        if obj.is_active:
+            return format_html('<span style="color: #28a745;">✓ Active</span>')
+        else:
+            return format_html('<span style="color: #dc3545;">✗ Inactive</span>')
+    
+    @admin.action(description='Activate selected subscriptions')
+    def activate_subscriptions(self, request, queryset):
+        updated = queryset.update(is_active=True)
+        self.message_user(request, f"{updated} subscriptions were activated.")
+    
+    @admin.action(description='Deactivate selected subscriptions')
+    def deactivate_subscriptions(self, request, queryset):
+        from django.utils import timezone
+        updated = queryset.update(is_active=False, unsubscribed_at=timezone.now())
+        self.message_user(request, f"{updated} subscriptions were deactivated.")

@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.contrib import messages as django_messages
 from django import forms
 from django.contrib.admin.views.decorators import staff_member_required
-from .models import Loan, LoanSchedule, LoanPenalty, InterestRateCategory, InterestRateConfig, PenaltyConfiguration, ReschedulingConfiguration, LoanRescheduling, GracePeriodConfiguration
+from .models import Loan, LoanSchedule, LoanPenalty, InterestRateCategory, InterestRateConfig, PenaltyConfiguration, ReschedulingConfiguration, LoanRescheduling, GracePeriodConfiguration, CommissionConfiguration, LoanCommission
 from messaging.models import LoanRejectionReason
 from messaging.services.messaging_service import MessagingService
 
@@ -520,6 +520,118 @@ class LoanReschedulingAdmin(admin.ModelAdmin):
     @admin.display(description='Outstanding Balance')
     def outstanding_balance_display(self, obj):
         return f"MWK {obj.outstanding_balance:,.2f}"
+
+
+@admin.register(CommissionConfiguration)
+class CommissionConfigurationAdmin(admin.ModelAdmin):
+    list_display = ('percentage_display', 'is_active', 'effective_from', 'effective_to')
+    list_filter = ('is_active', 'effective_from')
+    search_fields = ('notes',)
+    ordering = ('-effective_from',)
+    readonly_fields = ('id', 'created_at', 'updated_at')
+    
+    fieldsets = (
+        ('Commission Settings', {
+            'fields': ('percentage',)
+        }),
+        ('Effective Period', {
+            'fields': ('effective_from', 'effective_to')
+        }),
+        ('Status', {
+            'fields': ('is_active',)
+        }),
+        ('Notes', {
+            'fields': ('notes',),
+            'classes': ('collapse',)
+        }),
+        ('Metadata', {
+            'fields': ('created_by', 'created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+    raw_id_fields = ('created_by',)
+    
+    @admin.display(description='Commission Percentage')
+    def percentage_display(self, obj):
+        return f"{obj.percentage}%"
+
+
+@admin.register(LoanCommission)
+class LoanCommissionAdmin(admin.ModelAdmin):
+    list_display = (
+        'get_loan_id', 'get_borrower', 'get_admin',
+        'amount_display', 'percentage_display', 'awarded_status',
+        'calculated_at'
+    )
+    list_filter = ('awarded', 'calculated_at', 'awarded_at')
+    search_fields = (
+        'loan__id', 'loan__user__email',
+        'admin__email', 'admin__first_name', 'admin__last_name'
+    )
+    raw_id_fields = ('loan', 'admin')
+    ordering = ('-calculated_at',)
+    date_hierarchy = 'calculated_at'
+    readonly_fields = ('id', 'calculated_at')
+    
+    fieldsets = (
+        ('Commission Information', {
+            'fields': ('loan', 'admin', 'amount', 'percentage_used')
+        }),
+        ('Award Status', {
+            'fields': ('awarded', 'awarded_at')
+        }),
+        ('Additional Information', {
+            'fields': ('notes',)
+        }),
+        ('Metadata', {
+            'fields': ('calculated_at',),
+            'classes': ('collapse',)
+        }),
+    )
+    
+    actions = ['mark_as_awarded', 'mark_as_pending']
+    
+    @admin.display(description='Loan ID', ordering='loan__id')
+    def get_loan_id(self, obj):
+        return obj.loan.id
+    
+    @admin.display(description='Borrower', ordering='loan__user__email')
+    def get_borrower(self, obj):
+        user = obj.loan.user
+        return f"{user.first_name} {user.last_name} ({user.email})"
+    
+    @admin.display(description='Admin', ordering='admin__email')
+    def get_admin(self, obj):
+        return f"{obj.admin.first_name} {obj.admin.last_name} ({obj.admin.email})"
+    
+    @admin.display(description='Commission Amount')
+    def amount_display(self, obj):
+        return f"MWK {obj.amount:,.2f}"
+    
+    @admin.display(description='Percentage Used')
+    def percentage_display(self, obj):
+        return f"{obj.percentage_used}%"
+    
+    @admin.display(description='Award Status')
+    def awarded_status(self, obj):
+        if obj.awarded:
+            awarded_date = obj.awarded_at.strftime("%d %b %Y") if obj.awarded_at else "Unknown"
+            return format_html(
+                '<span style="color: #28a745; font-weight: bold;">✓ Awarded ({}) </span>',
+                awarded_date
+            )
+        else:
+            return format_html('<span style="color: #ffc107;">⏳ Pending</span>')
+    
+    @admin.action(description='Mark selected commissions as awarded')
+    def mark_as_awarded(self, request, queryset):
+        updated = queryset.update(awarded=True, awarded_at=timezone.now())
+        self.message_user(request, f"{updated} commissions were marked as awarded.")
+    
+    @admin.action(description='Mark selected commissions as pending')
+    def mark_as_pending(self, request, queryset):
+        updated = queryset.update(awarded=False, awarded_at=None)
+        self.message_user(request, f"{updated} commissions were marked as pending.")
 
 
 # Custom admin view for manual penalty processing
