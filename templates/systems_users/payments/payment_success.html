@@ -321,11 +321,12 @@
     line-height: 1.2 !important;
   }
   
-  /* Keep flex layout for action buttons - don't stack vertically */
+  /* Keep flex layout for action buttons - allow wrapping on mobile */
   div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     gap: 0.5rem !important;
-    overflow-x: auto !important;
+    overflow-x: visible !important;
+    justify-content: center !important;
   }
   
   /* Make buttons fit in one line on mobile */
@@ -501,12 +502,13 @@
     line-height: 1.2 !important;
   }
   
-  /* Keep horizontal button layout */
+  /* Keep horizontal button layout - allow wrapping on extra small screens */
   div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
     gap: 0.4rem !important;
     padding: 1rem !important;
-    overflow-x: auto !important;
+    overflow-x: visible !important;
+    justify-content: center !important;
   }
   
   /* Make buttons fit in one line on extra small screens */
