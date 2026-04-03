@@ -606,8 +606,8 @@ def my_loans(request):
 		'id', 'user', 'branch', 'amount', 'current_interest_rate', 'current_duration_weeks',
 		'duration_months', 'status', 'applied_at', 'approved_at', 'closed_at', 'monthly_payment',
 		'amount_paid', 'remaining_balance', 'next_payment_date', 'payments_made', 'total_payments',
-		'credit_score', 'total_repayment_due', 'days_remaining_to_final_payment',
-		'effective_grace_period_days', 'effective_days_overdue', 'total_penalties'
+		'credit_score', 'total_repayment_due', 'days_remaining_to_final_payment', 'grace_period_days',
+		'total_penalties'
 	)
 	
 	# Apply search filter
