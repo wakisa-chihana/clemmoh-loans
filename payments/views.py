@@ -606,6 +606,7 @@ def payment_success(request):
         'loan': loan,
         'payment': payment,
         'webhook': webhook,  # Pass webhook data for rich receipt details
+    })
 
 
 @login_required
