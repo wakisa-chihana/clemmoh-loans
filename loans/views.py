@@ -30,11 +30,24 @@ def loan_details(request, loan_id):
 	"""
 	# ALWAYS fetch fresh from database - no caching
 	loan = get_object_or_404(
-		Loan.objects.select_related('user', 'branch').prefetch_related('schedules', 'penalties', 'payments', 'audits'),
+		Loan.objects.select_related('user', 'branch'),
 		pk=loan_id,
 	)
 	
-	# Force refresh from database to ensure we have latest values
+	# Force refresh from database to ensure we have latest values - this also clears prefetch cache
+	loan.refresh_from_db()
+	
+	# Now re-fetch all related objects fresh from database (prefetch was cleared by refresh_from_db)
+	# Important: Do this AFTER refresh_from_db() to get the latest related data
+	from django.db.models import Prefetch
+	loan = Loan.objects.filter(pk=loan_id).prefetch_related(
+		Prefetch('schedules'),
+		Prefetch('penalties'),
+		Prefetch('payments'),
+		Prefetch('audits')
+	).first()
+	
+	# Refresh permissions check after reload
 	loan.refresh_from_db()
 
 	# Permission: only the owner or staff/admin can view
@@ -605,12 +618,9 @@ def my_loans(request):
 	
 	user = request.user
 	
-	# Get base queryset with related objects pre-loaded
-	from django.db.models import Prefetch
-	base_loans = Loan.objects.filter(user=user).select_related('branch').prefetch_related(
-		Prefetch('schedules'),
-		Prefetch('penalties')
-	)
+	# Get base queryset without prefetch - query payment data fresh from DB
+	# Prefetch caches schedules/penalties even after refresh_from_db()
+	base_loans = Loan.objects.filter(user=user).select_related('branch')
 	
 	# Apply search filter
 	search_query = request.GET.get('search', '').strip()
@@ -660,15 +670,23 @@ def my_loans(request):
 	paginator = Paginator(loans, 10)  # Show 10 loans per page
 	page_obj = paginator.get_page(page_number)
 	
-	# Build loans data from paginated results - ONLY include fields the template needs
+	# Build loans data from paginated results - include fresh payment data
 	loans_data = []
 	for loan in page_obj:
 		# REFRESH each loan from database to get actual current values
 		loan.refresh_from_db()
 		
-		# Calculate progress only if needed
-		total_due = (getattr(loan, 'amount_paid', 0) or 0) + (getattr(loan, 'remaining_balance', 0) or 0)
-		progress = min(100, int((getattr(loan, 'amount_paid', 0) or 0) / total_due * 100)) if total_due > 0 else 0
+		# Get fresh amount_paid and remaining_balance values from refreshed loan object
+		amount_paid = loan.amount_paid or Decimal('0')
+		remaining_balance = loan.remaining_balance or Decimal('0')
+		total_repayment = loan.total_repayment_due or Decimal('0')
+		
+		# Calculate progress based on fresh balance data
+		total_due = float(amount_paid) + float(remaining_balance)
+		if total_due > 0:
+			progress = min(100, int((float(amount_paid) / total_due) * 100))
+		else:
+			progress = 0
 		
 		loan_data = {
 			"loan_id": loan.id,
@@ -678,8 +696,9 @@ def my_loans(request):
 			"status": loan.status,
 			"applied_at": loan.applied_at.isoformat() if loan.applied_at else None,
 			"branch": loan.branch.branch_name if loan.branch else "Unknown",
-			"total_paid": float(getattr(loan, 'amount_paid', 0) or 0),
-			"monthly_payment": float(getattr(loan, 'total_repayment_due', 0) or 0),
+			"total_paid": float(amount_paid),
+			"remaining_balance": float(remaining_balance),
+			"monthly_payment": float(total_repayment),
 			"next_payment_date": loan.due_date.isoformat() if loan.due_date else None,
 			"progress": progress,
 		}
@@ -760,22 +779,29 @@ def my_loans(request):
 	monthly_trends = []  # Empty list to avoid expensive PaymentWebhook query on list view
 	
 	# Loan performance data (only for paginated loans shown on this page)
-	# Use fresh data from already-refreshed loans
-	loan_performance = [
-		{
+	# Ensure fresh data by refreshing loans again
+	loan_performance = []
+	for loan in page_obj:
+		loan.refresh_from_db()  # Ensure latest values
+		amount_paid = float(loan.amount_paid or 0)
+		remaining = float(loan.remaining_balance or 0)
+		total = amount_paid + remaining
+		progress = min(100, int((amount_paid / total * 100))) if total > 0 else 0
+		
+		loan_performance.append({
 			"loan": f"Loan #{loan.id}",
 			"branch": loan.branch.branch_name if loan.branch else "Unknown",
 			"status": loan.status,
-			"progress": min(100, int((loan.amount_paid or 0) / (loan.amount_paid + loan.remaining_balance) * 100) if (loan.amount_paid + loan.remaining_balance) > 0 else 0),
-			"remaining": float(loan.remaining_balance or 0),
-			"paid": float(loan.amount_paid or 0),
+			"progress": progress,
+			"remaining": remaining,
+			"paid": amount_paid,
 			"amount": float(loan.total_repayment_due or 0)
-		} for loan in page_obj
-	]
+		})
 	
 	# Branch distribution (only for paginated loans)
 	branch_stats = {}
 	for loan in page_obj:
+		# Loan should still be fresh from previous refresh
 		branch_name = loan.branch.branch_name if loan.branch else "Unknown"
 		if branch_name not in branch_stats:
 			branch_stats[branch_name] = {"count": 0, "amount": 0, "paid": 0}
@@ -793,17 +819,18 @@ def my_loans(request):
 	]
 	
 	# Payment history - recent payments from paginated loans only
-	# Refresh loans to get latest schedule data
+	# Query schedules fresh from database to get latest payment states
 	payment_history_data = []
 	for loan in page_obj:
-		loan.refresh_from_db()  # Ensure fresh loan data
-		for schedule in loan.schedules.filter(paid=True).order_by('-paid_at')[:3]:
+		# Query latest paid schedules for this loan fresh from database
+		paid_schedules = LoanSchedule.objects.filter(loan=loan, paid=True).order_by('-paid_at')[:3]
+		for schedule in paid_schedules:
 			payment_history_data.append({
 				"schedule_id": schedule.id,
 				"loan_id": schedule.loan.id,
 				"branch": schedule.loan.branch.branch_name if schedule.loan.branch else "Unknown",
-				"due_date": schedule.due_date.isoformat(),
-				"paid_at": schedule.paid_at.isoformat(),
+				"due_date": schedule.due_date.isoformat() if schedule.due_date else None,
+				"paid_at": schedule.paid_at.isoformat() if schedule.paid_at else None,
 				"principal_due": float(schedule.principal_due),
 				"interest_due": float(schedule.interest_due),
 				"total_due": float(schedule.total_due),
@@ -816,15 +843,16 @@ def my_loans(request):
 	today = timezone.now().date()
 	upcoming_payments = []
 	for loan in page_obj:
-		loan.refresh_from_db()  # Ensure fresh loan data
-		for schedule in loan.schedules.filter(paid=False, due_date__gte=today).order_by('due_date')[:2]:
+		# Query unpaid future schedules for this loan fresh from database
+		unpaid_schedules = LoanSchedule.objects.filter(loan=loan, paid=False, due_date__gte=today).order_by('due_date')[:2]
+		for schedule in unpaid_schedules:
 			days_until_due = (schedule.due_date - today).days
 			upcoming_payments.append({
 				"schedule_id": schedule.id,
 				"loan_id": schedule.loan.id,
 				"branch": schedule.loan.branch.branch_name if schedule.loan.branch else "Unknown",
 				"loan_status": schedule.loan.status,
-				"due_date": schedule.due_date.isoformat(),
+				"due_date": schedule.due_date.isoformat() if schedule.due_date else None,
 				"principal_due": float(schedule.principal_due),
 				"interest_due": float(schedule.interest_due),
 				"total_due": float(schedule.total_due),
