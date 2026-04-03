@@ -197,30 +197,30 @@
   }
   
   body, #main-content {
-    font-size: 15px;
+    font-size: 14px;
   }
   
   /* Adjust padding on receipt container for mobile */
   #receipt-content {
-    padding: 1.25rem !important;
+    padding: 1rem !important;
     margin: 0 !important;
   }
   
   /* Make small container widths readable */
   #receipt-content > div[style*="text-align: center"] {
-    padding: 1rem !important;
+    padding: 0.75rem !important;
   }
   
   /* Improve info card spacing on mobile */
   .info-card {
-    padding: 1rem !important;
+    padding: 0.9rem !important;
     margin-bottom: 0.75rem !important;
     border-radius: 0.5rem !important;
   }
   
   /* Summary cards responsive */
   .summary-card {
-    padding: 1rem !important;
+    padding: 0.9rem !important;
     margin-bottom: 0.75rem !important;
   }
   
@@ -256,32 +256,75 @@
     display: inline-flex !important;
   }
   
-  /* Adjust heading sizes on mobile for better readability */
+  /* Adjust heading sizes on mobile for better readability - SMALLER FOR HEADER AREA */
   h1 {
-    font-size: 1.3rem !important;
-    line-height: 1.4 !important;
+    font-size: 1.1rem !important;
+    line-height: 1.3 !important;
+    font-weight: 700 !important;
   }
   
   h2 {
-    font-size: 1.1rem !important;
-    line-height: 1.3 !important;
+    font-size: 0.95rem !important;
+    line-height: 1.2 !important;
+    font-weight: 600 !important;
   }
   
   h3 {
-    font-size: 0.95rem !important;
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+  }
+  
+  /* Header section text scaling for mobile */
+  header h1 {
+    font-size: 1rem !important;
+  }
+  
+  header p {
+    font-size: 0.7rem !important;
+  }
+  
+  header svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  
+  /* Badge pills smaller on mobile */
+  span[style*="display: inline-flex"][style*="background: rgba"] {
+    font-size: 0.65rem !important;
+    padding: 0.3rem 0.7rem !important;
+  }
+  
+  /* Amount paid heading */
+  div[style*="Amount Paid"] {
+    font-size: 0.7rem !important;
+  }
+  
+  /* MWK amount text */
+  div[style*="1.5rem"][style*="font-weight: 700"] {
+    font-size: 1.1rem !important;
+  }
+  
+  /* Status and other labels in header right section */
+  div[style*="text-transform: uppercase"][style*="letter-spacing"] {
+    font-size: 0.65rem !important;
+  }
+  
+  /* Transaction ID and Payment Date text */
+  p[style*="font-weight: 600"][style*="monospace"] {
+    font-size: 0.7rem !important;
   }
   
   /* Adjust button sizes for mobile */
   .btn, button {
-    font-size: 0.9rem !important;
-    padding: 0.75rem 1rem !important;
-    line-height: 1.3 !important;
+    font-size: 0.85rem !important;
+    padding: 0.6rem 0.9rem !important;
+    line-height: 1.2 !important;
   }
   
   /* Keep flex layout for action buttons - don't stack vertically */
   div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
     flex-wrap: wrap !important;
-    gap: 0.75rem !important;
+    gap: 0.6rem !important;
   }
   
   /* Ensure buttons are readable */
@@ -292,8 +335,8 @@
   
   /* Header logo should be smaller on mobile */
   img[alt="Clemmoh Loans Logo"] {
-    width: 120px !important;
-    height: 120px !important;
+    width: 130px !important;
+    height: 130px !important;
   }
   
   /* Receipt section header gradient should be adjusted for mobile */
@@ -308,15 +351,25 @@
   
   /* Scale down main paddings proportionally */
   div[style*="padding: 1.5rem"] {
-    padding: 1.25rem !important;
+    padding: 1.2rem !important;
   }
   
   div[style*="padding: 2rem"] {
-    padding: 1.25rem !important;
+    padding: 1rem !important;
   }
   
   div[style*="padding: 1.25rem"] {
-    padding: 1rem !important;
+    padding: 0.9rem !important;
+  }
+  
+  /* Reduce header padding on mobile */
+  header {
+    padding: 0.5rem !important;
+  }
+  
+  /* Small text in header should stay readable */
+  header p, header span {
+    font-size: 0.75rem !important;
   }
 }
 
@@ -365,17 +418,57 @@
   
   /* Readable headings */
   h1 {
-    font-size: 1.15rem !important;
-    line-height: 1.3 !important;
+    font-size: 0.95rem !important;
+    line-height: 1.2 !important;
   }
   
   h2 {
-    font-size: 1rem !important;
-    line-height: 1.3 !important;
+    font-size: 0.85rem !important;
+    line-height: 1.2 !important;
   }
   
   h3 {
+    font-size: 0.8rem !important;
+  }
+  
+  /* Header section text scaling for extra small screens */
+  header h1 {
     font-size: 0.9rem !important;
+  }
+  
+  header p {
+    font-size: 0.65rem !important;
+  }
+  
+  header svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+  
+  /* Badge pills very small on extra small screens */
+  span[style*="display: inline-flex"][style*="background: rgba"] {
+    font-size: 0.6rem !important;
+    padding: 0.25rem 0.6rem !important;
+  }
+  
+  /* Amount Paid card text */
+  div[style*="Amount Paid"] {
+    font-size: 0.65rem !important;
+  }
+  
+  /* MWK amount */
+  div[style*="1.5rem"][style*="font-weight: 700"] {
+    font-size: 1rem !important;
+  }
+  
+  /* Upper case labels */
+  div[style*="text-transform: uppercase"][style*="letter-spacing"] {
+    font-size: 0.6rem !important;
+  }
+  
+  /* Transaction and Date info */
+  p[style*="font-weight: 600"][style*="monospace"] {
+    font-size: 0.65rem !important;
   }
   
   /* Readable buttons */
