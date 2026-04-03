@@ -576,6 +576,8 @@ def payment_success(request):
                 logger.info(f"✅ Payment successfully processed: {tx_ref}")
             # Refresh payment object to get latest status after processing
             payment = Payment.objects.filter(tx_ref=tx_ref).first()
+            # Refresh webhook after processing
+            webhook = PaymentWebhook.objects.filter(tx_ref=tx_ref).first()
         except Exception as e:
             logger.error(f"❌ Error processing payment on success page: {tx_ref} - {str(e)}")
             # Still show success page since API confirmed payment
@@ -602,8 +604,8 @@ def payment_success(request):
     return render(request, 'systems_users/payments/payment_success.html', {
         'tx_ref': tx_ref,
         'loan': loan,
-        'payment': payment,  # Pass payment object to template
-    })
+        'payment': payment,
+        'webhook': webhook,  # Pass webhook data for rich receipt details
 
 
 @login_required
