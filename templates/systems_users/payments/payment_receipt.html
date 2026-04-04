@@ -172,14 +172,38 @@
   color: #991b1b;
 }
 
-/* Responsive header grid */
+/* Force the same (desktop) layout on mobile as on PC */
 @media (max-width: 768px) {
-  .header-grid {
-    grid-template-columns: 1fr !important;
+  /* Match desktop outer spacing (Tailwind uses p-3 on mobile by default) */
+  .flex-grow.p-3 {
+    padding: 2rem !important;
   }
-  
+
+  .header-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0 !important;
+  }
+
   .header-right {
-    border-top: 1px solid #e5e7eb;
+    border-top: none !important;
+  }
+
+  /* Keep the same grid structure as desktop */
+  div[style*="grid-template-columns: repeat(auto-fit"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 1.5rem !important;
+  }
+
+  /* 3-column summary cards */
+  div[style*="minmax(160px"] {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 1rem !important;
+  }
+
+  /* 4-column loan details */
+  div[style*="minmax(150px"] {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 1rem !important;
   }
 }
 
@@ -715,6 +739,14 @@ document.addEventListener('DOMContentLoaded', function() {
           border: 1px solid #e5e7eb !important;
           color: #111827 !important;
         }
+
+        /* Include watermark in exported PDF */
+        .watermark {
+          display: block !important;
+          opacity: 0.06 !important;
+          background-repeat: repeat !important;
+          background-size: 150px 150px !important;
+        }
       `;
       pdfClone.appendChild(desktopStyle);
 
@@ -855,6 +887,14 @@ document.addEventListener('DOMContentLoaded', function() {
             background: white !important;
             border: 1px solid #e5e7eb !important;
             color: #111827 !important;
+          }
+
+          /* Include watermark in exported PNG */
+          .watermark {
+            display: block !important;
+            opacity: 0.06 !important;
+            background-repeat: repeat !important;
+            background-size: 150px 150px !important;
           }
         `;
         pngClone.appendChild(pngDesktopStyle);

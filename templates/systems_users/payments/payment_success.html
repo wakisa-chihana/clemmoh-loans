@@ -180,439 +180,33 @@
   }
   
   .header-right {
-    border-top: 1px solid #e5e7eb !important;
+    border-top: none !important;
   }
 }
 
-/* Mobile-specific responsive styles (phones: up to 768px) - KEEP SAME LAYOUT, READABLE SIZES */
+/* Force the same (desktop) layout on mobile as on PC */
 @media (max-width: 768px) {
+  /* Match desktop outer spacing (Tailwind uses p-3 on mobile by default) */
   .flex-grow.p-3 {
-    padding: 0.75rem !important;
-  }
-  
-  .max-w-7xl {
-    padding: 0.75rem !important;
-    margin: 0 !important;
-    width: 100% !important;
-  }
-  
-  body, #main-content {
-    font-size: 14px;
-  }
-  
-  /* Adjust padding on receipt container for mobile */
-  #receipt-content {
-    padding: 1rem !important;
-    margin: 0 !important;
-  }
-  
-  /* Make small container widths readable */
-  #receipt-content > div[style*="text-align: center"] {
-    padding: 0.75rem !important;
-  }
-  
-  /* Improve info card spacing on mobile */
-  .info-card {
-    padding: 0.9rem !important;
-    margin-bottom: 0.75rem !important;
-    border-radius: 0.5rem !important;
-  }
-  
-  /* Summary cards responsive */
-  .summary-card {
-    padding: 0.9rem !important;
-    margin-bottom: 0.75rem !important;
-  }
-  
-  /* Ensure text is readable on mobile - prevent overflow */
-  p, span {
-    word-break: break-word;
-    overflow-wrap: break-word;
-    hyphens: auto;
-  }
-  
-  /* KEEP SAME LAYOUT - Don't force single column, use smaller minmax */
-  div[style*="grid-template-columns: repeat(auto-fit"] {
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
-    gap: 1rem !important;
-  }
-  
-  /* KEEP TWO-COLUMN HEADER LAYOUT */
-  .header-grid {
-    grid-template-columns: 1fr 1fr !important;
-    gap: 0 !important;
-  }
-  
-  header div[style*="display: grid; grid-template-columns: 1fr 1fr"] {
-    grid-template-columns: 1fr 1fr !important;
-  }
-  
-  /* Back button positioning on mobile */
-  .back-btn {
-    position: absolute !important;
-    top: -0.5rem !important;
-    left: -0.5rem !important;
-    margin-bottom: 0 !important;
-    display: inline-flex !important;
-  }
-  
-  /* Adjust heading sizes on mobile for better readability - SMALLER FOR HEADER AREA */
-  h1 {
-    font-size: 1.1rem !important;
-    line-height: 1.3 !important;
-    font-weight: 700 !important;
-  }
-  
-  h2 {
-    font-size: 0.95rem !important;
-    line-height: 1.2 !important;
-    font-weight: 600 !important;
-  }
-  
-  h3 {
-    font-size: 0.85rem !important;
-    font-weight: 600 !important;
-  }
-  
-  /* Header section text scaling for mobile */
-  header h1 {
-    font-size: 1rem !important;
-  }
-  
-  header p {
-    font-size: 0.7rem !important;
-  }
-  
-  header svg {
-    width: 16px !important;
-    height: 16px !important;
-  }
-  
-  /* Badge pills smaller on mobile */
-  span[style*="display: inline-flex"][style*="background: rgba"] {
-    font-size: 0.65rem !important;
-    padding: 0.3rem 0.7rem !important;
-  }
-  
-  /* Amount paid heading */
-  div[style*="Amount Paid"] {
-    font-size: 0.7rem !important;
-  }
-  
-  /* MWK amount text */
-  div[style*="1.5rem"][style*="font-weight: 700"] {
-    font-size: 1.1rem !important;
-  }
-  
-  /* Status and other labels in header right section */
-  div[style*="text-transform: uppercase"][style*="letter-spacing"] {
-    font-size: 0.65rem !important;
-  }
-  
-  /* Transaction ID and Payment Date text */
-  p[style*="font-weight: 600"][style*="monospace"] {
-    font-size: 0.7rem !important;
-  }
-  
-  /* Adjust button sizes for mobile */
-  .btn, button {
-    font-size: 0.85rem !important;
-    padding: 0.6rem 0.9rem !important;
-    line-height: 1.2 !important;
-  }
-  
-  /* Keep flex layout for action buttons - don't stack vertically */
-  div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
-    flex-wrap: nowrap !important;
-    gap: 0.5rem !important;
-    overflow-x: auto !important;
-  }
-  
-  /* Make buttons fit in one line on mobile */
-  div[style*="display: flex"][style*="justify-content: center"] .btn {
-    flex-shrink: 0 !important;
-    min-width: auto !important;
-    white-space: nowrap !important;
-    font-size: 0.7rem !important;
-    padding: 0.6rem 0.9rem !important;
-  }
-  
-  /* Button text should not wrap */
-  .btn span {
-    display: inline !important;
-  }
-  
-  /* Ensure buttons are readable */
-  .btn, .no-print .btn {
-    min-width: auto !important;
-    text-align: center !important;
-  }
-  
-  /* Header logo should be smaller on mobile */
-  img[alt="Clemmoh Loans Logo"] {
-    width: 130px !important;
-    height: 130px !important;
-  }
-  
-  /* Receipt section header gradient should be adjusted for mobile */
-  div[style*="background: linear-gradient(135deg"] {
-    padding: 1rem !important;
-  }
-  
-  /* Reduce gap between detail sections on mobile */
-  div[style*="gap: 1.5rem"] {
-    gap: 1rem !important;
-  }
-  
-  /* Scale down main paddings proportionally */
-  div[style*="padding: 1.5rem"] {
-    padding: 1.2rem !important;
-  }
-  
-  div[style*="padding: 2rem"] {
-    padding: 1rem !important;
-  }
-  
-  div[style*="padding: 1.25rem"] {
-    padding: 0.9rem !important;
-  }
-  
-  /* Reduce header padding on mobile */
-  header {
-    padding: 0.5rem !important;
-  }
-  
-  /* Small text in header should stay readable */
-  header p, header span {
-    font-size: 0.75rem !important;
-  }
-  
-  /* Prevent horizontal scroll from hidden PDF wrapper */
-  body {
-    overflow-x: hidden !important;
-  }
-  
-  #main-content {
-    overflow-x: hidden !important;
+    padding: 2rem !important;
   }
 
-/* Extra small screens (<=480px) - KEEP SAME LAYOUT WITH READABLE SIZES */
-@media (max-width: 480px) {
-  .flex-grow.p-3 {
-    padding: 0.5rem !important;
-  }
-  
-  .max-w-7xl {
-    padding: 0.5rem !important;
-    margin: 0 !important;
-    width: 100% !important;
-  }
-  
-  body, #main-content {
-    font-size: 14px;
-  }
-  
-  #receipt-content {
-    padding: 1rem !important;
-    margin: 0 !important;
-  }
-  
-  .info-card {
-    padding: 0.85rem !important;
-    margin-bottom: 0.6rem !important;
-  }
-  
-  .summary-card {
-    padding: 0.85rem !important;
-    margin-bottom: 0.6rem !important;
-  }
-  
-  /* Keep header grid layout */
-  .header-grid {
-    grid-template-columns: 1fr 1fr !important;
-    gap: 0 !important;
-  }
-  
-  /* Keep card grids - adjust minmax for very small screens */
+  /* Keep the same grid structure as desktop */
   div[style*="grid-template-columns: repeat(auto-fit"] {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
-    gap: 0.75rem !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 1.5rem !important;
   }
-  
-  /* Readable headings */
-  h1 {
-    font-size: 0.95rem !important;
-    line-height: 1.2 !important;
-  }
-  
-  h2 {
-    font-size: 0.85rem !important;
-    line-height: 1.2 !important;
-  }
-  
-  h3 {
-    font-size: 0.8rem !important;
-  }
-  
-  /* Header section text scaling for extra small screens */
-  header h1 {
-    font-size: 0.9rem !important;
-  }
-  
-  header p {
-    font-size: 0.65rem !important;
-  }
-  
-  header svg {
-    width: 14px !important;
-    height: 14px !important;
-  }
-  
-  /* Badge pills very small on extra small screens */
-  span[style*="display: inline-flex"][style*="background: rgba"] {
-    font-size: 0.6rem !important;
-    padding: 0.25rem 0.6rem !important;
-  }
-  
-  /* Amount Paid card text */
-  div[style*="Amount Paid"] {
-    font-size: 0.65rem !important;
-  }
-  
-  /* MWK amount */
-  div[style*="1.5rem"][style*="font-weight: 700"] {
-    font-size: 1rem !important;
-  }
-  
-  /* Upper case labels */
-  div[style*="text-transform: uppercase"][style*="letter-spacing"] {
-    font-size: 0.6rem !important;
-  }
-  
-  /* Transaction and Date info */
-  p[style*="font-weight: 600"][style*="monospace"] {
-    font-size: 0.65rem !important;
-  }
-  
-  /* Readable buttons */
-  .btn, button {
-    font-size: 0.85rem !important;
-    padding: 0.6rem 0.9rem !important;
-    line-height: 1.2 !important;
-  }
-  
-  /* Keep horizontal button layout */
-  div[style*="display: flex"][style*="justify-content: center"][style*="gap: 1rem"][style*="padding: 1.5rem"] {
-    flex-wrap: nowrap !important;
-    gap: 0.4rem !important;
-    padding: 1rem !important;
-    overflow-x: auto !important;
-  }
-  
-  /* Make buttons fit in one line on extra small screens */
-  div[style*="display: flex"][style*="justify-content: center"] .btn {
-    flex-shrink: 0 !important;
-    min-width: auto !important;
-    white-space: nowrap !important;
-    font-size: 0.65rem !important;
-    padding: 0.5rem 0.7rem !important;
-  }
-  
-  /* Button text should not wrap */
-  .btn span {
-    display: inline !important;
-  }
-  
-  /* Hide button icons on very small screens to save space */
-  div[style*="display: flex"][style*="justify-content: center"] .btn svg {
-    width: 12px !important;
-    height: 12px !important;
-    margin-right: 0.25rem !important;
-  }
-  
-  /* Readable logo */
-  img[alt="Clemmoh Loans Logo"] {
-    width: 100px !important;
-    height: 100px !important;
-  }
-  
-  /* Scale all paddings down further */
-  div[style*="padding: 2rem"] {
-    padding: 0.75rem !important;
-  }
-  
-  div[style*="padding: 1.5rem"] {
-    padding: 0.75rem !important;
-  }
-  
-  div[style*="padding: 1.25rem"] {
-    padding: 0.6rem !important;
-  }
-  
-  /* Scale margins */
-  div[style*="margin-bottom: 2rem"] {
-    margin-bottom: 0.75rem !important;
-  }
-  
-  div[style*="margin-bottom: 1.5rem"] {
-    margin-bottom: 0.75rem !important;
-  }
-  
-  /* Smaller gaps */
-  div[style*="gap: 1.5rem"] {
-    gap: 0.5rem !important;
-  }
-  
-  div[style*="gap: 1rem"] {
-    gap: 0.5rem !important;
-  }
-}
 
-/* Tablets (768px - 1024px) - KEEP SAME LAYOUT */
-@media (min-width: 768px) and (max-width: 1024px) {
-  .max-w-7xl {
-    padding: 1rem !important;
-    margin: 0 auto !important;
-  }
-  
-  #receipt-content {
-    padding: 1.5rem !important;
-  }
-  
-  .info-card {
-    padding: 1rem !important;
-  }
-  
-  .summary-card {
-    padding: 1rem !important;
-  }
-  
-  /* Keep two-column header */
-  .header-grid {
-    grid-template-columns: 1fr 1fr !important;
-  }
-  
-  /* Keep card grids */
-  div[style*="grid-template-columns: repeat(auto-fit"] {
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+  /* 3-column summary cards */
+  div[style*="minmax(160px"] {
+    grid-template-columns: repeat(3, 1fr) !important;
     gap: 1rem !important;
   }
-  
-  /* Slightly smaller font */
-  body {
-    font-size: 13px;
-  }
-  
-  h1 {
-    font-size: 1.3rem !important;
-  }
-  
-  h2 {
-    font-size: 1.1rem !important;
-  }
-  
-  h3 {
-    font-size: 0.8rem !important;
+
+  /* 4-column loan details */
+  div[style*="minmax(150px"] {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 1rem !important;
   }
 }
 
@@ -1664,6 +1258,14 @@ document.addEventListener('DOMContentLoaded', function() {
           color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
+
+        /* Include watermark in exported PDF/PNG */
+        .watermark {
+          display: block !important;
+          opacity: 0.06 !important;
+          background-repeat: repeat !important;
+          background-size: 150px 150px !important;
+        }
       `;
       pdfClone.appendChild(desktopStyle);
 
@@ -1889,6 +1491,14 @@ document.addEventListener('DOMContentLoaded', function() {
             -webkit-print-color-adjust: exact !important;
             color-adjust: exact !important;
             print-color-adjust: exact !important;
+          }
+
+          /* Include watermark in exported PNG */
+          .watermark {
+            display: block !important;
+            opacity: 0.06 !important;
+            background-repeat: repeat !important;
+            background-size: 150px 150px !important;
           }
         `;
         pngClone.appendChild(pngDesktopStyle);
