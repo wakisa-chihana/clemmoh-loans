@@ -172,53 +172,14 @@
   color: #991b1b;
 }
 
-/* Force the same (desktop) layout on mobile as on PC */
+/* Responsive header grid */
 @media (max-width: 768px) {
-  /* Keep the same grid structure as desktop */
-  div[style*="grid-template-columns: repeat(auto-fit"] {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 1.5rem !important;
+  .header-grid {
+    grid-template-columns: 1fr !important;
   }
-
-  /* 3-column summary cards */
-  div[style*="minmax(160px"] {
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 1rem !important;
-  }
-
-  /* 4-column loan details */
-  div[style*="minmax(150px"] {
-    grid-template-columns: repeat(4, 1fr) !important;
-    gap: 1rem !important;
-  }
-
-  /* Keep header sizing/padding identical to desktop. */
-  .header-left,
+  
   .header-right {
-    padding: 1.5rem 2rem !important;
-  }
-
-  header h1 {
-    font-size: 1.75rem !important;
-    line-height: 1.2 !important;
-  }
-
-  header p {
-    font-size: 0.875rem !important;
-    line-height: 1.5 !important;
-  }
-
-  .header-badge {
-    font-size: 0.75rem !important;
-    padding: 0.375rem 0.875rem !important;
-  }
-
-  .header-summary-card {
-    padding: 1.25rem !important;
-  }
-
-  .amount-value {
-    font-size: 1.5rem !important;
+    border-top: 1px solid #e5e7eb;
   }
 }
 
@@ -255,9 +216,8 @@
 <div class="min-h-screen flex flex-col">
   <div class="flex-grow p-3 md:p-6 lg:p-8">
     <div class="max-w-7xl mx-auto">
-      <div id="receipt-export">
       <!-- Back Button -->
-      <div style="margin-bottom: 1rem;" class="no-print" data-export-hide="true">
+      <div style="margin-bottom: 1rem;" class="no-print">
         <a href="{% url 'loans:my_loans' %}" class="back-btn" style="display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; background: linear-gradient(to bottom right, rgba(255,255,255,0.95), rgba(255,255,255,0.9), rgba(255,255,255,0.85)); backdrop-filter: blur(8px); border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid rgba(255, 255, 255, 0.3); color: #6366f1; transition: all 0.3s; text-decoration: none;" title="Go Back to My Loans">
           <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"/>
@@ -270,7 +230,7 @@
         <div style="border-radius: 0.75rem; overflow: hidden; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid #e5e7eb;">
           <div class="header-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0;">
             <!-- Left: Hero -->
-            <div class="header-left" style="background: linear-gradient(135deg, #6366f1 0%, #3b82f6 50%, #06b6d4 100%); color: white; padding: 1.5rem 2rem;">
+            <div style="background: linear-gradient(135deg, #6366f1 0%, #3b82f6 50%, #06b6d4 100%); color: white; padding: 1.5rem 2rem;">
               <div style="display: flex; align-items: start; gap: 1rem;">
                 <div style="flex-shrink: 0; background: rgba(255,255,255,0.15); border-radius: 0.5rem; padding: 0.625rem;">
                   <svg width="24" height="24" viewBox="0 0 20 20" fill="currentColor">
@@ -283,19 +243,19 @@
                     Your payment has been successfully processed. Download this receipt for your records.
                   </p>
                   <div style="margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
-                    <span class="header-badge" style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.15); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.375rem 0.875rem; border-radius: 9999px; backdrop-filter: blur(4px);">
+                    <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.15); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.375rem 0.875rem; border-radius: 9999px; backdrop-filter: blur(4px);">
                       <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.375rem;">
                         <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/>
                       </svg>
                       Secure Payment
                     </span>
-                    <span class="header-badge" style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.15); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.375rem 0.875rem; border-radius: 9999px; backdrop-filter: blur(4px);">
+                    <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.15); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.375rem 0.875rem; border-radius: 9999px; backdrop-filter: blur(4px);">
                       <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.375rem;">
                         <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                       </svg>
                       Verified
                     </span>
-                    <span class="header-badge" style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.15); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.375rem 0.875rem; border-radius: 9999px; backdrop-filter: blur(4px);">
+                    <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.15); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.375rem 0.875rem; border-radius: 9999px; backdrop-filter: blur(4px);">
                       <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.375rem;">
                         <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/>
                       </svg>
@@ -308,11 +268,11 @@
 
             <!-- Right: Quick Summary Card -->
             <div class="header-right" style="padding: 1.5rem 2rem; display: flex; flex-direction: column; justify-content: center; background: #fafafa;">
-              <div class="header-summary-card" style="background: white; border-radius: 0.75rem; border: 1px solid #e5e7eb; padding: 1.25rem; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);">
+              <div style="background: white; border-radius: 0.75rem; border: 1px solid #e5e7eb; padding: 1.25rem; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);">
                 <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
                   <div>
                     <p style="font-size: 0.75rem; color: #6b7280; margin: 0 0 0.25rem 0; text-transform: uppercase; letter-spacing: 0.05em;">Amount Paid</p>
-                    <p class="amount-value" style="font-size: 1.5rem; font-weight: 700; color: #111827; margin: 0;">MWK {{ payment.amount|floatformat:0|default:"0" }}</p>
+                    <p style="font-size: 1.5rem; font-weight: 700; color: #111827; margin: 0;">MWK {{ payment.amount|floatformat:0|default:"0" }}</p>
                   </div>
                   <div style="text-align: right;">
                     <p style="font-size: 0.75rem; color: #6b7280; margin: 0 0 0.375rem 0; text-transform: uppercase; letter-spacing: 0.05em;">Status</p>
@@ -516,7 +476,7 @@
         </div>
 
         <!-- Download Button Section -->
-        <div class="no-print" style="display: flex; justify-content: center; padding: 1.5rem 2rem; border-top: 1px solid #e5e7eb; background: #fafafa;" data-export-hide="true">
+        <div class="no-print" style="display: flex; justify-content: center; padding: 1.5rem 2rem; border-top: 1px solid #e5e7eb; background: #fafafa;">
           <button id="download-btn" class="download-btn" style="display: inline-flex; align-items: center; padding: 0.875rem 2rem; background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white; border-radius: 0.625rem; font-weight: 600; font-size: 0.9375rem; border: none; cursor: pointer; box-shadow: 0 4px 14px -2px rgba(99, 102, 241, 0.4); transition: all 0.3s ease;">
             <svg id="download-icon" width="18" height="18" viewBox="0 0 20 20" fill="currentColor" style="margin-right: 0.625rem;">
               <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
@@ -524,7 +484,6 @@
             <span id="download-text">Download Receipt as PDF</span>
           </button>
         </div>
-      </div>
       </div>
     </div>
   </div>
@@ -603,7 +562,6 @@ document.addEventListener('DOMContentLoaded', function() {
     downloadIcon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="animate-spin"><path d="M12 2v4m0 12v4m-8-10h4m12 0h4m-5.66-5.66l-2.83 2.83m-5.02 5.02l-2.83 2.83m11.31 0l-2.83-2.83m-5.02-5.02l-2.83-2.83"/></svg>';
 
     const receiptContent = document.getElementById('receipt-content');
-    const exportContent = document.getElementById('receipt-export') || receiptContent;
 
     // Helper function to create safe clone with computed styles
     const createSafeClone = (source) => {
@@ -639,10 +597,7 @@ document.addEventListener('DOMContentLoaded', function() {
                        .replace(/color\([^)]+\)/gi, replaceWith(prop));
             }
 
-            // Do NOT inline `!important` priorities from responsive CSS.
-            // If we inline `important`, the clone becomes locked to mobile styles and
-            // export-time desktop overrides cannot correct the layout.
-            try { dst.style.setProperty(prop, val); } catch (e) { /* ignore */ }
+            try { dst.style.setProperty(prop, val, pr); } catch (e) { /* ignore */ }
           }
         } catch (e) { /* ignore */ }
       };
@@ -668,26 +623,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
       }
 
-      // Render inside a fixed A4-width wrapper so the captured canvas is predictable and centered.
-      // (html2canvas + jsPDF can otherwise introduce horizontal drift depending on scroll/layout.)
       const wrapper = document.createElement('div');
-      wrapper.style.cssText = [
-        'position: fixed',
-        'left: 0',
-        'top: 0',
-        'transform: translateX(-200vw)',
-        'pointer-events: none',
-        'background: white',
-        'width: 794px',
-        'padding: 0',
-        'margin: 0',
-        'box-sizing: border-box',
-        'display: flex',
-        'justify-content: center',
-        'align-items: flex-start',
-        'overflow: visible',
-        'visibility: visible'
-      ].join('; ') + ';';
+      wrapper.style.cssText = 'position: fixed; left: -9999px; top: 0; opacity: 0; pointer-events: none; background: white;';
       wrapper.appendChild(clone);
       document.body.appendChild(wrapper);
       return { wrapper, clone };
@@ -696,42 +633,12 @@ document.addEventListener('DOMContentLoaded', function() {
     try {
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      const { wrapper: pdfWrapper, clone: pdfClone } = createSafeClone(exportContent);
+      const { wrapper: pdfWrapper, clone: pdfClone } = createSafeClone(receiptContent);
       await new Promise(resolve => setTimeout(resolve, 150));
 
       // Apply desktop-forcing styles to ensure consistent layout
       const desktopStyle = document.createElement('style');
       desktopStyle.textContent = `
-        /* Export-only adjustments to match PC view */
-        [data-export-hide="true"] {
-          display: none !important;
-        }
-
-        #receipt-export {
-          width: 760px !important;
-          max-width: 760px !important;
-          margin: 0 !important;
-          box-sizing: border-box !important;
-        }
-
-        .header-left,
-        .header-right {
-          padding: 1.5rem 2rem !important;
-        }
-
-        .header-badge {
-          font-size: 0.75rem !important;
-          padding: 0.375rem 0.875rem !important;
-        }
-
-        .header-summary-card {
-          padding: 1.25rem !important;
-        }
-
-        .amount-value {
-          font-size: 1.5rem !important;
-        }
-
         /* Force desktop layout regardless of device - override all responsive styles */
         @media (max-width: 768px), (max-width: 576px), (max-width: 480px) {
           .header-grid {
@@ -760,9 +667,9 @@ document.addEventListener('DOMContentLoaded', function() {
           color-adjust: exact !important;
           print-color-adjust: exact !important;
           position: relative !important;
-          width: 760px !important;
-          max-width: 760px !important;
-          margin: 0 !important;
+          width: 100% !important;
+          max-width: 800px !important; /* Force desktop width */
+          margin: 0 auto !important;
           padding: 2rem !important;
           box-shadow: none !important;
           border: none !important;
@@ -790,30 +697,21 @@ document.addEventListener('DOMContentLoaded', function() {
           border: 1px solid #e5e7eb !important;
           color: #111827 !important;
         }
-
-        /* Include watermark in exported PDF */
-        .watermark {
-          display: block !important;
-          opacity: 0.06 !important;
-          background-repeat: repeat !important;
-          background-size: 150px 150px !important;
-        }
       `;
       pdfClone.appendChild(desktopStyle);
 
-      // Capture the wrapper (fixed A4 width) so the receipt is centered in the canvas.
-      const canvas = await html2canvas(pdfWrapper, {
+      const canvas = await html2canvas(pdfClone, {
         backgroundColor: '#ffffff',
-        scale: 2,
+        scale: 2, // Reduced scale for better fit
         useCORS: true,
-        allowTaint: true,
+        allowTaint: false,
         logging: false,
+        width: pdfClone.offsetWidth,
+        height: pdfClone.offsetHeight,
         scrollX: 0,
         scrollY: 0,
-        width: pdfWrapper.scrollWidth,
-        height: pdfWrapper.scrollHeight,
-        windowHeight: pdfWrapper.scrollHeight,
-        windowWidth: pdfWrapper.scrollWidth
+        foreignObjectRendering: false,
+        imageTimeout: 15000
       });
 
       try { pdfWrapper.remove(); } catch {}
@@ -826,25 +724,34 @@ document.addEventListener('DOMContentLoaded', function() {
         compress: true
       });
 
-      const canvasWidth = canvas.width;
-      const canvasHeight = canvas.height;
+      const pageWidth = 210; // A4 width in mm
+      const pageHeight = 297; // A4 height in mm
+      const margin = 5; // Reduced margin for more space
 
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 10;
-      const maxWidth = pageWidth - (margin * 2);
-      const maxHeight = pageHeight - (margin * 2);
+      // Calculate scaling to fit entire content on one page
+      const imgAspectRatio = canvas.width / canvas.height;
+      const availableWidth = pageWidth - (margin * 2);
+      const availableHeight = pageHeight - (margin * 2);
 
-      let imgWidth = maxWidth;
-      let imgHeight = (canvasHeight * imgWidth) / canvasWidth;
+      let imgWidth = availableWidth;
+      let imgHeight = availableWidth / imgAspectRatio;
 
-      if (imgHeight > maxHeight) {
-        imgHeight = maxHeight;
-        imgWidth = (canvasWidth * imgHeight) / canvasHeight;
+      // If height exceeds available space, scale down proportionally
+      if (imgHeight > availableHeight) {
+        imgHeight = availableHeight;
+        imgWidth = availableHeight * imgAspectRatio;
+
+        // If width now exceeds available space, scale down further
+        if (imgWidth > availableWidth) {
+          const scaleFactor = availableWidth / imgWidth;
+          imgWidth *= scaleFactor;
+          imgHeight *= scaleFactor;
+        }
       }
 
+      // Center the image on the page
       const xOffset = (pageWidth - imgWidth) / 2;
-      const yOffset = margin;
+      const yOffset = (pageHeight - imgHeight) / 2;
 
       pdf.addImage(
         canvas.toDataURL('image/png', 1.0),
@@ -875,42 +782,12 @@ document.addEventListener('DOMContentLoaded', function() {
       try {
         showToast('PDF generation failed, trying PNG format...', 'warning');
         
-        const { wrapper: pngWrapper, clone: pngClone } = createSafeClone(exportContent);
+        const { wrapper: pngWrapper, clone: pngClone } = createSafeClone(receiptContent);
         await new Promise(resolve => setTimeout(resolve, 100));
 
         // Apply desktop-forcing styles to PNG clone as well
         const pngDesktopStyle = document.createElement('style');
         pngDesktopStyle.textContent = `
-          /* Export-only adjustments to match PC view */
-          [data-export-hide="true"] {
-            display: none !important;
-          }
-
-          #receipt-export {
-            width: 760px !important;
-            max-width: 760px !important;
-            margin: 0 !important;
-            box-sizing: border-box !important;
-          }
-
-          .header-left,
-          .header-right {
-            padding: 1.5rem 2rem !important;
-          }
-
-          .header-badge {
-            font-size: 0.75rem !important;
-            padding: 0.375rem 0.875rem !important;
-          }
-
-          .header-summary-card {
-            padding: 1.25rem !important;
-          }
-
-          .amount-value {
-            font-size: 1.5rem !important;
-          }
-
           /* Force desktop layout regardless of device - override all responsive styles */
           @media (max-width: 768px), (max-width: 576px), (max-width: 480px) {
             .header-grid {
@@ -939,9 +816,9 @@ document.addEventListener('DOMContentLoaded', function() {
             color-adjust: exact !important;
             print-color-adjust: exact !important;
             position: relative !important;
-            width: 760px !important;
-            max-width: 760px !important;
-            margin: 0 !important;
+            width: 100% !important;
+            max-width: 800px !important; /* Force desktop width */
+            margin: 0 auto !important;
             padding: 2rem !important;
             box-shadow: none !important;
             border: none !important;
@@ -969,29 +846,13 @@ document.addEventListener('DOMContentLoaded', function() {
             border: 1px solid #e5e7eb !important;
             color: #111827 !important;
           }
-
-          /* Include watermark in exported PNG */
-          .watermark {
-            display: block !important;
-            opacity: 0.06 !important;
-            background-repeat: repeat !important;
-            background-size: 150px 150px !important;
-          }
         `;
         pngClone.appendChild(pngDesktopStyle);
 
-        const canvas = await html2canvas(pngWrapper, {
+        const canvas = await html2canvas(pngClone, {
           backgroundColor: '#ffffff',
-          scale: 2,
-          useCORS: true,
-          allowTaint: true,
-          logging: false,
-          scrollX: 0,
-          scrollY: 0,
-          width: pngWrapper.scrollWidth,
-          height: pngWrapper.scrollHeight,
-          windowHeight: pngWrapper.scrollHeight,
-          windowWidth: pngWrapper.scrollWidth
+          scale: 3,
+          useCORS: true
         });
 
         try { pngWrapper.remove(); } catch {}
