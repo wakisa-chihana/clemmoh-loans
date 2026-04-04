@@ -186,20 +186,7 @@
 
 /* Force the same (desktop) layout on mobile as on PC */
 @media (max-width: 768px) {
-  /* Match desktop outer spacing (Tailwind uses p-3 on mobile by default) */
-  .flex-grow.p-3 {
-    padding: 0.75rem !important;
-  }
-
-  /* Full-width layout on mobile */
-  .max-w-7xl {
-    max-width: 100% !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  /* Keep the same grid structure as desktop */
+  /* Keep the same grid structure as desktop (no stacking/reflow). */
   div[style*="grid-template-columns: repeat(auto-fit"] {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 1.5rem !important;
@@ -217,33 +204,33 @@
     gap: 1rem !important;
   }
 
-  /* Header mobile readability (keep same structure as desktop) */
+  /* Keep header sizing/padding identical to desktop. */
   .header-left,
   .header-right {
-    padding: 1rem 1rem !important;
+    padding: 1.5rem 2rem !important;
   }
 
   header h1 {
-    font-size: 1.25rem !important;
-    line-height: 1.25 !important;
+    font-size: 1.75rem !important;
+    line-height: 1.2 !important;
   }
 
   header p {
-    font-size: 0.8rem !important;
-    line-height: 1.4 !important;
+    font-size: 0.875rem !important;
+    line-height: 1.5 !important;
   }
 
   .header-badge {
-    font-size: 0.7rem !important;
-    padding: 0.3rem 0.7rem !important;
+    font-size: 0.75rem !important;
+    padding: 0.375rem 0.875rem !important;
   }
 
   .header-summary-card {
-    padding: 1rem !important;
+    padding: 1.25rem !important;
   }
 
   .amount-value {
-    font-size: 1.25rem !important;
+    font-size: 1.5rem !important;
   }
 }
 
