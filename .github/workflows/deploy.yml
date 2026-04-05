@@ -40,7 +40,7 @@ jobs:
           python manage.py migrate
       - name: Setup penalty schedule (optional in test)
         run: |
-          python manage.py setup_penalty_schedule --hour 1 --minute 0 || true
+          python manage.py setup_penalty_schedule --interval 20 || true
       - name: Run tests
         run: |
           python manage.py test
@@ -70,7 +70,7 @@ jobs:
           docker compose -f docker-compose.yml ps
 
           # Setup penalty schedule (non-blocking - if it hangs, ignore)
-          timeout 10 docker compose -f docker-compose.yml exec -T web python manage.py setup_penalty_schedule --hour 1 --minute 0 || true
+          timeout 10 docker compose -f docker-compose.yml exec -T web python manage.py setup_penalty_schedule --interval 20 || true
 
           # Copy static files
           docker cp clemmoh_loans_app:/app/staticfiles/. /home/wakisa/staticfiles/ || true
