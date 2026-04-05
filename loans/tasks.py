@@ -99,13 +99,13 @@ def apply_daily_penalties_celery(self):
         if task_audit:
             try:
                 task_audit.mark_completed(
-                    status='completed',
                     result_summary={
                         'penalties_applied': penalties_count,
                         'reschedulings_triggered': reschedulings_count,
                         'execution_time_ms': execution_time_ms,
                         'success_rate': float(success_rate),
-                    }
+                    },
+                    execution_time_ms=execution_time_ms
                 )
             except Exception as audit_error:
                 logger.error(f"Failed to update task audit: {audit_error}")
@@ -150,8 +150,8 @@ def apply_daily_penalties_celery(self):
         if task_audit:
             try:
                 task_audit.mark_failed(
-                    error_message='Soft timeout - processing took too long',
-                    error_type='SoftTimeLimitExceeded'
+                    error_details='Soft timeout - processing took too long (SoftTimeLimitExceeded)',
+                    execution_time_ms=execution_time_ms
                 )
             except Exception:
                 pass
@@ -190,8 +190,8 @@ def apply_daily_penalties_celery(self):
         if task_audit:
             try:
                 task_audit.mark_failed(
-                    error_message=error_message[:500],  # Truncate long errors
-                    error_type=error_type
+                    error_details=f'{error_type}: {error_message[:400]}',
+                    execution_time_ms=execution_time_ms
                 )
             except Exception:
                 pass
