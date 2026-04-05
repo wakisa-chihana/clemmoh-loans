@@ -57,24 +57,23 @@ jobs:
 
       - name: Deploy container
         run: |
-          # Stop and remove old containers
-          docker stop clemmoh_loans_app clemmoh_loans_celery_worker clemmoh_loans_celery_beat clemmoh_loans_nginx clemmoh_loans_redis || true
-          docker rm clemmoh_loans_app clemmoh_loans_celery_worker clemmoh_loans_celery_beat clemmoh_loans_nginx clemmoh_loans_redis || true
+          # Clean up old docker-compose deployment
+          docker compose -f docker-compose.yml down || true
+          
+          # Wait for port 80 to be released
+          sleep 5
 
           # Run new containers with docker compose
           docker compose -f docker-compose.yml up -d
 
           # Wait for services to be ready
-          sleep 15
+          sleep 20
 
           # Verify penalty schedule is configured
           docker compose exec -T web python manage.py setup_penalty_schedule --hour 1 --minute 0
 
-          # Copy fresh static files to Nginx
+          # Copy fresh static files
           docker cp clemmoh_loans_app:/app/staticfiles/. /home/wakisa/staticfiles/ || true
-
-          # Restart Nginx
-          sudo systemctl restart nginx || true
 
           # Clean up old images
           docker image prune -f
