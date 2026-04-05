@@ -590,6 +590,17 @@ class PayChanguService:
                 logger.info(f"✅ Loan {loan.id} marked as PAID (Fully cleared)")
                 logger.info(f"   Total paid: MWK {total_paid:,.2f} / MWK {total_to_repay:,.2f} (100%)")
                 
+                # Award the loan commission
+                from loans.services.commission_service import CommissionService
+                try:
+                    commission_awarded = CommissionService.award_commission_on_repayment(loan)
+                    if commission_awarded:
+                        logger.info(f"✓ Commission awarded for Loan #{loan.id}")
+                    else:
+                        logger.warning(f"⚠ No commission to award for Loan #{loan.id}")
+                except Exception as commission_error:
+                    logger.error(f"✗ Error awarding commission for loan {loan.id}: {commission_error}")
+                
                 # Create notification for loan completion
                 Notification.objects.create(
                     user=loan.user,

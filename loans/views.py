@@ -1539,6 +1539,16 @@ def api_admin_loan_action(request, loan_id):
 					# Fail the approval if schedule generation fails
 					raise Exception(f"Failed to generate repayment schedule for loan {loan.id}")
 
+				# Create commission on approval
+				from loans.services.commission_service import CommissionService
+				try:
+					commission = CommissionService.create_commission_on_approval(loan)
+					if not commission:
+						print(f"Warning: Failed to create commission for loan {loan.id}")
+				except Exception as commission_error:
+					# Log commission failure but don't fail the approval
+					print(f"Warning: Error creating commission for loan {loan.id}: {commission_error}")
+
 				# Log the action
 				log_activity(
 					user=user,

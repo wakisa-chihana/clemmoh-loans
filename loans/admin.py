@@ -298,6 +298,7 @@ class LoanAdmin(admin.ModelAdmin):
     @admin.action(description='Approve selected loans')
     def approve_loans(self, request, queryset):
         from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
+        from loans.services.commission_service import CommissionService
         from notifications.models import Notification
         
         approved_count = 0
@@ -318,6 +319,14 @@ class LoanAdmin(admin.ModelAdmin):
                 # If schedule generation fails, still count as approved but log the issue
                 approved_count += 1
                 print(f"Warning: Failed to generate schedule for loan {loan.id}")
+            
+            # Create commission on approval
+            try:
+                commission = CommissionService.create_commission_on_approval(loan)
+                if not commission:
+                    print(f"Warning: Failed to create commission for loan {loan.id}")
+            except Exception as commission_error:
+                print(f"Warning: Error creating commission for loan {loan.id}: {commission_error}")
             
             # Send notification to user
             Notification.objects.create(
