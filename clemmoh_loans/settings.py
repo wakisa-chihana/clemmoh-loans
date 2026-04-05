@@ -396,8 +396,8 @@ CSP_MEDIA_SRC = ("'self'", "https:")
 
 
 # ---
-# CELERY (Background Task Processing)
-# Configured for reliable task execution with monitoring
+# CELERY (Background  Task Processing)
+# Configured for reliable task execution with monitoring yeah
 # ---
 
 CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/0')
