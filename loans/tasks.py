@@ -253,66 +253,6 @@ def apply_daily_penalties_task():
     logger.warning("Using legacy background_task - migrate to Celery")
     return apply_daily_penalties_celery.apply_async()
 
-            result_summary={
-                'penalties_applied': penalties_count,
-                'reschedulings_triggered': reschedulings_count,
-                'success_rate': success_rate,
-                'total_loans_checked': analysis['total_loans_checked'],
-                'processing_errors_count': len(processing_errors)
-            },
-            execution_time_ms=execution_time
-        )
-
-        # Log results
-        log_activity(
-            action='automated_penalty_completed',
-            description=f'Automated penalty run completed: {penalties_count} penalties, {reschedulings_count} reschedulings, {success_rate:.1f}% success',
-            metadata={
-                'scheduler': 'django_background',
-                'penalties_applied': penalties_count,
-                'reschedulings_triggered': reschedulings_count,
-                'success_rate': success_rate,
-                'processing_errors': len(processing_errors),
-                'process_id': result.get('process_id'),
-                'total_loans_checked': analysis['total_loans_checked'],
-                'task_audit_id': task_audit.id
-            }
-        )
-
-        logger.info(f"Penalty application task completed: {penalties_count} penalties, {reschedulings_count} reschedulings")
-
-        return {
-            'success': True,
-            'penalties_applied': penalties_count,
-            'reschedulings_triggered': reschedulings_count,
-            'success_rate': success_rate,
-            'total_loans_checked': analysis['total_loans_checked']
-        }
-
-    except Exception as exc:
-        execution_time = int((time.time() - start_time) * 1000)
-        task_audit.mark_failed(
-            error_details=str(exc),
-            execution_time_ms=execution_time
-        )
-        
-        logger.error(f"Penalty application task failed: {str(exc)}")
-
-        # Log the failure
-        log_activity(
-            action='automated_penalty_error',
-            description=f'Automated penalty processing failed: {str(exc)}',
-            metadata={
-                'scheduler': 'django_background',
-                'error': str(exc),
-                'error_type': type(exc).__name__,
-                'task_audit_id': task_audit.id
-            }
-        )
-
-        # Re-raise the exception
-        raise exc
-
 
 @background
 def apply_manual_penalties_task(loan_ids=None, processing_date=None, apply_penalties=True,
