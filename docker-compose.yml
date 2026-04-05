@@ -66,6 +66,7 @@ services:
       celery -A clemmoh_loans worker
       --loglevel=info
       --concurrency=1
+      -Q celery,loans
       --max-tasks-per-child=1000
       --time-limit=1800
       --soft-time-limit=1500
