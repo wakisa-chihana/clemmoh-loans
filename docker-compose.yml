@@ -6,8 +6,6 @@ services:
     image: redis:7-alpine
     container_name: clemmoh_loans_redis
     restart: always
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes
@@ -21,11 +19,11 @@ services:
   # Django Web App - Main application server
   # ============================================================
   web:
-    image: clemmohloans:latest
+    image: wakisachihana/clemmohloans:latest
     container_name: clemmoh_loans_app
     restart: always
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
       - /home/wakisa/env_files/.env
     environment:
@@ -42,14 +40,13 @@ services:
     command: >
       sh -c "python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
-             python manage.py setup_penalty_schedule --interval 20 &&
-             gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 2"
+             gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 120"
 
   # ============================================================
-  # Celery Worker - Processes background tasks & penalties
+  # Celery Worker - Processes background tasks
   # ============================================================
   celery_worker:
-    image: clemmohloans:latest
+    image: wakisachihana/clemmohloans:latest
     container_name: clemmoh_loans_celery_worker
     restart: always
     env_file:
@@ -57,6 +54,8 @@ services:
     environment:
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media
@@ -66,16 +65,16 @@ services:
     command: >
       celery -A clemmoh_loans worker
       --loglevel=info
-      --concurrency=2
+      --concurrency=1
       --max-tasks-per-child=1000
       --time-limit=1800
       --soft-time-limit=1500
 
   # ============================================================
-  # Celery Beat - Schedules daily penalty tasks
+  # Celery Beat - Schedules periodic tasks
   # ============================================================
   celery_beat:
-    image: clemmohloans:latest
+    image: wakisachihana/clemmohloans:latest
     container_name: clemmoh_loans_celery_beat
     restart: always
     env_file:
@@ -83,6 +82,8 @@ services:
     environment:
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media
