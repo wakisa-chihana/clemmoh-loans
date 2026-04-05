@@ -246,18 +246,34 @@ class BackgroundTasksAudit(models.Model):
         """Mark the task as completed"""
         self.status = 'completed'
         self.completed_at = timezone.now()
+        
+        # Build update_fields dynamically to only include changed fields
+        update_fields = ['status', 'completed_at']
+        
         if result_summary:
             self.result_summary = result_summary
+            update_fields.append('result_summary')
+        
         if execution_time_ms:
             self.execution_time_ms = execution_time_ms
-        self.save(update_fields=['status', 'completed_at', 'result_summary', 'execution_time_ms'])
+            update_fields.append('execution_time_ms')
+        
+        self.save(update_fields=update_fields)
 
     def mark_failed(self, error_details=None, execution_time_ms=None):
         """Mark the task as failed"""
         self.status = 'failed'
         self.completed_at = timezone.now()
+        
+        # Build update_fields dynamically to only include changed fields
+        update_fields = ['status', 'completed_at']
+        
         if error_details:
             self.error_details = error_details
+            update_fields.append('error_details')
+        
         if execution_time_ms:
             self.execution_time_ms = execution_time_ms
-        self.save(update_fields=['status', 'completed_at', 'error_details', 'execution_time_ms'])
+            update_fields.append('execution_time_ms')
+        
+        self.save(update_fields=update_fields)
