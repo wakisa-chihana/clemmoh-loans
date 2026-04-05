@@ -72,14 +72,14 @@ jobs:
           docker stop clemmoh_loans_app clemmoh_loans_celery_worker clemmoh_loans_celery_beat || true
           docker rm clemmoh_loans_app clemmoh_loans_celery_worker clemmoh_loans_celery_beat || true
 
-          # Run new containers with docker-compose
-          docker-compose -f docker-compose.yml up -d
+          # Run new containers with docker compose
+          docker compose -f docker-compose.yml up -d
 
           # Wait for services to be ready
           sleep 15
 
           # Verify penalty schedule is configured
-          docker-compose exec -T web python manage.py setup_penalty_schedule --hour 1 --minute 0
+          docker compose exec -T web python manage.py setup_penalty_schedule --hour 1 --minute 0
 
           # Copy fresh static files to Nginx
           docker cp clemmoh_loans_app:/app/staticfiles/. /home/wakisa/staticfiles/
