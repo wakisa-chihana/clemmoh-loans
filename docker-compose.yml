@@ -94,21 +94,6 @@ services:
       --loglevel=info
       --scheduler django_celery_beat.schedulers:DatabaseScheduler
 
-  # ============================================================
-  # Nginx - Reverse proxy / web server
-  # ============================================================
-  nginx:
-    image: nginx:alpine
-    container_name: clemmoh_loans_nginx
-    restart: always
-    ports:
-      - "80:80"
-    depends_on:
-      - web
-    volumes:
-      - static_volume:/app/staticfiles
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-
 volumes:
   static_volume:
   media_volume:
