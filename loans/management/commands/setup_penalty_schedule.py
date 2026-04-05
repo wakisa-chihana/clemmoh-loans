@@ -70,7 +70,7 @@ class Command(BaseCommand):
                 'crontab': crontab,
                 'enabled': True,
                 'description': task_description,
-                'expires': 3600,  # Task expires after 1 hour
+                'expire_seconds': 3600,  # Task expires after 1 hour
                 'one_off': False,  # Repeats indefinitely
             }
         )
