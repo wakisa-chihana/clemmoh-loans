@@ -21,10 +21,30 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import JsonResponse
 from payments import views as payments_views
 from loans.admin import penalty_scheduler_api, penalty_logs_api
 
+
+def health_check(request):
+    """Health check endpoint for deployment verification"""
+    from django.db import connection
+    try:
+        # Check database connectivity
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        return JsonResponse({
+            'status': 'healthy',
+            'timestamp': __import__('datetime').datetime.now().isoformat()
+        })
+    except Exception as e:
+        return JsonResponse({
+            'status': 'unhealthy',
+            'error': str(e)
+        }, status=503)
+
 urlpatterns = [
+    path('health/', health_check),
     path('admin/penalty-processing/', include('loans.admin_urls')),
     path('admin/', admin.site.urls),
     path('', include('users.urls')),

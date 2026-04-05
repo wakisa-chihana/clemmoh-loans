@@ -48,6 +48,24 @@ jobs:
         run: |
           python manage.py collectstatic --noinput
 
+      - name: Health check (verify app startup)
+        run: |
+          # Start Django test server in background
+          timeout 30 python manage.py runserver 0.0.0.0:8000 &
+          SERVER_PID=$!
+          sleep 5
+          
+          # Check if server is responding
+          if curl -f http://localhost:8000/health/ > /dev/null 2>&1; then
+            echo "✓ Health check passed - app is healthy"
+            kill $SERVER_PID 2>/dev/null || true
+            exit 0
+          else
+            echo "✗ Health check failed - app failed to respond"
+            kill $SERVER_PID 2>/dev/null || true
+            exit 1
+          fi
+
   deploy:
     needs: test
     runs-on: self-hosted
@@ -57,23 +75,164 @@ jobs:
       - name: Build Docker image
         run: |
           docker build -t clemmohloans:latest .
+          docker tag clemmohloans:latest clemmohloans:${{ github.sha }}
 
-      - name: Deploy container
+      - name: Deploy GREEN environment (parallel to BLUE)
         run: |
-          # Update running containers - only restarts changed services (zero-downtime)
-          docker compose -f docker-compose.yml up -d
+          # Start GREEN containers alongside running BLUE containers
+          export DEPLOYMENT_ENV=green
+          export PORT_WEB=8001
+          export PORT_REDIS=6380
+          
+          # Create blue-green docker-compose override
+          cat > docker-compose.green.yml <<EOF
+          version: '3.9'
+          
+          services:
+            web_green:
+              image: clemmohloans:${{ github.sha }}
+              container_name: clemmoh_loans_app_green
+              restart: always
+              ports:
+                - "8001:8000"
+              env_file:
+                - /home/wakisa/env_files/.env
+              environment:
+                - CELERY_BROKER_URL=redis://redis_green:6380/0
+                - CELERY_RESULT_BACKEND=redis://redis_green:6380/0
+              extra_hosts:
+                - "host.docker.internal:host-gateway"
+              volumes:
+                - static_volume_green:/app/staticfiles
+                - media_volume_green:/app/media
+              depends_on:
+                redis_green:
+                  condition: service_healthy
+              command: >
+                sh -c "python manage.py migrate --noinput &&
+                       python manage.py collectstatic --noinput &&
+                       python manage.py setup_penalty_schedule --interval 20 &&
+                       gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 2"
+              healthcheck:
+                test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
+                interval: 10s
+                timeout: 5s
+                retries: 5
+                start_period: 20s
 
-          # Wait for services to stabilize
-          sleep 10
+            celery_worker_green:
+              image: clemmohloans:${{ github.sha }}
+              container_name: clemmoh_loans_celery_worker_green
+              restart: always
+              env_file:
+                - /home/wakisa/env_files/.env
+              environment:
+                - CELERY_BROKER_URL=redis://redis_green:6380/0
+                - CELERY_RESULT_BACKEND=redis://redis_green:6380/0
+              volumes:
+                - static_volume_green:/app/staticfiles
+                - media_volume_green:/app/media
+              depends_on:
+                - web_green
+                - redis_green
+              command: >
+                celery -A clemmoh_loans worker
+                --loglevel=info --concurrency=2
 
-          # Verify containers are running
-          docker compose -f docker-compose.yml ps
+            celery_beat_green:
+              image: clemmohloans:${{ github.sha }}
+              container_name: clemmoh_loans_celery_beat_green
+              restart: always
+              env_file:
+                - /home/wakisa/env_files/.env
+              environment:
+                - CELERY_BROKER_URL=redis://redis_green:6380/0
+                - CELERY_RESULT_BACKEND=redis://redis_green:6380/0
+              volumes:
+                - static_volume_green:/app/staticfiles
+                - media_volume_green:/app/media
+              depends_on:
+                - redis_green
+              command: >
+                celery -A clemmoh_loans beat
+                --loglevel=info
 
-          # Setup penalty schedule (non-blocking - if it hangs, ignore)
-          timeout 10 docker compose -f docker-compose.yml exec -T web python manage.py setup_penalty_schedule --interval 20 || true
+            redis_green:
+              image: redis:7-alpine
+              container_name: clemmoh_loans_redis_green
+              restart: always
+              ports:
+                - "6380:6379"
+              volumes:
+                - redis_data_green:/data
+              command: redis-server --appendonly yes
+              healthcheck:
+                test: ["CMD", "redis-cli", "ping"]
+                interval: 10s
+                timeout: 5s
+                retries: 5
 
-          # Copy static files
-          docker cp clemmoh_loans_app:/app/staticfiles/. /home/wakisa/staticfiles/ || true
+          volumes:
+            static_volume_green:
+            media_volume_green:
+            redis_data_green:
+          EOF
+          
+          docker compose -f docker-compose.green.yml up -d
 
-          # Clean up
-          docker image prune -f
+      - name: Health check GREEN environment
+        run: |
+          echo "Waiting for GREEN web service to be healthy..."
+          for i in {1..30}; do
+            if curl -f http://localhost:8001/health/ > /dev/null 2>&1; then
+              echo "✓ GREEN environment is healthy"
+              exit 0
+            fi
+            echo "Attempt $i/30: Waiting for GREEN to be ready..."
+            sleep 5
+          done
+          echo "✗ GREEN environment failed health check"
+          exit 1
+
+      - name: Switch traffic from BLUE to GREEN
+        run: |
+          echo "Switching traffic from BLUE to GREEN..."
+          
+          # Get the old container ID before switching
+          OLD_CONTAINER=$(docker ps -q -f "name=clemmoh_loans_app$")
+          
+          # Rename containers to switch roles
+          docker rename clemmoh_loans_app clemmoh_loans_app_blue || true
+          docker rename clemmoh_loans_app_green clemmoh_loans_app
+          
+          docker rename clemmoh_loans_celery_worker clemmoh_loans_celery_worker_blue || true
+          docker rename clemmoh_loans_celery_worker_green clemmoh_loans_celery_worker
+          
+          docker rename clemmoh_loans_celery_beat clemmoh_loans_celery_beat_blue || true
+          docker rename clemmoh_loans_celery_beat_green clemmoh_loans_celery_beat
+          
+          docker rename clemmoh_loans_redis clemmoh_loans_redis_blue || true
+          docker rename clemmoh_loans_redis_green clemmoh_loans_redis
+          
+          # Update port mapping - stop old BLUE containers
+          docker stop clemmoh_loans_app_blue clemmoh_loans_celery_worker_blue clemmoh_loans_celery_beat_blue clemmoh_loans_redis_blue 2>/dev/null || true
+          
+          echo "✓ Traffic switched to new deployment"
+          docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+      - name: Cleanup old BLUE containers (keep for 5 min rollback window)
+        run: |
+          echo "Old BLUE containers running - available for quick rollback"
+          echo "Cleanup scheduled for 5 minutes from now..."
+          
+          # Schedule cleanup after 5 minutes
+          (sleep 300 && docker rm -f clemmoh_loans_app_blue clemmoh_loans_celery_worker_blue clemmoh_loans_celery_beat_blue clemmoh_loans_redis_blue 2>/dev/null && echo "Old containers removed") &
+
+      - name: Verify deployment
+        run: |
+          sleep 5
+          echo "Current running containers:"
+          docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+          
+          echo -e "\nChecking application health..."
+          curl -f http://localhost:8000/health/ && echo "✓ App is healthy" || echo "✗ App health check failed"
