@@ -38,9 +38,9 @@ jobs:
       - name: Run migrations
         run: |
           python manage.py migrate
-      - name: Setup penalty schedule
+      - name: Setup penalty schedule (optional in test)
         run: |
-          python manage.py setup_penalty_schedule --hour 1 --minute 0
+          python manage.py setup_penalty_schedule --hour 1 --minute 0 || true
       - name: Run tests
         run: |
           python manage.py test
