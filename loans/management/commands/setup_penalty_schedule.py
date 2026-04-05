@@ -8,7 +8,6 @@ Usage:
 
 from django.core.management.base import BaseCommand, CommandError
 from django_celery_beat.models import PeriodicTask, CrontabSchedule
-from django.utils import timezone
 
 
 class Command(BaseCommand):
@@ -73,7 +72,6 @@ class Command(BaseCommand):
                 'description': task_description,
                 'expires': 3600,  # Task expires after 1 hour
                 'one_off': False,  # Repeats indefinitely
-                'start_time': timezone.now(),
             }
         )
 
