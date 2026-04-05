@@ -55,8 +55,7 @@ def apply_daily_penalties_celery(self):
         task_audit = log_background_task(
             task_name='apply_daily_penalties_celery',
             status='started',
-            task_id=task_id,
-            retry_count=retry_count
+            task_id=task_id
         )
     except Exception as audit_error:
         logger.error(f"Failed to create task audit: {audit_error}")
