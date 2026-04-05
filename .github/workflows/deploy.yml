@@ -68,25 +68,18 @@ jobs:
           # Pull latest image
           docker pull ${{ secrets.DOCKER_USERNAME }}/clemmohloans:latest
 
-          # Stop and remove old container
-          docker stop clemmoh_loans_app || true
-          docker rm clemmoh_loans_app || true
+          # Stop and remove old containers
+          docker stop clemmoh_loans_app clemmoh_loans_celery_worker clemmoh_loans_celery_beat || true
+          docker rm clemmoh_loans_app clemmoh_loans_celery_worker clemmoh_loans_celery_beat || true
 
-          # Run new container
-          docker run -d \
-            --name clemmoh_loans_app \
-            --restart always \
-            -p 127.0.0.1:8000:8000 \
-            --memory="400m" \
-            --add-host=host.docker.internal:host-gateway \
-            --env-file /home/wakisa/env_files/.env \
-            -v clemmoh_static:/app/staticfiles \
-            -v clemmoh_media:/app/media \
-            ${{ secrets.DOCKER_USERNAME }}/clemmohloans:latest \
-            sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 120"
+          # Run new containers with docker-compose
+          docker-compose -f docker-compose.yml up -d
 
-          # Wait for container to start
+          # Wait for services to be ready
           sleep 15
+
+          # Verify penalty schedule is configured
+          docker-compose exec -T web python manage.py setup_penalty_schedule --hour 1 --minute 0
 
           # Copy fresh static files to Nginx
           docker cp clemmoh_loans_app:/app/staticfiles/. /home/wakisa/staticfiles/

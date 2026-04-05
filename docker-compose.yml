@@ -1,6 +1,27 @@
 version: '3.9'
 
 services:
+  # ============================================================
+  # Redis - Message broker for Celery task queue
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: clemmoh_loans_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================
+  # Django Web App - Main application server
+  # ============================================================
   web:
     image: clemmohloans:latest
     container_name: clemmoh_loans_app
@@ -9,16 +30,75 @@ services:
       - "8000:8000"
     env_file:
       - /home/wakisa/env_files/.env
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - static_volume:/app/staticfiles
       - media_volume:/app/media
+    depends_on:
+      redis:
+        condition: service_healthy
     command: >
       sh -c "python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
+             python manage.py setup_penalty_schedule --hour 1 --minute 0 &&
              gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 2"
 
+  # ============================================================
+  # Celery Worker - Processes background tasks & penalties
+  # ============================================================
+  celery_worker:
+    image: clemmohloans:latest
+    container_name: clemmoh_loans_celery_worker
+    restart: always
+    env_file:
+      - /home/wakisa/env_files/.env
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    depends_on:
+      - web
+      - redis
+    command: >
+      celery -A clemmoh_loans worker
+      --loglevel=info
+      --concurrency=2
+      --max-tasks-per-child=1000
+      --time-limit=1800
+      --soft-time-limit=1500
+
+  # ============================================================
+  # Celery Beat - Schedules daily penalty tasks
+  # ============================================================
+  celery_beat:
+    image: clemmohloans:latest
+    container_name: clemmoh_loans_celery_beat
+    restart: always
+    env_file:
+      - /home/wakisa/env_files/.env
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    volumes:
+      - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    depends_on:
+      - web
+      - redis
+    command: >
+      celery -A clemmoh_loans beat
+      --loglevel=info
+      --scheduler django_celery_beat.schedulers:DatabaseScheduler
+
+  # ============================================================
+  # Nginx - Reverse proxy / web server
+  # ============================================================
   nginx:
     image: nginx:alpine
     container_name: clemmoh_loans_nginx
@@ -34,3 +114,4 @@ services:
 volumes:
   static_volume:
   media_volume:
+  redis_data:

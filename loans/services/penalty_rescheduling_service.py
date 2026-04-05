@@ -379,6 +379,58 @@ class PenaltyReschedulingService:
                     )
         
         return applied_penalties
+
+    @staticmethod
+    def _apply_circular_daily_penalty(loan, days_overdue, today, process_id):
+        """
+        Apply a daily recurring/circular penalty for overdue loans.
+        This allows penalties to repeat continuously as long as the loan is overdue.
+        
+        Unlike _apply_missing_penalties which applies once per day-level,
+        this applies a fresh penalty EVERY PROCESSING DAY the loan is overdue.
+        
+        Args:
+            loan: Loan instance
+            days_overdue: Current effective days overdue
+            today: Processing date
+            process_id: Process ID for logging
+            
+        Returns:
+            Decimal: Applied penalty amount or 0 if not applied
+        """
+        # Check if penalty already applied TODAY (prevent double-application on same day)
+        # This is the key difference from non-circular: we allow penalties to recur on different days
+        today_penalty = loan.penalties.filter(penalty_date=today).count()
+        
+        # If already applied a penalty today, skip (prevent double-application)
+        if today_penalty > 0:
+            return Decimal('0')
+        
+        # Apply a daily recurring penalty based on current overdue status
+        # Use the configured penalty for the current days_overdue level
+        penalty_amount = PenaltyReschedulingService.calculate_penalty(loan, days_overdue, today)
+        
+        if penalty_amount > 0:
+            PenaltyReschedulingService.create_penalty_record(
+                loan, today, days_overdue, penalty_amount
+            )
+            
+            log_activity(
+                action='penalty_applied_circular_daily',
+                description=f'Applied daily circular penalty of MWK {penalty_amount} (day {days_overdue} overdue)',
+                obj=loan,
+                metadata={
+                    'process_id': process_id,
+                    'penalty_type': 'circular_daily',
+                    'days_overdue': days_overdue,
+                    'penalty_amount': float(penalty_amount),
+                    'penalty_date': today.isoformat()
+                }
+            )
+            
+            return penalty_amount
+        
+        return Decimal('0')
     
     @staticmethod
     def _process_single_loan(loan, today, max_penalty_days, grace_period_days, rescheduling_config, process_id, 
@@ -453,16 +505,42 @@ class PenaltyReschedulingService:
                     'loan_id': loan.id
                 }
                 
-            # Check if we should reschedule instead of applying more penalties
+            # Apply circular daily penalty for ongoing overdue status
+            # Penalties continue every day the loan is overdue (circular/continuous)
+            if apply_penalties:
+                penalty_amount = PenaltyReschedulingService._apply_circular_daily_penalty(
+                    loan, effective_penalty_days, today, process_id
+                )
+                if penalty_amount > Decimal('0'):
+                    log_activity(
+                        action='penalty_applied_daily_circular',
+                        description=f'Applied daily circular penalty of MWK {penalty_amount} for loan {loan.id} ({effective_penalty_days} days overdue)',
+                        obj=loan,
+                        metadata={
+                            'process_id': process_id,
+                            'penalty_type': 'circular_daily',
+                            'effective_penalty_days': effective_penalty_days,
+                            'penalty_amount': float(penalty_amount),
+                            'penalty_date': today.isoformat()
+                        }
+                    )
+                    return {
+                        'type': 'penalty_applied',
+                        'loan_id': loan.id,
+                        'penalty_amount': float(penalty_amount),
+                        'days_overdue': effective_penalty_days,
+                        'penalty_type': 'circular_daily'
+                    }
+            
+            # Optional: Trigger rescheduling after max penalty days if configured
             if trigger_rescheduling and max_penalty_days and effective_penalty_days > max_penalty_days:
                 # Check if already rescheduled for this overdue period
-                # Look for reschedulings where the rescheduled_at date is after the effective_due_date
                 recent_rescheduling = loan.reschedulings.filter(
                     rescheduled_at__date__gte=effective_due_date
                 ).exists()
                 
                 if not recent_rescheduling:
-                    # First, apply all missing penalties for days 1 to max_penalty_days
+                    # First, apply catch-up penalties if needed
                     applied_penalties = PenaltyReschedulingService._apply_missing_penalties(
                         loan, max_penalty_days, today, process_id
                     )
@@ -472,7 +550,7 @@ class PenaltyReschedulingService:
                     if success:
                         log_activity(
                             action='penalty_rescheduling_triggered',
-                            description=f'Loan {loan.id} rescheduled due to exceeding max penalty days ({max_penalty_days}) after applying {len(applied_penalties)} missing penalties',
+                            description=f'Loan {loan.id} rescheduled due to exceeding max penalty days ({max_penalty_days}) after applying {len(applied_penalties)} catch-up penalties',
                             obj=loan,
                             metadata={
                                 'process_id': process_id,

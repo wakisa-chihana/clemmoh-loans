@@ -56,10 +56,11 @@ INSTALLED_APPS += [
     'channels',
 ]
 
-# Third-party apps
+# --- THIRD-PARTY APPS ---
 INSTALLED_APPS += [
     'django_countries',
     'background_task',
+    'django_celery_beat',  # For periodic task scheduling
 ]
 
 # Custom user model
@@ -394,16 +395,55 @@ CSP_MEDIA_SRC = ("'self'", "https:")
 
 
 
-# -----------------------------------------------------------------------------
-# CELERY  (future use — Redis not yet available)
-# ----------------------------------------------------------------------------
+# ---
+# CELERY (Background Task Processing)
+# Configured for reliable task execution with monitoring
+# ---
 
 CELERY_BROKER_URL = os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/0')
 CELERY_RESULT_BACKEND = os.getenv('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
-CELERY_ACCEPT_CONTENT = ['json']
-CELERY_TASK_SERIALIZER = 'json'
-CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TIMEZONE = 'UTC'
+
+# Celery Configuration
+CELERY = {
+    'broker_url': CELERY_BROKER_URL,
+    'result_backend': CELERY_RESULT_BACKEND,
+    
+    # Task Settings
+    'task_serializer': 'json',
+    'result_serializer': 'json',
+    'accept_content': ['json'],
+    'timezone': 'UTC',
+    'enable_utc': True,
+    
+    # Task Execution Settings
+    'task_acks_late': True,  # Tasks acknowledged after execution (more reliable)
+    'task_reject_on_worker_lost': True,  # Reject tasks if worker dies
+    'worker_prefetch_multiplier': 1,  # Don't prefetch multiple tasks
+    'worker_discard_unexpected_ec_exceptions': True,
+    
+    # Result Backend Settings
+    'result_expires': 3600,  # Results expire after 1 hour
+    'result_extended': True,  # Store task arguments for debugging
+    
+    # Routing
+    'task_routes': {
+        'loans.tasks.*': {'queue': 'loans'},
+        'payments.tasks.*': {'queue': 'payments'},
+    },
+    
+    # Worker Settings
+    'worker_log_format': '[%(asctime)s: %(levelname)s/%(processName)s] %(message)s',
+    'worker_task_log_format': '[%(asctime)s: %(levelname)s/%(processName)s] [%(task_name)s(%(task_id)s)] %(message)s',
+    'worker_disable_rate_limits': False,
+    'worker_max_tasks_per_child': 1000,  # Restart worker after 1000 tasks to prevent memory leaks
+}
+
+# Apply Celery config
+for key, value in CELERY.items():
+    setting_key = f'CELERY_{key.upper()}'
+    globals()[setting_key] = value
+
+# Celery Beat Scheduler (for periodic tasks)
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
 
