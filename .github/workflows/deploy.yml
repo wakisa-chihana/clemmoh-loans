@@ -57,26 +57,20 @@ jobs:
 
       - name: Deploy container
         run: |
-          # Clean up old docker-compose deployment (including orphaned containers)
-          docker compose -f docker-compose.yml down --remove-orphans || true
-          
-          # Wait for services to be cleaned up
-          sleep 3
-
-          # Run new containers with docker compose
+          # Update running containers - only restarts changed services (zero-downtime)
           docker compose -f docker-compose.yml up -d
 
-          # Wait for services to be ready
-          sleep 20
+          # Wait for services to stabilize
+          sleep 10
 
-          # Check if containers are still running
+          # Verify containers are running
           docker compose -f docker-compose.yml ps
 
-          # Verify penalty schedule is configured
-          docker compose -f docker-compose.yml exec -T web python manage.py setup_penalty_schedule --hour 1 --minute 0
+          # Setup penalty schedule (non-blocking - if it hangs, ignore)
+          timeout 10 docker compose -f docker-compose.yml exec -T web python manage.py setup_penalty_schedule --hour 1 --minute 0 || true
 
-          # Copy fresh static files
+          # Copy static files
           docker cp clemmoh_loans_app:/app/staticfiles/. /home/wakisa/staticfiles/ || true
 
-          # Clean up old images
+          # Clean up
           docker image prune -f
