@@ -61,9 +61,7 @@
                     {% comment %} <div class="dropdown-divider"></div> {% endcomment %}
                     <a class="dropdown-item" href="#">{{ user.first_name }} {{ user.last_name}}</a>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="#">Profile &amp; account</a>
-                    {% comment %} <div class="dropdown-divider"></div> {% endcomment %}
-                    <a class="dropdown-item" href="#">Settings</a>
+                    <a class="dropdown-item" href="{% url 'users:account_settings' %}">Settings</a>
                     <a class="dropdown-item" href="{% url 'users:logout' %}">Logout</a>
                 </div>
                 </div>

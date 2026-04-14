@@ -1,7 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 from loans.tasks import apply_daily_penalties_task
-from logs.utils import log_activity
 import time
 import datetime
 

@@ -1,6 +1,5 @@
   {% load static %}
   {% url 'users:dashboard' as dashboard_url %}
-  {% url 'users:personal_detail' as personal_detail_url %}
   {% url 'loans:my_loans' as my_loans_url %}
   {% url 'users:account_settings' as account_settings_url %}
   {% url 'users:user_history' as user_history_url %}
@@ -27,10 +26,6 @@
               <ul class="navbar-nav flex-column mb-3" id="navbarVerticalNav">
                     <li class="nav-item"><!-- parent pages--><a class="nav-link ropdown-indicator {% if request.path == dashboard_url %}active{% endif %}" href="{{ dashboard_url }}">
                       <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-chart-pie"></span></span><span class="nav-link-text ps-1">Dashboard</span></div>
-                    </a>
-                    </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == personal_detail_url %}active{% endif %}" href="{{ personal_detail_url }}">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/my-loans/" in request.path %}active{% endif %}" href="{% url 'loans:my_loans' %}">
@@ -74,10 +69,6 @@
             <ul class="navbar-nav flex-column mb-3" id="navbarVerticalNav">
                     <li class="nav-item"><!-- parent pages--><a class="nav-link ropdown-indicator {% if request.path == dashboard_url %}active{% endif %}" href="{{ dashboard_url }}">
                         <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-chart-pie"></span></span><span class="nav-link-text ps-1">Dashboard</span></div>
-                    </a>
-                    </li>
-                    <li class="nav-item"><!-- parent pages--><a class="nav-link {% if request.path == personal_detail_url %}active{% endif %}" href="{{ personal_detail_url }}">
-                        <div class="d-flex align-items-center"><span class="nav-link-icon"><span class="fas fa-user"></span></span><span class="nav-link-text ps-1">Profile</span></div>
                     </a>
                     </li>
                     <li class="nav-item"><!-- parent pages--><a class="nav-link {% if "/my-loans/" in request.path %}active{% endif %}" href="{% url 'loans:my_loans' %}">
@@ -131,7 +122,6 @@
                 <div class="bg-white dark__bg-1000 rounded-2 py-2">
                   <div class="dropdown-divider"></div>
                   <a class="dropdown-item" href="#!">Set status</a>
-                  <a class="dropdown-item" href="">Profile &amp; account</a>
                   <a class="dropdown-item" href="#!">Feedback</a>
                   <div class="dropdown-divider"></div>
                   <a class="dropdown-item" href="{% url 'users:account_settings' %}">Settings</a>

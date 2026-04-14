@@ -36,7 +36,6 @@ class TemplateAccessControlMiddleware:
         if getattr(request.user, 'is_staff', False) or request.user.is_superuser:
             # Admins trying to access user areas
             if (request.path.startswith('/dashboard/') or
-                request.path.startswith('/personal-details/') or 
                 request.path.startswith('/account-settings/') or
                 request.path.startswith('/messaging/') or
                 request.path.startswith('/notifications/') or

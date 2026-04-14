@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.db import transaction
 
 from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
-from logs.utils import log_activity, log_background_task
+from logs.utils import log_background_task
 
 logger = logging.getLogger(__name__)
 

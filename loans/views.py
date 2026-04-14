@@ -16,7 +16,6 @@ from django.urls import reverse
 from users.models import Branch, AdminProfile
 from payments.models import Payment, PaymentWebhook
 import os, json
-from logs.utils import log_activity  # Assuming log_activity is in logs.utils
 from messaging.services.messaging_service import MessagingService
 from messaging.models import LoanRejectionReason
 from users.email_utils import send_loan_application_confirmation_email, send_loan_application_admin_notification_email, send_loan_approval_email, send_loan_rejection_email
@@ -28,26 +27,19 @@ def loan_details(request, loan_id):
 
 	Access is allowed for the loan owner or staff users.
 	"""
-	# ALWAYS fetch fresh from database - no caching
+	# Fetch all related objects in one optimized query
+	from django.db.models import Prefetch
 	loan = get_object_or_404(
-		Loan.objects.select_related('user', 'branch'),
+		Loan.objects.select_related('user', 'branch').prefetch_related(
+			Prefetch('schedules'),
+			Prefetch('penalties'),
+			Prefetch('payments'),
+			Prefetch('audits')
+		),
 		pk=loan_id,
 	)
 	
-	# Force refresh from database to ensure we have latest values - this also clears prefetch cache
-	loan.refresh_from_db()
-	
-	# Now re-fetch all related objects fresh from database (prefetch was cleared by refresh_from_db)
-	# Important: Do this AFTER refresh_from_db() to get the latest related data
-	from django.db.models import Prefetch
-	loan = Loan.objects.filter(pk=loan_id).prefetch_related(
-		Prefetch('schedules'),
-		Prefetch('penalties'),
-		Prefetch('payments'),
-		Prefetch('audits')
-	).first()
-	
-	# Refresh permissions check after reload
+	# Refresh permissions check
 	loan.refresh_from_db()
 
 	# Permission: only the owner or staff/admin can view
@@ -673,10 +665,7 @@ def my_loans(request):
 	# Build loans data from paginated results - include fresh payment data
 	loans_data = []
 	for loan in page_obj:
-		# REFRESH each loan from database to get actual current values
-		loan.refresh_from_db()
-		
-		# Get fresh amount_paid and remaining_balance values from refreshed loan object
+		# Get amount_paid and remaining_balance values from database query
 		amount_paid = loan.amount_paid or Decimal('0')
 		remaining_balance = loan.remaining_balance or Decimal('0')
 		total_repayment = loan.total_repayment_due or Decimal('0')

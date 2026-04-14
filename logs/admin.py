@@ -1,57 +1,9 @@
 from django.contrib import admin
-from django.utils.html import format_html
-from django.utils.safestring import mark_safe
 from .models import (
-    ActivityLog, UserAudit, LoanAudit, AdminAudit, 
-    SecurityAudit, PaymentAudit, DocumentAudit, 
-    SystemAudit, BackgroundTasksAudit
+    UserAudit, LoanAudit, AdminAudit, 
+    PaymentAudit, DocumentAudit, 
+    BackgroundTasksAudit
 )
-
-
-@admin.register(ActivityLog)
-class ActivityLogAdmin(admin.ModelAdmin):
-    list_display = (
-        'action', 'get_user_display', 'content_type',
-        'ip_address', 'severity_display', 'created_at'
-    )
-    list_filter = ('content_type', 'created_at')
-    search_fields = ('action', 'description', 'user__email', 'ip_address')
-    raw_id_fields = ('user', 'content_type')
-    ordering = ('-created_at',)
-    date_hierarchy = 'created_at'
-    readonly_fields = ('created_at', 'content_object')
-    
-    fieldsets = (
-        ('Activity Information', {
-            'fields': ('user', 'action', 'description')
-        }),
-        ('Target Object', {
-            'fields': ('content_type', 'object_id', 'content_object'),
-            'classes': ('collapse',)
-        }),
-        ('Context', {
-            'fields': ('ip_address', 'metadata'),
-            'classes': ('collapse',)
-        }),
-        ('Timestamp', {
-            'fields': ('created_at',)
-        }),
-    )
-    
-    @admin.display(description='User', ordering='user__email')
-    def get_user_display(self, obj):
-        return obj.user.email if obj.user else 'System'
-    
-    @admin.display(description='Severity')
-    def severity_display(self, obj):
-        # Determine severity based on action keywords
-        action_lower = obj.action.lower()
-        if any(word in action_lower for word in ['delete', 'remove', 'fail']):
-            return format_html('<span style="color: #dc3545; font-weight: bold;">High</span>')
-        elif any(word in action_lower for word in ['login', 'logout', 'change']):
-            return format_html('<span style="color: #ffc107;">Medium</span>')
-        else:
-            return format_html('<span style="color: #28a745;">Low</span>')
 
 
 @admin.register(UserAudit)
@@ -166,27 +118,6 @@ class AdminAuditAdmin(admin.ModelAdmin):
         return obj.performed_by.email if obj.performed_by else 'System'
 
 
-@admin.register(SecurityAudit)
-class SecurityAuditAdmin(admin.ModelAdmin):
-    list_display = ('event_type', 'severity', 'user', 'resolved', 'created_at')
-    list_filter = ('event_type', 'severity', 'resolved', 'created_at')
-    search_fields = ('user__email', 'description', 'ip_address')
-    raw_id_fields = ('user', 'resolved_by')
-    ordering = ('-created_at',)
-    readonly_fields = ('created_at',)
-    
-    actions = ['mark_resolved']
-    
-    def mark_resolved(self, request, queryset):
-        count = 0
-        for audit in queryset:
-            if not audit.resolved:
-                audit.mark_resolved(resolved_by=request.user)
-                count += 1
-        self.message_user(request, f'Marked {count} security audits as resolved.')
-    mark_resolved.short_description = 'Mark selected audits as resolved'
-
-
 @admin.register(PaymentAudit)
 class PaymentAuditAdmin(admin.ModelAdmin):
     list_display = ('action', 'amount', 'transaction_reference', 'performed_by', 'created_at')
@@ -207,16 +138,6 @@ class DocumentAuditAdmin(admin.ModelAdmin):
     readonly_fields = ('created_at',)
 
 
-@admin.register(SystemAudit)
-class SystemAuditAdmin(admin.ModelAdmin):
-    list_display = ('action', 'component', 'success', 'performed_by', 'created_at')
-    list_filter = ('action', 'success', 'created_at')
-    search_fields = ('component', 'description', 'performed_by__email')
-    raw_id_fields = ('performed_by',)
-    ordering = ('-created_at',)
-    readonly_fields = ('created_at',)
-
-
 @admin.register(BackgroundTasksAudit)
 class BackgroundTasksAuditAdmin(admin.ModelAdmin):
     list_display = ('task_name', 'status', 'user', 'execution_time_ms', 'started_at', 'completed_at', 'created_at')
@@ -224,19 +145,4 @@ class BackgroundTasksAuditAdmin(admin.ModelAdmin):
     search_fields = ('task_name', 'task_id', 'user__email', 'error_details')
     raw_id_fields = ('user',)
     ordering = ('-created_at',)
-    readonly_fields = ('created_at', 'started_at', 'completed_at')
-    
-    fieldsets = (
-        ('Task Information', {
-            'fields': ('task_name', 'task_id', 'status', 'user')
-        }),
-        ('Execution Details', {
-            'fields': ('parameters', 'result_summary', 'error_details', 'execution_time_ms')
-        }),
-        ('Timestamps', {
-            'fields': ('started_at', 'completed_at', 'created_at')
-        }),
-    )
-    
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related('user')
+    readonly_fields = ('created_at',)

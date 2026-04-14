@@ -1,26 +1,6 @@
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
-from django.contrib.contenttypes.models import ContentType
-from django.contrib.contenttypes.fields import GenericForeignKey
-
-
-class ActivityLog(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='activity_logs')
-    action = models.CharField(max_length=200)
-    description = models.TextField(blank=True)
-    content_type = models.ForeignKey(ContentType, null=True, blank=True, on_delete=models.SET_NULL)
-    object_id = models.CharField(max_length=255, null=True, blank=True)
-    content_object = GenericForeignKey('content_type', 'object_id')
-    metadata = models.JSONField(null=True, blank=True, default=dict)
-    ip_address = models.GenericIPAddressField(null=True, blank=True)
-    created_at = models.DateTimeField(default=timezone.now)
-
-    class Meta:
-        ordering = ('-created_at',)
-
-    def __str__(self):
-        return f"{self.action} by {self.user or 'system'} at {self.created_at.isoformat()}"
 
 
 class UserAudit(models.Model):
@@ -63,58 +43,6 @@ class LoanAudit(models.Model):
 
     def __str__(self):
         return f"LoanAudit {self.action} on {self.loan_id} by {self.performed_by_id}"
-
-
-class SecurityAudit(models.Model):
-    SEVERITY_CHOICES = [
-        ('low', 'Low'),
-        ('medium', 'Medium'),
-        ('high', 'High'),
-        ('critical', 'Critical'),
-    ]
-    
-    EVENT_TYPES = [
-        ('login_failed', 'Failed Login'),
-        ('account_locked', 'Account Locked'),
-        ('suspicious_activity', 'Suspicious Activity'),
-        ('unauthorized_access', 'Unauthorized Access'),
-        ('password_change', 'Password Change'),
-        ('email_change', 'Email Change'),
-        ('permission_denied', 'Permission Denied'),
-        ('data_export', 'Data Export'),
-        ('bulk_operation', 'Bulk Operation'),
-        ('admin_override', 'Admin Override'),
-    ]
-    
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='security_audits')
-    event_type = models.CharField(max_length=50, choices=EVENT_TYPES)
-    severity = models.CharField(max_length=20, choices=SEVERITY_CHOICES, default='medium')
-    description = models.TextField()
-    ip_address = models.GenericIPAddressField(null=True, blank=True)
-    user_agent = models.TextField(null=True, blank=True)
-    metadata = models.JSONField(null=True, blank=True, default=dict)
-    resolved = models.BooleanField(default=False)
-    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='resolved_security_audits')
-    resolved_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(default=timezone.now)
-
-    class Meta:
-        ordering = ('-created_at',)
-        indexes = [
-            models.Index(fields=['event_type', 'severity']),
-            models.Index(fields=['created_at']),
-            models.Index(fields=['user']),
-            models.Index(fields=['resolved']),
-        ]
-
-    def __str__(self):
-        return f"SecurityAudit {self.event_type} ({self.severity}) - {self.user or 'unknown'}"
-
-    def mark_resolved(self, resolved_by=None):
-        self.resolved = True
-        self.resolved_by = resolved_by
-        self.resolved_at = timezone.now()
-        self.save()
 
 
 class PaymentAudit(models.Model):
@@ -167,43 +95,6 @@ class DocumentAudit(models.Model):
         return f"DocumentAudit {self.action} on {self.document.document_type} by {self.performed_by or 'system'}"
 
 
-class SystemAudit(models.Model):
-    SYSTEM_ACTIONS = [
-        ('maintenance_start', 'Maintenance Started'),
-        ('maintenance_end', 'Maintenance Ended'),
-        ('backup_created', 'Backup Created'),
-        ('backup_restored', 'Backup Restored'),
-        ('data_migration', 'Data Migration'),
-        ('config_change', 'Configuration Change'),
-        ('bulk_update', 'Bulk Update'),
-        ('system_error', 'System Error'),
-        ('performance_alert', 'Performance Alert'),
-        ('security_scan', 'Security Scan'),
-    ]
-    
-    action = models.CharField(max_length=50, choices=SYSTEM_ACTIONS)
-    component = models.CharField(max_length=100, null=True, blank=True)
-    description = models.TextField()
-    performed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='performed_system_audits')
-    success = models.BooleanField(default=True)
-    error_message = models.TextField(null=True, blank=True)
-    metadata = models.JSONField(null=True, blank=True, default=dict)
-    duration_seconds = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
-    created_at = models.DateTimeField(default=timezone.now)
-
-    class Meta:
-        ordering = ('-created_at',)
-        indexes = [
-            models.Index(fields=['action']),
-            models.Index(fields=['created_at']),
-            models.Index(fields=['success']),
-        ]
-
-    def __str__(self):
-        status = "SUCCESS" if self.success else "FAILED"
-        return f"SystemAudit {self.action} ({status}) - {self.component or 'system'}"
-
-
 class BackgroundTasksAudit(models.Model):
     task_name = models.CharField(max_length=200, help_text="Name of the background task function")
     task_id = models.CharField(max_length=100, null=True, blank=True, help_text="Unique task identifier")
@@ -219,35 +110,26 @@ class BackgroundTasksAudit(models.Model):
     result_summary = models.JSONField(null=True, blank=True, default=dict, help_text="Summary of task results")
     error_details = models.TextField(null=True, blank=True, help_text="Error message if task failed")
     execution_time_ms = models.IntegerField(null=True, blank=True, help_text="Total execution time in milliseconds")
-    started_at = models.DateTimeField(null=True, blank=True, help_text="When the task started")
-    completed_at = models.DateTimeField(null=True, blank=True, help_text="When the task completed")
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ('-created_at',)
         indexes = [
-            models.Index(fields=['task_name', 'status']),
-            models.Index(fields=['created_at']),
-            models.Index(fields=['user']),
+            models.Index(fields=['task_name']),
             models.Index(fields=['status']),
-            models.Index(fields=['task_id']),
+            models.Index(fields=['created_at']),
         ]
 
     def __str__(self):
-        return f"BackgroundTasksAudit {self.task_name} ({self.status}) - {self.user or 'system'}"
-
-    def mark_started(self):
-        """Mark the task as started"""
-        self.status = 'running'
-        self.started_at = timezone.now()
-        self.save(update_fields=['status', 'started_at'])
+        return f"BackgroundTask {self.task_name} ({self.status}) - {self.task_id or 'N/A'}"
 
     def mark_completed(self, result_summary=None, execution_time_ms=None):
         """Mark the task as completed"""
         self.status = 'completed'
         self.completed_at = timezone.now()
         
-        # Build update_fields dynamically to only include changed fields
         update_fields = ['status', 'completed_at']
         
         if result_summary:
@@ -265,7 +147,6 @@ class BackgroundTasksAudit(models.Model):
         self.status = 'failed'
         self.completed_at = timezone.now()
         
-        # Build update_fields dynamically to only include changed fields
         update_fields = ['status', 'completed_at']
         
         if error_details:

@@ -23,7 +23,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.http import JsonResponse
 from payments import views as payments_views
-from loans.admin import penalty_scheduler_api, penalty_logs_api
+from loans.admin import penalty_scheduler_api
 
 
 def health_check(request):
@@ -56,7 +56,6 @@ urlpatterns = [
     path('system-admin/api/verify-payment/', payments_views.api_verify_payment),
     path('system-admin/api/mark-payment-verified/', payments_views.api_mark_payment_verified),
     path('system-admin/api/penalty-scheduler/', penalty_scheduler_api),
-    path('system-admin/api/penalty-logs/', penalty_logs_api),
 ]
 
 

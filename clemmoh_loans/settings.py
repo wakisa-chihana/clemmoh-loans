@@ -72,7 +72,7 @@ LOGIN_URL = '/login/'
 # Session settings for 30-minute inactivity timeout
 SESSION_COOKIE_AGE = 1800
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-SESSION_SAVE_EVERY_REQUEST = True
+SESSION_SAVE_EVERY_REQUEST = False  # Don't write to DB on every request - huge performance killer
 
 USE_HTTPS = os.getenv('USE_HTTPS', 'false').lower() == 'true'
 
@@ -96,7 +96,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'users.middleware.TemplateAccessControlMiddleware',
-    'clemmoh_loans.middleware.DeviceTrackingMiddleware',
+    # 'clemmoh_loans.middleware.DeviceTrackingMiddleware',  # DISABLED: Causes massive slowdown (DB query + sleep on every request)
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -141,12 +141,15 @@ CHANNEL_LAYERS = {
 
 CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': '',
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': BASE_DIR / '.cache',
+        'KEY_PREFIX': 'clemmoh_loans',
+        'TIMEOUT': 300,  # 5 minutes default timeout
     },
     'ratelimit': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'ratelimit',
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': BASE_DIR / '.cache_ratelimit',
+        'TIMEOUT': 3600,  # 1 hour for rate limiting
     }
 }
 

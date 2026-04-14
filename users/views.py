@@ -38,7 +38,6 @@ from django.core.cache import cache
 import calendar
 from .email_utils import send_verification_email, send_email_change_verification_email, send_two_factor_email, send_password_reset_email
 from django.contrib import messages
-from logs.utils import log_activity
 import phonenumbers
 from phonenumbers import NumberParseException, PhoneNumberFormat
 from .forms import SignupStep1Form, SignupStep2Form, SignupStep3Form
@@ -388,24 +387,7 @@ def ajax_login(request):
         except User.DoesNotExist:
             pass
         
-        # Log the failed login attempt (avoid storing passwords)
-        try:
-            from logs.utils import log_activity
-            try:
-                ip = request.META.get('HTTP_X_FORWARDED_FOR', '') or request.META.get('REMOTE_ADDR')
-                if isinstance(ip, str) and ',' in ip:
-                    ip = ip.split(',')[0].strip()
-            except Exception:
-                ip = None
-            log_activity(
-                user=None,
-                action='user_login_failed',
-                description='Invalid credentials',
-                metadata={'identifier': email},
-                ip=ip,
-            )
-        except Exception:
-            pass
+        # Log the failed login attempt removed - ActivityLog model no longer exists
         
         # Increment failed attempts
         if ip_address:
@@ -660,18 +642,8 @@ def admin_dashboard_api(request):
                 'applied_date': loan.applied_at.strftime('%Y-%m-%d %H:%M') if loan.applied_at else ''
             })
         
-        # Recent activity (from logs) - filtered by branch context
-        from logs.models import ActivityLog
+        # Recent activity removed - ActivityLog model no longer exists
         recent_activity = []
-        activity_queryset = ActivityLog.objects.select_related('user').order_by('-created_at')[:5]
-        if admin_branch and not request.user.is_superuser:
-            # Filter activities related to branch users or loans
-            branch_loan_ids = loan_queryset.values_list('id', flat=True)
-            branch_user_ids = user_queryset.values_list('id', flat=True)
-            activity_queryset = ActivityLog.objects.select_related('user').filter(
-                models.Q(user__in=branch_user_ids) | 
-                models.Q(object_id__in=[str(id) for id in branch_loan_ids])
-            ).order_by('-created_at')[:5]
         
         for activity in activity_queryset:
             icon_map = {
@@ -893,40 +865,8 @@ def admin_dashboard(request):
                 'applied_date': loan.applied_at.strftime('%Y-%m-%d %H:%M') if loan.applied_at else ''
             })
 
-        # Recent activity
-        from logs.models import ActivityLog
-        from django.db import models as dj_models
-        activity_queryset = ActivityLog.objects.select_related('user').order_by('-created_at')[:5]
-        if admin_branch and not request.user.is_superuser:
-            branch_loan_ids = loan_queryset.values_list('id', flat=True)
-            branch_user_ids = loan_queryset.values_list('user_id', flat=True).distinct()
-            activity_queryset = ActivityLog.objects.select_related('user').filter(
-                dj_models.Q(user__in=branch_user_ids) |
-                dj_models.Q(object_id__in=[str(id) for id in branch_loan_ids])
-            ).order_by('-created_at')[:5]
-
+        # Recent activity removed - ActivityLog model no longer exists
         recent_activity = []
-        for activity in activity_queryset:
-            icon_map = {
-                'loan_created': 'file-alt',
-                'loan_approved': 'check-circle',
-                'loan_rejected': 'times-circle',
-                'payment_received': 'money-bill-wave',
-                'user_registered': 'user-plus',
-            }
-            color_map = {
-                'loan_created': 'info',
-                'loan_approved': 'success',
-                'loan_rejected': 'danger',
-                'payment_received': 'success',
-                'user_registered': 'primary',
-            }
-            recent_activity.append({
-                'description': activity.description or activity.action,
-                'time': activity.created_at.strftime('%Y-%m-%d %H:%M'),
-                'icon': icon_map.get(activity.action, 'circle'),
-                'color': color_map.get(activity.action, 'secondary')
-            })
 
         # Recent payments
         from payments.models import Payment
@@ -1005,8 +945,6 @@ def admin_penalty_processing(request):
                         is_active=True
                     )
 
-                from logs.utils import log_activity
-                log_activity(action='penalty_defaults_created', description='Default penalty schedule and grace period created', metadata={'created_for_date': str(today)})
                 from django.contrib import messages as django_messages
                 django_messages.info(request, 'Default penalty schedule created (days 1-5). You can edit these in Penalty Configurations.')
 
@@ -1367,7 +1305,11 @@ def personal_details(request):
     if not request.user.is_authenticated:
         return redirect('users:login')
 
+    if not (request.user.is_staff or request.user.is_superuser):
+        return redirect('users:account_settings')
+
     user = request.user
+    personal_details_redirect = 'users:system_admin_personal_details'
 
     if request.method == 'POST':
         # Handle profile picture upload
@@ -1412,7 +1354,7 @@ def personal_details(request):
                             print(f"Failed to log profile picture upload: {e}")
                         
                         messages.success(request, 'Profile picture uploaded successfully.')
-                        return redirect('users:personal_detail')
+                        return redirect(personal_details_redirect)
         
         # Handle profile update
         if 'update_profile' in request.POST:
@@ -1430,7 +1372,7 @@ def personal_details(request):
                 user.phone = phone
                 user.save()
                 messages.success(request, 'Profile updated successfully.')
-                return redirect('users:personal_detail')
+                return redirect(personal_details_redirect)
         
         # Handle password change
         elif 'change_password' in request.POST:
@@ -1477,7 +1419,7 @@ def personal_details(request):
                     update_session_auth_hash(request, user)
                     
                     messages.success(request, 'Password changed successfully.')
-                    return redirect('users:personal_detail')
+                    return redirect(personal_details_redirect)
         
         # Handle email change request
         elif 'change_email' in request.POST:
@@ -1526,7 +1468,7 @@ def personal_details(request):
                 except Exception as e:
                     print(f"Failed to log email change request: {e}")
                 
-                return redirect('users:personal_detail')
+                return redirect(personal_details_redirect)
         
         # Handle 2FA toggle
         elif 'toggle_2fa' in request.POST:
@@ -1535,7 +1477,7 @@ def personal_details(request):
             # Verify password for security
             if not user.check_password(password_confirm):
                 messages.error(request, 'Incorrect password. Please try again.')
-                return redirect('users:personal_detail')
+                return redirect(personal_details_redirect)
             
             # Toggle 2FA status
             previous_status = user.two_factor_enabled
@@ -1610,7 +1552,7 @@ def personal_details(request):
                     'action': action
                 })
             
-            return redirect('users:personal_detail')
+            return redirect(personal_details_redirect)
         
         # Handle clear sessions
         elif 'clear_sessions' in request.POST:
@@ -1644,7 +1586,7 @@ def personal_details(request):
             except Exception as e:
                 print(f"Failed to log session clearing: {e}")
             
-            return redirect('users:personal_detail')
+            return redirect(personal_details_redirect)
         
         # Handle document upload
         elif 'upload_document' in request.POST:
@@ -1708,7 +1650,7 @@ def personal_details(request):
                         print(f"Failed to log document upload: {e}")
                     
                     messages.success(request, 'Document uploaded successfully and is pending review.')
-                    return redirect('users:personal_detail')
+                    return redirect(personal_details_redirect)
         
         # Handle account deletion request
         elif 'delete_account' in request.POST:
@@ -1872,9 +1814,9 @@ def personal_details(request):
     else:
         # Redirect to appropriate section
         if request.user.is_staff or request.user.is_superuser:
-            return redirect('/system-admin/personal-details/')
+            return redirect(personal_details_redirect)
         else:
-            return redirect('/personal-details/')
+            return redirect('users:account_settings')
     
     return render(request, template, context)
 
@@ -3611,7 +3553,7 @@ def verify_email_change(request, token):
 
     # Show success message and redirect
     messages.success(request, 'Your email address has been successfully changed.')
-    return redirect('users:personal_detail')
+    return redirect('users:account_settings')
 
 
 def ajax_verify_code(request):
@@ -4150,11 +4092,7 @@ def system_admin_activities_api(request):
         return JsonResponse({'error': 'Authentication required'}, status=401)
 
     try:
-        from logs.models import ActivityLog
-        
-        # Get all activities ordered by most recent
-        activities = ActivityLog.objects.select_related('user').order_by('-created_at')[:500]
-        
+        # ActivityLog model removed - return empty list
         activities_data = []
         for activity in activities:
             activities_data.append({
@@ -4187,9 +4125,8 @@ def system_admin_activity_details_api(request, activity_id):
         return JsonResponse({'error': 'Authentication required'}, status=401)
 
     try:
-        from logs.models import ActivityLog
-        
-        activity = ActivityLog.objects.select_related('user').get(id=activity_id)
+        # ActivityLog model removed - return empty response
+        return JsonResponse({'error': 'Activity logs not available'}, status=404)
         
         activity_data = {
             'id': activity.id,
@@ -4401,10 +4338,8 @@ def system_admin_penalty_stats_api(request):
         ).select_related('loan')
 
         # Get total loans checked today (from activity logs) - use the maximum from any run
-        penalty_activities = ActivityLog.objects.filter(
-            action='penalty_process_completed',
-            created_at__range=(today_start, today_end)
-        )
+        # ActivityLog model removed - use empty queryset
+        penalty_activities = []
 
         total_loans_checked = 0
         if penalty_activities.exists():
@@ -4434,11 +4369,8 @@ def system_admin_penalty_stats_api(request):
             else:
                 success_rate = 100
 
-        # Get last automatic penalty run information
-        last_auto_run = ActivityLog.objects.filter(
-            action='automated_penalty_completed',
-            created_at__range=(today_start, today_end)
-        ).order_by('-created_at').first()
+        # ActivityLog model removed - no activity log available
+        last_auto_run = None
 
         last_run_info = None
         if last_auto_run:
@@ -4482,7 +4414,6 @@ def system_admin_penalty_logs_api(request):
         return JsonResponse({'error': 'Method not allowed'}, status=405)
 
     try:
-        from logs.models import ActivityLog
         from django.utils import timezone
         from django.core.paginator import Paginator
 
@@ -4496,35 +4427,17 @@ def system_admin_penalty_logs_api(request):
         if per_page < 1 or per_page > 50:
             per_page = 5
 
-        # Get last 24 hours of penalty logs
-        since = timezone.now() - timezone.timedelta(hours=24)
-        
-        logs_queryset = ActivityLog.objects.filter(
-            action__in=['penalty_process_started', 'penalty_process_completed', 'penalty_loan_processing_error'],
-            created_at__gte=since
-        ).order_by('-created_at')
-
-        # Paginate the results
-        paginator = Paginator(logs_queryset, per_page)
-        page_obj = paginator.get_page(page)
-        
+        # ActivityLog model removed - return empty logs
         logs_data = []
-        for log in page_obj:
-            logs_data.append({
-                'action': log.action,
-                'description': log.description,
-                'created_at': log.created_at.isoformat(),
-                'metadata': log.metadata or {}
-            })
 
         return JsonResponse({
             'logs': logs_data,
-            'total_count': paginator.count,
-            'total_pages': paginator.num_pages,
-            'page': page_obj.number,
+            'total_count': 0,
+            'total_pages': 0,
+            'page': page,
             'per_page': per_page,
-            'has_next': page_obj.has_next(),
-            'has_previous': page_obj.has_previous()
+            'has_next': False,
+            'has_previous': False
         })
 
     except Exception as e:
@@ -4759,20 +4672,12 @@ def api_user_activity(request):
         return JsonResponse({'error': 'Authentication required'}, status=401)
     
     try:
-        from logs.models import ActivityLog
         from django.core.paginator import Paginator
         
         page = int(request.GET.get('page', 1))
         per_page = int(request.GET.get('per_page', 20))
         
-        # Get activity for the current user
-        activities_qs = ActivityLog.objects.filter(
-            user=request.user
-        ).order_by('-created_at')
-        
-        paginator = Paginator(activities_qs, per_page)
-        page_obj = paginator.get_page(page)
-        
+        # ActivityLog model removed - return empty list
         activity_data = []
         for activity in page_obj:
             activity_data.append({
@@ -4851,14 +4756,9 @@ def user_history(request):
             } for doc in documents]
         
         if include_activity:
-            from logs.models import ActivityLog
-            activities = ActivityLog.objects.filter(user=user).order_by('-created_at')[:50]
-            export_data['activity'] = [{
-                'action': activity.action,
-                'description': activity.description,
-                'timestamp': activity.created_at.isoformat(),
-                'ip_address': activity.ip_address,
-            } for activity in activities]
+            # ActivityLog model removed - use empty list
+            activities = []
+            export_data['activity'] = []
         
         if include_settings:
             export_data['settings'] = {

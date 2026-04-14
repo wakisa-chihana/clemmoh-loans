@@ -6,7 +6,6 @@ from loans.models import (
     ReschedulingConfiguration, LoanRescheduling, GracePeriodConfiguration,
     InterestRateConfig, LoanSchedule
 )
-from logs.utils import log_activity
 from notifications.models import Notification
 class PenaltyReschedulingService:
     """

@@ -196,9 +196,6 @@ class DeviceTrackingMiddleware:
                     import sys
                     print(f"Failed to track device after {max_retries} attempts: {e}", file=sys.stderr)
                     return
-                # Wait a tiny bit before retrying
-                import time
-                time.sleep(0.01)
 
         if not created:
             # Update last seen and potentially device info if it was incomplete

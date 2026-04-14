@@ -73,54 +73,16 @@ def sanitize_sensitive_data(data):
     return sanitized
 
 
-from .models import ActivityLog
 from django.contrib.contenttypes.models import ContentType
 
 
+# Stub function for backwards compatibility - ActivityLog model has been deleted
 def log_activity(user=None, action=None, obj=None, description=None, metadata=None, ip=None, request=None):
-    """Create an ActivityLog entry.
-
-    - `user`: optional user instance
-    - `action`: short action string (required)
-    - `obj`: optional model instance to link via generic FK
-    - `description`: optional human-friendly text
-    - `metadata`: optional dict (will be saved as JSON)
-    - `ip`: optional IP address string
-    - `request`: optional HttpRequest object for IP/user agent extraction
     """
-    if action is None:
-        action = 'action'
-
-    # Extract IP and user agent from request if provided
-    if request and isinstance(request, HttpRequest):
-        if not ip:
-            ip = get_client_ip(request)
-        if not user and hasattr(request, 'user') and request.user.is_authenticated:
-            user = request.user
-
-    ct = None
-    object_id = None
-    if obj is not None:
-        try:
-            ct = ContentType.objects.get_for_model(obj)
-            object_id = getattr(obj, 'pk', None)
-        except Exception:
-            ct = None
-            object_id = str(obj)
-
-    # Sanitize metadata
-    if metadata:
-        metadata = sanitize_sensitive_data(metadata)
-
-    ActivityLog.objects.create(
-        user=user,
-        action=action,
-        description=description or '',
-        content_type=ct,
-        object_id=str(object_id) if object_id is not None else None,
-        metadata=metadata or {},
-        ip_address=ip,
-    )
+    No-op function for backwards compatibility.
+    ActivityLog model has been removed for performance optimization.
+    """
+    pass
 
 
 def log_loan_activity(loan, action, user=None, description=None, metadata=None, request=None):

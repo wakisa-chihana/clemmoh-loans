@@ -34,63 +34,7 @@ def penalty_scheduler_api(request):
         }, status=500)
 
 
-@staff_member_required
-def penalty_logs_api(request):
-    """API endpoint to get penalty processing logs."""
-    from django.http import JsonResponse
-    from django.core.paginator import Paginator
-    from logs.models import ActivityLog
-    from django.utils import timezone
-
-    try:
-        # Get query parameters
-        page = int(request.GET.get('page', 1))
-        per_page = int(request.GET.get('per_page', 5))
-
-        # Filter logs for penalty-related actions from the last 24 hours
-        yesterday = timezone.now() - timezone.timedelta(days=1)
-        penalty_logs = ActivityLog.objects.filter(
-            action__in=[
-                'automated_penalty_execution',
-                'automated_penalty_completed',
-                'manual_penalty_execution',
-                'manual_penalty_error',
-                'penalty_processing_started',
-                'penalty_processing_completed',
-                'penalty_processing_error'
-            ],
-            created_at__gte=yesterday
-        ).select_related('user').order_by('-created_at')
-
-        # Paginate results
-        paginator = Paginator(penalty_logs, per_page)
-        page_obj = paginator.get_page(page)
-
-        # Format logs for API response
-        logs_data = []
-        for log in page_obj:
-            logs_data.append({
-                'id': log.id,
-                'created_at': log.created_at.isoformat(),
-                'action': log.action,
-                'description': log.description,
-                'user': log.user.username if log.user else 'system',
-                'metadata': log.metadata or {}
-            })
-
-        return JsonResponse({
-            'logs': logs_data,
-            'total_count': paginator.count,
-            'page': page,
-            'total_pages': paginator.num_pages,
-            'has_next': page_obj.has_next(),
-            'has_previous': page_obj.has_previous()
-        })
-
-    except Exception as e:
-        return JsonResponse({
-            'error': f'Failed to retrieve penalty logs: {str(e)}'
-        }, status=500)
+# penalty_logs_api removed - ActivityLog model no longer exists
 
 
 class LoanRejectionForm(forms.Form):
@@ -650,7 +594,6 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.utils.decorators import method_decorator
 from django.views import View
 from loans.services.penalty_rescheduling_service import PenaltyReschedulingService
-from logs.utils import log_activity
 
 
 @staff_member_required
@@ -689,19 +632,6 @@ class PenaltyProcessingView(View):
         if 'penalty_results' in request.session:
             del request.session['penalty_results']
 
-        # Get recent penalty executions from activity logs
-        from logs.models import ActivityLog
-        recent_executions = ActivityLog.objects.filter(
-            action__in=[
-                'automated_penalty_execution',
-                'automated_penalty_completed',
-                'automated_penalty_error',
-                'manual_penalty_execution',
-                'manual_penalty_completed',
-                'manual_penalty_error'
-            ]
-        ).order_by('-created_at')[:20]  # Last 20 executions
-
         context = {
             'title': 'Manual Penalty Processing',
             'opts': {
@@ -713,7 +643,7 @@ class PenaltyProcessingView(View):
             'has_permission': request.user.is_staff,
             'site_header': 'Clemmoh Loans Administration',
             'site_title': 'Clemmoh Loans',
-            'recent_executions': recent_executions,
+            'recent_executions': [],
         }
         return render(request, 'admin/loans/penalty_processing.html', context)
 
@@ -794,7 +724,7 @@ class PenaltyProcessingView(View):
 from django.views.generic import ListView
 from django.contrib.admin.views.decorators import staff_member_required
 from django.utils.decorators import method_decorator
-from logs.models import ActivityLog, BackgroundTasksAudit
+from logs.models import BackgroundTasksAudit
 
 
 @method_decorator(staff_member_required, name='dispatch')
