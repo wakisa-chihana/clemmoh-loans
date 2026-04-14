@@ -183,10 +183,13 @@
               <div class="col-lg-8 pe-lg-2">
                   <!-- Profile Settings -->
                   <div class="card mb-3">
-                      <div class="card-header">
+                      <div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer;" onclick="toggleProfileForm()">
                           <h5 class="mb-0">Profile Settings</h5>
+                          <button class="btn btn-sm btn-outline-primary" id="editProfileBtn" onclick="event.stopPropagation(); toggleProfileForm()">
+                              <i class="bi bi-pencil me-1"></i>Edit
+                          </button>
                       </div>
-                      <div class="card-body bg-body-tertiary">
+                      <div class="card-body bg-body-tertiary" id="profileFormContainer" style="display: none;">
                           <form method="post" action="{% url 'users:account_settings' %}">
                               {% csrf_token %}
                               <input type="hidden" name="update_profile" value="1">
@@ -211,8 +214,9 @@
                                       <label class="form-label" for="intro">Intro</label>
                                       <textarea class="form-control" id="intro" name="intro" cols="30" rows="13">{{ user_data.user.bio|default:'' }}</textarea>
                                   </div>
-                                  <div class="col-12 d-flex justify-content-end">
-                                      <button class="btn btn-primary" type="submit">Update</button>
+                                  <div class="col-12 d-flex justify-content-end gap-2">
+                                      <button type="button" class="btn btn-secondary" onclick="toggleProfileForm()">Cancel</button>
+                                      <button class="btn btn-primary" type="submit">Save Changes</button>
                                   </div>
                               </div>
                           </form>
@@ -221,16 +225,19 @@
 
                   <!-- Change Password Section -->
                   <div class="card mb-3">
-                      <div class="card-header">
+                      <div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer;" onclick="togglePasswordForm()">
                           <h5 class="mb-0">Change Password</h5>
+                          <button class="btn btn-sm btn-outline-primary" id="editPasswordBtn" onclick="event.stopPropagation(); togglePasswordForm()">
+                              <i class="bi bi-lock me-1"></i>Change
+                          </button>
                       </div>
-                      <div class="card-body bg-body-tertiary">
+                      <div class="card-body bg-body-tertiary" id="passwordFormContainer" style="display: none;">
                           <form method="post" action="{% url 'users:account_settings' %}">
                               {% csrf_token %}
                               <input type="hidden" name="change_password" value="1">
                               <div class="row g-3">
                                   <div class="col-12">
-                                      <label for="current_password" class="form-label">Old Password</label>
+                                      <label for="current_password" class="form-label">Current Password</label>
                                       <input type="password" class="form-control" id="current_password" name="current_password" required>
                                   </div>
                                   <div class="col-12">
@@ -242,7 +249,8 @@
                                       <label for="confirm_password" class="form-label">Confirm Password</label>
                                       <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="8">
                                   </div>
-                                  <div class="col-12 d-flex justify-content-end">
+                                  <div class="col-12 d-flex justify-content-end gap-2">
+                                      <button type="button" class="btn btn-secondary" onclick="togglePasswordForm()">Cancel</button>
                                       <button type="submit" class="btn btn-primary">Update Password</button>
                                   </div>
                               </div>
@@ -399,18 +407,14 @@
 
                               <!-- Two-Factor Authentication Toggle -->
                               <div class="mt-3 pt-3 border-top">
-                                  <form method="post" action="{% url 'users:account_settings' %}">
-                                      {% csrf_token %}
-                                      <input type="hidden" name="toggle_2fa" value="1">
-                                      <div class="d-flex align-items-center justify-content-between">
-                                          <label for="2faToggle" class="form-check-label mb-0">
-                                              <i class="bi bi-shield-lock me-2"></i>Two-Factor Authentication
-                                          </label>
-                                          <div class="form-check form-switch mb-0">
-                                              <input class="form-check-input" type="checkbox" id="2faToggle" {% if user_data.user.two_factor_enabled %}checked{% endif %} onchange="update2FA(this)">
-                                          </div>
+                                  <div class="d-flex align-items-center justify-content-between">
+                                      <label class="form-check-label mb-0">
+                                          <i class="bi bi-shield-lock me-2"></i>Two-Factor Authentication
+                                      </label>
+                                      <div class="form-check form-switch mb-0">
+                                          <input class="form-check-input" type="checkbox" id="2faToggle" {% if user_data.user.two_factor_enabled %}checked{% endif %} onchange="open2FAConfirmModal(this)">
                                       </div>
-                                  </form>
+                                  </div>
                               </div>
                           </div>
                       </div>
@@ -497,6 +501,58 @@
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary" id="sendCodeBtn" onclick="sendEmailChangeCode()">
                     <i class="bi bi-send me-1"></i>Send Verification Code
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Two-Factor Authentication Confirmation Modal -->
+<div class="modal fade" id="twoFactorConfirmModal" tabindex="-1" aria-labelledby="twoFactorConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="twoFactorConfirmModalLabel">
+                    <i class="bi bi-shield-lock me-2 text-warning"></i>Two-Factor Authentication
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="twoFactorContent">
+                    <div id="enable2FAContent" style="display: none;">
+                        <h6 class="text-success mb-3">
+                            <i class="bi bi-check-circle me-2"></i>Enable Two-Factor Authentication?
+                        </h6>
+                        <p class="text-muted mb-4">
+                            Two-factor authentication adds an extra layer of security to your account. In addition to your password, you will also need to enter a code from your phone when you log in.
+                        </p>
+                        <div class="alert alert-info">
+                            <small>
+                                <i class="bi bi-info-circle me-2"></i>
+                                Make sure you have a compatible authentication app installed on your device (Google Authenticator, Microsoft Authenticator, Authy, etc.)
+                            </small>
+                        </div>
+                    </div>
+                    <div id="disable2FAContent" style="display: none;">
+                        <h6 class="text-danger mb-3">
+                            <i class="bi bi-exclamation-triangle me-2"></i>Disable Two-Factor Authentication?
+                        </h6>
+                        <p class="text-muted mb-4">
+                            Disabling two-factor authentication will make your account less secure. You will only need your password to log in.
+                        </p>
+                        <div class="alert alert-warning">
+                            <small>
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                We recommend keeping two-factor authentication enabled for better security.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirm2FABtn" onclick="confirm2FAToggle()">
+                    <i class="bi bi-check-circle me-1"></i><span id="confirm2FAText">Enable</span>
                 </button>
             </div>
         </div>
@@ -854,6 +910,99 @@ document.addEventListener('DOMContentLoaded', function() {
         // console.warn('Could not move modal/offcanvas elements to body', e);
     }
 });
+
+// Profile Settings Toggle
+function toggleProfileForm() {
+    const container = document.getElementById('profileFormContainer');
+    const btn = document.getElementById('editProfileBtn');
+    
+    if (container.style.display === 'none') {
+        container.style.display = 'block';
+        btn.innerHTML = '<i class="bi bi-x me-1"></i>Cancel';
+    } else {
+        container.style.display = 'none';
+        btn.innerHTML = '<i class="bi bi-pencil me-1"></i>Edit';
+    }
+}
+
+// Password Change Toggle
+function togglePasswordForm() {
+    const container = document.getElementById('passwordFormContainer');
+    const btn = document.getElementById('editPasswordBtn');
+    
+    if (container.style.display === 'none') {
+        container.style.display = 'block';
+        btn.innerHTML = '<i class="bi bi-x me-1"></i>Cancel';
+    } else {
+        container.style.display = 'none';
+        btn.innerHTML = '<i class="bi bi-lock me-1"></i>Change';
+    }
+}
+
+// Two-Factor Authentication Confirmation
+let pending2FAState = false;
+
+function open2FAConfirmModal(checkboxElement) {
+    event.preventDefault();
+    const isCurrentlyEnabled = document.getElementById('2faToggle').hasAttribute('checked') && 
+                                document.getElementById('2faToggle').getAttribute('checked') !== null;
+    const willEnable = !isCurrentlyEnabled;
+    
+    // Store the intended state
+    pending2FAState = willEnable;
+    
+    // Show/hide appropriate content
+    document.getElementById('enable2FAContent').style.display = willEnable ? 'block' : 'none';
+    document.getElementById('disable2FAContent').style.display = !willEnable ? 'block' : 'none';
+    
+    // Update button text
+    const confirmBtn = document.getElementById('confirm2FAText');
+    confirmBtn.textContent = willEnable ? 'Enable' : 'Disable';
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('twoFactorConfirmModal'));
+    modal.show();
+    
+    // Reset checkbox if user dismisses modal without confirming
+    const modalElement = document.getElementById('twoFactorConfirmModal');
+    modalElement.addEventListener('hidden.bs.modal', function() {
+        document.getElementById('2faToggle').checked = isCurrentlyEnabled;
+    }, { once: true });
+}
+
+function confirm2FAToggle() {
+    const confirmBtn = document.getElementById('confirm2FABtn');
+    const originalText = confirmBtn.innerHTML;
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Processing...';
+    
+    // Create form and submit
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{% url "users:account_settings" %}';
+    
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (csrfToken) {
+        form.appendChild(csrfToken.cloneNode(true));
+    }
+    
+    const toggleInput = document.createElement('input');
+    toggleInput.type = 'hidden';
+    toggleInput.name = 'toggle_2fa';
+    toggleInput.value = '1';
+    form.appendChild(toggleInput);
+    
+    const actionInput = document.createElement('input');
+    actionInput.type = 'hidden';
+    actionInput.name = '2fa_action';
+    actionInput.value = pending2FAState ? 'enable' : 'disable';
+    form.appendChild(actionInput);
+    
+    document.body.appendChild(form);
+    form.submit();
+    
+    // Note: Page will reload after form submission, so no need to restore button state
+}
 </script>
 
 {% endblock %}
