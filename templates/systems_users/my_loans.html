@@ -1651,7 +1651,8 @@
 
                     if (data.loans && Array.isArray(data.loans) && data.loans.length > 0) {
                         const rows = data.loans.map(loan => `
-                            <tr class="loan-row" data-status="${loan.status}" data-id="${loan.loan_id}" data-branch="${loan.branch || ''}" data-amount="${loan.amount}" onclick="viewLoanDetails(${loan.loan_id})" style="cursor: pointer;">
+                            <tr class="loan-row" data-status="${loan.status}" data-id="${loan.loan_id}" data-branch="${loan.branch || ''}" data-amount="${loan.amount}" data-progress="${loan.progress || 0}" data-next-payment="${loan.next_payment_date || ''}" onclick="viewLoanDetails(${loan.loan_id})" style="cursor: pointer;">
+                                <!-- Loan ID -->
                                 <td class="py-3 ps-4">
                                     <div class="d-flex align-items-center">
                                         <div class="avatar avatar-sm me-3">
@@ -1665,39 +1666,54 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="py-3 d-none d-md-table-cell">
+                                <!-- Branch -->
+                                <td class="py-3">
                                     <div class="fw-semi-bold text-900">${loan.branch || 'Main Branch'}</div>
-                                    <div class="text-600 small">${loan.duration_weeks} weeks</div>
                                 </td>
+                                <!-- Amount -->
                                 <td class="py-3">
                                     <div class="fw-bold text-900">MK ${loan.amount.toLocaleString()}</div>
-                                    <div class="text-600 small">${loan.interest_rate.toFixed(1)}% interest</div>
                                 </td>
+                                <!-- Duration -->
+                                <td class="py-3">
+                                    <div class="text-900">${loan.duration_weeks} weeks</div>
+                                </td>
+                                <!-- Interest Rate -->
+                                <td class="py-3">
+                                    <div class="text-900">${loan.interest_rate.toFixed(1)}%</div>
+                                </td>
+                                <!-- Status -->
                                 <td class="py-3">
                                     <span class="badge fw-semi-bold rounded-pill ${loan.status === 'pending' ? 'badge-subtle-warning' : loan.status === 'approved' ? 'badge-subtle-info' : loan.status === 'active' ? 'badge-subtle-success' : loan.status === 'paid' ? 'badge-subtle-primary' : 'badge-subtle-danger'}">
                                         <i class="fas ${loan.status === 'approved' ? 'fa-check-circle' : loan.status === 'pending' ? 'fa-clock' : loan.status === 'active' ? 'fa-play-circle' : loan.status === 'paid' ? 'fa-check-circle' : 'fa-exclamation-triangle'} me-1"></i>
                                         ${loan.status.charAt(0).toUpperCase() + loan.status.slice(1)}
                                     </span>
                                 </td>
-                                <td class="py-3 d-none d-lg-table-cell">
+                                <!-- Progress -->
+                                <td class="py-3">
                                     ${loan.status === 'approved' || loan.status === 'active' || loan.status === 'overdue' ? `
-                                        <div class="d-flex align-items-center">
-                                            <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height: 6px; min-width: 60px;">
                                                 <div class="progress-bar ${loan.progress >= 80 ? 'bg-success' : loan.progress >= 50 ? 'bg-warning' : 'bg-danger'}" role="progressbar" style="width: ${loan.progress}%;" aria-valuenow="${loan.progress}" aria-valuemin="0" aria-valuemax="100"></div>
                                             </div>
-                                            <span class="fw-bold text-900 small">${loan.progress}%</span>
-                                        </div>
-                                        <div class="text-600 small mt-1">
-                                            MK ${loan.total_paid.toLocaleString()} paid
+                                            <span class="fw-bold text-900 small" style="min-width: 35px;">${loan.progress}%</span>
                                         </div>
                                     ` : '<span class="text-600 small">-</span>'}
                                 </td>
-                                <td class="py-3 d-none d-lg-table-cell">
+                                <!-- Amount Paid -->
+                                <td class="py-3">
+                                    ${loan.status === 'approved' || loan.status === 'active' || loan.status === 'overdue' ? `
+                                        <div class="text-900">MK ${loan.total_paid.toLocaleString()}</div>
+                                    ` : '<span class="text-600 small">-</span>'}
+                                </td>
+                                <!-- Next Payment -->
+                                <td class="py-3">
                                     ${loan.next_payment_date ? `
-                                        <div class="fw-semi-bold text-900">${new Date(loan.next_payment_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
+                                        <div class="fw-semi-bold text-900">${new Date(loan.next_payment_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
                                         <div class="text-600 small">MK ${loan.monthly_payment.toLocaleString()}</div>
                                     ` : '<span class="text-600 small">-</span>'}
                                 </td>
+                                <!-- Actions -->
                                 <td class="py-3 pe-4">
                                     <div class="d-flex gap-1 flex-wrap">
                                         ${loan.status === 'pending' ? `
