@@ -65,14 +65,14 @@ jobs:
           docker build -t ${{ secrets.DOCKER_USERNAME }}/clemmohloans:latest .
           docker push ${{ secrets.DOCKER_USERNAME }}/clemmohloans:latest
 
-      - name: Stop old containers
+      - name: Run database migrations and collect static files
         run: |
-          docker stop clemmoh_loans_app clemmoh_loans_celery_worker clemmoh_loans_celery_beat clemmoh_loans_redis 2>/dev/null || true
-          docker rm clemmoh_loans_app clemmoh_loans_celery_worker clemmoh_loans_celery_beat clemmoh_loans_redis 2>/dev/null || true
+          docker compose -f docker-compose.yml run --rm web python manage.py migrate --noinput
+          docker compose -f docker-compose.yml run --rm web python manage.py collectstatic --noinput
 
       - name: Deploy with docker compose
         run: |
-          docker compose -f docker-compose.yml up -d
+          docker compose -f docker-compose.yml up -d web celery_worker celery_beat
 
       - name: Wait for app to start
         run: |
@@ -82,7 +82,7 @@ jobs:
         run: |
           docker cp clemmoh_loans_app:/app/staticfiles/. /home/wakisa/staticfiles/
           chmod -R 755 /home/wakisa/staticfiles/
-          sudo systemctl restart nginx
+          sudo systemctl reload nginx
 
       - name: Verify deployment
         run: |
