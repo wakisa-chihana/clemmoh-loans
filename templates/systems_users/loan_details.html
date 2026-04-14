@@ -12,28 +12,126 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
-<!-- Compact page-specific styles -->
+<!-- Enhanced dashboard-style page-specific styles -->
 <style>
-.card { border: none; box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075); transition: all 0.3s ease; }
-.card:hover { box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15); transform: translateY(-2px); }
-.status-badge { padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-weight: 600; font-size: 0.65rem; text-transform: uppercase; }
-.chart-container { position: relative; height: 200px; margin: 0.5rem 0; }
-.loading-spinner { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10; }
-.quick-action-btn { transition: all 0.2s; font-size: 0.7rem; }
-.quick-action-btn:hover { transform: translateY(-1px); box-shadow: 0 0.125rem 0.5rem rgba(0,0,0,0.15); }
-@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+/* ... existing code ... */
+.card { 
+    border: none; 
+    box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075); 
+    transition: all 0.3s ease; 
+    border-radius: 0.625rem;
+}
+.card:hover { 
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15); 
+}
+.card-header {
+    background: linear-gradient(135deg, rgba(248,249,250,0.95), rgba(255,255,255,0.9)) !important;
+    border-bottom: 1px solid rgba(0,123,255,0.1);
+}
+.metric-card { 
+    border: none; 
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+}
+.metric-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+}
+.status-badge { 
+    padding: 0.35rem 0.75rem; 
+    border-radius: 0.375rem; 
+    font-weight: 600; 
+    font-size: 0.7rem; 
+    text-transform: uppercase; 
+    display: inline-block;
+}
+.chart-container { 
+    position: relative; 
+    height: 250px; 
+    margin: 1rem 0; 
+}
+.loading-spinner { 
+    position: absolute; 
+    top: 50%; 
+    left: 50%; 
+    transform: translate(-50%, -50%); 
+    z-index: 10; 
+}
+.quick-action-btn { 
+    transition: all 0.2s; 
+    font-size: 0.8rem;
+    border-radius: 0.5rem;
+}
+.quick-action-btn:hover { 
+    transform: translateY(-2px); 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15); 
+}
+@keyframes fadeInUp { 
+    from { opacity: 0; transform: translateY(20px); } 
+    to { opacity: 1; transform: translateY(0); } 
+}
 .scrollbar { overflow-y: auto; }
 .scrollbar::-webkit-scrollbar { width: 6px; }
 .scrollbar::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 10px; }
+
 /* Dashboard-style badge and bg-holder styles */
-.bg-holder { position: absolute; width: 100%; min-height: 100%; top: 0; left: 0; background-size: cover; background-position: center; overflow: hidden; }
-.bg-holder.bg-card { background-size: auto; background-position: right bottom; opacity: 0.7; }
+.bg-holder { 
+    position: absolute; 
+    width: 100%; 
+    min-height: 100%; 
+    top: 0; 
+    left: 0; 
+    background-size: cover; 
+    background-position: center; 
+    overflow: hidden; 
+    z-index: -1;
+}
+.bg-holder.bg-card { 
+    background-size: auto; 
+    background-position: right bottom; 
+    opacity: 0.6; 
+}
 .badge-subtle-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; }
 .badge-subtle-success { background-color: rgba(25, 135, 84, 0.1); color: #198754; }
 .badge-subtle-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; }
 .badge-subtle-warning { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; }
 .badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
 .badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; }
+
+/* Content section spacing */
+.content-section {
+    margin-bottom: 1.5rem;
+}
+
+/* Tab styling */
+.nav-tabs .nav-link {
+    border-radius: 0.5rem 0.5rem 0 0;
+    transition: all 0.2s ease;
+}
+.nav-tabs .nav-link:hover {
+    border-color: #0d6efd;
+    color: #0d6efd;
+}
+.nav-tabs .nav-link.active {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: white;
+}
+
+/* Responsive adjustments */
+@media (max-width: 767.98px) {
+    .card-body {
+        padding: 1rem !important;
+    }
+    .metric-card {
+        min-width: auto;
+        margin-bottom: 0.75rem;
+    }
+    .quick-action-btn {
+        font-size: 0.7rem;
+        padding: 0.375rem 0.75rem !important;
+    }
+}
 </style>
 {% block content %}
 
@@ -492,125 +590,14 @@
                 <!-- Tab Content -->
                 <div class="card-body p-2">
                     <div class="tab-content" id="loanTabsContent" style="font-size: 0.9rem;">
-                        <!-- Enhanced Overview Tab -->
+                        <!-- Enhanced Overview Tab - Simplified -->
                         <div class="tab-pane fade show active" id="overview" role="tabpanel">
-                            <div class="row g-4 mt-2">
-                                <!-- Payment Trends -->
-                                <div class="col-12 col-lg-6">
-                                    <div class="card h-100">
-                                        <div class="card-header bg-body-tertiary py-2 d-flex justify-content-between align-items-center">
-                                            <h6 class="mb-0" style="font-size: 0.75rem;"><i class="bi bi-graph-up me-1"></i>Payment Trends & Progress</h6>
-                                            <div class="btn-group btn-group-sm">
-                                                <button class="btn btn-outline-primary" onclick="refreshChart('paymentHistory')"><i class="bi bi-arrow-clockwise"></i></button>
-                                                <button class="btn btn-outline-primary" onclick="exportChart('paymentHistory')"><i class="bi bi-download"></i></button>
-                                            </div>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="chart-container">
-                                                <div id="paymentHistoryLoader" class="loading-spinner">
-                                                    <div class="spinner-border text-primary" role="status">
-                                                        <span class="visually-hidden">Loading...</span>
-                                                    </div>
-                                                </div>
-                                                <canvas id="paymentHistoryChart"></canvas>
-                                            </div>
-                                            <div class="mt-2 text-center">
-                                                <small class="text-muted">
-                                                    <i class="bi bi-info-circle me-1"></i>
-                                                    Shows cumulative payments vs expected progress, plus individual weekly amounts
-                                                </small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Payment Status Distribution -->
-                                <div class="col-12 col-lg-6">
-                                    <div class="card border-0 shadow-sm h-100">
-                                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-                                            <h6 class="mb-0 fw-semibold text-primary"><i class="bi bi-pie-chart me-2"></i>Payment Distribution</h6>
-                                            <div class="btn-group btn-group-sm">
-                                                <button class="btn btn-outline-primary" onclick="refreshChart('paymentStatus')"><i class="bi bi-arrow-clockwise"></i></button>
-                                                <button class="btn btn-outline-primary" onclick="toggleChartType('paymentStatus')"><i class="bi bi-bar-chart"></i></button>
-                                            </div>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="chart-container">
-                                                <div id="paymentStatusLoader" class="loading-spinner d-none">
-                                                    <div class="spinner-border text-primary" role="status">
-                                                        <span class="visually-hidden">Loading...</span>
-                                                    </div>
-                                                </div>
-                                                <canvas id="paymentStatusChart"></canvas>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Repayment Timeline -->
-                                <div class="col-12">
-                                    <div class="card border-0 shadow-sm">
-                                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-                                            <h6 class="mb-0 fw-semibold text-primary"><i class="bi bi-calendar3 me-2"></i>Repayment Timeline</h6>
-                                            <div class="btn-group btn-group-sm">
-                                                <button class="btn btn-outline-primary" onclick="refreshChart('repaymentProgress')"><i class="bi bi-arrow-clockwise"></i></button>
-                                                <button class="btn btn-outline-primary" onclick="toggleTimelineView()"><i class="bi bi-calendar2-week"></i></button>
-                                                <button class="btn btn-outline-primary" onclick="exportChart('repaymentProgress')"><i class="bi bi-download"></i></button>
-                                            </div>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="chart-container">
-                                                <div id="repaymentProgressLoader" class="loading-spinner d-none">
-                                                    <div class="spinner-border text-primary" role="status">
-                                                        <span class="visually-hidden">Loading...</span>
-                                                    </div>
-                                                </div>
-                                                <canvas id="repaymentProgressChart"></canvas>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Quick Stats -->
-                                <div class="col-12">
-                                    <div class="card border-0 shadow-sm">
-                                        <div class="card-header bg-transparent">
-                                            <h6 class="mb-0 fw-semibold text-primary"><i class="bi bi-speedometer2 me-2"></i>Quick Statistics</h6>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="row g-3">
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-3 bg-light rounded">
-                                                        <i class="bi bi-calendar-check text-success fs-3 mb-2"></i>
-                                                        <div class="h5 mb-0 text-success">{{ loan.payments_made|default:0 }}</div>
-                                                        <small class="text-muted">Payments Made</small>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-3 bg-light rounded">
-                                                        <i class="bi bi-clock text-warning fs-3 mb-2"></i>
-                                                        <div class="h5 mb-0 text-warning">{{ loan.days_overdue|default:0 }}</div>
-                                                        <small class="text-muted">Days Overdue</small>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-3 bg-light rounded">
-                                                        <i class="bi bi-percent text-info fs-3 mb-2"></i>
-                                                        <div class="h5 mb-0 text-info">{{ loan.current_interest_rate|default:0 }}%</div>
-                                                        <small class="text-muted">Interest Rate</small>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <div class="text-center p-3 bg-light rounded">
-                                                        <i class="bi bi-calendar2-week text-primary fs-3 mb-2"></i>
-                                                        <div class="h5 mb-0 text-primary">{{ loan.current_duration_weeks|default:0 }}</div>
-                                                        <small class="text-muted">Duration (Weeks)</small>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                            <div class="mt-3">
+                                <!-- Main Overview Content -->
+                                <p class="text-muted mb-3">
+                                    <i class="bi bi-info-circle me-2"></i>
+                                    Loan status, payment history, and repayment schedule details are available in the dedicated tabs below.
+                                </p>
                             </div>
                         </div>
 
