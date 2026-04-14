@@ -183,12 +183,38 @@
               <div class="col-lg-8 pe-lg-2">
                   <!-- Profile Settings -->
                   <div class="card mb-3">
-                      <div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer;" onclick="toggleProfileForm()">
+                      <div class="card-header d-flex justify-content-between align-items-center">
                           <h5 class="mb-0">Profile Settings</h5>
-                          <button class="btn btn-sm btn-outline-primary" id="editProfileBtn" onclick="event.stopPropagation(); toggleProfileForm()">
+                          <button class="btn btn-sm btn-outline-primary" id="editProfileBtn" onclick="toggleProfileForm()">
                               <i class="bi bi-pencil me-1"></i>Edit
                           </button>
                       </div>
+                      <!-- Display View -->
+                      <div class="card-body bg-body-tertiary" id="profileDisplayContainer">
+                          <div class="row g-3">
+                              <div class="col-lg-6">
+                                  <label class="form-label text-muted" style="font-size: 0.75rem;">First Name</label>
+                                  <p class="mb-0 fw-medium">{{ user_data.user.first_name|default:"N/A" }}</p>
+                              </div>
+                              <div class="col-lg-6">
+                                  <label class="form-label text-muted" style="font-size: 0.75rem;">Last Name</label>
+                                  <p class="mb-0 fw-medium">{{ user_data.user.last_name|default:"N/A" }}</p>
+                              </div>
+                              <div class="col-lg-6">
+                                  <label class="form-label text-muted" style="font-size: 0.75rem;">Email</label>
+                                  <p class="mb-0 fw-medium">{{ user_data.user.email }}</p>
+                              </div>
+                              <div class="col-lg-6">
+                                  <label class="form-label text-muted" style="font-size: 0.75rem;">Phone</label>
+                                  <p class="mb-0 fw-medium">{{ user_data.user.phone_number|default:"N/A" }}</p>
+                              </div>
+                              <div class="col-lg-12">
+                                  <label class="form-label text-muted" style="font-size: 0.75rem;">Bio</label>
+                                  <p class="mb-0 fw-medium">{{ user_data.user.bio|default:"N/A" }}</p>
+                              </div>
+                          </div>
+                      </div>
+                      <!-- Edit Form -->
                       <div class="card-body bg-body-tertiary" id="profileFormContainer" style="display: none;">
                           <form method="post" action="{% url 'users:account_settings' %}">
                               {% csrf_token %}
@@ -216,7 +242,7 @@
                                   </div>
                                   <div class="col-12 d-flex justify-content-end gap-2">
                                       <button type="button" class="btn btn-secondary" onclick="toggleProfileForm()">Cancel</button>
-                                      <button class="btn btn-primary" type="submit">Save Changes</button>
+                                      <button class="btn btn-primary" type="button" onclick="saveProfileChanges()">Save Changes</button>
                                   </div>
                               </div>
                           </form>
@@ -412,59 +438,14 @@
                                           <i class="bi bi-shield-lock me-2"></i>Two-Factor Authentication
                                       </label>
                                       <div class="form-check form-switch mb-0">
-                                          <input class="form-check-input" type="checkbox" id="2faToggle" {% if user_data.user.two_factor_enabled %}checked{% endif %} onchange="open2FAConfirmModal(this)">
+                                          <input class="form-check-input" type="checkbox" id="2faToggle" {% if user_data.user.two_factor_enabled %}checked{% endif %} onchange="handle2FAToggle(this)">
                                       </div>
                                   </div>
                               </div>
                           </div>
                       </div>
 
-                      <!-- Security Tips Section -->
-                      <div class="card mb-3">
-                          <div class="card-header">
-                              <h5 class="mb-0">Security Tips</h5>
-                          </div>
-                          <div class="card-body bg-body-tertiary">
-                              <div class="row g-3">
-                                  <div class="col-12">
-                                      <div class="d-flex">
-                                          <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
-                                          <div>
-                                              <h6>Use a strong password</h6>
-                                              <p class="text-muted small mb-0">Combine uppercase, lowercase, numbers, and symbols. Avoid using the same password across multiple sites.</p>
-                                          </div>
-                                      </div>
-                                  </div>
-                                  <div class="col-12">
-                                      <div class="d-flex">
-                                          <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
-                                          <div>
-                                              <h6>Monitor your devices</h6>
-                                              <p class="text-muted small mb-0">Regularly check the devices that have accessed your account and revoke access for unknown devices.</p>
-                                          </div>
-                                      </div>
-                                  </div>
-                                  <div class="col-12">
-                                      <div class="d-flex">
-                                          <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
-                                          <div>
-                                              <h6>Keep your email secure</h6>
-                                              <p class="text-muted small mb-0">Use a strong password for your email account and enable two-factor authentication if available.</p>
-                                          </div>
-                                      </div>
-                                  </div>
-                                  <div class="col-12">
-                                      <div class="d-flex">
-                                          <i class="bi bi-check-circle text-success me-3" style="font-size: 1.5rem;"></i>
-                                          <div>
-                                              <h6>Log out when using public devices</h6>
-                                              <p class="text-muted small mb-0">Always log out of your account when using shared or public computers.</p>
-                                          </div>
-                                      </div>
-                                  </div>
-                              </div>
-                          </div>
-                      </div>
+
                   </div>
               </div>
           </div>
@@ -880,20 +861,81 @@ document.getElementById('emailChangeVerificationModal').addEventListener('hidden
     document.getElementById('verifyEmailBtn').innerHTML = '<i class="bi bi-check-circle me-1"></i>Verify & Update';
 });
 
-// 2FA toggle function
-function update2FA(checkbox) {
-    const hiddenInput = document.querySelector('input[name="toggle_2fa"]');
-    if (checkbox.checked) {
-        hiddenInput.name = 'enable_2fa';
-        checkbox.form.submit();
-    } else {
-        if (confirm('Are you sure you want to disable two-factor authentication?')) {
-            hiddenInput.name = 'disable_2fa';
-            checkbox.form.submit();
+// 2FA toggle function with AJAX
+function handle2FAToggle(checkboxElement) {
+    event.preventDefault();
+    const isCurrentlyEnabled = checkboxElement.checked;
+    const willEnable = !isCurrentlyEnabled;
+    
+    // Revert immediately
+    checkboxElement.checked = isCurrentlyEnabled;
+    
+    // Show confirmation modal
+    document.getElementById('enable2FAContent').style.display = willEnable ? 'block' : 'none';
+    document.getElementById('disable2FAContent').style.display = !willEnable ? 'block' : 'none';
+    
+    const confirmBtn = document.getElementById('confirm2FAText');
+    confirmBtn.textContent = willEnable ? 'Enable' : 'Disable';
+    
+    // Store the state for later confirmation
+    window.pending2FAState = willEnable;
+    window.current2FACheckbox = checkboxElement;
+    
+    const modal = new bootstrap.Modal(document.getElementById('twoFactorConfirmModal'));
+    modal.show();
+}
+
+function confirm2FAToggle() {
+    const checkbox = window.current2FACheckbox;
+    const willEnable = window.pending2FAState;
+    
+    const confirmBtn = document.getElementById('confirm2FABtn');
+    const originalText = confirmBtn.innerHTML;
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Processing...';
+    
+    fetch('{% url "users:account_settings" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            'toggle_2fa': '1',
+            'enable_2fa': willEnable ? '1' : '0'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update checkbox state
+            checkbox.checked = willEnable;
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('twoFactorConfirmModal'));
+            modal.hide();
+            
+            // Show success notification
+            showNotification(
+                willEnable ? 'Two-Factor Authentication enabled successfully!' : 'Two-Factor Authentication disabled successfully!',
+                'success'
+            );
         } else {
-            checkbox.checked = true; // revert to checked
+            // Revert checkbox
+            checkbox.checked = !willEnable;
+            showNotification(data.error || 'Failed to update 2FA settings', 'danger');
         }
-    }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        // Revert checkbox
+        checkbox.checked = !willEnable;
+        showNotification('An error occurred. Please try again.', 'danger');
+    })
+    .finally(() => {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = originalText;
+    });
 }
 
 // Move modal and offcanvas elements to document.body to avoid stacking-context issues
@@ -913,16 +955,92 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Profile Settings Toggle
 function toggleProfileForm() {
-    const container = document.getElementById('profileFormContainer');
+    const displayContainer = document.getElementById('profileDisplayContainer');
+    const formContainer = document.getElementById('profileFormContainer');
     const btn = document.getElementById('editProfileBtn');
     
-    if (container.style.display === 'none') {
-        container.style.display = 'block';
+    if (formContainer.style.display === 'none') {
+        displayContainer.style.display = 'none';
+        formContainer.style.display = 'block';
         btn.innerHTML = '<i class="bi bi-x me-1"></i>Cancel';
     } else {
-        container.style.display = 'none';
+        displayContainer.style.display = 'block';
+        formContainer.style.display = 'none';
         btn.innerHTML = '<i class="bi bi-pencil me-1"></i>Edit';
     }
+}
+
+// Save Profile Changes with AJAX
+function saveProfileChanges() {
+    const firstName = document.getElementById('first_name').value.trim();
+    const lastName = document.getElementById('last_name').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const bio = document.getElementById('intro').value.trim();
+    
+    const saveBtn = event.target;
+    const originalText = saveBtn.innerHTML;
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Saving...';
+    
+    fetch('{% url "users:account_settings" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            'update_profile': '1',
+            'first_name': firstName,
+            'last_name': lastName,
+            'phone': phone,
+            'bio': bio
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update display values
+            const firstNameDisplay = document.querySelector('#profileDisplayContainer .col-lg-6:nth-child(1) p');
+            const lastNameDisplay = document.querySelector('#profileDisplayContainer .col-lg-6:nth-child(2) p');
+            const phoneDisplay = document.querySelector('#profileDisplayContainer .col-lg-6:nth-child(4) p');
+            const bioDisplay = document.querySelector('#profileDisplayContainer .col-lg-12 p');
+            
+            if (firstNameDisplay) firstNameDisplay.textContent = firstName || 'N/A';
+            if (lastNameDisplay) lastNameDisplay.textContent = lastName || 'N/A';
+            if (phoneDisplay) phoneDisplay.textContent = phone || 'N/A';
+            if (bioDisplay) bioDisplay.textContent = bio || 'N/A';
+            
+            showNotification('Profile updated successfully!', 'success');
+            toggleProfileForm();
+        } else {
+            showNotification(data.error || 'Failed to update profile', 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('An error occurred. Please try again.', 'danger');
+    })
+    .finally(() => {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = originalText;
+    });
+}
+
+function showNotification(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+    alertDiv.style.zIndex = '10000';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        const bsAlert = new bootstrap.Alert(alertDiv);
+        bsAlert.close();
+    }, 4000);
 }
 
 // Password Change Toggle
@@ -939,70 +1057,33 @@ function togglePasswordForm() {
     }
 }
 
-// Two-Factor Authentication Confirmation
-let pending2FAState = false;
-
-function open2FAConfirmModal(checkboxElement) {
-    event.preventDefault();
-    const isCurrentlyEnabled = document.getElementById('2faToggle').hasAttribute('checked') && 
-                                document.getElementById('2faToggle').getAttribute('checked') !== null;
-    const willEnable = !isCurrentlyEnabled;
-    
-    // Store the intended state
-    pending2FAState = willEnable;
-    
-    // Show/hide appropriate content
-    document.getElementById('enable2FAContent').style.display = willEnable ? 'block' : 'none';
-    document.getElementById('disable2FAContent').style.display = !willEnable ? 'block' : 'none';
-    
-    // Update button text
-    const confirmBtn = document.getElementById('confirm2FAText');
-    confirmBtn.textContent = willEnable ? 'Enable' : 'Disable';
-    
-    // Show modal
-    const modal = new bootstrap.Modal(document.getElementById('twoFactorConfirmModal'));
-    modal.show();
-    
-    // Reset checkbox if user dismisses modal without confirming
-    const modalElement = document.getElementById('twoFactorConfirmModal');
-    modalElement.addEventListener('hidden.bs.modal', function() {
-        document.getElementById('2faToggle').checked = isCurrentlyEnabled;
-    }, { once: true });
-}
-
-function confirm2FAToggle() {
-    const confirmBtn = document.getElementById('confirm2FABtn');
-    const originalText = confirmBtn.innerHTML;
-    confirmBtn.disabled = true;
-    confirmBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Processing...';
-    
-    // Create form and submit
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = '{% url "users:account_settings" %}';
-    
-    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
-    if (csrfToken) {
-        form.appendChild(csrfToken.cloneNode(true));
+// Modal reset and initialization
+document.addEventListener('DOMContentLoaded', function() {
+    // Move modal and offcanvas elements to document.body
+    try {
+        document.querySelectorAll('.modal, .offcanvas').forEach(function(el) {
+            if (el && el.parentNode && el.parentNode !== document.body) {
+                document.body.appendChild(el);
+            }
+        });
+    } catch (e) {
+        console.warn('Could not move modal/offcanvas elements to body', e);
     }
-    
-    const toggleInput = document.createElement('input');
-    toggleInput.type = 'hidden';
-    toggleInput.name = 'toggle_2fa';
-    toggleInput.value = '1';
-    form.appendChild(toggleInput);
-    
-    const actionInput = document.createElement('input');
-    actionInput.type = 'hidden';
-    actionInput.name = '2fa_action';
-    actionInput.value = pending2FAState ? 'enable' : 'disable';
-    form.appendChild(actionInput);
-    
-    document.body.appendChild(form);
-    form.submit();
-    
-    // Note: Page will reload after form submission, so no need to restore button state
-}
+
+    // Reset 2FA modal on hidden
+    const twoFactorModal = document.getElementById('twoFactorConfirmModal');
+    if (twoFactorModal) {
+        twoFactorModal.addEventListener('hidden.bs.modal', function() {
+            if (window.current2FACheckbox) {
+                const isCurrentlyEnabled = window.current2FACheckbox.checked;
+                const willEnable = window.pending2FAState;
+                if (willEnable !== isCurrentlyEnabled) {
+                    window.current2FACheckbox.checked = isCurrentlyEnabled;
+                }
+            }
+        });
+    }
+});
 </script>
 
 {% endblock %}
