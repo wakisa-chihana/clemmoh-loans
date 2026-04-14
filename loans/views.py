@@ -39,8 +39,7 @@ def loan_details(request, loan_id):
 		pk=loan_id,
 	)
 	
-	# Refresh permissions check
-	loan.refresh_from_db()
+	# No refresh needed - all data already loaded from optimized query
 
 	# Permission: only the owner or staff/admin can view
 	user = getattr(request, 'user', None)
@@ -787,10 +786,10 @@ def my_loans(request):
 			})
 	
 	# Loan performance data (only for paginated loans shown on this page)
-	# Ensure fresh data by refreshing loans again
+	# Use cached values from pagination without refresh
 	loan_performance = []
 	for loan in page_obj:
-		loan.refresh_from_db()  # Ensure latest values
+		# Using prefetch_related values - no refresh needed
 		amount_paid = float(loan.amount_paid or 0)
 		remaining = float(loan.remaining_balance or 0)
 		total = amount_paid + remaining
