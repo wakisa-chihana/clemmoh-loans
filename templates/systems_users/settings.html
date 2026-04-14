@@ -88,26 +88,91 @@
 }
 
 /* Device Management Table Styles */
+.device-management-header {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #0d6efd;
+}
+
+.device-management-body {
+    padding: 0 !important;
+}
+
 .device-management-table {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
+    margin-bottom: 0;
+}
+
+.device-management-table thead {
+    background-color: #f8f9fa;
 }
 
 .device-management-table th {
     font-weight: 600;
     color: #495057;
+    font-size: 0.7rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 2px solid #dee2e6;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.device-management-table td {
+    padding: 0.5rem 0.75rem;
+    vertical-align: middle;
+}
+
+.device-management-table tbody tr {
+    border-bottom: 1px solid #e9ecef;
+    transition: background-color 0.2s ease;
+}
+
+.device-management-table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.device-management-table .btn-sm {
     font-size: 0.65rem;
+    padding: 0.35rem 0.5rem;
+    height: auto;
+    min-height: 24px;
+    white-space: nowrap;
+}
+
+.device-management-table .badge {
+    font-size: 0.65rem;
+    padding: 0.35rem 0.5rem;
 }
 
 @media (max-width: 768px) {
-    .device-management-table {
-        font-size: 0.65rem;
+    .device-management-header {
+        font-size: 0.85rem;
     }
+
+    .device-management-table {
+        font-size: 0.7rem;
+    }
+
     .device-management-table th,
     .device-management-table td {
-        padding: 0.15rem 0.3rem;
+        padding: 0.35rem 0.4rem;
     }
+
+    .device-management-table th {
+        font-size: 0.65rem;
+    }
+
     .device-management-table .btn-sm {
         font-size: 0.6rem;
+        padding: 0.25rem 0.4rem;
+        min-height: 20px;
+    }
+
+    .device-management-table .badge {
+        font-size: 0.6rem;
+        padding: 0.25rem 0.4rem;
+    }
+}
         padding: 0.1rem 0.2rem;
     }
 }
@@ -304,61 +369,84 @@
                   </div>
 
                   <!-- Device Management Section -->
-                  <div class="card mb-2">
-                      <div class="card-header py-2">
-                          <h5 class="mb-0 device-management-header">Device Management</h5>
+                  <div class="card border-0 shadow-sm">
+                      <div class="card-header border-bottom bg-white py-3" style="border-bottom: 2px solid #f0f1f3 !important;">
+                          <div class="d-flex align-items-center gap-2">
+                              <i class="bi bi-device-desktop text-primary" style="font-size: 1.1rem;"></i>
+                              <h5 class="mb-0 device-management-header">Device Management</h5>
+                          </div>
+                          <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">
+                              <i class="bi bi-info-circle me-1"></i>Manage your connected devices and sessions
+                          </small>
                       </div>
-                      <div class="card-body bg-body-tertiary device-management-body">
+                      <div class="card-body device-management-body">
                           {% if user_data.devices %}
                               <div class="table-responsive">
-                                  <table class="table table-hover table-sm table-striped table-borderless device-management-table">
-                                      <thead class="table-light">
+                                  <table class="table table-hover device-management-table">
+                                      <thead>
                                           <tr>
-                                              <th><i class="bi bi-device-desktop me-1"></i>Device Name</th>
-                                              <th><i class="bi bi-tag me-1"></i>Type</th>
-                                              <th class="d-none d-md-table-cell"><i class="bi bi-cpu me-1"></i>Operating System</th>
-                                              <th class="d-none d-md-table-cell"><i class="bi bi-browser-chrome me-1"></i>Browser</th>
-                                              <th><i class="bi bi-globe me-1"></i>IP Address</th>
-                                              <th><i class="bi bi-clock me-1"></i>Last Seen</th>
-                                              <th><i class="bi bi-shield me-1"></i>Status</th>
-                                              <th><i class="bi bi-gear me-1"></i>Actions</th>
+                                              <th style="min-width: 120px;"><i class="bi bi-device-desktop me-1"></i>Device Name</th>
+                                              <th style="min-width: 80px;"><i class="bi bi-tag me-1"></i>Type</th>
+                                              <th class="d-none d-md-table-cell" style="min-width: 100px;"><i class="bi bi-cpu me-1"></i>OS</th>
+                                              <th class="d-none d-lg-table-cell" style="min-width: 100px;"><i class="bi bi-browser-chrome me-1"></i>Browser</th>
+                                              <th style="min-width: 110px;"><i class="bi bi-globe me-1"></i>IP Address</th>
+                                              <th class="d-none d-md-table-cell" style="min-width: 100px;"><i class="bi bi-clock me-1"></i>Last Seen</th>
+                                              <th style="min-width: 85px;"><i class="bi bi-shield me-1"></i>Status</th>
+                                              <th style="min-width: 110px; text-align: center;"><i class="bi bi-gear me-1"></i>Actions</th>
                                           </tr>
                                       </thead>
                                       <tbody>
                                           {% for device in user_data.devices %}
                                           <tr>
-                                              <td>{{ device.device_name|default:"Unknown Device" }}</td>
-                                              <td>{{ device.device_type|default:"Unknown" }}</td>
-                                              <td class="d-none d-md-table-cell">{{ device.os|default:"Unknown" }} {{ device.os_version|default:"" }}</td>
-                                              <td class="d-none d-md-table-cell">{{ device.browser|default:"Unknown" }} {{ device.browser_version|default:"" }}</td>
-                                              <td>{{ device.ip_address|default:"Unknown" }}</td>
-                                              <td>{{ device.last_seen|date:'M d, Y H:i' }}</td>
                                               <td>
-                                                  {% if device.is_trusted %}
-                                                      <span class="badge bg-success"><i class="bi bi-shield-check me-1"></i>Trusted</span>
-                                                  {% else %}
-                                                      <span class="badge bg-secondary"><i class="bi bi-shield-x me-1"></i>Not Trusted</span>
-                                                  {% endif %}
+                                                  <div class="d-flex align-items-center gap-2">
+                                                      <i class="bi bi-{% if 'mobile' in device.device_type|lower %}phone{% elif 'tablet' in device.device_type|lower %}tablet{% else %}laptop{% endif %} text-muted"></i>
+                                                      <span class="fw-500">{{ device.device_name|default:"Unknown Device" }}</span>
+                                                  </div>
                                               </td>
                                               <td>
-                                                  <form method="post" action="{% url 'users:account_settings' %}" class="d-inline me-2">
-                                                      {% csrf_token %}
-                                                      <input type="hidden" name="toggle_trust" value="1">
-                                                      <input type="hidden" name="device_id" value="{{ device.id }}">
-                                                      <button type="submit" class="btn btn-outline-{% if device.is_trusted %}warning{% else %}success{% endif %} btn-sm">
-                                                          <i class="bi bi-shield{% if device.is_trusted %}-check{% endif %} me-1"></i>{% if device.is_trusted %}Untrust{% else %}Trust{% endif %}
-                                                      </button>
-                                                  </form>
-                                                  {% if device.session_key != user_data.current_session_key %}
-                                                  <form method="post" action="{% url 'users:account_settings' %}" class="d-inline">
-                                                      {% csrf_token %}
-                                                      <input type="hidden" name="revoke_device" value="1">
-                                                      <input type="hidden" name="device_id" value="{{ device.id }}">
-                                                      <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Are you sure you want to revoke access for this device?')">
-                                                          <i class="bi bi-x-circle me-1"></i>Revoke
-                                                      </button>
-                                                  </form>
+                                                  <span class="badge bg-light text-dark" style="font-size: 0.65rem;">{{ device.device_type|default:"Unknown" }}</span>
+                                              </td>
+                                              <td class="d-none d-md-table-cell">
+                                                  <small>{{ device.os|default:"Unknown" }}</small>
+                                              </td>
+                                              <td class="d-none d-lg-table-cell">
+                                                  <small>{{ device.browser|default:"Unknown" }}</small>
+                                              </td>
+                                              <td>
+                                                  <code style="font-size: 0.7rem; background: #f8f9fa; padding: 0.2rem 0.4rem; border-radius: 0.25rem;">{{ device.ip_address|default:"Unknown" }}</code>
+                                              </td>
+                                              <td class="d-none d-md-table-cell">
+                                                  <small class="text-muted">{{ device.last_seen|date:'M d, Y' }}</small>
+                                              </td>
+                                              <td>
+                                                  {% if device.is_trusted %}
+                                                      <span class="badge bg-success" style="font-size: 0.65rem;"><i class="bi bi-shield-check me-1"></i>Trusted</span>
+                                                  {% else %}
+                                                      <span class="badge bg-secondary" style="font-size: 0.65rem;"><i class="bi bi-shield-x me-1"></i>Unknown</span>
                                                   {% endif %}
+                                              </td>
+                                              <td style="text-align: center;">
+                                                  <div class="btn-group btn-group-sm" role="group" style="gap: 0.25rem; display: flex;">
+                                                      <form method="post" action="{% url 'users:account_settings' %}" class="me-1" style="display: inline;">
+                                                          {% csrf_token %}
+                                                          <input type="hidden" name="toggle_trust" value="1">
+                                                          <input type="hidden" name="device_id" value="{{ device.id }}">
+                                                          <button type="submit" class="btn btn-outline-{% if device.is_trusted %}warning{% else %}success{% endif %} btn-sm" title="{% if device.is_trusted %}Untrust this device{% else %}Trust this device{% endif %}" style="font-size: 0.65rem; padding: 0.25rem 0.4rem;">
+                                                              <i class="bi bi-{% if device.is_trusted %}shield-x{% else %}shield-check{% endif %}"></i>
+                                                          </button>
+                                                      </form>
+                                                      {% if device.session_key != user_data.current_session_key %}
+                                                      <form method="post" action="{% url 'users:account_settings' %}" style="display: inline;">
+                                                          {% csrf_token %}
+                                                          <input type="hidden" name="revoke_device" value="1">
+                                                          <input type="hidden" name="device_id" value="{{ device.id }}">
+                                                          <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Revoke access for this device?')" title="Revoke device access" style="font-size: 0.65rem; padding: 0.25rem 0.4rem;">
+                                                              <i class="bi bi-x-circle"></i>
+                                                          </button>
+                                                      </form>
+                                                      {% endif %}
+                                                  </div>
                                               </td>
                                           </tr>
                                           {% endfor %}
@@ -367,9 +455,9 @@
                               </div>
                           {% else %}
                               <div class="text-center py-5">
-                                  <i class="bi bi-device-desktop text-muted" style="font-size: 3rem;"></i>
-                                  <h6 class="text-muted mt-3">No devices found</h6>
-                                  <p class="text-muted">Your device activity will appear here.</p>
+                                  <i class="bi bi-device-desktop text-muted" style="font-size: 2.5rem; opacity: 0.5;"></i>
+                                  <h6 class="text-muted mt-3 mb-1" style="font-size: 0.85rem;">No devices found</h6>
+                                  <p class="text-muted mb-0" style="font-size: 0.75rem;">Your device activity will appear here.</p>
                               </div>
                           {% endif %}
                       </div>
@@ -653,12 +741,17 @@ function sendEmailChangeCode() {
             'new_email': newEmail
         })
     })
-    .then(response => response.json())
+    .then(response => {
+        if (!response.ok) throw new Error(`Server error: ${response.status}`);
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) throw new Error('Invalid response type');
+        return response.json();
+    })
     .then(data => {
         if (data.success) {
             // Close email change modal
             const emailModal = bootstrap.Modal.getInstance(document.getElementById('emailChangeModal'));
-            emailModal.hide();
+            if (emailModal) emailModal.hide();
 
             // Show verification modal
             showEmailVerificationModal(newEmail);
@@ -669,7 +762,7 @@ function sendEmailChangeCode() {
         }
     })
     .catch(error => {
-        console.error('Error:', error);
+        console.error('Email change error:', error);
         showEmailChangeAlert('An error occurred. Please try again.', 'danger');
         sendBtn.disabled = false;
         sendBtn.innerHTML = originalText;
@@ -799,7 +892,12 @@ function verifyEmailChange() {
             'verification_code': code
         })
     })
-    .then(response => response.json())
+    .then(response => {
+        if (!response.ok) throw new Error(`Server error: ${response.status}`);
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) throw new Error('Invalid response type');
+        return response.json();
+    })
     .then(data => {
         if (data.success) {
             showVerificationAlert('Email address updated successfully!', 'success');
@@ -814,7 +912,7 @@ function verifyEmailChange() {
         }
     })
     .catch(error => {
-        console.error('Error:', error);
+        console.error('Verification error:', error);
         showVerificationAlert('An error occurred. Please try again.', 'danger');
         verifyBtn.disabled = false;
         verifyBtn.innerHTML = originalText;
@@ -835,7 +933,12 @@ function resendVerificationCode() {
         },
         body: JSON.stringify({})
     })
-    .then(response => response.json())
+    .then(response => {
+        if (!response.ok) throw new Error(`Server error: ${response.status}`);
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) throw new Error('Invalid response type');
+        return response.json();
+    })
     .then(data => {
         if (data.success) {
             showVerificationAlert('Verification code resent successfully!', 'success');
@@ -845,7 +948,7 @@ function resendVerificationCode() {
         }
     })
     .catch(error => {
-        console.error('Error:', error);
+        console.error('Resend code error:', error);
         showVerificationAlert('An error occurred. Please try again.', 'danger');
     })
     .finally(() => {
@@ -883,22 +986,24 @@ document.getElementById('emailChangeVerificationModal').addEventListener('hidden
 // 2FA toggle function with AJAX
 function handle2FAToggle(checkboxElement) {
     event.preventDefault();
+    event.stopPropagation();
+    
+    // Don't change checkbox until confirmed
     const isCurrentlyEnabled = checkboxElement.checked;
     const willEnable = !isCurrentlyEnabled;
     
-    // Revert immediately
-    checkboxElement.checked = isCurrentlyEnabled;
-    
-    // Show confirmation modal
+    // Show confirmation modal with appropriate content
     document.getElementById('enable2FAContent').style.display = willEnable ? 'block' : 'none';
     document.getElementById('disable2FAContent').style.display = !willEnable ? 'block' : 'none';
     
-    const confirmBtn = document.getElementById('confirm2FAText');
-    confirmBtn.textContent = willEnable ? 'Enable' : 'Disable';
+    const confirmBtn = document.getElementById('confirm2FABtn');
+    const confirmText = document.getElementById('confirm2FAText');
+    confirmText.textContent = willEnable ? 'Enable' : 'Disable';
     
     // Store the state for later confirmation
     window.pending2FAState = willEnable;
     window.current2FACheckbox = checkboxElement;
+    window.original2FAState = isCurrentlyEnabled;
     
     const modal = new bootstrap.Modal(document.getElementById('twoFactorConfirmModal'));
     modal.show();
@@ -924,15 +1029,28 @@ function confirm2FAToggle() {
             'enable_2fa': willEnable ? '1' : '0'
         })
     })
-    .then(response => response.json())
+    .then(response => {
+        // Check if response is OK
+        if (!response.ok) {
+            throw new Error(`Server error: ${response.status} ${response.statusText}`);
+        }
+        
+        // Check if response is JSON
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+            throw new Error('Server did not return JSON response');
+        }
+        
+        return response.json();
+    })
     .then(data => {
         if (data.success) {
-            // Update checkbox state
+            // Now update checkbox state only after successful confirmation
             checkbox.checked = willEnable;
             
             // Close modal
             const modal = bootstrap.Modal.getInstance(document.getElementById('twoFactorConfirmModal'));
-            modal.hide();
+            if (modal) modal.hide();
             
             // Show success notification
             showNotification(
@@ -940,22 +1058,31 @@ function confirm2FAToggle() {
                 'success'
             );
         } else {
-            // Revert checkbox
-            checkbox.checked = !willEnable;
             showNotification(data.error || 'Failed to update 2FA settings', 'danger');
         }
     })
     .catch(error => {
-        console.error('Error:', error);
-        // Revert checkbox
-        checkbox.checked = !willEnable;
-        showNotification('An error occurred. Please try again.', 'danger');
+        console.error('2FA Toggle Error:', error);
+        showNotification('An error occurred while updating 2FA settings. Please try again.', 'danger');
     })
     .finally(() => {
         confirmBtn.disabled = false;
         confirmBtn.innerHTML = originalText;
     });
 }
+
+// Handle modal cancel - close without making changes
+document.addEventListener('DOMContentLoaded', function() {
+    const cancelBtn = document.querySelector('#twoFactorConfirmModal .btn-secondary');
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', function() {
+            // Reset everything when user cancels
+            window.pending2FAState = null;
+            window.current2FACheckbox = null;
+            window.original2FAState = null;
+        });
+    }
+});
 
 // Move modal and offcanvas elements to document.body to avoid stacking-context issues
 document.addEventListener('DOMContentLoaded', function() {
