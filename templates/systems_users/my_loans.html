@@ -186,36 +186,46 @@
         </div>
         <div class="card-body p-0">
             {% if user_data.loans %}
-                <!-- Desktop Table View -->
-                <div class="table-responsive d-none d-lg-block">
-                    <div class="table-scroll-container" style="max-height: 450px; overflow-y: auto;">
+                <!-- Unified Table View (Desktop + Mobile with Horizontal Scroll) -->
+                <div class="table-responsive">
+                    <div class="table-scroll-container">
                         <table class="table table-hover mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th class="border-0 fw-semi-bold text-900 py-3 ps-4 sortable" data-sort="loan_id">
+                                <th class="border-0 fw-semi-bold text-900 py-3 ps-4 sortable" data-sort="loan_id" style="min-width: 140px;">
                                     Loan ID <i class="fas fa-sort sort-icon"></i>
                                 </th>
-                                <th class="border-0 fw-semi-bold text-900 py-3 sortable d-none d-md-table-cell" data-sort="branch">
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="branch" style="min-width: 130px;">
                                     Branch <i class="fas fa-sort sort-icon"></i>
                                 </th>
-                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="amount">
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="amount" style="min-width: 140px;">
                                     Amount <i class="fas fa-sort sort-icon"></i>
                                 </th>
-                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="status">
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="duration" style="min-width: 100px;">
+                                    Duration <i class="fas fa-sort sort-icon"></i>
+                                </th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="interest" style="min-width: 100px;">
+                                    Interest <i class="fas fa-sort sort-icon"></i>
+                                </th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="status" style="min-width: 110px;">
                                     Status <i class="fas fa-sort sort-icon"></i>
                                 </th>
-                                <th class="border-0 fw-semi-bold text-900 py-3 sortable d-none d-lg-table-cell" data-sort="progress">
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="progress" style="min-width: 140px;">
                                     Progress <i class="fas fa-sort sort-icon"></i>
                                 </th>
-                                <th class="border-0 fw-semi-bold text-900 py-3 sortable d-none d-lg-table-cell" data-sort="next_payment">
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="paid" style="min-width: 130px;">
+                                    Amount Paid <i class="fas fa-sort sort-icon"></i>
+                                </th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 sortable" data-sort="next_payment" style="min-width: 140px;">
                                     Next Payment <i class="fas fa-sort sort-icon"></i>
                                 </th>
-                                <th class="border-0 fw-semi-bold text-900 py-3 pe-4">Actions</th>
+                                <th class="border-0 fw-semi-bold text-900 py-3 pe-4" style="min-width: 180px;">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for loan in user_data.loans %}
                                 <tr class="loan-row" data-status="{{ loan.status|default:'unknown'|lower }}" data-id="{{ loan.loan_id }}" data-branch="{{ loan.branch|default:'' }}" data-amount="{{ loan.amount|default:0 }}" data-progress="{{ loan.progress|default:0 }}" {% if loan.next_payment_date %}data-next-payment="{{ loan.next_payment_date|date:'Y-m-d' }}"{% endif %} onclick="viewLoanDetails({{ loan.loan_id }})" style="cursor: pointer;">
+                                    <!-- Loan ID -->
                                     <td class="py-3 ps-4">
                                         <div class="d-flex align-items-center">
                                             <div class="avatar avatar-sm me-3">
@@ -229,38 +239,54 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="py-3 d-none d-md-table-cell">
+                                    <!-- Branch -->
+                                    <td class="py-3">
                                         <div class="fw-semi-bold text-900">{{ loan.branch|default:'Main Branch' }}</div>
-                                        <div class="text-600 small">{{ loan.duration_weeks }} weeks</div>
                                     </td>
+                                    <!-- Amount -->
                                     <td class="py-3">
                                         <div class="fw-bold text-900">MK {{ loan.amount|floatformat:0 }}</div>
-                                        <div class="text-600 small">{{ loan.interest_rate|floatformat:1 }}% interest</div>
                                     </td>
+                                    <!-- Duration -->
+                                    <td class="py-3">
+                                        <div class="text-900">{{ loan.duration_weeks }} weeks</div>
+                                    </td>
+                                    <!-- Interest Rate -->
+                                    <td class="py-3">
+                                        <div class="text-900">{{ loan.interest_rate|floatformat:1 }}%</div>
+                                    </td>
+                                    <!-- Status -->
                                     <td class="py-3">
                                         <span class="badge fw-semi-bold rounded-pill {% if loan.status|default:''|lower == 'pending' %}badge-subtle-warning{% elif loan.status|default:''|lower == 'approved' %}badge-subtle-info{% elif loan.status|default:''|lower == 'active' %}badge-subtle-success{% elif loan.status|default:''|lower == 'paid' %}badge-subtle-primary{% else %}badge-subtle-danger{% endif %}">
                                             <i class="fas {% if loan.status|default:''|lower == 'approved' %}fa-check-circle{% elif loan.status|default:''|lower == 'pending' %}fa-clock{% elif loan.status|default:''|lower == 'active' %}fa-play-circle{% elif loan.status|default:''|lower == 'paid' %}fa-check-circle{% else %}fa-exclamation-triangle{% endif %} me-1"></i>
                                             {{ loan.status|default:'Unknown'|title }}
                                         </span>
                                     </td>
-                                    <td class="py-3 d-none d-lg-table-cell">
+                                    <!-- Progress -->
+                                    <td class="py-3">
                                         {% if loan.status|default:''|lower == 'approved' or loan.status|default:''|lower == 'active' or loan.status|default:''|lower == 'overdue' %}
-                                            <div class="d-flex align-items-center">
-                                                <div class="progress flex-grow-1 me-2" style="height: 6px;">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="progress flex-grow-1" style="height: 6px; min-width: 60px;">
                                                     <div class="progress-bar {% if loan.progress|default:0 >= 80 %}bg-success{% elif loan.progress|default:0 >= 50 %}bg-warning{% else %}bg-danger{% endif %}" role="progressbar" style="width: {{ loan.progress|default:0 }}%;" aria-valuenow="{{ loan.progress|default:0 }}" aria-valuemin="0" aria-valuemax="100"></div>
                                                 </div>
-                                                <span class="fw-bold text-900 small">{{ loan.progress|default:0 }}%</span>
-                                            </div>
-                                            <div class="text-600 small mt-1">
-                                                MK {{ loan.total_paid|default:0|floatformat:0 }} paid
+                                                <span class="fw-bold text-900 small" style="min-width: 35px;">{{ loan.progress|default:0 }}%</span>
                                             </div>
                                         {% else %}
                                             <span class="text-600 small">-</span>
                                         {% endif %}
                                     </td>
-                                    <td class="py-3 d-none d-lg-table-cell">
+                                    <!-- Amount Paid -->
+                                    <td class="py-3">
+                                        {% if loan.status|default:''|lower == 'approved' or loan.status|default:''|lower == 'active' or loan.status|default:''|lower == 'overdue' %}
+                                            <div class="text-900">MK {{ loan.total_paid|default:0|floatformat:0 }}</div>
+                                        {% else %}
+                                            <span class="text-600 small">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <!-- Next Payment -->
+                                    <td class="py-3">
                                         {% if loan.next_payment_date %}
-                                            <div class="fw-semi-bold text-900">{{ loan.next_payment_date|date:"M d" }}</div>
+                                            <div class="fw-semi-bold text-900">{{ loan.next_payment_date|date:"M d, Y" }}</div>
                                             <div class="text-600 small">MK {{ loan.monthly_payment|default:0|floatformat:0 }}</div>
                                         {% else %}
                                             <span class="text-600 small">-</span>
@@ -295,103 +321,6 @@
                     </table>
                     </div>
                 </div>
-
-                <!-- Mobile Card View -->
-                <div class="d-lg-none">
-                    <div class="mobile-loans-container" style="max-height: 60vh; overflow-y: auto; padding: 0.5rem;">
-                        {% for loan in user_data.loans %}
-                            <div class="mobile-loan-card" data-status="{{ loan.status|default:'unknown'|lower }}" data-id="{{ loan.loan_id }}" style="margin-bottom: 1rem; cursor: pointer;" onclick="viewLoanDetails({{ loan.loan_id }})">
-                                <div class="card border-0 shadow-sm mobile-loan-item">
-                                    <!-- Header with ID and Status -->
-                                    <div class="card-body pb-2" style="border-bottom: 1px solid #e9ecef;">
-                                        <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-                                            <div class="d-flex align-items-center gap-2" style="flex: 1; min-width: 0;">
-                                                <div class="avatar avatar-sm flex-shrink-0">
-                                                    <div class="avatar-name rounded-circle bg-primary text-white fw-bold" style="width: 2.5rem; height: 2.5rem; font-size: 1.1rem;">
-                                                        <span class="fas fa-credit-card"></span>
-                                                    </div>
-                                                </div>
-                                                <div style="min-width: 0;">
-                                                    <div class="fw-bold text-900" style="font-size: 0.95rem;">Loan #{{ loan.loan_id }}</div>
-                                                    <div class="text-600" style="font-size: 0.8rem;">{{ loan.applied_at|date:"M d, Y" }}</div>
-                                                </div>
-                                            </div>
-                                            <span class="badge fw-semi-bold rounded-pill flex-shrink-0 {% if loan.status|default:''|lower == 'pending' %}badge-subtle-warning{% elif loan.status|default:''|lower == 'approved' %}badge-subtle-info{% elif loan.status|default:''|lower == 'active' %}badge-subtle-success{% elif loan.status|default:''|lower == 'paid' %}badge-subtle-primary{% else %}badge-subtle-danger{% endif %}" style="font-size: 0.75rem; white-space: nowrap;">
-                                                <i class="fas {% if loan.status|default:''|lower == 'approved' %}fa-check-circle{% elif loan.status|default:''|lower == 'pending' %}fa-clock{% elif loan.status|default:''|lower == 'active' %}fa-play-circle{% elif loan.status|default:''|lower == 'paid' %}fa-check-circle{% else %}fa-exclamation-triangle{% endif %} me-1"></i>
-                                                {{ loan.status|default:'Unknown'|title }}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <!-- Loan Details -->
-                                    <div class="card-body py-2" style="border-bottom: 1px solid #e9ecef;">
-                                        <div class="row g-2 mb-2">
-                                            <div class="col-6">
-                                                <div style="font-size: 0.75rem; color: #6c757d; font-weight: 500; margin-bottom: 0.25rem;">Loan Amount</div>
-                                                <div class="fw-bold text-900" style="font-size: 0.95rem;">MK {{ loan.amount|floatformat:0 }}</div>
-                                                <div class="text-600" style="font-size: 0.75rem;">{{ loan.interest_rate|floatformat:1 }}% interest</div>
-                                            </div>
-                                            <div class="col-6">
-                                                <div style="font-size: 0.75rem; color: #6c757d; font-weight: 500; margin-bottom: 0.25rem;">Branch</div>
-                                                <div class="fw-bold text-900" style="font-size: 0.95rem;">{{ loan.branch|default:'Main' }}</div>
-                                                <div class="text-600" style="font-size: 0.75rem;">{{ loan.duration_weeks }} weeks</div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Progress Bar (if applicable) -->
-                                        {% if loan.status|default:''|lower == 'approved' or loan.status|default:''|lower == 'active' or loan.status|default:''|lower == 'overdue' %}
-                                            <div class="mt-2">
-                                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                                    <div style="font-size: 0.75rem; color: #6c757d; font-weight: 500;">Progress</div>
-                                                    <span class="fw-bold text-900" style="font-size: 0.85rem;">{{ loan.progress|default:0 }}%</span>
-                                                </div>
-                                                <div class="progress" style="height: 8px;">
-                                                    <div class="progress-bar {% if loan.progress|default:0 >= 80 %}bg-success{% elif loan.progress|default:0 >= 50 %}bg-warning{% else %}bg-danger{% endif %}" role="progressbar" style="width: {{ loan.progress|default:0 }}%;" aria-valuenow="{{ loan.progress|default:0 }}" aria-valuemin="0" aria-valuemax="100"></div>
-                                                </div>
-                                                <div class="text-600" style="font-size: 0.75rem; margin-top: 0.25rem;">MK {{ loan.total_paid|default:0|floatformat:0 }} paid</div>
-                                            </div>
-                                        {% endif %}
-
-                                        <!-- Next Payment (if applicable) -->
-                                        {% if loan.next_payment_date %}
-                                            <div class="mt-2">
-                                                <div style="font-size: 0.75rem; color: #6c757d; font-weight: 500; margin-bottom: 0.25rem;">Next Payment</div>
-                                                <div class="fw-bold text-900" style="font-size: 0.95rem;">{{ loan.next_payment_date|date:"M d, Y" }}</div>
-                                                <div class="text-600" style="font-size: 0.75rem;">MK {{ loan.monthly_payment|default:0|floatformat:0 }}</div>
-                                            </div>
-                                        {% endif %}
-                                    </div>
-
-                                    <!-- Actions -->
-                                    <div class="card-body pt-2">
-                                        <div class="d-grid gap-2">
-                                            <div class="d-flex gap-2 justify-content-between">
-                                                {% if loan.status|default:''|lower == 'approved' or loan.status|default:''|lower == 'active' or loan.status|default:''|lower == 'overdue' %}
-                                                    <button class="btn btn-primary btn-sm w-100" onclick="event.stopPropagation(); makePayment({{ loan.loan_id }})" style="font-size: 0.8rem; padding: 0.5rem; border-radius: 0.375rem;">
-                                                        <i class="fas fa-credit-card me-1"></i> Pay
-                                                    </button>
-                                                {% endif %}
-
-                                                {% if loan.status|default:''|lower == 'pending' %}
-                                                    <button class="btn btn-outline-danger btn-sm w-100" onclick="event.stopPropagation(); unsubmitLoan({{ loan.loan_id }})" style="font-size: 0.8rem; padding: 0.5rem; border-radius: 0.375rem;">
-                                                        <i class="fas fa-trash me-1"></i> Unsubmit
-                                                    </button>
-                                                {% else %}
-                                                    <button class="btn btn-outline-success btn-sm flex-grow-1" onclick="event.stopPropagation(); downloadReceipt({{ loan.loan_id }})" style="font-size: 0.8rem; padding: 0.5rem; border-radius: 0.375rem;">
-                                                        <i class="fas fa-download me-1"></i> Receipt
-                                                    </button>
-                                                {% endif %}
-                                            </div>
-                                            <button class="btn btn-outline-info btn-sm w-100" onclick="event.stopPropagation(); viewLoanDetails({{ loan.loan_id }})" style="font-size: 0.8rem; padding: 0.5rem; border-radius: 0.375rem;">
-                                                <i class="fas fa-eye me-1"></i> View Details
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                </div>
             {% else %}
                 <div class="text-center py-5">
                     <i class="bi bi-file-earmark-x text-muted" style="font-size: 3rem;"></i>
@@ -414,10 +343,12 @@
                                 .table-scroll-container {
                                     max-height: 70vh;
                                     overflow-y: auto;
-                                    overflow-x: hidden;
+                                    overflow-x: auto;
+                                    -webkit-overflow-scrolling: touch;
                                 }
                                 .table-scroll-container::-webkit-scrollbar {
                                     width: 6px;
+                                    height: 6px;
                                 }
 
                                 .table-scroll-container::-webkit-scrollbar-thumb {
@@ -438,6 +369,8 @@
                                     border-collapse: separate;
                                     border-spacing: 0;
                                     margin-bottom: 0;
+                                    width: 100%;
+                                    min-width: 900px;
                                 }
 
                                 .table-scroll-container .table thead th {
@@ -448,6 +381,7 @@
                                     position: sticky;
                                     top: 0;
                                     z-index: 10;
+                                    white-space: nowrap;
                                 }
 
                                 .table-scroll-container .table tbody tr {
@@ -466,10 +400,31 @@
                                 .table-scroll-container .table td {
                                     vertical-align: middle;
                                     border: none;
+                                    white-space: nowrap;
+                                    overflow: hidden;
+                                    text-overflow: ellipsis;
                                 }
 
                                 .table-scroll-container .table .avatar {
                                     margin-right: 0.75rem;
+                                }
+
+                                /* Mobile responsive - keep table with horizontal scroll */
+                                @media (max-width: 767.98px) {
+                                    .table-scroll-container {
+                                        max-height: 60vh;
+                                    }
+                                    .table-scroll-container .table {
+                                        min-width: 750px;
+                                    }
+                                    .table-scroll-container .table td {
+                                        padding: 0.5rem 0.5rem;
+                                        font-size: 0.8rem;
+                                    }
+                                    .table-scroll-container .table th {
+                                        padding: 0.5rem 0.5rem;
+                                        font-size: 0.75rem;
+                                    }
                                 }
 
                                 /* Small runtime transitions kept inline for quick load */
@@ -775,53 +730,7 @@
                                     }
                                 }
 
-                                /* Mobile Card View Styles */
-                                .mobile-loan-card {
-                                    animation: slideUp 0.4s ease-out forwards;
-                                }
-
-                                @keyframes slideUp {
-                                    from {
-                                        opacity: 0;
-                                        transform: translateY(20px);
-                                    }
-                                    to {
-                                        opacity: 1;
-                                        transform: translateY(0);
-                                    }
-                                }
-
-                                .mobile-loan-item {
-                                    background: #fff;
-                                    border-radius: 0.625rem;
-                                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-                                    transition: all 0.3s ease;
-                                }
-
-                                .mobile-loan-item:active {
-                                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-                                    transform: scale(0.98);
-                                }
-
-                                .mobile-loans-container {
-                                    padding: 0.5rem 0.75rem;
-                                    background: #f8f9fa;
-                                    border-radius: 0.625rem;
-                                }
-
-                                .mobile-loan-card .card-body {
-                                    padding: 1rem !important;
-                                }
-
-                                .mobile-loan-card .card-body:last-child {
-                                    padding-top: 0.75rem !important;
-                                }
-
-                                /* Ensure smooth scrolling on mobile */
-                                .mobile-loans-container {
-                                    -webkit-overflow-scrolling: touch;
-                                    scroll-behavior: smooth;
-                                }
+                                /* Mobile Unified Table View with Horizontal Scrolling (Deprecated old mobile card view)
 
                                 /* Comprehensive mobile responsive styles */
                                 @media (max-width: 767.98px) {
@@ -1344,31 +1253,8 @@
                                         padding: 0.75rem !important;
                                     }
 
-                                    /* Mobile card optimization for extra small screens */
-                                    .mobile-loan-card {
-                                        margin-bottom: 0.75rem !important;
-                                    }
-
-                                    .mobile-loan-card .card-body {
-                                        padding: 0.75rem !important;
-                                    }
-
-                                    .mobile-loan-card .row.g-2 {
-                                        gap: 0.75rem !important;
-                                    }
-
-                                    .mobile-loan-card .col-6 {
-                                        font-size: 0.85rem;
-                                    }
-
-                                    .mobile-loan-card .btn-sm {
-                                        padding: 0.4rem 0.6rem !important;
-                                        font-size: 0.75rem !important;
-                                    }
-
-                                    .mobile-loans-container {
-                                        padding: 0.25rem 0.5rem;
-                                    }
+                                    /* Mobile table optimization - using unified table with horizontal scroll */
+                                    /* Previous mobile-loan-card styles removed */
                                 }
 
                                 /* Skeleton loading styles */
