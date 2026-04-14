@@ -68,98 +68,92 @@
         </div>
     </div>
 
-    <!-- Financial Metrics - Clean Design -->
-    <div class="row g-3 mb-4">
-        <div class="col-12">
-            <div class="card h-md-100 shadow-sm" style="border: 1px solid #e9ecef; border-radius: 0.5rem;">
-                <div class="card-header pb-0" style="background: transparent; border-bottom: 1px solid #e9ecef;">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <h6 class="mb-0 mt-2" style="font-size: 14px; font-weight: 600; color: #495057;">
-                            <i class="fas fa-chart-line me-2" style="color: #6c757d;"></i>
-                            Account Overview
-                        </h6>
-                        <span class="badge badge-subtle-secondary rounded-pill" style="font-size: 11px; font-weight: 500;">Stats</span>
-                    </div>
-                </div>
-                <div class="card-body" style="padding: 1.25rem;">
-                    <div class="row g-3">
-                        <div class="col-6 col-md-3">
-                            <div class="text-center p-3 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; height: 140px;">
-                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.statistics.summary.total_applied_loans }}</div>
-                                <div class="text-muted mb-2" style="font-size: 12px; font-weight: 500;">Total Applied</div>
-                                <button class="btn btn-primary btn-sm rounded-pill px-3 py-2" onclick="applyForLoan()" id="applyLoanBtn" style="font-size: 11px; font-weight: 500;">
-                                    <span class="fas fa-plus me-1"></span> Apply Now
-                                </button>
+    <!-- Dashboard Sections in One Blurred Gray Div -->
+    <div class="dashboard-sections-blur scroll-fade-in" style="backdrop-filter: blur(8px); background: rgba(255,255,255,0.92); border-radius: 0.35rem; padding: 1.2rem 1rem; margin-bottom: 2rem; border: 1px solid #e0e3e6;">
+        <div class="row g-3">
+            <!-- Charts Section -->
+            <div class="col-12 mb-3">
+                <div class="row g-3">
+                    <div class="col-12 col-lg-6">
+                        <div class="dashboard-section-card">
+                            <div class="card-header pb-0">
+                                <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Account Overview<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;">Summary</span></h6>
                             </div>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <div class="text-center p-3 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; height: 140px;">
-                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.statistics.summary.credit_score|floatformat:0 }}</div>
-                                <div class="text-muted mb-2" style="font-size: 12px; font-weight: 500;">Credit Score</div>
-                                <div class="d-flex justify-content-center">
-                                    <span class="badge badge-subtle-secondary rounded-pill px-2 py-1" style="font-size: 11px; font-weight: 500;">
-                                        <i class="fas fa-star me-1"></i> Rating
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <div class="text-center p-3 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; height: 140px;">
-                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.statistics.summary.avg_interest_rate|floatformat:1 }}<span style="font-size: 16px;">%</span></div>
-                                <div class="text-muted mb-2" style="font-size: 12px; font-weight: 500;">Interest Rate</div>
-                                <div class="d-flex justify-content-center">
-                                    <span class="badge badge-subtle-secondary rounded-pill px-2 py-1" style="font-size: 11px; font-weight: 500;">
-                                        <i class="fas fa-percent me-1"></i> Avg Rate
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <div class="text-center p-3 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef; height: 140px;">
-                                <div class="fw-bold mb-2" style="font-size: 24px; color: #212529; line-height: 1;">{{ user_data.upcoming_payments|length }}</div>
-                                <div class="text-muted mb-2" style="font-size: 12px; font-weight: 500;">Upcoming Payments</div>
-                                <div class="d-flex justify-content-center">
-                                    <span class="badge badge-subtle-secondary rounded-pill px-2 py-1" style="font-size: 11px; font-weight: 500;">
-                                        <i class="fas fa-bell me-1"></i> Due Soon
-                                    </span>
+                            <div class="card-body">
+                                <div class="row g-2">
+                                    <div class="col-6 col-md-6">
+                                        <div class="text-center p-2 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 6px; border: 1px solid #e9ecef; height: 100px;">
+                                            <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #212529;">{{ user_data.statistics.summary.total_applied_loans }}</div>
+                                            <div class="text-muted mb-1" style="font-size: 0.7rem; font-weight: 500;">Total Applied</div>
+                                            <button class="btn btn-primary btn-sm rounded-pill px-2 py-1" onclick="applyForLoan()" style="font-size: 0.65rem; font-weight: 500;">
+                                                <span class="fas fa-plus me-1"></span> Apply
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-6">
+                                        <div class="text-center p-2 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 6px; border: 1px solid #e9ecef; height: 100px;">
+                                            <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #212529;">{{ user_data.statistics.summary.credit_score|floatformat:0 }}</div>
+                                            <div class="text-muted mb-1" style="font-size: 0.7rem; font-weight: 500;">Credit Score</div>
+                                            <span class="badge badge-subtle-success rounded-pill px-2" style="font-size: 0.65rem; width: fit-content; margin: 0 auto;">
+                                                <i class="fas fa-star me-1"></i> Excellent
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-6">
+                                        <div class="text-center p-2 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 6px; border: 1px solid #e9ecef; height: 100px;">
+                                            <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #212529;">{{ user_data.statistics.summary.avg_interest_rate|floatformat:1 }}<span style="font-size: 0.85rem;">%</span></div>
+                                            <div class="text-muted mb-1" style="font-size: 0.7rem; font-weight: 500;">Interest Rate</div>
+                                            <span class="badge badge-subtle-info rounded-pill px-2" style="font-size: 0.65rem; width: fit-content; margin: 0 auto;">
+                                                <i class="fas fa-percent me-1"></i> Avg
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-6">
+                                        <div class="text-center p-2 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 6px; border: 1px solid #e9ecef; height: 100px;">
+                                            <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #212529;">{{ user_data.upcoming_payments|length }}</div>
+                                            <div class="text-muted mb-1" style="font-size: 0.7rem; font-weight: 500;">Upcoming Payments</div>
+                                            <span class="badge badge-subtle-warning rounded-pill px-2" style="font-size: 0.65rem; width: fit-content; margin: 0 auto;">
+                                                <i class="fas fa-bell me-1"></i> Due Soon
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <!-- Charts Section -->
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-lg-6">
-            <div class="card overflow-hidden h-100 border-0 shadow-sm" style="min-width: 12rem">
-                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
-                <div class="card-body position-relative">
-                    <h6 class="mb-3 d-flex align-items-center fw-semi-bold">
-                        <i class="fas fa-chart-line text-info me-2"></i>
-                        Monthly Payment Trends
-                    </h6>
-                    <div style="height:220px" class="position-relative chart-container">
-                        <canvas id="salesChart"></canvas>
-                        <div id="salesChartPlaceholder" class="text-center text-600 position-absolute top-50 start-50 translate-middle d-none">No payment trends available</div>
-                    </div>
-                </div>
-            </div>
-        </div>
+                    <div class="col-12 col-lg-6">
+                        <div class="row g-3">
+                            <!-- Monthly Payment Trends Chart -->
+                            <div class="col-12">
+                                <div class="dashboard-section-card">
+                                    <div class="card-header pb-0">
+                                        <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Monthly Payment Trends<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">Trend</span></h6>
+                                    </div>
+                                    <div class="card-body d-flex flex-column justify-content-end">
+                                        <div style="height:160px" class="position-relative">
+                                            <canvas id="salesChart"></canvas>
+                                            <div id="salesChartPlaceholder" class="text-center text-muted position-absolute top-50 start-50 translate-middle d-none" style="font-size: 0.75rem;">No payment trends available</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
 
-        <div class="col-12 col-lg-6">
-            <div class="card overflow-hidden h-100 border-0 shadow-sm" style="min-width: 12rem">
-                <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
-                <div class="card-body position-relative">
-                    <h6 class="mb-3 d-flex align-items-center fw-semi-bold">
-                        <i class="fas fa-chart-bar text-success me-2"></i>
-                        Loan Progress
-                    </h6>
-                    <div style="height:220px" class="position-relative chart-container">
-                        <canvas id="ordersChart"></canvas>
-                        <div id="ordersChartPlaceholder" class="text-center text-600 position-absolute top-50 start-50 translate-middle d-none">No loan progress available</div>
+                            <!-- Loan Progress Chart -->
+                            <div class="col-12">
+                                <div class="dashboard-section-card">
+                                    <div class="card-header pb-0">
+                                        <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Loan Progress<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Status</span></h6>
+                                    </div>
+                                    <div class="card-body d-flex flex-column justify-content-end">
+                                        <div style="height:160px" class="position-relative">
+                                            <canvas id="ordersChart"></canvas>
+                                            <div id="ordersChartPlaceholder" class="text-center text-muted position-absolute top-50 start-50 translate-middle d-none" style="font-size: 0.75rem;">No loan progress available</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1461,6 +1455,51 @@
                                     }
                                     50% {
                                         opacity: 0.7;
+                                    }
+                                }
+
+                                /* Dashboard Section Card Styles */
+                                .dashboard-section-card {
+                                    border-radius: 0.35rem !important;
+                                    min-height: 140px;
+                                    display: flex;
+                                    flex-direction: column;
+                                    justify-content: space-between;
+                                    border: 1px solid #e0e3e6;
+                                    background: white;
+                                    box-shadow: none;
+                                    transition: all 0.3s ease;
+                                }
+
+                                .dashboard-section-card:hover {
+                                    border-color: #d0d5d9;
+                                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+                                    transform: translateY(-2px);
+                                }
+
+                                .dashboard-section-card .card-header {
+                                    border-bottom: 1px solid #e9ecef;
+                                    padding: 0.75rem 0;
+                                    background: transparent;
+                                }
+
+                                .dashboard-section-card .card-body {
+                                    padding: 1rem 0.75rem;
+                                    flex-grow: 1;
+                                }
+
+                                .dashboard-sections-blur {
+                                    animation: fadeInUp 0.6s ease forwards;
+                                }
+
+                                @keyframes fadeInUp {
+                                    from {
+                                        opacity: 0;
+                                        transform: translateY(20px);
+                                    }
+                                    to {
+                                        opacity: 1;
+                                        transform: translateY(0);
                                     }
                                 }
                                 </style>
