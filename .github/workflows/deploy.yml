@@ -82,7 +82,7 @@ jobs:
         run: |
           docker cp clemmoh_loans_app:/app/staticfiles/. /home/wakisa/staticfiles/
           chmod -R 755 /home/wakisa/staticfiles/
-          sudo systemctl reload nginx
+          sudo -n systemctl reload nginx
 
       - name: Verify deployment
         run: |
