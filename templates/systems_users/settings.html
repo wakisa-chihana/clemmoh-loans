@@ -234,7 +234,26 @@
                                   </div>
                                   <div class="col-lg-6">
                                       <label class="form-label" for="phone">Phone</label>
-                                      <input class="form-control" id="phone" name="phone" type="text" value="{{ user_data.user.phone_number|default:'' }}" />
+                                      <div class="input-group">
+                                          <select class="form-select" id="country_code" name="country_code" style="flex: 0 0 auto; width: 100px;">
+                                              <option value="+1" {% if user_data.user.country_code == '+1' %}selected{% endif %}>+1</option>
+                                              <option value="+44" {% if user_data.user.country_code == '+44' %}selected{% endif %}>+44</option>
+                                              <option value="+27" {% if user_data.user.country_code == '+27' %}selected{% endif %}>+27</option>
+                                              <option value="+265" {% if user_data.user.country_code == '+265' %}selected{% endif %}>+265</option>
+                                              <option value="+234" {% if user_data.user.country_code == '+234' %}selected{% endif %}>+234</option>
+                                              <option value="+233" {% if user_data.user.country_code == '+233' %}selected{% endif %}>+233</option>
+                                              <option value="+256" {% if user_data.user.country_code == '+256' %}selected{% endif %}>+256</option>
+                                              <option value="+255" {% if user_data.user.country_code == '+255' %}selected{% endif %}>+255</option>
+                                              <option value="+254" {% if user_data.user.country_code == '+254' %}selected{% endif %}>+254</option>
+                                              <option value="+260" {% if user_data.user.country_code == '+260' %}selected{% endif %}>+260</option>
+                                              <option value="+263" {% if user_data.user.country_code == '+263' %}selected{% endif %}>+263</option>
+                                              <option value="+212" {% if user_data.user.country_code == '+212' %}selected{% endif %}>+212</option>
+                                              <option value="+213" {% if user_data.user.country_code == '+213' %}selected{% endif %}>+213</option>
+                                              <option value="+216" {% if user_data.user.country_code == '+216' %}selected{% endif %}>+216</option>
+                                          </select>
+                                          <input class="form-control" id="phone" name="phone" type="tel" placeholder="Phone number" value="{{ user_data.user.phone_number|default:'' }}" />
+                                      </div>
+                                      <small class="d-block mt-1 text-muted">Include country code with your phone number</small>
                                   </div>
                                   <div class="col-lg-12">
                                       <label class="form-label" for="intro">Intro</label>
@@ -974,13 +993,23 @@ function toggleProfileForm() {
 function saveProfileChanges() {
     const firstName = document.getElementById('first_name').value.trim();
     const lastName = document.getElementById('last_name').value.trim();
+    const countryCode = document.getElementById('country_code').value.trim();
     const phone = document.getElementById('phone').value.trim();
     const bio = document.getElementById('intro').value.trim();
+    
+    // Validate phone number
+    if (phone && !phone.match(/^\d{7,15}$/)) {
+        showNotification('Please enter a valid phone number (7-15 digits only)', 'warning');
+        return;
+    }
     
     const saveBtn = event.target;
     const originalText = saveBtn.innerHTML;
     saveBtn.disabled = true;
     saveBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Saving...';
+    
+    // Combine country code and phone
+    const fullPhoneNumber = phone ? `${countryCode}${phone}` : '';
     
     fetch('{% url "users:account_settings" %}', {
         method: 'POST',
@@ -992,7 +1021,8 @@ function saveProfileChanges() {
             'update_profile': '1',
             'first_name': firstName,
             'last_name': lastName,
-            'phone': phone,
+            'phone_number': fullPhoneNumber,
+            'country_code': countryCode,
             'bio': bio
         })
     })
@@ -1007,7 +1037,7 @@ function saveProfileChanges() {
             
             if (firstNameDisplay) firstNameDisplay.textContent = firstName || 'N/A';
             if (lastNameDisplay) lastNameDisplay.textContent = lastName || 'N/A';
-            if (phoneDisplay) phoneDisplay.textContent = phone || 'N/A';
+            if (phoneDisplay) phoneDisplay.textContent = fullPhoneNumber || 'N/A';
             if (bioDisplay) bioDisplay.textContent = bio || 'N/A';
             
             showNotification('Profile updated successfully!', 'success');

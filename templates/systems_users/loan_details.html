@@ -1,24 +1,22 @@
 {% extends "systems_users/base.html" %}
 {% load static %}
 
-<!-- Performance optimizations -->
-<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" as="style">
-<link rel="preload" href="{% static 'apps/assets/css/dashboard.css' %}" as="style">
+<!-- Dashboard styles (static) -->
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="{% static 'apps/assets/css/dashboard.css' %}" rel="stylesheet">
-<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="{% static 'landing/assets/vendor/aos/aos.css' %}" rel="stylesheet">
 
-<!-- Enhanced dashboard-style page-specific styles -->
+<!-- Enhanced page-specific styles -->
 <style>
 /* Card styles */
 .card { 
     border: none; 
-    box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075); 
+    border-radius: 0.75rem;
     transition: all 0.3s ease; 
-    border-radius: 0.5rem;
+    box-shadow: none !important;
 }
 .card:hover { 
-    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.1); 
+    transform: translateY(-4px);
 }
 
 /* Dashboard section styling */
@@ -26,20 +24,35 @@
     background: linear-gradient(135deg, rgba(248,249,250,0.8), rgba(255,255,255,0.8));
     backdrop-filter: blur(8px);
     padding: 1.5rem 1rem;
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     margin-bottom: 1.5rem;
     border: 1px solid rgba(233, 236, 239, 0.5);
 }
 
 .metric-card { 
-    border: none; 
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e0e3e6;
+    border-radius: 0.35rem;
+    box-shadow: none !important;
     transition: all 0.3s ease;
     overflow: hidden;
 }
 .metric-card:hover {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
     transform: translateY(-2px);
+}
+
+.dashboard-section-card {
+    border-radius: 0.35rem !important;
+    border: 1px solid #e0e3e6;
+    background: #fff;
+    box-shadow: none !important;
+}
+.dashboard-section-card .card-header {
+    border-bottom: 1px solid #f0f1f3;
+    background: transparent;
+    padding-bottom: 0.5rem;
+}
+.dashboard-section-card .card-body {
+    padding: 0;
 }
 
 .status-badge { 
@@ -69,19 +82,19 @@
 }
 
 /* Badge subtle styles */
-.badge-subtle-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; }
-.badge-subtle-success { background-color: rgba(25, 135, 84, 0.1); color: #198754; }
-.badge-subtle-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; }
-.badge-subtle-warning { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; }
-.badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
-.badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; }
+.badge-subtle-primary { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; border: 1px solid rgba(13, 110, 253, 0.2); }
+.badge-subtle-success { background-color: rgba(25, 135, 84, 0.1); color: #198754; border: 1px solid rgba(25, 135, 84, 0.2); }
+.badge-subtle-danger { background-color: rgba(220, 53, 69, 0.1); color: #dc3545; border: 1px solid rgba(220, 53, 69, 0.2); }
+.badge-subtle-warning { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.2); }
+.badge-subtle-info { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; border: 1px solid rgba(13, 202, 240, 0.2); }
+.badge-subtle-secondary { background-color: rgba(108, 117, 125, 0.1); color: #6c757d; border: 1px solid rgba(108, 117, 125, 0.2); }
 
 /* Tab styling */
 .nav-tabs {
     border-bottom: 2px solid #e9ecef;
 }
 .nav-tabs .nav-link {
-    border-radius: 0 0 0 0;
+    border-radius: 0;
     transition: all 0.2s ease;
     white-space: nowrap;
     font-size: 0.75rem;
@@ -96,6 +109,34 @@
     color: white;
 }
 
+/* Alert styling */
+.alert {
+    border-radius: 0.75rem;
+    border: none;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Button improvements */
+.btn {
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+}
+.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Enhanced scroll animations */
+.scroll-fade-in {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.scroll-fade-in.in-view {
+    opacity: 1;
+    transform: translateY(0);
+}
+
 /* Responsive adjustments */
 @media (max-width: 767.98px) {
     .loan-details-header {
@@ -103,7 +144,7 @@
     }
     
     .card {
-        box-shadow: 0 0.125rem 0.15rem rgba(0,0,0,0.05);
+        box-shadow: none !important;
     }
     
     .card-body {
@@ -132,6 +173,19 @@
         font-size: 0.65rem;
         padding: 0.2rem 0.4rem;
     }
+    
+    .btn-sm {
+        padding: 0.5rem 0.75rem !important;
+        font-size: 0.75rem !important;
+        min-height: 2.5rem !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card, .alert, .btn, .nav-tabs { 
+        transition: none !important; 
+        transform: none !important; 
+    }
 }
 </style>
 
@@ -141,25 +195,14 @@
 {% include "systems_users/includes/script.html" %}
 
 <!-- Main Container -->
-<div class="container-fluid" style="padding: 1.5rem 1rem; min-height: 100vh;">
+<div class="container-fluid scroll-fade-in" style="padding: 1.5rem 1rem; min-height: 100vh;" data-aos="fade-up">
     
-    <!-- Error Banner -->
-    {% if error_message %}
-    <div class="alert alert-danger alert-dismissible fade show" role="alert" style="margin-bottom: 1.5rem;">
-        <div class="d-flex align-items-center">
-            <i class="bi bi-exclamation-triangle-fill me-3 fs-5"></i>
-            <div>
-                <strong>Error:</strong> {{ error_message }}
-                <div class="small text-muted mt-1">Please try refreshing the page or contact support if the issue persists.</div>
-            </div>
-        </div>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-    {% endif %}
-
     <!-- Header Section with Back Button & Title -->
-    <div class="row mb-4 g-2">
+    <div class="row mb-4 g-2 scroll-fade-in" data-aos="fade-down">
         <div class="col-12">
+            <div class="alert alert-primary border-0 d-flex align-items-center mb-4" style="background: linear-gradient(135deg, #cce5ff 0%, #99d6ff 100%); border-left: 4px solid #0d6efd; border-radius: 0.5rem;">
+                <small class="mb-0 flex-1"><i class="bi bi-info-circle me-2"></i>Loan details and payment information</small>
+            </div>
             <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
                 <div class="d-flex align-items-center gap-3">
                     <button onclick="window.history.back()" class="btn btn-outline-primary btn-sm" style="border-radius: 0.375rem;">
@@ -190,9 +233,9 @@
     {% endif %}
 
     <!-- Key Metrics Cards -->
-    <div class="row g-3 mb-3">
+    <div class="row g-3 mb-3 scroll-fade-in" data-aos="fade-up">
         <!-- Loan Amount -->
-        <div class="col-sm-6 col-lg-3">
+        <div class="col-sm-6 col-lg-3 scroll-fade-in" data-aos="fade-up" data-aos-delay="100">
             <div class="card metric-card overflow-hidden">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-1.png' %});"></div>
                 <div class="card-body position-relative">
@@ -204,7 +247,7 @@
         </div>
 
         <!-- Amount Paid -->
-        <div class="col-sm-6 col-lg-3">
+        <div class="col-sm-6 col-lg-3 scroll-fade-in" data-aos="fade-up" data-aos-delay="200">
             <div class="card metric-card overflow-hidden">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-3.png' %});"></div>
                 <div class="card-body position-relative">
@@ -219,7 +262,7 @@
         </div>
 
         <!-- Remaining Balance -->
-        <div class="col-sm-6 col-lg-3">
+        <div class="col-sm-6 col-lg-3 scroll-fade-in" data-aos="fade-up" data-aos-delay="300">
             <div class="card metric-card overflow-hidden">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-4.png' %});"></div>
                 <div class="card-body position-relative">
@@ -236,7 +279,7 @@
         </div>
 
         <!-- Total Repayment -->
-        <div class="col-sm-6 col-lg-3">
+        <div class="col-sm-6 col-lg-3 scroll-fade-in" data-aos="fade-up" data-aos-delay="400">
             <div class="card metric-card overflow-hidden">
                 <div class="bg-holder bg-card" style="background-image:url({% static 'assets/img/icons/spot-illustrations/corner-2.png' %});"></div>
                 <div class="card-body position-relative">
@@ -252,11 +295,12 @@
             </div>
         </div>
     </div>
+    <hr style="border: none; height: 3px; background: linear-gradient(90deg, #e9ecef 0%, #d1ecf1 50%, #e9ecef 100%); margin: 1.5rem 0; border-radius: 1.5px;" class="scroll-fade-in"/>
 
     <!-- Borrower Information -->
-    <div class="row mb-3 g-2">
+    <div class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
         <div class="col-12">
-            <div class="card">
+            <div class="card dashboard-section-card">
                 <div class="card-header bg-light border-bottom py-3">
                     <h6 class="mb-0 fw-semi-bold" style="font-size: 0.85rem;">
                         <i class="bi bi-person text-primary me-2"></i>Borrower Information
@@ -311,9 +355,9 @@
     </div>
 
     <!-- Loan Terms & Payment Details -->
-    <div class="row mb-3 g-2">
+    <div class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
         <div class="col-12">
-            <div class="card">
+            <div class="card dashboard-section-card">
                 <div class="card-header bg-light border-bottom py-3">
                     <h6 class="mb-0 fw-semi-bold" style="font-size: 0.85rem;">
                         <i class="bi bi-file-text text-success me-2"></i>Loan Terms & Payment Details
@@ -372,9 +416,9 @@
     </div>
 
     <!-- Loan Purpose -->
-    <div class="row mb-3 g-2">
+    <div class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
         <div class="col-12">
-            <div class="card">
+            <div class="card dashboard-section-card">
                 <div class="card-header bg-light border-bottom py-3">
                     <h6 class="mb-0 fw-semi-bold" style="font-size: 0.85rem;">
                         <i class="bi bi-chat-dots text-info me-2"></i>Loan Purpose
@@ -388,9 +432,9 @@
     </div>
 
     <!-- Financial Summary -->
-    <div class="row mb-3 g-2">
+    <div class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
         <div class="col-12">
-            <div class="card">
+            <div class="card dashboard-section-card">
                 <div class="card-header bg-light border-bottom py-3">
                     <h6 class="mb-0 fw-semi-bold" style="font-size: 0.85rem;">
                         <i class="bi bi-bar-chart text-success me-2"></i>Financial Summary
@@ -441,9 +485,9 @@
     </div>
 
     <!-- Repayment Progress -->
-    <div class="row mb-3 g-2">
+    <div class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
         <div class="col-12">
-            <div class="card">
+            <div class="card dashboard-section-card">
                 <div class="card-header bg-light border-bottom py-3">
                     <h6 class="mb-0 fw-semi-bold" style="font-size: 0.85rem;">
                         <i class="bi bi-graph-up text-primary me-2"></i>Repayment Progress
@@ -477,9 +521,9 @@
     </div>
 
     <!-- Tabs Section -->
-    <div class="row g-2">
+    <div class="row g-2 scroll-fade-in" data-aos="fade-up">
         <div class="col-12">
-            <div class="card">
+            <div class="card dashboard-section-card">
                 <div class="card-header bg-light border-bottom py-3">
                     <h6 class="mb-2 fw-semi-bold" style="font-size: 0.85rem;">
                         <i class="bi bi-info-circle me-2"></i>Loan Details
@@ -717,7 +761,65 @@
 
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'landing/assets/vendor/aos/aos.js' %}"></script>
 <script>
+  AOS.init({
+    duration: 800,
+    easing: 'ease-out-cubic',
+    once: true,
+    mirror: false,
+    offset: 50,
+    delay: 100
+  });
+</script>
+<script>
+// Scroll to Top Button Functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const scrollToTopBtn = document.getElementById('scrollToTopBtn');
+
+    // Show/hide button based on scroll position
+    window.addEventListener('scroll', function() {
+      if (window.pageYOffset > 300) {
+        scrollToTopBtn.classList.add('show');
+      } else {
+        scrollToTopBtn.classList.remove('show');
+      }
+    });
+
+    // Smooth scroll to top when clicked
+    scrollToTopBtn.addEventListener('click', function() {
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    });
+
+    // Enhanced scroll animations for elements
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver(function(entries) {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+        }
+      });
+    }, observerOptions);
+
+    // Observe elements with scroll-fade-in class
+    document.querySelectorAll('.scroll-fade-in').forEach(el => {
+      observer.observe(el);
+    });
+
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+
 // Utility functions
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
@@ -734,32 +836,6 @@ function showToast(message, type = 'info') {
 // Quick action functions
 function downloadLoanStatement() {
     showToast('Generating loan statement...', 'info');
-}
-
-function shareLoans() {
-    if (navigator.share) {
-        navigator.share({
-            title: 'Loan Details',
-            text: 'Check out my loan details',
-            url: window.location.href
-        }).catch(console.error);
-    } else {
-        navigator.clipboard.writeText(window.location.href)
-            .then(() => showToast('Link copied to clipboard', 'success'))
-            .catch(() => showToast('Unable to copy link', 'error'));
-    }
-}
-
-function printLoanDetails() {
-    window.print();
-}
-
-function exportToPDF() {
-    showToast('PDF export feature coming soon', 'info');
-}
-
-function contactSupport() {
-    showToast('Redirecting to support...', 'info');
 }
 
 function viewPaymentDetails(paymentId) {
@@ -839,7 +915,6 @@ async function openDocumentPreview(buttonOrElement) {
 
             } catch (fetchErr) {
                 console.error('Preview fetch error:', fetchErr);
-                // Fallback: offer direct download/open
                 const downloadLink = document.getElementById('documentDownloadLink');
                 if (downloadLink) {
                     downloadLink.href = url;
@@ -863,15 +938,11 @@ async function openDocumentPreview(buttonOrElement) {
         showToast('Error opening document preview', 'error');
     }
 }
-
-// Initialize on load
-document.addEventListener('DOMContentLoaded', function() {
-    // Initialize tooltips
-    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
-});
 </script>
+
+<!-- Scroll to Top Button -->
+<button id="scrollToTopBtn" class="btn btn-primary position-fixed" style="bottom: 2rem; right: 2rem; width: 3rem; height: 3rem; border-radius: 50%; padding: 0; opacity: 0; visibility: hidden; transition: all 0.3s ease; z-index: 1050; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+    <i class="fas fa-arrow-up" style="font-size: 1.2rem;"></i>
+</button>
 
 {% endblock %}
