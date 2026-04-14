@@ -74,14 +74,15 @@
             <!-- Charts Section -->
             <div class="col-12 mb-3">
                 <div class="row g-3">
-                    <div class="col-12 col-lg-6">
+                    <!-- Account Overview (top) -->
+                    <div class="col-12">
                         <div class="dashboard-section-card">
                             <div class="card-header pb-0">
                                 <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Account Overview<span class="badge badge-subtle-primary rounded-pill ms-2" style="font-size: 0.65rem;">Summary</span></h6>
                             </div>
                             <div class="card-body">
                                 <div class="row g-2">
-                                    <div class="col-6 col-md-6">
+                                    <div class="col-6 col-md-3">
                                         <div class="text-center p-2 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 6px; border: 1px solid #e9ecef; height: 100px;">
                                             <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #212529;">{{ user_data.statistics.summary.total_applied_loans }}</div>
                                             <div class="text-muted mb-1" style="font-size: 0.7rem; font-weight: 500;">Total Applied</div>
@@ -90,7 +91,7 @@
                                             </button>
                                         </div>
                                     </div>
-                                    <div class="col-6 col-md-6">
+                                    <div class="col-6 col-md-3">
                                         <div class="text-center p-2 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 6px; border: 1px solid #e9ecef; height: 100px;">
                                             <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #212529;">{{ user_data.statistics.summary.credit_score|floatformat:0 }}</div>
                                             <div class="text-muted mb-1" style="font-size: 0.7rem; font-weight: 500;">Credit Score</div>
@@ -99,7 +100,7 @@
                                             </span>
                                         </div>
                                     </div>
-                                    <div class="col-6 col-md-6">
+                                    <div class="col-6 col-md-3">
                                         <div class="text-center p-2 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 6px; border: 1px solid #e9ecef; height: 100px;">
                                             <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #212529;">{{ user_data.statistics.summary.avg_interest_rate|floatformat:1 }}<span style="font-size: 0.85rem;">%</span></div>
                                             <div class="text-muted mb-1" style="font-size: 0.7rem; font-weight: 500;">Interest Rate</div>
@@ -108,7 +109,7 @@
                                             </span>
                                         </div>
                                     </div>
-                                    <div class="col-6 col-md-6">
+                                    <div class="col-6 col-md-3">
                                         <div class="text-center p-2 d-flex flex-column justify-content-center" style="background: #f8f9fa; border-radius: 6px; border: 1px solid #e9ecef; height: 100px;">
                                             <div class="fw-bold mb-1" style="font-size: 1.1rem; color: #212529;">{{ user_data.upcoming_payments|length }}</div>
                                             <div class="text-muted mb-1" style="font-size: 0.7rem; font-weight: 500;">Upcoming Payments</div>
@@ -122,35 +123,30 @@
                         </div>
                     </div>
 
+                    <!-- Charts (below Account Overview) -->
                     <div class="col-12 col-lg-6">
-                        <div class="row g-3">
-                            <!-- Monthly Payment Trends Chart -->
-                            <div class="col-12">
-                                <div class="dashboard-section-card">
-                                    <div class="card-header pb-0">
-                                        <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Monthly Payment Trends<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">Trend</span></h6>
-                                    </div>
-                                    <div class="card-body d-flex flex-column justify-content-end">
-                                        <div style="height:160px" class="position-relative">
-                                            <canvas id="salesChart"></canvas>
-                                            <div id="salesChartPlaceholder" class="text-center text-muted position-absolute top-50 start-50 translate-middle d-none" style="font-size: 0.75rem;">No payment trends available</div>
-                                        </div>
-                                    </div>
+                        <div class="dashboard-section-card">
+                            <div class="card-header pb-0">
+                                <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Monthly Payment Trends<span class="badge badge-subtle-info rounded-pill ms-2" style="font-size: 0.65rem;">Trend</span></h6>
+                            </div>
+                            <div class="card-body d-flex flex-column justify-content-end">
+                                <div style="height:160px" class="position-relative">
+                                    <canvas id="salesChart"></canvas>
+                                    <div id="salesChartPlaceholder" class="text-center text-muted position-absolute top-50 start-50 translate-middle d-none" style="font-size: 0.75rem;">No payment trends available</div>
                                 </div>
                             </div>
+                        </div>
+                    </div>
 
-                            <!-- Loan Progress Chart -->
-                            <div class="col-12">
-                                <div class="dashboard-section-card">
-                                    <div class="card-header pb-0">
-                                        <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Loan Progress<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Status</span></h6>
-                                    </div>
-                                    <div class="card-body d-flex flex-column justify-content-end">
-                                        <div style="height:160px" class="position-relative">
-                                            <canvas id="ordersChart"></canvas>
-                                            <div id="ordersChartPlaceholder" class="text-center text-muted position-absolute top-50 start-50 translate-middle d-none" style="font-size: 0.75rem;">No loan progress available</div>
-                                        </div>
-                                    </div>
+                    <div class="col-12 col-lg-6">
+                        <div class="dashboard-section-card">
+                            <div class="card-header pb-0">
+                                <h6 class="mb-0 mt-2" style="font-size: 0.75rem;">Loan Progress<span class="badge badge-subtle-success rounded-pill ms-2" style="font-size: 0.65rem;">Status</span></h6>
+                            </div>
+                            <div class="card-body d-flex flex-column justify-content-end">
+                                <div style="height:160px" class="position-relative">
+                                    <canvas id="ordersChart"></canvas>
+                                    <div id="ordersChartPlaceholder" class="text-center text-muted position-absolute top-50 start-50 translate-middle d-none" style="font-size: 0.75rem;">No loan progress available</div>
                                 </div>
                             </div>
                         </div>

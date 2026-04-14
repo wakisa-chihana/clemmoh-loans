@@ -139,21 +139,6 @@ CHANNEL_LAYERS = {
 # CACHING
 # ---------------------------------------------------------------------------
 
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
-        'LOCATION': BASE_DIR / '.cache',
-        'KEY_PREFIX': 'clemmoh_loans',
-        'TIMEOUT': 300,  # 5 minutes default timeout
-    },
-    'ratelimit': {
-        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
-        'LOCATION': BASE_DIR / '.cache_ratelimit',
-        'TIMEOUT': 3600,  # 1 hour for rate limiting
-    }
-}
-
-RATELIMIT_CACHE_BACKEND = 'ratelimit'
 
 # Always use db-backed sessions (no Redis available)
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
