@@ -895,6 +895,8 @@ async function openDocumentPreview(buttonOrElement) {
                 }
 
                 content.innerHTML = '';
+                
+                // PDF files
                 if (respMime.includes('pdf')) {
                     const iframe = document.createElement('iframe');
                     iframe.src = objectUrl;
@@ -902,15 +904,63 @@ async function openDocumentPreview(buttonOrElement) {
                     iframe.style.height = '75vh';
                     iframe.frameBorder = 0;
                     content.appendChild(iframe);
-                } else if (respMime.startsWith('image/')) {
+                } 
+                // Image files
+                else if (respMime.startsWith('image/')) {
                     const img = document.createElement('img');
                     img.src = objectUrl;
                     img.className = 'img-fluid';
                     img.style.maxHeight = '75vh';
                     img.alt = name;
                     content.appendChild(img);
-                } else {
-                    content.innerHTML = '<div class="text-center p-5"><i class="bi bi-file-earmark text-muted fs-1 mb-3"></i><p>This file type cannot be previewed inline.</p></div>';
+                }
+                // Word documents (.docx, .doc)
+                else if (respMime.includes('word') || respMime.includes('officedocument') || name.includes('.docx') || name.includes('.doc')) {
+                    const googleDocsUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
+                    const iframe = document.createElement('iframe');
+                    iframe.src = googleDocsUrl;
+                    iframe.style.width = '100%';
+                    iframe.style.height = '75vh';
+                    iframe.frameBorder = 0;
+                    iframe.allow = 'autoplay; encrypted-media';
+                    content.appendChild(iframe);
+                }
+                // Excel files (.xlsx, .xls)
+                else if (respMime.includes('spreadsheet') || respMime.includes('excel') || name.includes('.xlsx') || name.includes('.xls')) {
+                    const googleSheetsUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
+                    const iframe = document.createElement('iframe');
+                    iframe.src = googleSheetsUrl;
+                    iframe.style.width = '100%';
+                    iframe.style.height = '75vh';
+                    iframe.frameBorder = 0;
+                    iframe.allow = 'autoplay; encrypted-media';
+                    content.appendChild(iframe);
+                }
+                // PowerPoint files (.pptx, .ppt)
+                else if (respMime.includes('presentation') || name.includes('.pptx') || name.includes('.ppt')) {
+                    const googleSlidesUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
+                    const iframe = document.createElement('iframe');
+                    iframe.src = googleSlidesUrl;
+                    iframe.style.width = '100%';
+                    iframe.style.height = '75vh';
+                    iframe.frameBorder = 0;
+                    iframe.allow = 'autoplay; encrypted-media';
+                    content.appendChild(iframe);
+                }
+                // Text files
+                else if (respMime.includes('text') || name.includes('.txt') || name.includes('.csv')) {
+                    const text = await blob.text();
+                    const pre = document.createElement('pre');
+                    pre.style.padding = '1rem';
+                    pre.style.height = '75vh';
+                    pre.style.overflowY = 'auto';
+                    pre.style.backgroundColor = '#f8f9fa';
+                    pre.style.borderRadius = '0.375rem';
+                    pre.textContent = text;
+                    content.appendChild(pre);
+                }
+                else {
+                    content.innerHTML = '<div class="text-center p-5"><i class="bi bi-file-earmark text-muted fs-1 mb-3"></i><p class="text-muted mb-3">Preview not available for this file type.</p><p class="text-muted"><small>Click the Download button below to open or save the file.</small></p></div>';
                 }
 
             } catch (fetchErr) {
