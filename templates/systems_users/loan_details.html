@@ -262,63 +262,54 @@ div, section, article, footer, header, main, nav {
     transform: translateY(0);
 }
 
-/* Mobile layout preservation: keep the desktop grid and spacing on small screens. */
+/* Mobile layout: keep this page truly responsive and compact. */
 @media (max-width: 767.98px) {
+    /* Let the layout size naturally on mobile (no forced desktop widths). */
     html, body {
-        min-width: 1200px;
+        min-width: 0;
     }
 
     .container-fluid {
-        width: 1200px !important;
-        max-width: 1200px !important;
-        overflow-x: auto;
-        padding: 1.5rem 1rem !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden;
+        padding: 0.75rem 0.75rem !important;
     }
 
-    .row {
-        --bs-gutter-x: 1.5rem;
-        --bs-gutter-y: 1.5rem;
-    }
-
-    .col-3,
-    .col-md-3,
-    .col-md-4,
-    .col-md-6,
-    .col-sm-6,
-    .col-lg-4,
-    .col-md-2,
-    .col-md-8,
-    .col-md-4,
-    .col-12 {
-        flex: unset !important;
-        width: auto !important;
-        max-width: none !important;
-    }
-
-    /* Header section mobile optimization */
-    #financial-summary-section .card-body {
-        padding: 0.75rem 1rem !important;
-    }
-
-    #financial-summary-section .row.mb-3 {
+    /* Header section: smaller typography + tighter spacing */
+    #financial-summary-section {
         margin-bottom: 0.75rem !important;
     }
 
-    #financial-summary-section .row.g-2 {
-        gap: 0.5rem !important;
+    #financial-summary-section .card-body {
+        padding: 0.75rem !important;
     }
 
-    #financial-summary-section .d-flex {
+    #financial-summary-section h4 {
+        font-size: 1rem;
+        line-height: 1.2;
+    }
+
+    #financial-summary-section small.text-muted {
+        font-size: 0.7rem;
+    }
+
+    #financial-summary-section .btn.btn-outline-primary.btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.7rem;
+    }
+
+    /* Stack title + status neatly */
+    #financial-summary-section .d-flex.align-items-center.justify-content-between {
         flex-direction: column;
+        align-items: flex-start !important;
         gap: 0.5rem !important;
-    }
-
-    #financial-summary-section .d-flex > div:first-child {
-        gap: 0.6rem !important;
     }
 
     #financial-summary-section .badge {
         align-self: flex-start;
+        padding: 0.35rem 0.75rem !important;
+        font-size: 0.7rem !important;
     }
 
     /* Improve only key metric tiles on mobile: single horizontal row with smooth scroll, desktop-like but smaller */
@@ -339,10 +330,10 @@ div, section, article, footer, header, main, nav {
 
     #loan-metrics-row .col-metric,
     #loan-metrics-row .col-3 {
-        flex: 0 0 135px !important;
-        width: 135px !important;
-        max-width: 135px !important;
-        min-width: 135px !important;
+        flex: 0 0 125px !important;
+        width: 125px !important;
+        max-width: 125px !important;
+        min-width: 125px !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
         scroll-snap-align: start;
