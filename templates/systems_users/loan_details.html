@@ -8,12 +8,37 @@
 
 <!-- Enhanced page-specific styles -->
 <style>
-/* Global shadow removal - override all default styles */
+/* Global shadow removal - override ALL default styles */
 * {
     box-shadow: none !important;
 }
 
+/* Aggressive shadow removal for all elements */
+div, section, article, footer, header, main, nav {
+    box-shadow: none !important;
+}
+
 .card, .btn, .alert, .badge, .modal, .nav-tabs, .loan-item, .transaction-item, .notification-item {
+    box-shadow: none !important;
+}
+
+/* Container shadows */
+.container, .container-fluid, .row {
+    box-shadow: none !important;
+}
+
+/* All major divs and sections */
+.card-body, .card-header, .modal-content, .modal-dialog {
+    box-shadow: none !important;
+}
+
+/* Progress and other elements */
+.progress, .progress-bar {
+    box-shadow: none !important;
+}
+
+/* Tables and lists */
+.table, .list-group, .dropdown-menu {
     box-shadow: none !important;
 }
 
@@ -672,6 +697,7 @@
                 </div>
                 <div class="card-body">
                     <div class="row g-3">
+                        <!-- Personal Information Column -->
                         <div class="col-md-6">
                             <div class="row g-2">
                                 <div class="col-12">
@@ -700,37 +726,38 @@
                                 </div>
                             </div>
                         </div>
+                        
+                        <!-- Contact & Employment Information Column -->
                         <div class="col-md-6">
-                            <div class="row g-2">
-                                <div class="col-12">
-                                    <div class="field-item">
-                                        <label class="form-label mb-2">Email</label>
-                                        <p>{{ loan.email|default:"N/A" }}</p>
-                                    </div>
+                            <div style="border: 1px solid #e8eaed; border-radius: 0; padding: 1rem; background: #ffffff;">
+                                <!-- Email -->
+                                <div class="mb-3">
+                                    <label class="form-label mb-2" style="font-size: 0.7rem !important; color: #5f6368; font-weight: 500;">Email</label>
+                                    <p style="margin-bottom: 0; font-size: 0.85rem; color: #202124;">{{ loan.email|default:"N/A" }}</p>
                                 </div>
-                                <div class="col-6">
-                                    <div class="field-item">
-                                        <label class="form-label mb-2">Phone</label>
-                                        <p>{{ loan.phone|default:"N/A" }}</p>
-                                    </div>
+                                
+                                <!-- Phone -->
+                                <div class="mb-3">
+                                    <label class="form-label mb-2" style="font-size: 0.7rem !important; color: #5f6368; font-weight: 500;">Phone</label>
+                                    <p style="margin-bottom: 0; font-size: 0.85rem; color: #202124;">{{ loan.phone|default:"N/A" }}</p>
                                 </div>
-                                <div class="col-6">
-                                    <div class="field-item">
-                                        <label class="form-label mb-2">Employment</label>
-                                        <p>{{ loan.employment_status|default:"N/A" }}</p>
-                                    </div>
+                                
+                                <!-- Employment -->
+                                <div class="mb-3">
+                                    <label class="form-label mb-2" style="font-size: 0.7rem !important; color: #5f6368; font-weight: 500;">Employment</label>
+                                    <p style="margin-bottom: 0; font-size: 0.85rem; color: #202124;">{{ loan.employment_status|default:"N/A" }}</p>
                                 </div>
-                                <div class="col-12">
-                                    <div class="field-item">
-                                        <label class="form-label mb-2">Monthly Income</label>
-                                        <p>{% if loan.monthly_income %}MWK {{ loan.monthly_income|floatformat:0 }}{% else %}N/A{% endif %}</p>
-                                    </div>
+                                
+                                <!-- Monthly Income -->
+                                <div class="mb-3">
+                                    <label class="form-label mb-2" style="font-size: 0.7rem !important; color: #5f6368; font-weight: 500;">Monthly Income</label>
+                                    <p style="margin-bottom: 0; font-size: 0.85rem; color: #202124;">{% if loan.monthly_income %}MWK {{ loan.monthly_income|floatformat:0 }}{% else %}N/A{% endif %}</p>
                                 </div>
-                                <div class="col-12">
-                                    <div class="field-item">
-                                        <label class="form-label mb-2">Loan Purpose</label>
-                                        <p>{{ loan.loan_purpose|default:"N/A" }}</p>
-                                    </div>
+                                
+                                <!-- Loan Purpose -->
+                                <div>
+                                    <label class="form-label mb-2" style="font-size: 0.7rem !important; color: #5f6368; font-weight: 500;">Loan Purpose</label>
+                                    <p style="margin-bottom: 0; font-size: 0.85rem; color: #202124;">{{ loan.loan_purpose|default:"N/A" }}</p>
                                 </div>
                             </div>
                         </div>
