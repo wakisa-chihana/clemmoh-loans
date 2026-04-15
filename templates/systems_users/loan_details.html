@@ -295,47 +295,94 @@ div, section, article, footer, header, main, nav {
         max-width: none !important;
     }
 
-    /* Improve top metric tiles on mobile */
+    /* Improve only key metric tiles on mobile: single horizontal row with smooth scroll, desktop-like but smaller */
     #loan-metrics-row {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.6rem;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        gap: 0.4rem;
         align-items: stretch;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scroll-snap-type: x proximity;
+        padding-bottom: 0.15rem;
+        margin-bottom: 0 !important;
     }
 
     #loan-metrics-row .col-metric,
     #loan-metrics-row .col-3 {
-        width: auto !important;
-        max-width: none !important;
-        flex: unset !important;
-        min-width: 0;
+        flex: 0 0 140px !important;
+        width: 140px !important;
+        max-width: 140px !important;
+        min-width: 140px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        scroll-snap-align: start;
     }
 
     #loan-metrics-row .metric-card {
+        height: 100%;
         border: 1px solid #e6e9ef !important;
-        border-radius: 0.5rem;
+        border-radius: 0.375rem;
         background: #ffffff;
     }
 
     #loan-metrics-row .metric-card .card-body {
-        padding: 0.75rem !important;
+        min-height: 80px;
+        padding: 0.5rem !important;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
     }
 
     #loan-metrics-row .metric-label {
-        font-size: 0.7rem !important;
-        letter-spacing: 0.02em;
-        margin-bottom: 0.35rem !important;
+        font-size: 0.6rem !important;
+        letter-spacing: 0.01em;
+        margin-bottom: 0.15rem !important;
+        white-space: nowrap;
+        color: #6c757d;
+        font-weight: 500;
     }
 
     #loan-metrics-row .metric-value {
-        font-size: 1.05rem !important;
-        line-height: 1.2;
-        margin-bottom: 0.45rem !important;
+        font-size: 0.85rem !important;
+        line-height: 1.1;
+        margin-bottom: 0.25rem !important;
+        white-space: nowrap;
+        font-weight: 700;
     }
 
     #loan-metrics-row .metric-badge {
-        font-size: 0.62rem !important;
-        padding: 0.22rem 0.5rem;
+        font-size: 0.52rem !important;
+        padding: 0.12rem 0.3rem;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: inline-block;
+    }
+
+    /* Loan Details tabs: keep in one line with horizontal scroll on mobile */
+    #loanTabs {
+        flex-wrap: nowrap !important;
+        width: 100% !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scroll-snap-type: x proximity;
+    }
+
+    #loanTabs .nav-item {
+        flex: 0 0 auto !important;
+    }
+
+    #loanTabs .nav-link {
+        white-space: nowrap;
+        padding: 0.5rem 0.75rem !important;
+        font-size: 0.7rem !important;
+        scroll-snap-align: start;
     }
 }
 
