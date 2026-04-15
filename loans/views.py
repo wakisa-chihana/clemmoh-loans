@@ -69,15 +69,14 @@ def loan_details(request, loan_id):
 		})
 	schedules_generated = False
 	if not saved_schedules:
-		# Try to build an in-memory schedule preview using the loan calculator
+		# Build an in-memory schedule preview using stored values only.
+		# Avoid running calculator logic on page load to prevent slow/hanging requests.
 		try:
-			calc = LoanCalculator.calculate(loan.amount, loan.current_duration_weeks)
-			if calc.get('success'):
-				total_interest = calc.get('total_interest') or 0
-				weekly_payment = calc.get('weekly_payment') or 0
-				weeks = int(calc.get('used_duration_weeks') or loan.current_duration_weeks or 1)
+			weeks = int(getattr(loan, 'current_duration_weeks', None) or getattr(loan, 'original_duration_weeks', None) or 0)
+			if 0 < weeks <= 260:
+				total_interest = float(getattr(loan, 'total_interest', 0) or 0)
 				principal_per_week = float(loan.amount) / weeks if weeks else 0.0
-				interest_per_week = float(total_interest) / weeks if weeks else 0.0
+				interest_per_week = total_interest / weeks if weeks else 0.0
 
 				schedules = []
 				start_date = (loan.applied_at.date() if hasattr(loan, 'applied_at') and loan.applied_at else None)
@@ -134,13 +133,7 @@ def loan_details(request, loan_id):
 		if tot and weeks and weeks > 0:
 			weekly_display = float((tot / Decimal(weeks)).quantize(Decimal('0.01')))
 		else:
-			# Ask calculator as a last resort
-			try:
-				calc = LoanCalculator.calculate(loan.amount, loan.current_duration_weeks or loan.original_duration_weeks)
-				if calc.get('success'):
-					weekly_display = float(calc.get('weekly_payment') or 0)
-			except Exception:
-				weekly_display = None
+			weekly_display = None
 
 	# Monthly approximation: weekly * 4.33 (avg weeks/month)
 	if weekly_display is not None:
