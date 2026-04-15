@@ -615,6 +615,27 @@ div, section, article, footer, header, main, nav {
 #penalties .card-body {
     box-shadow: none !important;
 }
+
+/* Explicit shadow removal for Financial Summary and Loan Details sections */
+#financial-summary-section,
+#financial-summary-section .card,
+#financial-summary-section .card-header,
+#financial-summary-section .card-body,
+#financial-summary-section .p-2,
+#financial-summary-section .progress,
+#financial-summary-section .progress-bar,
+#loan-details-section,
+#loan-details-section .card,
+#loan-details-section .card-header,
+#loan-details-section .card-body,
+#loan-details-section .tab-content,
+#loan-details-section .tab-pane,
+#loan-details-section .table,
+#loan-details-section .table-responsive,
+#loan-details-section .nav-tabs,
+#loan-details-section .nav-link {
+    box-shadow: none !important;
+}
 </style>
 
 {% block content %}
@@ -626,7 +647,7 @@ div, section, article, footer, header, main, nav {
 <div class="container-fluid scroll-fade-in" style="padding: 1.5rem 1rem; min-height: 100vh;" data-aos="fade-up">
 
     <!-- Loan Header, Actions & Metrics Card -->
-    <div class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
+    <div id="financial-summary-section" class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
         <div class="col-12">
             <div class="card dashboard-section-card">
                 <div class="card-body">
@@ -972,7 +993,7 @@ div, section, article, footer, header, main, nav {
     </div>
 
     <!-- Tabs Section -->
-    <div class="row g-2 scroll-fade-in" data-aos="fade-up">
+    <div id="loan-details-section" class="row g-2 scroll-fade-in" data-aos="fade-up">
         <div class="col-12">
             <div class="card dashboard-section-card">
                 <div class="card-header bg-light border-bottom py-3">
