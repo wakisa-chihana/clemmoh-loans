@@ -139,15 +139,10 @@ CHANNEL_LAYERS = {
 # CACHING
 # ---------------------------------------------------------------------------
 
-# Use local memory cache in development for better performance
-# No Redis needed - this provides significant speedup for queries
+# Use simple dummy cache - can upgrade to locmem later if needed
 CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'clemmoh-loans-devcache',
-        'OPTIONS': {
-            'MAX_ENTRIES': 10000
-        }
+        'BACKEND': 'django.core.cache.backends.dummy.DummyCache',
     }
 }
 
