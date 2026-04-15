@@ -1629,6 +1629,12 @@ async function openDocumentPreview(buttonOrElement) {
 
         const modalEl = document.getElementById('documentPreviewModal');
         if (modalEl) {
+            modalEl.addEventListener('hide.bs.modal', function () {
+                if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                    document.activeElement.blur();
+                }
+            }, { once: true });
+
             const modal = new bootstrap.Modal(modalEl);
             modal.show();
         }

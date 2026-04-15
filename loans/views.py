@@ -49,7 +49,7 @@ def loan_details(request, loan_id):
 	# Permission: only the loan owner can view their loan
 	user = getattr(request, 'user', None)
 	if not user or (not user.is_authenticated):
-		return HttpResponseForbidden('Authentication required')
+		return redirect(f"{reverse('users:login')}?next={request.get_full_path()}")
 
 	if loan.user_id != user.id:
 		return HttpResponseForbidden('You do not have permission to view this loan')
@@ -226,7 +226,7 @@ def loan_details(request, loan_id):
 	if getattr(loan, 'collateral_documents_data', None) and loan.collateral_documents_data:
 		has_collateral_field = True
 		# Create download URL for database-stored document
-		url = f'/loans/{loan.id}/download/collateral_documents/'
+		url = reverse('loans:download_document', args=[loan.id, 'collateral_documents'])
 		doc_name = getattr(loan, 'collateral_documents_name', 'Collateral Documents')
 		doc_type = getattr(loan, 'collateral_documents_type', 'application/pdf')
 		documents.append({
@@ -240,7 +240,7 @@ def loan_details(request, loan_id):
 	if getattr(loan, 'signed_application_form_data', None) and loan.signed_application_form_data:
 		has_signed_form_field = True
 		# Create download URL for database-stored document
-		url = f'/loans/{loan.id}/download/signed_application_form/'
+		url = reverse('loans:download_document', args=[loan.id, 'signed_application_form'])
 		doc_name = getattr(loan, 'signed_application_form_name', 'Signed Application Form')
 		doc_type = getattr(loan, 'signed_application_form_type', 'application/pdf')
 		documents.append({
