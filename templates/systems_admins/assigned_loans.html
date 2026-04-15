@@ -768,9 +768,15 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         toast.show();
         
-        // Clean up after toast is hidden
+        // Clean up after toast is hidden (defensive: element may already be gone)
         toastElement.addEventListener('hidden.bs.toast', () => {
-            toastElement.remove();
+          try {
+            if (toastElement && toastElement.parentNode) {
+              toastElement.remove();
+            }
+          } catch (e) {
+            // no-op
+          }
         });
     }
 

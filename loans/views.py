@@ -1546,6 +1546,9 @@ def api_admin_loan_action(request, loan_id):
 	except Exception:
 		content_type = ''
 
+	# Optional activity logging (no-op in current implementation, but keep for compatibility)
+	from logs.utils import log_activity
+
 	data = {}
 	if content_type.startswith('application/json'):
 		try:
