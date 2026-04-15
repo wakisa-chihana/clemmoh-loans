@@ -224,6 +224,5 @@ document.addEventListener('DOMContentLoaded', function() {
     announcement.setAttribute('aria-live', 'polite');
     announcement.setAttribute('aria-atomic', 'true');
     announcement.className = 'sr-only';
-    announcement.textContent = 'Lock screen. Enter your password to unlock your session.';
     document.body.appendChild(announcement);
 });

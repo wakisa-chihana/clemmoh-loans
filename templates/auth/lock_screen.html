@@ -179,7 +179,7 @@
                                                 {% endif %}
                                                 <form class="mt-4 row gx-2" method="post" id="lockScreenForm">
                                                     {% csrf_token %}
-                                                    <div class="col-8">
+                                                    <div class="col">
                                                         <label for="password" class="form-label visually-hidden">Password</label>
                                                         <div class="password-input-container position-relative">
                                                             <input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" aria-label="Enter your password to unlock" aria-describedby="user-password togglePassword" required style="padding-right: 3rem;">
@@ -188,10 +188,10 @@
                                                             </button>
                                                         </div>
                                                     </div>
-                                                    <div class="col-4">
-                                                        <button class="btn btn-primary d-block w-100" id="user-password" type="submit" aria-describedby="login-help">
+                                                    <div class="col-auto">
+                                                        <button class="btn btn-primary btn-sm h-100 px-4" id="user-password" type="submit" aria-describedby="login-help">
                                                             <span class="btn-text">Login</span>
-                                                            <span class="spinner-border spinner-border-sm invisible ms-2" role="status" aria-hidden="true"></span>
+                                                            <span class="spinner-border spinner-border-sm invisible ms-2" role="status" aria-hidden="true" style="position: absolute; right: 0.5rem;"></span>
                                                         </button>
                                                     </div>
                                                 </form>

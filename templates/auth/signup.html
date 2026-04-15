@@ -1004,6 +1004,19 @@
 
                 const formData = new FormData(this);
 
+                // Make sure to construct the explicit full phone number from the widget parts to ensure the correct country calling code is added
+                const phone0 = formData.get('phone_0');
+                const phone1 = formData.get('phone_1');
+                if (phone0 && phone1) {
+                    let nationalNumber = phone1;
+                    if (nationalNumber.startsWith('0')) {
+                        nationalNumber = nationalNumber.substring(1);
+                    }
+                    const callingCode = getCallingCodeFromISO(phone0);
+                    // Explicitly format it as +<Code><Number> to avoid phonenumbers library misidentifying country codes from the national number
+                    formData.set('phone_1', '+' + callingCode + nationalNumber);
+                }
+
                 // Phone number is handled by PhoneNumberPrefixWidget (phone_0 and phone_1 fields)
                 // The widget automatically combines them into the phone field                registrationEmail = formData.get('email');
 
