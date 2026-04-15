@@ -1463,7 +1463,7 @@ def api_admin_loan_details(request, loan_id):
 			'type': 'collateral',
 			'size': loan.collateral_documents_size,
 			'mime_type': loan.collateral_documents_type,
-			'download_url': f'/loans/{loan.id}/download/collateral_documents/',
+			'download_url': reverse('loans:download_document', args=[loan.id, 'collateral_documents']),
 		})
 	
 	if getattr(loan, 'signed_application_form_data', None):
@@ -1472,7 +1472,7 @@ def api_admin_loan_details(request, loan_id):
 			'type': 'application',
 			'size': loan.signed_application_form_size,
 			'mime_type': loan.signed_application_form_type,
-			'download_url': f'/loans/{loan.id}/download/signed_application_form/',
+			'download_url': reverse('loans:download_document', args=[loan.id, 'signed_application_form']),
 		})
 	
 	loan_data['documents'] = documents
