@@ -269,22 +269,26 @@ div, section, article, footer, header, main, nav {
 /* Mobile layout: clean modern responsiveness */
 @media (max-width: 767.98px) {
     .container-fluid {
-        padding: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
         overflow-x: hidden !important;
     }
     
     .container-fluid > .row,
     #financial-summary-section,
     #loan-details-section,
-    #financial-summary-card {
+    #financial-summary-card,
+    .row.mb-2.g-2 {
         margin-left: 0 !important;
         margin-right: 0 !important;
+        width: 100% !important;
     }
 
     .container-fluid > .row > .col-12,
     #financial-summary-section > .col-12,
     #loan-details-section > .col-12,
-    #financial-summary-card > .col-12 {
+    #financial-summary-card > .col-12,
+    .row.mb-2.g-2 > .col-12 {
         padding-left: 0 !important;
         padding-right: 0 !important;
     }
@@ -737,7 +741,7 @@ div, section, article, footer, header, main, nav {
                         </div>
                         <div class="col-md-3 col-sm-6 col-6">
                             <div style="border: 1px solid #e8eaed; border-radius: 0; padding: 0.6rem; background: #ffffff; box-shadow: none !important;">
-                                <label class="form-label mb-1" style="font-size: 0.7rem !important; color: #5f6368; font-weight: 600;">DOB</label>
+                                <label class="form-label mb-1" style="font-size: 0.7rem !important; color: #5f6368; font-weight: 600;">Date of Birth</label>
                                 <p style="margin-bottom: 0; font-size: 0.8rem; color: #202124;">{% if loan.date_of_birth %}{{ loan.date_of_birth|date:"M d, Y" }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
@@ -823,13 +827,13 @@ div, section, article, footer, header, main, nav {
                         <div class="col-md-2 col-sm-6 col-6">
                             <div style="border: 1px solid #e8eaed; border-radius: 0; padding: 0.6rem; background: #ffffff; box-shadow: none !important;">
                                 <label class="form-label mb-1" style="font-size: 0.7rem !important; color: #5f6368; font-weight: 600;">Weekly Payment</label>
-                                <p style="margin-bottom: 0; font-size: 0.8rem; color: #202124;">{% if display_weekly_payment %}MWK {{ display_weekly_payment|floatformat:0 }}{% elif loan.weekly_payment %}MWK {{ loan.weekly_payment|floatformat:0 }}{% else %}N/A{% endif %}</p>
+                                <p style="margin-bottom: 0; font-size: 0.8rem; color: #202124;">MWK {{ display_weekly_payment|default:loan.weekly_payment|default:0|floatformat:0 }}</p>
                             </div>
                         </div>
                         <div class="col-md-2 col-sm-6 col-6">
                             <div style="border: 1px solid #e8eaed; border-radius: 0; padding: 0.6rem; background: #ffffff; box-shadow: none !important;">
                                 <label class="form-label mb-1" style="font-size: 0.7rem !important; color: #5f6368; font-weight: 600;">Monthly Payment</label>
-                                <p style="margin-bottom: 0; font-size: 0.8rem; color: #202124;">{% if display_monthly_payment %}MWK {{ display_monthly_payment|floatformat:0 }}{% elif loan.monthly_payment %}MWK {{ loan.monthly_payment|floatformat:0 }}{% else %}N/A{% endif %}</p>
+                                <p style="margin-bottom: 0; font-size: 0.8rem; color: #202124;">MWK {{ display_monthly_payment|default:loan.monthly_payment|default:0|floatformat:0 }}</p>
                             </div>
                         </div>
                         <div class="col-md-2 col-sm-6 col-6">
@@ -882,31 +886,31 @@ div, section, article, footer, header, main, nav {
                         <div class="col-6 col-sm-6 col-lg-4">
                             <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Base Repayment</small>
-                                <p class="mb-0 fw-bold">{% if loan.base_repayment_amount %}MWK {{ loan.base_repayment_amount|floatformat:0 }}{% else %}N/A{% endif %}</p>
+                                <p class="mb-0 fw-bold">MWK {{ loan.base_repayment_amount|default:0|floatformat:0 }}</p>
                             </div>
                         </div>
                         <div class="col-6 col-sm-6 col-lg-4">
                             <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Interest</small>
-                                <p class="mb-0 fw-bold">{% if loan.total_interest %}MWK {{ loan.total_interest|floatformat:0 }}{% else %}N/A{% endif %}</p>
+                                <p class="mb-0 fw-bold">MWK {{ loan.total_interest|default:0|floatformat:0 }}</p>
                             </div>
                         </div>
                         <div class="col-6 col-sm-6 col-lg-4">
                             <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Penalties</small>
-                                <p class="mb-0 fw-bold">{% if loan.total_penalties %}MWK {{ loan.total_penalties|floatformat:0 }}{% else %}N/A{% endif %}</p>
+                                <p class="mb-0 fw-bold">MWK {{ loan.total_penalties|default:0|floatformat:0 }}</p>
                             </div>
                         </div>
                         <div class="col-6 col-sm-6 col-lg-4">
                             <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Due</small>
-                                <p class="mb-0 fw-bold">{% if loan.total_repayment_due %}MWK {{ loan.total_repayment_due|floatformat:0 }}{% else %}N/A{% endif %}</p>
+                                <p class="mb-0 fw-bold">MWK {{ loan.total_repayment_due|default:0|floatformat:0 }}</p>
                             </div>
                         </div>
                         <div class="col-6 col-sm-6 col-lg-4">
                             <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Paid</small>
-                                <p class="mb-0 fw-bold text-success">{% if loan.total_paid %}MWK {{ loan.total_paid|floatformat:0 }}{% else %}N/A{% endif %}</p>
+                                <p class="mb-0 fw-bold text-success">MWK {{ loan.total_paid|default_if_none:loan.amount_paid|default:0|floatformat:0 }}</p>
                             </div>
                         </div>
                         <div class="col-6 col-sm-6 col-lg-4">
