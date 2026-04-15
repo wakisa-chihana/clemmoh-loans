@@ -578,6 +578,10 @@
                                     <label class="form-label mb-0 text-muted" style="font-size: 0.7rem;">Monthly Income</label>
                                     <p class="mb-0 fw-medium">{% if loan.monthly_income %}MWK {{ loan.monthly_income|floatformat:0 }}{% else %}N/A{% endif %}</p>
                                 </div>
+                                <div class="col-12 border-top pt-2 mt-2">
+                                    <label class="form-label mb-0 text-muted" style="font-size: 0.7rem;">Loan Purpose</label>
+                                    <p class="mb-0 fw-medium">{{ loan.loan_purpose|default:"N/A" }}</p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -642,22 +646,6 @@
                             <p class="mb-0 fw-medium">{{ loan.terms_accepted|yesno:"Yes,No" }}</p>
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Loan Purpose -->
-    <div class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
-        <div class="col-12">
-            <div class="card dashboard-section-card">
-                <div class="card-header bg-light border-bottom py-3">
-                    <h6 class="mb-0 fw-semi-bold" style="font-size: 0.85rem;">
-                        <i class="bi bi-chat-dots text-info me-2"></i>Loan Purpose
-                    </h6>
-                </div>
-                <div class="card-body">
-                    <p class="mb-0">{{ loan.loan_purpose|default:"N/A" }}</p>
                 </div>
             </div>
         </div>

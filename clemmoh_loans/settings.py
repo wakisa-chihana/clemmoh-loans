@@ -139,6 +139,17 @@ CHANNEL_LAYERS = {
 # CACHING
 # ---------------------------------------------------------------------------
 
+# Use local memory cache in development for better performance
+# No Redis needed - this provides significant speedup for queries
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'clemmoh-loans-devcache',
+        'OPTIONS': {
+            'MAX_ENTRIES': 10000
+        }
+    }
+}
 
 # Always use db-backed sessions (no Redis available)
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
@@ -150,7 +161,9 @@ SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 
 import dj_database_url
 
-DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '0' if DEBUG else '600'))
+# In DEBUG mode, set reasonable connection pool age (600 = 10 minutes) instead of 0
+# DB_CONN_MAX_AGE=0 creates a NEW connection per request, MASSIVE slowdown!
+DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '600'))  # Use 600 for both DEBUG and production
 DB_CONN_HEALTH_CHECKS = os.getenv('DB_CONN_HEALTH_CHECKS', 'True').lower() == 'true'
 
 if os.getenv('DATABASE_URL'):
