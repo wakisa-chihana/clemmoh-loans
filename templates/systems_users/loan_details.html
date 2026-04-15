@@ -78,6 +78,24 @@ div, section, article, footer, header, main, nav {
     border-color: #e8eaed;
 }
 
+/* Force no-shadow on top metric tiles and nested wrappers */
+#loan-metrics-row,
+#loan-metrics-row > div,
+#loan-metrics-row .metric-card,
+#loan-metrics-row .metric-card:hover,
+#loan-metrics-row .card,
+#loan-metrics-row .card-body,
+#loan-metrics-row .bg-holder,
+#loan-metrics-row .bg-card,
+#loan-metrics-row .badge,
+#loan-metrics-row .metric-value,
+#loan-metrics-row .metric-label,
+#loan-metrics-row .metric-badge {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+}
+
 /* Metric card component classes */
 .col-metric {
     /* 4 columns on all screen sizes */
@@ -684,7 +702,7 @@ div, section, article, footer, header, main, nav {
                     {% endif %}
 
                     <!-- Key Metrics Cards -->
-                    <div class="row g-3 scroll-fade-in" data-aos="fade-up">
+                    <div id="loan-metrics-row" class="row g-3 scroll-fade-in" data-aos="fade-up">
         <!-- Loan Amount -->
         <div class="col-3 col-metric scroll-fade-in" data-aos="fade-up" data-aos-delay="100">
             <div class="card metric-card overflow-hidden">
