@@ -57,8 +57,12 @@
 
         // Auto-hide after 30 seconds
         setTimeout(function() {
-            bsModal.hide();
-            modal.remove();
+            try { bsModal.hide(); } catch (e) {}
+            try {
+                if (modal && modal.parentNode) {
+                    modal.remove();
+                }
+            } catch (e) {}
         }, 30000);
     }
 

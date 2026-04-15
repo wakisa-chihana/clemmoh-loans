@@ -21,6 +21,13 @@ from messaging.models import LoanRejectionReason
 from users.email_utils import send_loan_application_confirmation_email, send_loan_application_admin_notification_email, send_loan_approval_email, send_loan_rejection_email
 from users.models import AdminProfile
 
+try:
+	from logs.utils import log_activity
+except Exception:
+	# Activity logging should never break core flows.
+	def log_activity(*args, **kwargs):
+		return None
+
 
 def loan_details(request, loan_id):
 	"""Display full details for a single loan.
@@ -1546,8 +1553,8 @@ def api_admin_loan_action(request, loan_id):
 	except Exception:
 		content_type = ''
 
-	# Optional activity logging (no-op in current implementation, but keep for compatibility)
-	from logs.utils import log_activity
+	# Optional activity logging (no-op in current implementation, but kept for compatibility)
+	# `log_activity` is imported at module load with a safe fallback no-op.
 
 	data = {}
 	if content_type.startswith('application/json'):
