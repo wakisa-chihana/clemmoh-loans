@@ -162,15 +162,54 @@ def loan_details(request, loan_id):
 				monthly_display = None
 
 	# Prepare audit trail
+	def format_actor_name(actor):
+		if not actor:
+			return 'System'
+		full_name = (actor.get_full_name() or '').strip()
+		if full_name:
+			return full_name
+		return getattr(actor, 'username', None) or getattr(actor, 'email', None) or 'System'
+
 	audit_trail = []
+	approved_by_name = None
+	disbursed_by_name = None
 	for audit in loan.audits.all():
+		action_lower = (audit.action or '').lower()
+		actor_name = format_actor_name(getattr(audit, 'performed_by', None))
+
+		if approved_by_name is None and 'approv' in action_lower:
+			approved_by_name = actor_name
+		if disbursed_by_name is None and 'disburs' in action_lower:
+			disbursed_by_name = actor_name
+
 		audit_trail.append({
 			'event_id': audit.pk,
 			'event_type': audit.action,
 			'event_date': audit.created_at.isoformat(),
+			'performed_by': actor_name,
 			'notes': audit.details,
 			'rejection_reason': loan.rejection_reason if ('reject' in audit.action.lower() or 'cancel' in audit.action.lower()) else None,
 		})
+
+	# Fallback to assigned loan admin when explicit audit actor is unavailable.
+	admin_name = format_actor_name(getattr(loan, 'admin', None)) if getattr(loan, 'admin', None) else 'Not assigned'
+	if approved_by_name is None and loan.approved_at:
+		approved_by_name = admin_name
+	if disbursed_by_name is None and loan.disbursed_at:
+		disbursed_by_name = admin_name
+
+	if approved_by_name is None:
+		approved_by_name = 'Not approved yet'
+	if disbursed_by_name is None:
+		disbursed_by_name = 'Not disbursed yet'
+
+	loan_status = (loan.status or '').lower()
+	if loan_status in ('cancelled', 'canceled', 'rejected', 'defaulted'):
+		decision_reason = loan.rejection_reason or 'No reason provided.'
+	elif loan_status == 'pending':
+		decision_reason = 'Awaiting admin approval.'
+	else:
+		decision_reason = 'Approved and in progress.'
 
 	# Build documents list for template (FileFields + webhook data attachments)
 	documents = []
@@ -256,6 +295,9 @@ def loan_details(request, loan_id):
 		'documents': documents,
 		'display_weekly_payment': weekly_display,
 		'display_monthly_payment': monthly_display,
+		'approved_by_name': approved_by_name,
+		'disbursed_by_name': disbursed_by_name,
+		'decision_reason': decision_reason,
 		# Diagnostic flags to help explain "no documents" cases in the UI
 		'doc_source_collateral_field': has_collateral_field,
 		'doc_source_signed_form_field': has_signed_form_field,

@@ -1067,6 +1067,11 @@ div, section, article, footer, header, main, nav {
                                 <i class="bi bi-file-earmark me-1"></i>Documents <span class="badge bg-success ms-1">{{ documents|length|default:0 }}</span>
                             </button>
                         </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="audit-tab" data-bs-toggle="tab" data-bs-target="#audit" type="button" role="tab" style="font-size: 0.75rem;">
+                                <i class="bi bi-clock-history me-1"></i>Audit <span class="badge bg-secondary ms-1">{{ audit_trail|length|default:0 }}</span>
+                            </button>
+                        </li>
                     </ul>
                 </div>
 
@@ -1235,6 +1240,69 @@ div, section, article, footer, header, main, nav {
                                     <p class="text-muted mb-0" style="font-size: 0.75rem;">No documents available for this loan</p>
                                 </div>
                                 {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Audit Tab -->
+                        <div class="tab-pane fade" id="audit" role="tabpanel">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
+                                        <small class="text-muted" style="font-size: 0.7rem;">Approved By</small>
+                                        <p class="mb-0 fw-bold" style="font-size: 0.8rem;">{{ approved_by_name }}</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
+                                        <small class="text-muted" style="font-size: 0.7rem;">Disbursed By</small>
+                                        <p class="mb-0 fw-bold" style="font-size: 0.8rem;">{{ disbursed_by_name }}</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
+                                        <small class="text-muted" style="font-size: 0.7rem;">Reason / Decision</small>
+                                        <p class="mb-0" style="font-size: 0.8rem;">{{ decision_reason }}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover mb-0" style="font-size: 0.75rem;">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="font-size: 0.7rem;">Date</th>
+                                            <th>Action</th>
+                                            <th>Performed By</th>
+                                            <th>Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for audit in audit_trail %}
+                                        <tr>
+                                            <td>{{ audit.event_date|date:"M d, Y g:i A" }}</td>
+                                            <td><span class="badge bg-light text-dark" style="font-size: 0.65rem;">{{ audit.event_type|default:"N/A"|title }}</span></td>
+                                            <td>{{ audit.performed_by|default:"System" }}</td>
+                                            <td>
+                                                {% if audit.rejection_reason %}
+                                                    <span class="text-danger">{{ audit.rejection_reason }}</span>
+                                                {% elif audit.notes %}
+                                                    {{ audit.notes }}
+                                                {% else %}
+                                                    <span class="text-muted">No details</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="4" class="text-center py-4">
+                                                <div class="text-muted">
+                                                    <small>No audit records available</small>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
@@ -1439,8 +1507,17 @@ async function openDocumentPreview(buttonOrElement) {
                 const extensionSource = lowerName || lowerUrl;
                 const fileExt = extensionSource.includes('.') ? extensionSource.split('.').pop().split('?')[0].split('#')[0] : '';
 
-                const isPdf = respMime.includes('pdf') || fileExt === 'pdf';
-                const isImage = respMime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(fileExt);
+                // Binary signature fallback for uploads with generic MIME or missing extension.
+                const bytes = new Uint8Array(await blob.slice(0, 24).arrayBuffer());
+                const startsWith = (sig) => sig.every((b, i) => bytes[i] === b);
+                const looksLikePdf = startsWith([0x25, 0x50, 0x44, 0x46]); // %PDF
+                const looksLikePng = startsWith([0x89, 0x50, 0x4E, 0x47]);
+                const looksLikeJpeg = startsWith([0xFF, 0xD8, 0xFF]);
+                const looksLikeGif = startsWith([0x47, 0x49, 0x46, 0x38]);
+                const looksLikeWebp = bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+
+                const isPdf = respMime.includes('pdf') || fileExt === 'pdf' || looksLikePdf;
+                const isImage = respMime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(fileExt) || looksLikePng || looksLikeJpeg || looksLikeGif || looksLikeWebp;
                 const isWord = respMime.includes('word') || respMime.includes('officedocument.wordprocessingml') || ['doc', 'docx'].includes(fileExt);
                 const isExcel = respMime.includes('spreadsheet') || respMime.includes('excel') || ['xls', 'xlsx'].includes(fileExt);
                 const isPowerPoint = respMime.includes('presentation') || ['ppt', 'pptx'].includes(fileExt);
@@ -1519,7 +1596,20 @@ async function openDocumentPreview(buttonOrElement) {
                     content.appendChild(pre);
                 }
                 else {
-                    content.innerHTML = '<div class="text-center p-5"><i class="bi bi-file-earmark text-muted fs-1 mb-3"></i><p class="text-muted mb-3">Preview not available for this file type.</p><p class="text-muted"><small>Click the Download button below to open or save the file.</small></p></div>';
+                    // Last fallback: let browser try to render from blob URL.
+                    const iframe = document.createElement('iframe');
+                    iframe.src = objectUrl;
+                    iframe.style.width = '100%';
+                    iframe.style.height = '75vh';
+                    iframe.frameBorder = 0;
+
+                    iframe.onload = function () {
+                        if (!iframe.contentWindow) {
+                            content.innerHTML = '<div class="text-center p-5"><i class="bi bi-file-earmark text-muted fs-1 mb-3"></i><p class="text-muted mb-3">Preview not available for this file type.</p><p class="text-muted"><small>Click the Download button below to open or save the file.</small></p></div>';
+                        }
+                    };
+
+                    content.appendChild(iframe);
                 }
 
             } catch (fetchErr) {
