@@ -304,28 +304,19 @@ def ajax_login(request):
     Expects POST form data: `email` and `password`.
     Returns JSON with `success` and `redirect` on success or `errors` on failure.
     """
-    # TODO: Add rate limiting in production
-    # @ratelimit(key='ip', rate='5/m', method='POST', block=True)
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
 
     # Check if user is already authenticated
     if request.user.is_authenticated:
         redirect_url = '/dashboard/'
-    # Rate limiting: 5 attempts per minute per IP
-    @ratelimit(key='ip', rate='5/m', method='POST', block=True)
-    def _ajax_login(request):
-        # Check if user is already authenticated
-        if request.user.is_authenticated:
-            redirect_url = '/dashboard/'
-        if user.is_staff or user.is_superuser:
+        if request.user.is_staff or request.user.is_superuser:
             redirect_url = '/system-admin/dashboard/'
         return JsonResponse({
             'success': True, 
             'redirect': redirect_url,
             'message': 'Already logged in'
         })
-    
-    if request.method != 'POST':
-        return JsonResponse({'success': False, 'errors': 'Invalid request method'}, status=405)
 
     # Rate limiting check
     ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR')
@@ -417,12 +408,6 @@ def ajax_login(request):
         cache.delete(f'login_last_attempt_{ip_address}')
         cache.delete(block_key)
 
-    # Reset rate limiting on successful authentication
-    if ip_address:
-        cache.delete(cache_key)
-        cache.delete(f'login_last_attempt_{ip_address}')
-        cache.delete(block_key)
-
     # Check if 2FA is enabled
     if user.two_factor_enabled:
         # Generate OTP and send to email
@@ -484,7 +469,7 @@ def ajax_login(request):
             user=user,
             action='user_login_success',
             description='User logged in successfully',
-            ip=ip,
+            ip=ip_address,
             metadata={'user_agent': request.META.get('HTTP_USER_AGENT')}
         )
     except Exception:

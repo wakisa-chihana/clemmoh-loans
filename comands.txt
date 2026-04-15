@@ -14,3 +14,10 @@ python.analysis.typeCheckingMode
 follow thw scroll bar styling from templates\systems_users\notifications.html
 
 increase the width only in pc view now
+
+
+# Run development server (PowerShell)
+# Ensure the conda env is active in the SAME terminal session
+conda activate clemmohloans
+python -c "import django; print('Django', django.get_version())"
+python manage.py runserver

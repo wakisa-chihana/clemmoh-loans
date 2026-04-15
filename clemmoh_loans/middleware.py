@@ -249,3 +249,26 @@ class DeviceTrackingMiddleware:
             return 'Desktop'
         else:
             return 'Unknown'
+
+
+class BrokenPipeMiddleware:
+    """
+    Middleware to gracefully handle broken pipe errors.
+    Prevents noisy error logs when clients disconnect abruptly.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        try:
+            response = self.get_response(request)
+        except BrokenPipeError:
+            # Client disconnected, return a minimal response
+            from django.http import HttpResponse
+            return HttpResponse('', status=200)
+        except ConnectionError:
+            # Handle other connection errors gracefully
+            from django.http import HttpResponse
+            return HttpResponse('', status=200)
+        return response

@@ -90,6 +90,7 @@ SESSION_COOKIE_HTTPONLY = True
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'clemmoh_loans.middleware.SecurityHeadersMiddleware',
+    'clemmoh_loans.middleware.BrokenPipeMiddleware',
     'django.middleware.gzip.GZipMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -223,7 +224,7 @@ USE_I18N = True
 # STATIC FILES
 # ---------------------------------------------------------------------------
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
@@ -461,6 +462,11 @@ LOGS_DIR.mkdir(parents=True, exist_ok=True)
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'filters': {
+        'ignore_broken_pipe': {
+            '()': 'clemmoh_loans.logging_filters.IgnoreBrokenPipeFilter',
+        },
+    },
     'formatters': {
         'verbose': {
             'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',
@@ -477,11 +483,13 @@ LOGGING = {
             'class': 'logging.FileHandler',
             'filename': str(LOGS_DIR / 'django.log'),
             'formatter': 'verbose',
+            'filters': ['ignore_broken_pipe'],
         },
         'console': {
             'level': 'INFO',
             'class': 'logging.StreamHandler',
             'formatter': 'simple',
+            'filters': ['ignore_broken_pipe'],
         },
     },
     'root': {
@@ -492,6 +500,11 @@ LOGGING = {
         'django': {
             'handlers': ['console', 'file'],
             'level': 'INFO',
+            'propagate': False,
+        },
+        'django.request': {
+            'handlers': ['console', 'file'],
+            'level': 'WARNING',
             'propagate': False,
         },
         'django.db.backends': {

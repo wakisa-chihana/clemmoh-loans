@@ -25,8 +25,12 @@ from users.models import AdminProfile
 def loan_details(request, loan_id):
 	"""Display full details for a single loan.
 
-	Access is allowed for the loan owner or staff users.
+	Access is allowed for the loan owner only. Admins are redirected to admin loan page.
 	"""
+	# Prevent admin access to user pages - redirect to admin dashboard
+	if request.user.is_staff or request.user.is_superuser:
+		return redirect('/system-admin/loans/')
+	
 	# Fetch all related objects in one optimized query
 	from django.db.models import Prefetch
 	loan = get_object_or_404(
@@ -41,12 +45,12 @@ def loan_details(request, loan_id):
 	
 	# No refresh needed - all data already loaded from optimized query
 
-	# Permission: only the owner or staff/admin can view
+	# Permission: only the loan owner can view their loan
 	user = getattr(request, 'user', None)
 	if not user or (not user.is_authenticated):
 		return HttpResponseForbidden('Authentication required')
 
-	if loan.user_id != user.id and not (hasattr(user, 'is_staff') and user.is_staff):
+	if loan.user_id != user.id:
 		return HttpResponseForbidden('You do not have permission to view this loan')
 
 	# Prepare schedules: use saved schedules if present, otherwise generate a preview
@@ -283,6 +287,10 @@ def apply_loan(request):
 	if not request.user.is_authenticated:
 		return redirect('users:login')
 	
+	# Prevent admin access to user pages - redirect to admin dashboard
+	if request.user.is_staff or request.user.is_superuser:
+		return redirect('/system-admin/loans/')
+	
 	# Get branches for the form
 	branches = Branch.objects.filter(is_active=True).values('id', 'branch_name')
 	
@@ -473,6 +481,10 @@ def loan_calculator(request):
 	if not request.user.is_authenticated:
 		return redirect('users:login')
 	
+	# Prevent admin access to user pages - redirect to admin dashboard
+	if request.user.is_staff or request.user.is_superuser:
+		return redirect('/system-admin/loans/')
+	
 	# Get maximum duration from InterestRateConfig
 	from loans.models import InterestRateConfig
 	max_duration = InterestRateConfig.objects.filter(is_active=True).aggregate(max_duration=Max('duration_weeks'))['max_duration'] or 52
@@ -606,6 +618,10 @@ def my_loans(request):
 		if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
 			return JsonResponse({'error': 'Authentication required'}, status=401)
 		return redirect('users:login')
+	
+	# Prevent admin access to user pages
+	if request.user.is_staff or request.user.is_superuser:
+		return redirect('/system-admin/loans/')
 	
 	user = request.user
 	
