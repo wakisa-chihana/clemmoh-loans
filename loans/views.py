@@ -31,17 +31,18 @@ def loan_details(request, loan_id):
 	if request.user.is_staff or request.user.is_superuser:
 		return redirect('/system-admin/loans/')
 	
-	# Fetch all related objects in one optimized query
-	from django.db.models import Prefetch
+	# Fetch base loan first; related collections are loaded in capped querysets below
+	# to avoid large prefetch payloads that can cause request timeouts.
 	loan = get_object_or_404(
-		Loan.objects.select_related('user', 'branch').prefetch_related(
-			Prefetch('schedules'),
-			Prefetch('penalties'),
-			Prefetch('payments'),
-			Prefetch('audits')
-		),
+		Loan.objects.select_related('user', 'branch', 'admin'),
 		pk=loan_id,
 	)
+
+	# Cap related datasets to keep page rendering responsive on large histories.
+	schedules_qs = loan.schedules.all().order_by('due_date')[:260]
+	penalties_qs = loan.penalties.all().order_by('-penalty_date')[:200]
+	payments_qs = loan.payments.all().order_by('-payment_date')[:300]
+	audits_qs = loan.audits.select_related('performed_by').all().order_by('-created_at')[:200]
 	
 	# No refresh needed - all data already loaded from optimized query
 
@@ -54,7 +55,7 @@ def loan_details(request, loan_id):
 		return HttpResponseForbidden('You do not have permission to view this loan')
 
 	# Prepare schedules: use saved schedules if present, otherwise generate a preview
-	saved_schedules = list(loan.schedules.all())
+	saved_schedules = list(schedules_qs)
 	schedules = []
 	for sch in saved_schedules:
 		schedules.append({
@@ -98,7 +99,7 @@ def loan_details(request, loan_id):
 
 	# Prepare payments
 	payments = []
-	for payment in loan.payments.all():
+	for payment in payments_qs:
 		payments.append({
 			'payment_id': payment.pk,
 			'amount': float(payment.amount),
@@ -158,7 +159,17 @@ def loan_details(request, loan_id):
 	def format_actor_name(actor):
 		if not actor:
 			return 'System'
-		full_name = (actor.get_full_name() or '').strip()
+		full_name = ''
+		get_full_name = getattr(actor, 'get_full_name', None)
+		if callable(get_full_name):
+			try:
+				full_name = (get_full_name() or '').strip()
+			except Exception:
+				full_name = ''
+		if not full_name:
+			first_name = str(getattr(actor, 'first_name', '') or '').strip()
+			last_name = str(getattr(actor, 'last_name', '') or '').strip()
+			full_name = f"{first_name} {last_name}".strip()
 		if full_name:
 			return full_name
 		return getattr(actor, 'username', None) or getattr(actor, 'email', None) or 'System'
@@ -166,7 +177,7 @@ def loan_details(request, loan_id):
 	audit_trail = []
 	approved_by_name = None
 	disbursed_by_name = None
-	for audit in loan.audits.all():
+	for audit in audits_qs:
 		action_lower = (audit.action or '').lower()
 		actor_name = format_actor_name(getattr(audit, 'performed_by', None))
 
@@ -281,7 +292,7 @@ def loan_details(request, loan_id):
 	context = {
 		'loan': loan,
 		'schedules': schedules,
-		'penalties': loan.penalties.all(),
+		'penalties': penalties_qs,
 		'payments': payments,
 		'audit_trail': audit_trail,
 		'schedules_generated': schedules_generated,
