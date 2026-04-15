@@ -1069,9 +1069,10 @@ def download_document(request, loan_id, document_type):
 	if not file_data:
 		return HttpResponseForbidden('Document not found')
 	
-	# Create response with file data
+	# Create response with file data.
+	# Use inline disposition so previews can render in-browser when supported.
 	response = HttpResponse(file_data, content_type=file_type)
-	response['Content-Disposition'] = f'attachment; filename="{file_name}"'
+	response['Content-Disposition'] = f'inline; filename="{file_name}"'
 	
 	return response
 

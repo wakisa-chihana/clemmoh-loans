@@ -1430,7 +1430,19 @@ async function openDocumentPreview(buttonOrElement) {
                 }
                 __currentPreviewBlobUrl = objectUrl;
 
-                const respMime = (resp.headers.get('content-type') || mimeHint || blob.type || 'application/octet-stream').toLowerCase();
+                const rawMime = (resp.headers.get('content-type') || mimeHint || blob.type || 'application/octet-stream').toLowerCase();
+                const respMime = rawMime.split(';')[0].trim();
+                const lowerName = String(name || '').toLowerCase();
+                const lowerUrl = String(url || '').toLowerCase();
+                const extensionSource = lowerName || lowerUrl;
+                const fileExt = extensionSource.includes('.') ? extensionSource.split('.').pop().split('?')[0].split('#')[0] : '';
+
+                const isPdf = respMime.includes('pdf') || fileExt === 'pdf';
+                const isImage = respMime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(fileExt);
+                const isWord = respMime.includes('word') || respMime.includes('officedocument.wordprocessingml') || ['doc', 'docx'].includes(fileExt);
+                const isExcel = respMime.includes('spreadsheet') || respMime.includes('excel') || ['xls', 'xlsx'].includes(fileExt);
+                const isPowerPoint = respMime.includes('presentation') || ['ppt', 'pptx'].includes(fileExt);
+                const isText = respMime.includes('text') || ['txt', 'csv', 'json', 'xml', 'log'].includes(fileExt);
                 const downloadLink = document.getElementById('documentDownloadLink');
                 
                 if (downloadLink) {
@@ -1442,7 +1454,7 @@ async function openDocumentPreview(buttonOrElement) {
                 content.innerHTML = '';
                 
                 // PDF files
-                if (respMime.includes('pdf')) {
+                if (isPdf) {
                     const iframe = document.createElement('iframe');
                     iframe.src = objectUrl;
                     iframe.style.width = '100%';
@@ -1451,7 +1463,7 @@ async function openDocumentPreview(buttonOrElement) {
                     content.appendChild(iframe);
                 } 
                 // Image files
-                else if (respMime.startsWith('image/')) {
+                else if (isImage) {
                     const img = document.createElement('img');
                     img.src = objectUrl;
                     img.className = 'img-fluid';
@@ -1460,7 +1472,7 @@ async function openDocumentPreview(buttonOrElement) {
                     content.appendChild(img);
                 }
                 // Word documents (.docx, .doc)
-                else if (respMime.includes('word') || respMime.includes('officedocument') || name.includes('.docx') || name.includes('.doc')) {
+                else if (isWord) {
                     const googleDocsUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
                     const iframe = document.createElement('iframe');
                     iframe.src = googleDocsUrl;
@@ -1471,7 +1483,7 @@ async function openDocumentPreview(buttonOrElement) {
                     content.appendChild(iframe);
                 }
                 // Excel files (.xlsx, .xls)
-                else if (respMime.includes('spreadsheet') || respMime.includes('excel') || name.includes('.xlsx') || name.includes('.xls')) {
+                else if (isExcel) {
                     const googleSheetsUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
                     const iframe = document.createElement('iframe');
                     iframe.src = googleSheetsUrl;
@@ -1482,7 +1494,7 @@ async function openDocumentPreview(buttonOrElement) {
                     content.appendChild(iframe);
                 }
                 // PowerPoint files (.pptx, .ppt)
-                else if (respMime.includes('presentation') || name.includes('.pptx') || name.includes('.ppt')) {
+                else if (isPowerPoint) {
                     const googleSlidesUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
                     const iframe = document.createElement('iframe');
                     iframe.src = googleSlidesUrl;
@@ -1493,7 +1505,7 @@ async function openDocumentPreview(buttonOrElement) {
                     content.appendChild(iframe);
                 }
                 // Text files
-                else if (respMime.includes('text') || name.includes('.txt') || name.includes('.csv')) {
+                else if (isText) {
                     const text = await blob.text();
                     const pre = document.createElement('pre');
                     pre.style.padding = '1rem';
