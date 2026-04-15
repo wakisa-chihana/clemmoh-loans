@@ -96,6 +96,15 @@ div, section, article, footer, header, main, nav {
     filter: none !important;
 }
 
+/* Remove any bottom/drop shadow effect on the four top metric cards */
+#loan-metrics-row .metric-card,
+#loan-metrics-row .metric-card:hover,
+#loan-metrics-row .card.metric-card {
+    box-shadow: none !important;
+    -webkit-box-shadow: none !important;
+    border-bottom: 0 !important;
+}
+
 /* Metric card component classes */
 .col-metric {
     /* 4 columns on all screen sizes */
@@ -654,6 +663,11 @@ div, section, article, footer, header, main, nav {
 #loan-details-section .nav-link {
     box-shadow: none !important;
 }
+
+#loan-details-section,
+#loan-details-section * {
+    box-shadow: none !important;
+}
 </style>
 
 {% block content %}
@@ -930,48 +944,48 @@ div, section, article, footer, header, main, nav {
     </div>
 
     <!-- Financial Summary -->
-    <div class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
+    <div id="financial-summary-card" class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up" style="box-shadow: none !important;">
         <div class="col-12">
-            <div class="card dashboard-section-card">
-                <div class="card-header bg-light border-bottom py-3">
+            <div class="card dashboard-section-card" style="box-shadow: none !important;">
+                <div class="card-header bg-light border-bottom py-3" style="box-shadow: none !important;">
                     <h6 class="mb-0 fw-semi-bold" style="font-size: 0.85rem;">
                         <i class="bi bi-bar-chart text-success me-2"></i>Financial Summary
                     </h6>
                 </div>
-                <div class="card-body">
+                <div class="card-body" style="box-shadow: none !important;">
                     <div class="row g-3">
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Base Repayment</small>
                                 <p class="mb-0 fw-bold">{% if loan.base_repayment_amount %}MWK {{ loan.base_repayment_amount|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Interest</small>
                                 <p class="mb-0 fw-bold">{% if loan.total_interest %}MWK {{ loan.total_interest|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Penalties</small>
                                 <p class="mb-0 fw-bold">{% if loan.total_penalties %}MWK {{ loan.total_penalties|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Due</small>
                                 <p class="mb-0 fw-bold">{% if loan.total_repayment_due %}MWK {{ loan.total_repayment_due|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Paid</small>
                                 <p class="mb-0 fw-bold text-success">{% if loan.total_paid %}MWK {{ loan.total_paid|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed; box-shadow: none !important;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Payments Made</small>
                                 <p class="mb-0 fw-bold">{{ loan.payments_made|default:0 }} of {{ loan.total_payments|default:schedules|length }}</p>
                             </div>
@@ -1017,10 +1031,10 @@ div, section, article, footer, header, main, nav {
     </div>
 
     <!-- Tabs Section -->
-    <div id="loan-details-section" class="row g-2 scroll-fade-in" data-aos="fade-up">
+    <div id="loan-details-section" class="row g-2 scroll-fade-in" data-aos="fade-up" style="box-shadow: none !important;">
         <div class="col-12">
-            <div class="card dashboard-section-card">
-                <div class="card-header bg-light border-bottom py-3">
+            <div class="card dashboard-section-card" style="box-shadow: none !important;">
+                <div class="card-header bg-light border-bottom py-3" style="box-shadow: none !important;">
                     <h6 class="mb-2 fw-semi-bold" style="font-size: 0.85rem;">
                         <i class="bi bi-info-circle me-2"></i>Loan Details
                     </h6>
@@ -1054,8 +1068,8 @@ div, section, article, footer, header, main, nav {
                     </ul>
                 </div>
 
-                <div class="card-body p-3">
-                    <div class="tab-content" id="loanTabsContent">
+                <div class="card-body p-3" style="box-shadow: none !important;">
+                    <div class="tab-content" id="loanTabsContent" style="box-shadow: none !important;">
                         <!-- Overview Tab -->
                         <div class="tab-pane fade show active" id="overview" role="tabpanel">
                             <div class="alert alert-info border-0" style="font-size: 0.75rem;">
