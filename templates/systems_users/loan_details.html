@@ -19,36 +19,38 @@
 
 /* Card styles */
 .card { 
-    border: 1px solid #e8eaed;
-    border-radius: 0.5rem;
+    border: none;
+    border-bottom: 1px solid #e8eaed;
+    border-radius: 0;
     transition: all 0.2s ease; 
     box-shadow: none !important;
     background: #ffffff;
 }
 .card:hover { 
-    border-color: #dadce0;
+    border-color: #e8eaed;
     box-shadow: none !important;
 }
 
 /* Dashboard section styling */
 .loan-details-header {
-    background: linear-gradient(135deg, rgba(248,249,250,0.5), rgba(255,255,255,0.5));
+    background: #ffffff;
     padding: 1.5rem 1rem;
-    border-radius: 0.5rem;
+    border-radius: 0;
     margin-bottom: 1.5rem;
-    border: 1px solid #e8eaed;
+    border: none;
+    border-bottom: 1px solid #e8eaed;
 }
 
 .metric-card { 
     border: 1px solid #e8eaed;
-    border-radius: 0.5rem;
+    border-radius: 0;
     box-shadow: none !important;
     transition: all 0.2s ease;
     overflow: hidden;
     background: #ffffff;
 }
 .metric-card:hover {
-    border-color: #dadce0;
+    border-color: #e8eaed;
 }
 
 /* Metric card component classes */
@@ -72,24 +74,25 @@
 }
 
 .dashboard-section-card {
-    border-radius: 0.5rem !important;
-    border: 1px solid #e8eaed;
+    border-radius: 0 !important;
+    border: none;
+    border-bottom: 1px solid #e8eaed;
     background: #ffffff;
     box-shadow: none !important;
     min-height: auto;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 1rem;
+    padding: 0;
 }
 .dashboard-section-card .card-header {
     border-bottom: 1px solid #e8eaed;
-    background: transparent;
-    padding-bottom: 0.75rem;
-    margin-bottom: 1rem;
+    background: #ffffff;
+    padding: 1rem;
+    margin-bottom: 0;
 }
 .dashboard-section-card .card-body {
-    padding: 0;
+    padding: 1rem;
 }
 
 .status-badge { 
@@ -112,11 +115,12 @@
     background-position: center; 
     overflow: hidden; 
     z-index: -1;
+    display: none;
 }
 .bg-holder.bg-card { 
     background-size: auto; 
     background-position: right bottom; 
-    opacity: 0.6; 
+    opacity: 0; 
 }
 
 /* Badge subtle styles */
@@ -162,9 +166,9 @@
 
 /* Button improvements */
 .btn {
-    border-radius: 0.375rem;
+    border-radius: 0;
     transition: all 0.2s ease;
-    border: 1px solid #e8eaed;
+    border: 1px solid #dadce0;
     box-shadow: none !important;
 }
 .btn:hover {
@@ -452,7 +456,7 @@
 /* Item and section demarcation styling */
 .loan-item {
     background: #ffffff;
-    border-radius: 0.375rem;
+    border-radius: 0;
     margin-bottom: 0.5rem;
     padding: 0.75rem;
     border: 1px solid #e8eaed;
@@ -460,12 +464,12 @@
 }
 .loan-item:hover {
     background: #ffffff;
-    border-color: #dadce0;
+    border-color: #e8eaed;
 }
 
 .transaction-item {
     background: #ffffff;
-    border-radius: 0.375rem;
+    border-radius: 0;
     margin-bottom: 0.5rem;
     padding: 0.75rem;
     border: 1px solid #e8eaed;
@@ -473,12 +477,12 @@
 }
 .transaction-item:hover {
     background: #ffffff;
-    border-color: #dadce0;
+    border-color: #e8eaed;
 }
 
 .notification-item {
     background: #ffffff;
-    border-radius: 0.375rem;
+    border-radius: 0;
     margin-bottom: 0.5rem;
     padding: 0.75rem;
     border: 1px solid #e8eaed;
@@ -486,21 +490,21 @@
 }
 .notification-item:hover {
     background: #ffffff;
-    border-color: #dadce0;
+    border-color: #e8eaed;
 }
 
 /* Field item styling with borders */
 .field-item {
     padding: 0.75rem;
     border: 1px solid #e8eaed;
-    border-radius: 0.375rem;
+    border-radius: 0;
     background: #ffffff;
     transition: all 0.2s ease;
 }
 
 .field-item:hover {
-    border-color: #dadce0;
-    background: #fafbfc;
+    border-color: #e8eaed;
+    background: #ffffff;
 }
 
 .field-item .form-label {
@@ -637,7 +641,7 @@
         </div>
     </div>
 
-    <hr style="border: none; height: 3px; background: linear-gradient(90deg, #e9ecef 0%, #d1ecf1 50%, #e9ecef 100%); margin: 1.5rem 0; border-radius: 1.5px;" class="scroll-fade-in"/>
+    <div style="border-bottom: 1px solid #e8eaed; margin: 1.5rem 0;"></div>
 
     <!-- Borrower Information -->
     <div class="row mb-3 g-2 scroll-fade-in" data-aos="fade-up">
@@ -813,44 +817,44 @@
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2" style="background: #f8f9fa; border-radius: 0.375rem;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Base Repayment</small>
                                 <p class="mb-0 fw-bold">{% if loan.base_repayment_amount %}MWK {{ loan.base_repayment_amount|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2" style="background: #f8f9fa; border-radius: 0.375rem;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Interest</small>
                                 <p class="mb-0 fw-bold">{% if loan.total_interest %}MWK {{ loan.total_interest|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2" style="background: #f8f9fa; border-radius: 0.375rem;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Penalties</small>
                                 <p class="mb-0 fw-bold">{% if loan.total_penalties %}MWK {{ loan.total_penalties|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2" style="background: #f8f9fa; border-radius: 0.375rem;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Due</small>
                                 <p class="mb-0 fw-bold">{% if loan.total_repayment_due %}MWK {{ loan.total_repayment_due|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2" style="background: #f8f9fa; border-radius: 0.375rem;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Total Paid</small>
                                 <p class="mb-0 fw-bold text-success">{% if loan.total_paid %}MWK {{ loan.total_paid|floatformat:0 }}{% else %}N/A{% endif %}</p>
                             </div>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <div class="p-2" style="background: #f8f9fa; border-radius: 0.375rem;">
+                            <div class="p-2 border" style="background: #ffffff; border-radius: 0; border-color: #e8eaed;">
                                 <small class="text-muted" style="font-size: 0.7rem;">Payments Made</small>
                                 <p class="mb-0 fw-bold">{{ loan.payments_made|default:0 }} of {{ loan.total_payments|default:schedules|length }}</p>
                             </div>
                         </div>
                     </div>
                     <!-- Repayment Progress Section -->
-                    <hr style="margin: 1.5rem 0; border: none; height: 1px; background-color: #e9ecef;">
+                    <div style="border-bottom: 1px solid #e8eaed; margin: 1.5rem 0;"></div>
                     <div class="mt-3">
                         <h6 class="mb-3 fw-semi-bold" style="font-size: 0.85rem;">
                             <i class="bi bi-graph-up text-primary me-2"></i>Repayment Progress
@@ -1351,10 +1355,5 @@ async function openDocumentPreview(buttonOrElement) {
     }
 }
 </script>
-
-<!-- Scroll to Top Button -->
-<button id="scrollToTopBtn" class="btn btn-primary position-fixed" style="bottom: 2rem; right: 2rem; width: 3rem; height: 3rem; border-radius: 50%; padding: 0; opacity: 0; visibility: hidden; transition: all 0.3s ease; z-index: 1050;">
-    <i class="fas fa-arrow-up" style="font-size: 1.2rem;"></i>
-</button>
 
 {% endblock %}

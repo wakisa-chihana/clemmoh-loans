@@ -40,7 +40,21 @@ services:
     command: >
       sh -c "python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
-             gunicorn clemmoh_loans.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 120"
+             gunicorn clemmoh_loans.wsgi:application 
+             --bind 0.0.0.0:8000 
+             --workers 4 
+             --worker-class sync 
+             --timeout 120 
+             --graceful-timeout 30 
+             --max-requests 1000 
+             --max-requests-jitter 100 
+             --keep-alive 5"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
   # ============================================================
   # Celery Worker - Processes background tasks
@@ -65,11 +79,18 @@ services:
     command: >
       celery -A clemmoh_loans worker
       --loglevel=info
-      --concurrency=1
+      --concurrency=2
       -Q celery,loans
       --max-tasks-per-child=1000
       --time-limit=1800
       --soft-time-limit=1500
+      --prefetch-multiplier=1
+    healthcheck:
+      test: ["CMD", "celery", "-A", "clemmoh_loans", "inspect", "active"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
   # ============================================================
   # Celery Beat - Schedules periodic tasks
@@ -95,6 +116,12 @@ services:
       celery -A clemmoh_loans beat
       --loglevel=info
       --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    healthcheck:
+      test: ["CMD", "celery", "-A", "clemmoh_loans", "inspect", "active_queues"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
 volumes:
   static_volume:
