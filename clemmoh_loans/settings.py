@@ -139,7 +139,6 @@ CHANNEL_LAYERS = {
 # CACHING
 # ---------------------------------------------------------------------------
 
-# Use simple dummy cache - can upgrade to locmem later if needed
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.dummy.DummyCache',
@@ -156,10 +155,10 @@ SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 
 import dj_database_url
 
-# In DEBUG mode, set reasonable connection pool age (600 = 10 minutes) instead of 0
-# DB_CONN_MAX_AGE=0 creates a NEW connection per request, MASSIVE slowdown!
-DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '600'))  # Use 600 for both DEBUG and production
-DB_CONN_HEALTH_CHECKS = os.getenv('DB_CONN_HEALTH_CHECKS', 'True').lower() == 'true'
+# Optimize for SSH-tunneled remote database connection
+# Use higher connection pool age since we're over SSH tunnel (reduces reconnects)
+DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '600'))
+DB_CONN_HEALTH_CHECKS = os.getenv('DB_CONN_HEALTH_CHECKS', 'False').lower() == 'true'  # Disable for SSH (adds latency)
 
 if os.getenv('DATABASE_URL'):
     DATABASES = {
@@ -180,6 +179,9 @@ else:
             'PORT': os.getenv('DATABASE_PORT', '5432'),
             'CONN_MAX_AGE': DB_CONN_MAX_AGE,
             'CONN_HEALTH_CHECKS': DB_CONN_HEALTH_CHECKS,
+            'OPTIONS': {
+                'sslmode': 'disable',  # Safe over SSH tunnel, disables SSL overhead
+            }
         }
     }
 
@@ -490,6 +492,11 @@ LOGGING = {
         'django': {
             'handlers': ['console', 'file'],
             'level': 'INFO',
+            'propagate': False,
+        },
+        'django.db.backends': {
+            'handlers': ['console'],
+            'level': 'WARNING',  # Change to DEBUG to see all SQL queries (verbose but useful for profiling)
             'propagate': False,
         },
         'users': {
