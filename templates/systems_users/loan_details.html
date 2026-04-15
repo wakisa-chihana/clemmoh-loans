@@ -1468,6 +1468,13 @@ async function openDocumentPreview(buttonOrElement) {
         let el = buttonOrElement;
         if (typeof el === 'object' && el.currentTarget) el = el.currentTarget;
 
+        const triggerButton = el && el.tagName === 'BUTTON' ? el : null;
+        if (triggerButton) {
+            triggerButton.dataset.originalHtml = triggerButton.innerHTML;
+            triggerButton.disabled = true;
+            triggerButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading...';
+        }
+
         const url = (el && (el.getAttribute('data-url') || el.dataset?.url)) || '';
         const name = (el && (el.getAttribute('data-name') || el.dataset?.name)) || 'document';
         const mimeHint = (el && (el.getAttribute('data-mime') || el.dataset?.mime)) || '';
@@ -1641,6 +1648,19 @@ async function openDocumentPreview(buttonOrElement) {
     } catch (error) {
         console.error('Error in openDocumentPreview:', error);
         showToast('Error opening document preview', 'error');
+    } finally {
+        const activeButton = typeof buttonOrElement === 'object' && buttonOrElement && buttonOrElement.currentTarget
+            ? buttonOrElement.currentTarget
+            : (buttonOrElement && buttonOrElement.tagName === 'BUTTON' ? buttonOrElement : null);
+
+        if (activeButton) {
+            const originalHtml = activeButton.dataset.originalHtml;
+            if (originalHtml) {
+                activeButton.innerHTML = originalHtml;
+            }
+            activeButton.disabled = false;
+            delete activeButton.dataset.originalHtml;
+        }
     }
 }
 </script>
