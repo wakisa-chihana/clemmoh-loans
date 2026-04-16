@@ -198,7 +198,7 @@ class PayChanguService:
                 
                 # Check payment status within data object
                 payment_status = payment_data.get('status', '').lower()
-                if payment_status not in ['successful', 'completed', 'success']:
+                if payment_status not in ['successful', 'completed', 'success', 'pending', 'processing']:
                     logger.warning(f"❌ Payment status: {payment_status} for {tx_ref}")
                     return False, response_json
                 

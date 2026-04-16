@@ -503,8 +503,8 @@ def payment_return(request):
         
         if success:
             api_status = verification_data.get('status', '').lower()
-            if api_status in ['successful', 'completed', 'success']:
-                logger.info(f"Payment successful, redirecting to success page: {tx_ref}")
+            if api_status in ['successful', 'completed', 'success', 'pending', 'processing']:
+                logger.info(f"Payment status is {api_status}, redirecting to success page: {tx_ref}")
                 return redirect(f'/payments/success/?tx_ref={tx_ref}')
             else:
                 logger.warning(f"Payment not successful ({api_status}), redirecting to payments page: {tx_ref}")
@@ -539,11 +539,11 @@ def payment_success(request):
         
         # Check if the API response indicates successful payment
         api_status = verification_data.get('status', '').lower()
-        if api_status not in ['successful', 'completed', 'success']:
+        if api_status not in ['successful', 'completed', 'success', 'pending', 'processing']:
             logger.warning(f"PayChangu API shows payment not successful ({api_status}), redirecting to payments page: {tx_ref}")
             return redirect('/payments/')
         
-        logger.info(f"PayChangu API confirmed successful payment: {tx_ref}")
+        logger.info(f"PayChangu API confirmed payment status ({api_status}): {tx_ref}")
         
     except Exception as e:
         logger.error(f"Error verifying payment on success page: {tx_ref} - {str(e)}")
@@ -623,8 +623,8 @@ def payment_cancel(request):
             
             if success:
                 api_status = verification_data.get('status', '').lower()
-                if api_status in ['successful', 'completed', 'success']:
-                    logger.info(f"Payment was actually successful despite cancel redirect, redirecting to success: {tx_ref}")
+                if api_status in ['successful', 'completed', 'success', 'pending', 'processing']:
+                    logger.info(f"Payment was actually successful or pending despite cancel redirect, redirecting to success: {tx_ref}")
                     return redirect(f'/payments/success/?tx_ref={tx_ref}')
         except Exception as e:
             logger.warning(f"Error checking payment status on cancel page: {tx_ref} - {str(e)}")

@@ -447,9 +447,13 @@
                   </svg>
                 </div>
                 <div>
-                  <h1 style="font-size: 1.75rem; font-weight: 700; line-height: 1.2; margin: 0;">Payment Receipt</h1>
+                  <h1 style="font-size: 1.75rem; font-weight: 700; line-height: 1.2; margin: 0;">{% if payment.status == 'pending' or payment.status == 'processing' %}Payment Processing{% else %}Payment Receipt{% endif %}</h1>
                   <p style="margin-top: 0.5rem; font-size: 0.875rem; color: rgba(255,255,255,0.85); max-width: 32rem; line-height: 1.5;">
-                    Your payment has been successfully processed. Download this receipt for your records.
+                    {% if payment.status == 'pending' or payment.status == 'processing' %}
+                      Your payment is being processed. It will reflect on your loan balance once confirmed.
+                    {% else %}
+                      Your payment has been successfully processed. Download this receipt for your records.
+                    {% endif %}
                   </p>
                   <div style="margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
                     <span style="display: inline-flex; align-items: center; background: rgba(255,255,255,0.15); color: white; font-size: 0.75rem; font-weight: 500; padding: 0.375rem 0.875rem; border-radius: 9999px; backdrop-filter: blur(4px);">
