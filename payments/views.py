@@ -510,8 +510,9 @@ def payment_return(request):
                 logger.warning(f"Payment not successful ({api_status}), redirecting to payments page: {tx_ref}")
                 return redirect('/payments/')
         else:
-            logger.warning(f"Payment verification failed on return, redirecting to payments page: {tx_ref}")
-            return redirect('/payments/')
+            logger.warning(f"Payment verification failed on return, showing processing page: {tx_ref}")
+            # Redirect to success page anyway, which will show "Processing" state
+            return redirect(f'/payments/success/?tx_ref={tx_ref}')
             
     except Exception as e:
         logger.error(f"Error checking payment status on return: {tx_ref} - {str(e)}")
@@ -534,21 +535,19 @@ def payment_success(request):
         success, verification_data = paychangu_service.verify_payment(tx_ref, force_api_call=True)
         
         if not success:
-            logger.warning(f"Payment verification failed for success page, redirecting to payments page: {tx_ref}")
-            return redirect('/payments/')
-        
-        # Check if the API response indicates successful payment
-        api_status = verification_data.get('status', '').lower()
-        if api_status not in ['successful', 'completed', 'success', 'pending', 'processing']:
-            logger.warning(f"PayChangu API shows payment not successful ({api_status}), redirecting to payments page: {tx_ref}")
-            return redirect('/payments/')
-        
-        logger.info(f"PayChangu API confirmed payment status ({api_status}): {tx_ref}")
-        
+            logger.warning(f"Payment verification failed for success page. We will still show processing: {tx_ref}")
+            # Do NOT redirect to /payments/ - we want to show the pending receipt
+        else:
+            # Check if the API response indicates successful payment
+            api_status = verification_data.get('status', '').lower()
+            if api_status not in ['successful', 'completed', 'success', 'pending', 'processing']:
+                logger.warning(f"PayChangu API shows payment not successful ({api_status}), redirecting to payments page: {tx_ref}")
+                return redirect('/payments/')
+            logger.info(f"PayChangu API confirmed payment status ({api_status}): {tx_ref}")
+            
     except Exception as e:
         logger.error(f"Error verifying payment on success page: {tx_ref} - {str(e)}")
-        # On verification error, redirect to payments page
-        return redirect('/payments/')
+        # Show processing page instead of kicking out!
     
     # Check database records as additional verification
     webhook = PaymentWebhook.objects.filter(tx_ref=tx_ref).first()
