@@ -420,6 +420,7 @@ def apply_loan(request):
 				phone=phone,
 				id_number=id_number,
 				loan_purpose=loan_purpose,
+				employment_status=employment_status,
 				monthly_income=monthly_income,
 				weekly_payment=weekly_payment,
 				total_interest=total_interest,

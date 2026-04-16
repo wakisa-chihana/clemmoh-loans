@@ -159,7 +159,7 @@ import dj_database_url
 # Optimize for SSH-tunneled remote database connection
 # Use higher connection pool age since we're over SSH tunnel (reduces reconnects)
 DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '600'))
-DB_CONN_HEALTH_CHECKS = os.getenv('DB_CONN_HEALTH_CHECKS', 'False').lower() == 'true'  # Disable for SSH (adds latency)
+DB_CONN_HEALTH_CHECKS = os.getenv('DB_CONN_HEALTH_CHECKS', 'True').lower() == 'true'  # Enabled specifically to prevent stale connections
 
 if os.getenv('DATABASE_URL'):
     DATABASES = {
