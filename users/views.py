@@ -363,8 +363,8 @@ def ajax_login(request):
             failed_user = User.objects.get(email=email)
             failed_user.failed_logins += 1
             
-            # Lock account after 5 failed attempts
-            if failed_user.failed_logins >= 5:
+            # Lock account after 10 failed attempts
+            if failed_user.failed_logins >= 10:
                 failed_user.locked = True
                 failed_user.save()
                 log_activity(
@@ -373,24 +373,42 @@ def ajax_login(request):
                     description='Account locked due to too many failed login attempts',
                     ip=request.META.get('REMOTE_ADDR'),
                 )
+                return JsonResponse({
+                    'success': False, 
+                    'errors': 'Account locked due to too many failed attempts. Please reset password.'
+                }, status=403)
             else:
                 failed_user.save()
+                remaining = 10 - failed_user.failed_logins
+                error_msg = f'Invalid credentials. {remaining} attempts remaining.'
+                
+                # Check for rate limiting
+                if ip_address:
+                    cache.set(cache_key, attempts + 1, timeout=86400)
+                    cache.set(last_attempt_key, timezone.now().timestamp(), timeout=3600)
+                    if attempts + 1 >= 10:
+                        cache.set(block_key, timezone.now().timestamp() + 3600, timeout=3600)
+                
+                return JsonResponse({
+                    'success': False, 
+                    'errors': error_msg,
+                    'remaining_attempts': remaining
+                }, status=401)
         except User.DoesNotExist:
-            pass
+            # Check for generic rate limit anyway
+            if ip_address:
+                cache.set(cache_key, attempts + 1, timeout=86400)
+                cache.set(last_attempt_key, timezone.now().timestamp(), timeout=3600)
+            return JsonResponse({'success': False, 'errors': 'Invalid credentials'}, status=401)
+    
+    # Check if user is locked
+    if hasattr(user, 'locked') and user.locked:
+        return JsonResponse({
+            'success': False, 
+            'errors': 'Account locked. Please reset password to unlock.'
+        }, status=403)
         
-        # Log the failed login attempt removed - ActivityLog model no longer exists
-        
-        # Increment failed attempts
-        if ip_address:
-            attempts = cache.get(cache_key, 0) + 1
-            cache.set(cache_key, attempts, 3600)  # Expire after 1 hour
-            cache.set(f'login_last_attempt_{ip_address}', timezone.now().timestamp(), 3600)
-            
-            # Block IP after 10 failed attempts
-            if attempts >= 10:
-                cache.set(block_key, timezone.now().timestamp() + 900, 900)  # Block for 15 minutes
-        
-        return JsonResponse({'success': False, 'errors': 'Invalid credentials'}, status=400)
+    return JsonResponse({'success': False, 'errors': 'Invalid credentials'}, status=400)
 
     if not user.is_active:
         return JsonResponse({'success': False, 'errors': 'Account disabled'}, status=403)
