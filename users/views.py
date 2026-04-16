@@ -5030,6 +5030,7 @@ def ajax_signup(request):
 
         # Log successful signup attempt
         try:
+            from logs.utils import log_activity
             log_activity(
                 action='user_registration_attempt',
                 description=f'New user registration attempt: {email}',

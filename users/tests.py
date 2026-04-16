@@ -41,7 +41,7 @@ class LoginTestCase(TestCase):
             'password': 'wrongpassword'
         }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
 
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
         data = json.loads(response.content)
         self.assertFalse(data['success'])
         self.assertIn('errors', data)
@@ -68,7 +68,7 @@ class LoginTestCase(TestCase):
         }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
 
         # Django's authenticate may return None for inactive users for security
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
         data = json.loads(response.content)
         self.assertFalse(data['success'])
         self.assertIn('errors', data)
