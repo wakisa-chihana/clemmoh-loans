@@ -385,7 +385,7 @@ def ajax_login(request):
                 # Check for rate limiting
                 if ip_address:
                     cache.set(cache_key, attempts + 1, timeout=86400)
-                    cache.set(last_attempt_key, timezone.now().timestamp(), timeout=3600)
+                    cache.set(f'login_last_attempt_{ip_address}', timezone.now().timestamp(), timeout=3600)
                     if attempts + 1 >= 10:
                         cache.set(block_key, timezone.now().timestamp() + 3600, timeout=3600)
                 
@@ -398,7 +398,7 @@ def ajax_login(request):
             # Check for generic rate limit anyway
             if ip_address:
                 cache.set(cache_key, attempts + 1, timeout=86400)
-                cache.set(last_attempt_key, timezone.now().timestamp(), timeout=3600)
+                cache.set(f'login_last_attempt_{ip_address}', timezone.now().timestamp(), timeout=3600)
             return JsonResponse({'success': False, 'errors': 'Invalid credentials'}, status=401)
     
     # Check if user is locked
@@ -407,8 +407,6 @@ def ajax_login(request):
             'success': False, 
             'errors': 'Account locked. Please reset password to unlock.'
         }, status=403)
-        
-    return JsonResponse({'success': False, 'errors': 'Invalid credentials'}, status=400)
 
     if not user.is_active:
         return JsonResponse({'success': False, 'errors': 'Account disabled'}, status=403)
