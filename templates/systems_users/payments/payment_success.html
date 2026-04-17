@@ -172,14 +172,30 @@
   color: #991b1b;
 }
 
+:root {
+  --receipt-desktop-width: 1120px;
+}
+
+.receipt-scale-wrap {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.receipt-desktop-stage {
+  width: var(--receipt-desktop-width);
+  max-width: none !important;
+  transform-origin: top left;
+}
+
 /* Responsive header grid */
 @media (max-width: 768px) {
   .header-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr 1fr !important;
   }
   
   .header-right {
-    border-top: 1px solid #e5e7eb;
+    border-top: none !important;
   }
 }
 
@@ -425,7 +441,8 @@
 
 <div id="main-content" style="display: none;">
   <div class="flex-grow p-3 md:p-6 lg:p-8">
-    <div class="max-w-7xl mx-auto">
+    <div class="receipt-scale-wrap">
+      <div id="receiptDesktopStage" class="max-w-7xl mx-auto receipt-desktop-stage">
       <!-- Professional Header -->
       <header style="margin-bottom: 1.5rem; position: relative;" class="no-print">
         <!-- Back Button -->
@@ -534,7 +551,7 @@
           </div>
 
           <!-- Payment Details Grid -->
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; position: relative; z-index: 1;">
+          <div class="receipt-grid-two" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; position: relative; z-index: 1;">
             <!-- Payer Information Card -->
             <div class="info-card" style="background: #fafafa; border-radius: 0.75rem; padding: 1.25rem; border: 1px solid #e5e7eb;">
               <h3 style="font-size: 0.875rem; font-weight: 600; color: #111827; margin: 0 0 1rem 0; display: flex; align-items: center;">
@@ -608,7 +625,7 @@
               </span>
               Associated Loan
             </h3>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
+            <div class="receipt-grid-loan" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
               <div>
                 <p style="font-size: 0.7rem; color: #6b7280; margin: 0 0 0.25rem 0; text-transform: uppercase; letter-spacing: 0.05em;">Loan ID</p>
                 <p style="font-size: 0.875rem; font-weight: 600; color: #111827; margin: 0;">#{{ loan.id|default:"-" }}</p>
@@ -651,7 +668,7 @@
               </span>
               Payment Summary
             </h3>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem;">
+            <div class="receipt-grid-three" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem;">
               <div class="summary-card" style="background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); border-radius: 0.75rem; padding: 1.25rem; text-align: center; color: white;">
                 <p style="font-size: 0.7rem; margin: 0 0 0.5rem 0; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.05em;">Amount Paid</p>
                 <p style="font-size: 1.25rem; font-weight: 700; margin: 0;">MWK {{ payment.amount|floatformat:0|default:"0" }}</p>
@@ -725,6 +742,7 @@
           </a>
         </div>
       </div>
+      </div>
     </div>
   </div>
 </div>
@@ -736,6 +754,27 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+  function applyDesktopReceiptScale() {
+    const wrapper = document.querySelector('.receipt-scale-wrap');
+    const stage = document.getElementById('receiptDesktopStage');
+    if (!wrapper || !stage) return;
+
+    const desktopWidthVar = getComputedStyle(document.documentElement).getPropertyValue('--receipt-desktop-width').trim();
+    const desktopWidth = parseFloat(desktopWidthVar) || 1120;
+
+    stage.style.width = `${desktopWidth}px`;
+    stage.style.maxWidth = 'none';
+
+    const available = wrapper.clientWidth;
+    const scale = Math.min(1, available / desktopWidth);
+    const xOffset = Math.max(0, (available - (desktopWidth * scale)) / 2);
+
+    stage.style.transform = `translateX(${xOffset}px) scale(${scale})`;
+
+    const stageHeight = stage.scrollHeight;
+    wrapper.style.height = `${Math.ceil(stageHeight * scale)}px`;
+  }
+
   // Skeleton loading for 4 seconds
   setTimeout(function() {
     const skeleton = document.getElementById('skeleton-loading');
@@ -743,8 +782,11 @@ document.addEventListener('DOMContentLoaded', function() {
     if (skeleton && mainContent) {
       skeleton.style.display = 'none';
       mainContent.style.display = 'block';
+      applyDesktopReceiptScale();
     }
   }, 4000);
+
+  window.addEventListener('resize', applyDesktopReceiptScale);
 
   // Set dates
   const now = new Date();
@@ -918,14 +960,22 @@ document.addEventListener('DOMContentLoaded', function() {
           color-adjust: exact !important;
           print-color-adjust: exact !important;
           position: relative !important;
-          width: 100% !important;
-          max-width: 800px !important; /* Force desktop width */
+          width: var(--receipt-desktop-width) !important;
+          max-width: none !important;
           margin: 0 auto !important;
           padding: 2rem !important;
           box-shadow: none !important;
           border: none !important;
           border-radius: 0 !important;
           font-size: 14px !important; /* Desktop font size */
+        }
+
+        .receipt-grid-two {
+          grid-template-columns: 1fr 1fr !important;
+        }
+
+        .receipt-grid-three {
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         }
 
         .info-card {
@@ -1058,14 +1108,22 @@ document.addEventListener('DOMContentLoaded', function() {
             color-adjust: exact !important;
             print-color-adjust: exact !important;
             position: relative !important;
-            width: 100% !important;
-            max-width: 800px !important; /* Force desktop width */
+            width: var(--receipt-desktop-width) !important;
+            max-width: none !important;
             margin: 0 auto !important;
             padding: 2rem !important;
             box-shadow: none !important;
             border: none !important;
             border-radius: 0 !important;
             font-size: 14px !important; /* Desktop font size */
+          }
+
+          .receipt-grid-two {
+            grid-template-columns: 1fr 1fr !important;
+          }
+
+          .receipt-grid-three {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
           }
 
           .info-card {
