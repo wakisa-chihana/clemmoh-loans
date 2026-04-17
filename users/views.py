@@ -2187,6 +2187,7 @@ def admin_loans_history_api(request):
         # Get query parameters
         page = int(request.GET.get('page', 1))
         page_size = int(request.GET.get('page_size', 20))
+        include_stats = request.GET.get('include_stats', '1') not in ('0', 'false', 'False')
         status_filter = request.GET.get('status', '')
         date_range = request.GET.get('date_range', 'all')
         amount_range = request.GET.get('amount_range', '')
@@ -2245,23 +2246,25 @@ def admin_loans_history_api(request):
         # Order by application date (newest first)
         queryset = queryset.order_by('-applied_at')
 
-        # Calculate statistics
-        stats = queryset.aggregate(
-            total_loans=Count('id'),
-            total_amount=Sum('amount') or 0,
-            avg_amount=Avg('amount') or 0
-        )
-        # Ensure decimals are converted to floats for JSON serialization
-        stats['total_amount'] = float(stats.get('total_amount') or 0)
-        stats['avg_amount'] = float(stats.get('avg_amount') or 0)
+        stats = None
+        if include_stats:
+            # Calculate statistics only for initial/full loads
+            stats = queryset.aggregate(
+                total_loans=Count('id'),
+                total_amount=Sum('amount') or 0,
+                avg_amount=Avg('amount') or 0
+            )
+            # Ensure decimals are converted to floats for JSON serialization
+            stats['total_amount'] = float(stats.get('total_amount') or 0)
+            stats['avg_amount'] = float(stats.get('avg_amount') or 0)
 
-        # Calculate success rate (approved + active + paid loans)
-        success_statuses = ['approved', 'active', 'paid']
-        success_count = queryset.filter(status__in=success_statuses).count()
-        total_count = stats['total_loans']
-        success_rate = (success_count / total_count * 100) if total_count > 0 else 0
+            # Calculate success rate (approved + active + paid loans)
+            success_statuses = ['approved', 'active', 'paid']
+            success_count = queryset.filter(status__in=success_statuses).count()
+            total_count = stats['total_loans']
+            success_rate = (success_count / total_count * 100) if total_count > 0 else 0
 
-        stats['success_rate'] = success_rate
+            stats['success_rate'] = success_rate
 
         # Pagination
         paginator = Paginator(queryset, page_size)
@@ -5151,6 +5154,7 @@ def user_loans_history_api(request):
         # Get query parameters
         page = int(request.GET.get('page', 1))
         page_size = int(request.GET.get('page_size', 20))
+        include_stats = request.GET.get('include_stats', '1') not in ('0', 'false', 'False')
         status_filter = request.GET.get('status', '')
         date_range = request.GET.get('date_range', 'all')
         amount_range = request.GET.get('amount_range', '')
@@ -5204,23 +5208,25 @@ def user_loans_history_api(request):
         # Order by application date (newest first)
         queryset = queryset.order_by('-applied_at')
 
-        # Calculate statistics
-        stats = queryset.aggregate(
-            total_loans=Count('id'),
-            total_amount=Sum('amount') or 0,
-            avg_amount=Avg('amount') or 0
-        )
-        # Ensure decimals are converted to floats for JSON serialization
-        stats['total_amount'] = float(stats.get('total_amount') or 0)
-        stats['avg_amount'] = float(stats.get('avg_amount') or 0)
+        stats = None
+        if include_stats:
+            # Calculate statistics only for initial/full loads
+            stats = queryset.aggregate(
+                total_loans=Count('id'),
+                total_amount=Sum('amount') or 0,
+                avg_amount=Avg('amount') or 0
+            )
+            # Ensure decimals are converted to floats for JSON serialization
+            stats['total_amount'] = float(stats.get('total_amount') or 0)
+            stats['avg_amount'] = float(stats.get('avg_amount') or 0)
 
-        # Calculate success rate (approved + active + paid loans)
-        success_statuses = ['approved', 'active', 'paid']
-        success_count = queryset.filter(status__in=success_statuses).count()
-        total_count = stats['total_loans']
-        success_rate = (success_count / total_count * 100) if total_count > 0 else 0
+            # Calculate success rate (approved + active + paid loans)
+            success_statuses = ['approved', 'active', 'paid']
+            success_count = queryset.filter(status__in=success_statuses).count()
+            total_count = stats['total_loans']
+            success_rate = (success_count / total_count * 100) if total_count > 0 else 0
 
-        stats['success_rate'] = success_rate
+            stats['success_rate'] = success_rate
 
         # Pagination
         paginator = Paginator(queryset, page_size)
@@ -5279,6 +5285,7 @@ def user_loans_history_api(request):
         # Get query parameters
         page = int(request.GET.get('page', 1))
         page_size = int(request.GET.get('page_size', 20))
+        include_stats = request.GET.get('include_stats', '1') not in ('0', 'false', 'False')
         status_filter = request.GET.get('status', '')
         date_range = request.GET.get('date_range', 'all')
         amount_range = request.GET.get('amount_range', '')
@@ -5334,23 +5341,25 @@ def user_loans_history_api(request):
         # Order by application date (newest first)
         queryset = queryset.order_by('-applied_at')
 
-        # Calculate statistics
-        stats = queryset.aggregate(
-            total_loans=Count('id'),
-            total_amount=Sum('amount') or 0,
-            avg_amount=Avg('amount') or 0
-        )
-        # Ensure decimals are converted to floats for JSON serialization
-        stats['total_amount'] = float(stats.get('total_amount') or 0)
-        stats['avg_amount'] = float(stats.get('avg_amount') or 0)
+        stats = None
+        if include_stats:
+            # Calculate statistics only for initial/full loads
+            stats = queryset.aggregate(
+                total_loans=Count('id'),
+                total_amount=Sum('amount') or 0,
+                avg_amount=Avg('amount') or 0
+            )
+            # Ensure decimals are converted to floats for JSON serialization
+            stats['total_amount'] = float(stats.get('total_amount') or 0)
+            stats['avg_amount'] = float(stats.get('avg_amount') or 0)
 
-        # Calculate success rate (approved + active + paid loans)
-        success_statuses = ['approved', 'active', 'paid']
-        success_count = queryset.filter(status__in=success_statuses).count()
-        total_count = stats['total_loans']
-        success_rate = (success_count / total_count * 100) if total_count > 0 else 0
+            # Calculate success rate (approved + active + paid loans)
+            success_statuses = ['approved', 'active', 'paid']
+            success_count = queryset.filter(status__in=success_statuses).count()
+            total_count = stats['total_loans']
+            success_rate = (success_count / total_count * 100) if total_count > 0 else 0
 
-        stats['success_rate'] = success_rate
+            stats['success_rate'] = success_rate
 
         # Pagination
         paginator = Paginator(queryset, page_size)
@@ -5413,6 +5422,7 @@ def user_payments_history_api(request):
         # Get query parameters
         page = int(request.GET.get('page', 1))
         page_size = int(request.GET.get('page_size', 20))
+        include_stats = request.GET.get('include_stats', '1') not in ('0', 'false', 'False')
         payment_status = request.GET.get('payment_status', '')
         verification_status = request.GET.get('verification_status', '')
         date_range = request.GET.get('date_range', 'all')
@@ -5457,23 +5467,25 @@ def user_payments_history_api(request):
         # Order by payment date (newest first)
         queryset = queryset.order_by('-payment_date')
 
-        # Calculate statistics
-        stats = queryset.aggregate(
-            total_payments=Count('id'),
-            total_collected=Sum('amount', filter=Q(status='completed')) or 0,
-            avg_amount=Avg('amount') or 0
-        )
+        stats = None
+        if include_stats:
+            # Calculate statistics only for initial/full loads
+            stats = queryset.aggregate(
+                total_payments=Count('id'),
+                total_collected=Sum('amount', filter=Q(status='completed')) or 0,
+                avg_amount=Avg('amount') or 0
+            )
 
-        # Convert Decimal results to floats for JSON serialization and ensure non-None values
-        stats['total_collected'] = float(stats.get('total_collected') or 0)
-        stats['avg_amount'] = float(stats.get('avg_amount') or 0)
+            # Convert Decimal results to floats for JSON serialization and ensure non-None values
+            stats['total_collected'] = float(stats.get('total_collected') or 0)
+            stats['avg_amount'] = float(stats.get('avg_amount') or 0)
 
-        # Calculate success rate (completed payments)
-        completed_count = queryset.filter(status='completed').count()
-        total_count = stats['total_payments']
-        success_rate = (completed_count / total_count * 100) if total_count > 0 else 0
+            # Calculate success rate (completed payments)
+            completed_count = queryset.filter(status='completed').count()
+            total_count = stats['total_payments']
+            success_rate = (completed_count / total_count * 100) if total_count > 0 else 0
 
-        stats['success_rate'] = success_rate
+            stats['success_rate'] = success_rate
 
         # Pagination
         paginator = Paginator(queryset, page_size)

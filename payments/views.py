@@ -648,20 +648,19 @@ def payment_receipt(request, payment_id):
     """Generate and display payment receipt for a specific payment."""
     try:
         # Get the payment and ensure it belongs to the current user
-        payment = Payment.objects.select_related('loan').get(
+        payment = Payment.objects.select_related('loan', 'loan__user').get(
             id=payment_id,
             loan__user=request.user
         )
-        
-        # Only show receipts for completed payments
-        if payment.status not in ['completed', 'successful']:
-            return redirect('/users/history/')
-            
-        return render(request, 'systems_users/payments/payment_success.html', {
+
+        webhook = PaymentWebhook.objects.filter(tx_ref=payment.tx_ref).first() if payment.tx_ref else None
+
+        return render(request, 'systems_users/payments/payment_receipt.html', {
             'payment': payment,
             'loan': payment.loan,
-            'user': request.user,
+            'user': payment.loan.user,
             'tx_ref': payment.tx_ref,
+            'webhook': webhook,
         })
         
     except Payment.DoesNotExist:

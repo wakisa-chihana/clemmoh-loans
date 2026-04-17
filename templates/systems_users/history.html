@@ -635,7 +635,10 @@
             let isLoadingPayments = false;
             let skeletonRowCountLoans = 0;
             let skeletonRowCountPayments = 0;
-            const pageSize = 20;
+            const initialPageSize = 8;
+            const appendPageSize = 20;
+            let chartsLoaded = false;
+            let chartsObserver = null;
 
             // Initialize the history page
             document.addEventListener('DOMContentLoaded', function() {
@@ -671,8 +674,8 @@
                 loadLoansHistory();
               }
               
-              // Load charts
-              loadTrendCharts();
+              // Defer chart loading until charts section is visible
+              initHistoryChartsLazyLoad();
               
               // Tab switch event listeners
               const tabButtons = document.querySelectorAll('#historyTabs button');
@@ -803,8 +806,8 @@
               function appendPaymentsData(payments) {
                 const tbody = document.getElementById('payments-history-tbody');
                 tbody.insertAdjacentHTML('beforeend', payments.map(payment => `
-                  <tr class="clickable-row" role="link" tabindex="0" data-href="/payments/?payment_id=${payment.id}">
-                    <td><a href="/payments/?payment_id=${payment.id}" class="text-decoration-none">#${payment.id}</a></td>
+                  <tr class="clickable-row" role="link" tabindex="0" data-href="/payments/receipt/${payment.id}/">
+                    <td><a href="/payments/receipt/${payment.id}/" class="text-decoration-none">#${payment.id}</a></td>
                     <td><a href="/my-loans/loan-details/${payment.loan_id}/" class="text-decoration-none">#${payment.loan_id}</a></td>
                     <td>${payment.borrower_name}</td>
                     <td>MWK ${parseFloat(payment.amount).toLocaleString()}</td>
@@ -826,8 +829,8 @@
                           <i class="fas fa-ellipsis-v"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end" style="z-index: 1050;">
-                          <li><a class="dropdown-item" href="/payments/?payment_id=${payment.id}">
-                            <i class="fas fa-eye me-2"></i>View Details
+                          <li><a class="dropdown-item" href="/payments/receipt/${payment.id}/">
+                            <i class="fas fa-eye me-2"></i>View Payment
                           </a></li>
                         </ul>
                       </div>
@@ -844,12 +847,41 @@
                   loadLoansHistory(),
                   loadPaymentsHistory()
                 ]);
-                
-                // Load charts
-                loadTrendCharts();
               } catch (error) {
                 console.error('Error loading history data:', error);
                 showErrorMessage('Failed to load history data');
+              }
+            }
+
+            function initHistoryChartsLazyLoad() {
+              if (chartsLoaded) return;
+
+              const chartsTarget = document.getElementById('loans-trend-chart');
+              if (!chartsTarget) return;
+
+              const loadChartsOnce = () => {
+                if (chartsLoaded) return;
+                chartsLoaded = true;
+                loadTrendCharts();
+                if (chartsObserver) {
+                  chartsObserver.disconnect();
+                  chartsObserver = null;
+                }
+              };
+
+              if ('IntersectionObserver' in window) {
+                chartsObserver = new IntersectionObserver((entries) => {
+                  entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                      loadChartsOnce();
+                    }
+                  });
+                }, { root: null, threshold: 0.1 });
+
+                chartsObserver.observe(chartsTarget);
+              } else {
+                // Fallback for older browsers
+                setTimeout(loadChartsOnce, 1200);
               }
             }
 
@@ -858,7 +890,7 @@
               isLoadingLoans = true;
               try {
                 if (append) {
-                  appendSkeletonRows('loans-history-tbody', pageSize);
+                  appendSkeletonRows('loans-history-tbody', appendPageSize);
                 } else {
                   currentLoansPage = 1;
                   loansHasNext = true;
@@ -869,7 +901,8 @@
                 const filters = getLoansFilters();
                 const queryParams = new URLSearchParams({
                   page: page,
-                  page_size: pageSize,
+                  page_size: append ? appendPageSize : initialPageSize,
+                  include_stats: append ? '0' : '1',
                   ...filters
                 });
 
@@ -916,7 +949,7 @@
               isLoadingPayments = true;
               try {
                 if (append) {
-                  appendSkeletonRows('payments-history-tbody', pageSize);
+                  appendSkeletonRows('payments-history-tbody', appendPageSize);
                 } else {
                   currentPaymentsPage = 1;
                   paymentsHasNext = true;
@@ -927,7 +960,8 @@
                 const filters = getPaymentsFilters();
                 const queryParams = new URLSearchParams({
                   page: page,
-                  page_size: pageSize,
+                  page_size: append ? appendPageSize : initialPageSize,
+                  include_stats: append ? '0' : '1',
                   ...filters
                 });
 
@@ -1079,8 +1113,8 @@
               }
 
               tbody.innerHTML = payments.map(payment => `
-                <tr class="clickable-row" role="link" tabindex="0" data-href="/payments/?payment_id=${payment.id}">
-                  <td><a href="/payments/?payment_id=${payment.id}" class="text-decoration-none">#${payment.id}</a></td>
+                <tr class="clickable-row" role="link" tabindex="0" data-href="/payments/receipt/${payment.id}/">
+                  <td><a href="/payments/receipt/${payment.id}/" class="text-decoration-none">#${payment.id}</a></td>
                   <td><a href="/my-loans/loan-details/${payment.loan_id}/" class="text-decoration-none">#${payment.loan_id}</a></td>
                   <td>${payment.borrower_name}</td>
                   <td>MWK ${parseFloat(payment.amount).toLocaleString()}</td>
@@ -1102,8 +1136,8 @@
                         <i class="fas fa-ellipsis-v"></i>
                       </button>
                       <ul class="dropdown-menu dropdown-menu-end" style="z-index: 1050;">
-                        <li><a class="dropdown-item" href="/payments/?payment_id=${payment.id}">
-                          <i class="fas fa-eye me-2"></i>View Details
+                        <li><a class="dropdown-item" href="/payments/receipt/${payment.id}/">
+                          <i class="fas fa-eye me-2"></i>View Payment
                         </a></li>
                       </ul>
                     </div>
