@@ -1390,6 +1390,39 @@ function updateRepaymentProgress() {
     value.textContent = `${display}%`;
 }
 
+function renderUnsupportedDocumentPreview(container, objectUrl, name, label) {
+    container.innerHTML = '';
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'text-center p-4';
+    wrapper.innerHTML = `
+        <i class="bi bi-file-earmark text-muted fs-1 mb-3" style="display:block;"></i>
+        <p class="mb-2 fw-semibold">${label} preview is not available inline.</p>
+        <p class="text-muted mb-3"><small>This file can still be opened in a new tab or downloaded.</small></p>
+    `;
+
+    const actions = document.createElement('div');
+    actions.className = 'd-flex justify-content-center gap-2 flex-wrap';
+
+    const openBtn = document.createElement('a');
+    openBtn.className = 'btn btn-outline-primary btn-sm';
+    openBtn.href = objectUrl;
+    openBtn.target = '_blank';
+    openBtn.rel = 'noopener noreferrer';
+    openBtn.textContent = 'Open in new tab';
+
+    const downloadBtn = document.createElement('a');
+    downloadBtn.className = 'btn btn-outline-secondary btn-sm';
+    downloadBtn.href = objectUrl;
+    downloadBtn.setAttribute('download', name || 'document');
+    downloadBtn.textContent = 'Download';
+
+    actions.appendChild(openBtn);
+    actions.appendChild(downloadBtn);
+    wrapper.appendChild(actions);
+    container.appendChild(wrapper);
+}
+
 // Document preview
 let __currentPreviewBlobUrl = null;
 async function openDocumentPreview(buttonOrElement) {
@@ -1486,38 +1519,18 @@ async function openDocumentPreview(buttonOrElement) {
                     img.alt = name;
                     content.appendChild(img);
                 }
-                // Word documents (.docx, .doc)
+                // Office documents are downloaded/opened locally to avoid third-party iframe
+                // blockers in production environments with protected file URLs.
                 else if (isWord) {
-                    const googleDocsUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
-                    const iframe = document.createElement('iframe');
-                    iframe.src = googleDocsUrl;
-                    iframe.style.width = '100%';
-                    iframe.style.height = '75vh';
-                    iframe.frameBorder = 0;
-                    iframe.allow = 'autoplay; encrypted-media';
-                    content.appendChild(iframe);
+                    renderUnsupportedDocumentPreview(content, objectUrl, name, 'Word document');
                 }
                 // Excel files (.xlsx, .xls)
                 else if (isExcel) {
-                    const googleSheetsUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
-                    const iframe = document.createElement('iframe');
-                    iframe.src = googleSheetsUrl;
-                    iframe.style.width = '100%';
-                    iframe.style.height = '75vh';
-                    iframe.frameBorder = 0;
-                    iframe.allow = 'autoplay; encrypted-media';
-                    content.appendChild(iframe);
+                    renderUnsupportedDocumentPreview(content, objectUrl, name, 'Spreadsheet');
                 }
                 // PowerPoint files (.pptx, .ppt)
                 else if (isPowerPoint) {
-                    const googleSlidesUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
-                    const iframe = document.createElement('iframe');
-                    iframe.src = googleSlidesUrl;
-                    iframe.style.width = '100%';
-                    iframe.style.height = '75vh';
-                    iframe.frameBorder = 0;
-                    iframe.allow = 'autoplay; encrypted-media';
-                    content.appendChild(iframe);
+                    renderUnsupportedDocumentPreview(content, objectUrl, name, 'Presentation');
                 }
                 // Text files
                 else if (isText) {
