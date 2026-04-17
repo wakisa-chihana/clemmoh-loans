@@ -223,6 +223,110 @@ select option[value="Loading durations..."] {
   box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2), 0 4px 6px -2px rgba(37, 99, 235, 0.1);
 }
 
+:root {
+  --apply-header-desktop-width: 1120px;
+}
+
+.apply-header-scale-wrap {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.apply-header-desktop-stage {
+  width: var(--apply-header-desktop-width);
+  max-width: none !important;
+  transform-origin: top left;
+}
+
+.apply-header-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+}
+
+.apply-header-left {
+  width: 66.6666667% !important;
+  max-width: 66.6666667% !important;
+  flex: 0 0 66.6666667% !important;
+}
+
+.apply-header-right {
+  width: 33.3333333% !important;
+  max-width: 33.3333333% !important;
+  flex: 0 0 33.3333333% !important;
+}
+
+:root {
+  --receipt-desktop-width: 1120px;
+}
+
+#step5 .receipt-scale-wrap {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+#step5 .receipt-desktop-stage {
+  width: var(--receipt-desktop-width);
+  max-width: none !important;
+  transform-origin: top left;
+}
+
+/* Step 5 receipt watermark */
+#step5 #receipt-content {
+  width: var(--receipt-desktop-width);
+  max-width: none !important;
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+}
+
+#step5 #receipt-content > *:not(.watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+#step5 .watermark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("{% static 'web_files/img/clemo-loans-logo.png' %}");
+  background-repeat: repeat;
+  background-size: 150px 150px;
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#step5 .receipt-grid-two {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.5rem;
+}
+
+#step5 .receipt-grid-three {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 1rem;
+}
+
+#step5 .receipt-grid-two.row,
+#step5 .receipt-grid-three.row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+#step5 .receipt-grid-two > [class*="col-"],
+#step5 .receipt-grid-three > [class*="col-"] {
+  width: auto !important;
+  max-width: none !important;
+  flex: 0 0 auto !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
 /* Mobile responsiveness */
 @media (max-width: 768px) {
   .min-h-screen {
@@ -517,9 +621,11 @@ select option[value="Loading durations..."] {
 
       <!-- Professional Header -->
       <header style="margin-bottom: 1rem;">
-        <div class="row g-0" style="border-radius: 0.5rem; overflow: hidden; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb;">
+        <div class="apply-header-scale-wrap">
+        <div id="applyHeaderDesktopStage" class="apply-header-desktop-stage">
+        <div class="row g-0 apply-header-row" style="border-radius: 0.5rem; overflow: hidden; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb;">
           <!-- Left: Hero -->
-          <div class="col-12 col-md-8" style="background: linear-gradient(to right, #6366f1, #3b82f6, #06b6d4); color: white; padding: 1rem 1.5rem;">
+          <div class="col-12 col-md-8 apply-header-left" style="background: linear-gradient(to right, #6366f1, #3b82f6, #06b6d4); color: white; padding: 1rem 1.5rem;">
               <div style="display: flex; align-items: start; gap: 0.75rem;">
                 <div style="flex-shrink: 0; background: rgba(255,255,255,0.1); border-radius: 0.375rem; padding: 0.5rem;">
                   <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
@@ -541,7 +647,7 @@ select option[value="Loading durations..."] {
             </div>
 
           <!-- Right: Quick Summary Card -->
-          <div class="col-12 col-md-4" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: center;">
+          <div class="col-12 col-md-4 apply-header-right" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: center;">
               <div style="background: #f9fafb; border-radius: 0.5rem; border: 1px solid #e5e7eb; padding: 1rem; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);">
               <div class="d-flex justify-content-between mb-3">
                 <div>
@@ -569,6 +675,8 @@ select option[value="Loading durations..."] {
               </div>
             </div>
           </div>
+        </div>
+        </div>
         </div>
       </header>
 
@@ -1093,6 +1201,8 @@ select option[value="Loading durations..."] {
 
         <!-- Step 5: Review Receipt -->
         <div id="step5" class="form-step" style="padding: 1.25rem 1.5rem; display: none;">
+          <div class="receipt-scale-wrap">
+          <div id="receiptDesktopStage" class="receipt-desktop-stage">
           <div id="receipt-content" class="bg-white p-3 p-lg-5 rounded" style="color-adjust: exact; -webkit-print-color-adjust: exact; position: relative;">
             <!-- Watermark for authenticity -->
             <div class="watermark"></div>
@@ -1110,7 +1220,7 @@ select option[value="Loading durations..."] {
 
             <!-- Application Details -->
             <div class="mb-4 mb-lg-5">
-              <div class="row g-3 g-lg-4">
+              <div class="row g-3 g-lg-4 receipt-grid-two">
                 <div class="col-12 col-lg-6">
                   <div class="bg-white rounded p-3 p-lg-4 border">
                     <h3 class="h6 text-dark mb-3 d-flex align-items-center">
@@ -1180,7 +1290,7 @@ select option[value="Loading durations..."] {
                   <i class="fas fa-calendar text-primary me-2"></i>
                   Payment Schedule
                 </h3>
-                <div class="row g-3">
+                <div class="row g-3 receipt-grid-three">
                   <div class="col-12 col-sm-6 col-lg-4">
                     <div class="text-center p-3 bg-white rounded border">
                       <p class="small text-muted mb-1">Weekly Payment</p>
@@ -1256,6 +1366,8 @@ select option[value="Loading durations..."] {
               </div>
             </div>
           </div>
+          </div>
+          </div>
         </div>
 
         <!-- Navigation Buttons -->
@@ -1293,6 +1405,52 @@ const calculateLoanUrl = "{% url 'loans:api_calculate_loan' %}";
 const getDurationsUrl = "{% url 'loans:api_get_durations' %}";
 let currentStep = 1;
 const totalSteps = 5;
+
+function applyDesktopHeaderScale() {
+  const wrapper = document.querySelector('.apply-header-scale-wrap');
+  const stage = document.getElementById('applyHeaderDesktopStage');
+  if (!wrapper || !stage) return;
+
+  const desktopWidthVar = getComputedStyle(document.documentElement).getPropertyValue('--apply-header-desktop-width').trim();
+  const desktopWidth = parseFloat(desktopWidthVar) || 1120;
+
+  stage.style.width = `${desktopWidth}px`;
+  stage.style.maxWidth = 'none';
+
+  const available = wrapper.clientWidth;
+  const scale = Math.min(1, available / desktopWidth);
+  const xOffset = Math.max(0, (available - (desktopWidth * scale)) / 2);
+
+  stage.style.transform = `translateX(${xOffset}px) scale(${scale})`;
+
+  const stageHeight = stage.scrollHeight;
+  wrapper.style.height = `${Math.ceil(stageHeight * scale)}px`;
+}
+
+window.addEventListener('resize', applyDesktopHeaderScale);
+
+function applyDesktopReceiptScale() {
+  const wrapper = document.querySelector('#step5 .receipt-scale-wrap');
+  const stage = document.getElementById('receiptDesktopStage');
+  if (!wrapper || !stage) return;
+
+  const desktopWidthVar = getComputedStyle(document.documentElement).getPropertyValue('--receipt-desktop-width').trim();
+  const desktopWidth = parseFloat(desktopWidthVar) || 1120;
+
+  stage.style.width = `${desktopWidth}px`;
+  stage.style.maxWidth = 'none';
+
+  const available = wrapper.clientWidth;
+  const scale = Math.min(1, available / desktopWidth);
+  const xOffset = Math.max(0, (available - (desktopWidth * scale)) / 2);
+
+  stage.style.transform = `translateX(${xOffset}px) scale(${scale})`;
+
+  const stageHeight = stage.scrollHeight;
+  wrapper.style.height = `${Math.ceil(stageHeight * scale)}px`;
+}
+
+window.addEventListener('resize', applyDesktopReceiptScale);
 
 // Network status detection
 function updateNetworkStatus() {
@@ -1444,6 +1602,7 @@ function showStep(step) {
   // Update review for step 5
   if (step === 5) {
     updateReview();
+    requestAnimationFrame(applyDesktopReceiptScale);
   }
 }
 
@@ -2174,23 +2333,37 @@ async function downloadReceipt() {
     await ensurePdfLibs();
     const receiptContent = document.getElementById('receipt-content');
     if (!receiptContent) throw new Error('Receipt content not found');
-    // Save original style
-    const originalWidth = receiptContent.style.width;
-    const originalMaxWidth = receiptContent.style.maxWidth;
-    const originalTransform = receiptContent.style.transform;
-    // Force desktop width for capture
-    receiptContent.style.width = '900px';
-    receiptContent.style.maxWidth = '900px';
-    receiptContent.style.transform = 'scale(1)';
-    // Center on screen for capture
-    receiptContent.scrollIntoView({ block: 'center', inline: 'center' });
-    // Wait a tick for style to apply
+
+    const wrapper = document.querySelector('#step5 .receipt-scale-wrap');
+    const stage = document.getElementById('receiptDesktopStage');
+    const previousStageTransform = stage ? stage.style.transform : '';
+    const previousWrapperHeight = wrapper ? wrapper.style.height : '';
+
+    if (stage) stage.style.transform = 'none';
+    if (wrapper) wrapper.style.height = 'auto';
+
     await new Promise(r => setTimeout(r, 100));
-    const canvas = await html2canvas(receiptContent, { scale: 2, useCORS: true, logging: false });
-    // Restore original style
-    receiptContent.style.width = originalWidth;
-    receiptContent.style.maxWidth = originalMaxWidth;
-    receiptContent.style.transform = originalTransform;
+
+    const captureWidth = Math.ceil(Math.max(receiptContent.scrollWidth, receiptContent.offsetWidth));
+    const captureHeight = Math.ceil(Math.max(receiptContent.scrollHeight, receiptContent.offsetHeight));
+
+    const canvas = await html2canvas(receiptContent, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      width: captureWidth,
+      height: captureHeight,
+      windowWidth: captureWidth,
+      windowHeight: captureHeight,
+      scrollX: 0,
+      scrollY: 0
+    });
+
+    if (stage) stage.style.transform = previousStageTransform;
+    if (wrapper) wrapper.style.height = previousWrapperHeight;
+    applyDesktopReceiptScale();
+
     const imgData = canvas.toDataURL('image/png');
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF('portrait', 'mm', 'a4');
@@ -2290,6 +2463,7 @@ window.addEventListener('offline', updateNetworkStatus);
 document.addEventListener('DOMContentLoaded', () => {
   showStep(1);
   updateNetworkStatus();
+  applyDesktopHeaderScale();
   // Clear duration options until amount is provided
   const durationSelect = document.getElementById('duration');
   if (durationSelect) {
