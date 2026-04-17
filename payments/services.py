@@ -21,7 +21,7 @@ from django.db.models import Sum
 from django.core.exceptions import ObjectDoesNotExist
 from .models import Payment, PaymentWebhook
 from loans.models import Loan
-from logs.utils import log_payment_activity, log_security_event
+from logs.utils import log_activity, log_payment_activity, log_security_event
 from logs.models import PaymentAudit
 from notifications.models import Notification
 
