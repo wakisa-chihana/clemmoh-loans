@@ -622,6 +622,18 @@
                 <p style="font-size: 0.875rem; font-weight: 600; color: #0ea5e9; margin: 0;">MWK {{ loan.remaining_balance|floatformat:0|default:"0" }}</p>
               </div>
               <div>
+                <p style="font-size: 0.7rem; color: #6b7280; margin: 0 0 0.25rem 0; text-transform: uppercase; letter-spacing: 0.05em;">Interest Rate</p>
+                <p style="font-size: 0.875rem; font-weight: 600; color: #111827; margin: 0;">
+                  {% if loan.current_interest_rate %}
+                    {{ loan.current_interest_rate }}%
+                  {% elif loan.original_interest_rate %}
+                    {{ loan.original_interest_rate }}%
+                  {% else %}
+                    -
+                  {% endif %}
+                </p>
+              </div>
+              <div>
                 <p style="font-size: 0.7rem; color: #6b7280; margin: 0 0 0.25rem 0; text-transform: uppercase; letter-spacing: 0.05em;">Next Due Date</p>
                 <p style="font-size: 0.875rem; font-weight: 600; color: #111827; margin: 0;">{{ loan.next_payment_date|date:"M j, Y"|default:"-" }}</p>
               </div>
