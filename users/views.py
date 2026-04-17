@@ -4,7 +4,7 @@ def test_error(request):
 
 from django.http import HttpResponse, Http404, JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.hashers import make_password
@@ -1974,14 +1974,33 @@ def account_settings(request):
     user = request.user
 
     if request.method == 'POST':
+        is_json_request = 'application/json' in request.content_type if request.content_type else False
+        payload = {}
+        if is_json_request:
+            try:
+                payload = json.loads(request.body.decode('utf-8') or '{}')
+            except (ValueError, UnicodeDecodeError):
+                payload = {}
+
+        def get_input(*keys, default=''):
+            for key in keys:
+                if key in payload:
+                    value = payload.get(key)
+                    return '' if value is None else str(value)
+                if key in request.POST:
+                    return request.POST.get(key, default)
+            return default
+
         # Handle profile update
-        if 'update_profile' in request.POST:
-            first_name = request.POST.get('first_name', '').strip()
-            last_name = request.POST.get('last_name', '').strip()
-            phone = request.POST.get('phone', '').strip()
-            intro = request.POST.get('intro', '').strip()
+        if 'update_profile' in request.POST or payload.get('update_profile'):
+            first_name = get_input('first_name').strip()
+            last_name = get_input('last_name').strip()
+            phone = get_input('phone_number', 'phone').strip()
+            intro = get_input('intro', 'bio').strip()
             
             if not all([first_name, last_name]):
+                if is_json_request:
+                    return JsonResponse({'success': False, 'error': 'First name and last name are required.'}, status=400)
                 messages.error(request, 'First name and last name are required.')
             else:
                 user.first_name = first_name
@@ -1989,6 +2008,8 @@ def account_settings(request):
                 user.phone = phone
                 user.bio = intro
                 user.save()
+                if is_json_request:
+                    return JsonResponse({'success': True, 'message': 'Profile updated successfully.'})
                 messages.success(request, 'Profile updated successfully.')
                 return redirect('users:account_settings')
         
@@ -2030,6 +2051,7 @@ def account_settings(request):
             else:
                 user.set_password(new_password)
                 user.save()
+                update_session_auth_hash(request, user)
                 messages.success(request, 'Password changed successfully.')
                 return redirect('users:account_settings')
         
@@ -2074,6 +2096,16 @@ def account_settings(request):
                 messages.error(request, 'Device not found.')
             return redirect('users:account_settings')
         
+        elif 'toggle_2fa' in request.POST or payload.get('toggle_2fa'):
+            enable_value = payload.get('enable_2fa', request.POST.get('enable_2fa', '1'))
+            enable_2fa = str(enable_value).lower() in ('1', 'true', 'yes', 'on')
+            user.two_factor_enabled = enable_2fa
+            user.save()
+            if is_json_request:
+                return JsonResponse({'success': True, 'enabled': enable_2fa})
+            messages.success(request, f"Two-factor authentication has been {'enabled' if enable_2fa else 'disabled' }.")
+            return redirect('users:account_settings')
+
         # Handle 2FA enable
         elif 'enable_2fa' in request.POST:
             user.two_factor_enabled = True
@@ -2116,6 +2148,16 @@ def account_settings(request):
         user=user, 
         session_key__in=valid_session_keys
     ).order_by('-last_seen')
+
+    country_codes = ['+265', '+260', '+263', '+256', '+255', '+254', '+234', '+233', '+216', '+213', '+212', '+44', '+27', '+1']
+    user_phone = user.phone or ''
+    detected_country_code = ''
+    local_phone_number = user_phone
+    for code in country_codes:
+        if user_phone.startswith(code):
+            detected_country_code = code
+            local_phone_number = user_phone[len(code):]
+            break
     
     # Get pending email changes
     pending_email_changes = EmailVerification.objects.filter(
@@ -2133,6 +2175,8 @@ def account_settings(request):
                 'last_name': user.last_name,
                 'email': user.email,
                 'phone': user.phone,
+                'phone_number': local_phone_number,
+                'country_code': detected_country_code,
                 'id_number': user.id_number,
                 'bio': user.bio,
                 'is_verified': user.is_verified,
@@ -2141,12 +2185,21 @@ def account_settings(request):
                 'profile_picture_url': reverse('users:profile_picture', args=[str(user.id)]) if user.profile_picture else None,
             },
             'devices': [{
-
+                'id': str(device.id),
+                'session_key': device.session_key,
+                'device_name': device.device_name,
+                'device_type': device.device_type,
+                'os': device.os,
+                'browser': device.browser,
+                'ip_address': device.ip_address,
+                'last_seen': device.last_seen,
+                'is_trusted': device.is_trusted,
             } for device in user_devices],
             'current_session_key': request.session.session_key,
             'pending_email_changes': [{
                 'id': str(change.id),
                 'new_email': change.metadata.get('new_email') if change.metadata else None,
+                'metadata': change.metadata,
                 'created_at': change.created_at,
                 'expires_at': change.expires_at,
             } for change in pending_email_changes],

@@ -31,7 +31,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const formData = new FormData(this);
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const csrfTokenField = document.querySelector('[name=csrfmiddlewaretoken]');
+        const csrfToken = csrfTokenField ? csrfTokenField.value : '';
 
         // Show loading state AFTER building FormData so disabled inputs
         // (disabled by setLoadingState) are still included in the payload.
@@ -51,8 +52,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 'X-Requested-With': 'XMLHttpRequest'
             }
         })
-        .then(response => {
+        .then(async response => {
             clearTimeout(timeoutId);
+            const contentType = response.headers.get('content-type') || '';
+
             if (!response.ok) {
                 if (response.status === 429) {
                     // Rate limited
@@ -67,6 +70,15 @@ document.addEventListener('DOMContentLoaded', function() {
                         }
                         throw new Error('Rate limited');
                     });
+                } else if (response.status === 403) {
+                    if (contentType.includes('application/json')) {
+                        const data = await response.json();
+                        if (data.csrf_failed) {
+                            throw new Error('CSRF verification failed. Please refresh this page and try again.');
+                        }
+                        throw new Error(data.message || data.error || 'Forbidden request.');
+                    }
+                    throw new Error('Forbidden request. Please refresh this page and try again.');
                 } else if (response.status === 401) {
                     throw new Error('Session expired');
                 } else if (response.status === 400) {
@@ -75,6 +87,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 throw new Error(`Server error: ${response.status}`);
             }
+
+            if (!contentType.includes('application/json')) {
+                // Usually means the backend returned an HTML redirect/login page.
+                throw new Error('Unexpected response from server. Please reload and try again.');
+            }
+
             return response.json();
         })
         .then(data => {
@@ -101,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 showAlert('Your session has expired. Redirecting to login...', 'warning');
                 setTimeout(() => window.location.href = '/login/', 2000);
             } else {
-                showAlert('An error occurred. Please try again.', 'danger');
+                showAlert(error.message || 'An error occurred. Please try again.', 'danger');
             }
             passwordInput.focus();
         })
