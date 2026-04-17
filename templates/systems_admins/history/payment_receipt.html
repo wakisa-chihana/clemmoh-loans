@@ -1253,6 +1253,7 @@ document.addEventListener('DOMContentLoaded', function() {
       wrapper.style.top = '0';
       wrapper.style.opacity = '0';
       wrapper.style.pointerEvents = 'none';
+      wrapper.style.overflow = 'visible';
       wrapper.appendChild(clone);
       document.body.appendChild(wrapper);
       return { wrapper, clone };
@@ -1363,18 +1364,21 @@ document.addEventListener('DOMContentLoaded', function() {
       await new Promise(resolve => setTimeout(resolve, 180));
 
       // Capture with optimized settings for compact layout
+      const captureWidth = Math.ceil(Math.max(pdfClone.scrollWidth, pdfClone.offsetWidth));
+      const captureHeight = Math.ceil(Math.max(pdfClone.scrollHeight, pdfClone.offsetHeight));
+
       const canvas = await html2canvas(pdfClone, {
         backgroundColor: '#ffffff',
         scale: 2, // Reduced scale for better fit
         useCORS: true,
         allowTaint: false,
         logging: false,
-        width: pdfClone.offsetWidth,
-        height: pdfClone.offsetHeight,
+        width: captureWidth,
+        height: captureHeight,
         scrollX: 0,
         scrollY: 0,
-        windowWidth: pdfClone.offsetWidth,
-        windowHeight: pdfClone.offsetHeight,
+        windowWidth: captureWidth,
+        windowHeight: captureHeight,
         foreignObjectRendering: false,
         imageTimeout: 15000,
         removeContainer: false
