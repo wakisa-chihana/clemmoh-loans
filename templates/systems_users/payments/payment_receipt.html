@@ -422,6 +422,10 @@
                 <p style="font-size: 0.875rem; font-weight: 600; color: #111827; margin: 0;">MWK {{ loan.amount|floatformat:0|default:"0" }}</p>
               </div>
               <div>
+                <p style="font-size: 0.7rem; color: #6b7280; margin: 0 0 0.25rem 0; text-transform: uppercase; letter-spacing: 0.05em;">Total  Amount</p>
+                <p style="font-size: 0.875rem; font-weight: 600; color: #111827; margin: 0;">MWK {{ loan.total_repayment_due|default:loan.total_amount_to_repay|default:loan.amount|floatformat:0|default:"0" }}</p>
+              </div>
+              <div>
                 <p style="font-size: 0.7rem; color: #6b7280; margin: 0 0 0.25rem 0; text-transform: uppercase; letter-spacing: 0.05em;">Remaining Balance</p>
                 <p style="font-size: 0.875rem; font-weight: 600; color: #0ea5e9; margin: 0;">MWK {{ loan.remaining_balance|floatformat:0|default:"0" }}</p>
               </div>
