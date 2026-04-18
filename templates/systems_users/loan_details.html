@@ -597,6 +597,33 @@ div, section, article, footer, header, main, nav {
 #loan-details-section * {
     box-shadow: none !important;
 }
+
+/* Final mobile width override: keep layout intact, reduce side gutters only */
+@media (max-width: 767.98px) {
+    .container-fluid > .row {
+        margin-left: -0.35rem !important;
+        margin-right: -0.35rem !important;
+        width: calc(100% + 0.7rem) !important;
+    }
+
+    .container-fluid > .row > .col-12 {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .container-fluid > .row {
+        margin-left: -0.45rem !important;
+        margin-right: -0.45rem !important;
+        width: calc(100% + 0.9rem) !important;
+    }
+
+    .container-fluid > .row > .col-12 {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+}
 </style>
 
 {% block content %}

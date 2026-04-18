@@ -473,13 +473,13 @@
                                             <hr>
                                             <div class="divider-content-center">or register with</div>
                                         </div>
-                                        <div class="row g-1 mt-1">
-                                            <div class="col-sm-6">
+                                        <div class="row g-1 mt-1 flex-nowrap">
+                                            <div class="col-6">
                                                 <a class="btn btn-outline-google-plus btn-sm d-block w-100" href="#" onclick="alert('Google registration not implemented')">
                                                     <span class="fab fa-google-plus-g me-2" data-fa-transform="grow-8"></span>google
                                                 </a>
                                             </div>
-                                            <div class="col-sm-6">
+                                            <div class="col-6">
                                                 <a class="btn btn-outline-facebook btn-sm d-block w-100" href="#" onclick="alert('Facebook registration not implemented')">
                                                     <span class="fab fa-facebook-square me-2" data-fa-transform="grow-8"></span>facebook
                                                 </a>
@@ -1004,17 +1004,12 @@
 
                 const formData = new FormData(this);
 
-                // Make sure to construct the explicit full phone number from the widget parts to ensure the correct country calling code is added
+                // Build and submit phone in E.164 format so backend saves it with country code.
                 const phone0 = formData.get('phone_0');
                 const phone1 = formData.get('phone_1');
                 if (phone0 && phone1) {
-                    let nationalNumber = phone1;
-                    if (nationalNumber.startsWith('0')) {
-                        nationalNumber = nationalNumber.substring(1);
-                    }
-                    const callingCode = getCallingCodeFromISO(phone0);
-                    // Explicitly format it as +<Code><Number> to avoid phonenumbers library misidentifying country codes from the national number
-                    formData.set('phone_1', '+' + callingCode + nationalNumber);
+                    const normalizedPhone = normalizePhoneForSubmission(phone0, phone1);
+                    formData.set('phone_1', normalizedPhone.fullE164);
                 }
 
                 // Phone number is handled by PhoneNumberPrefixWidget (phone_0 and phone_1 fields)
@@ -1271,52 +1266,53 @@
                 return titles[type] || 'Information';
             }
 
-            // Map ISO country codes to numeric calling codes
-            function getCallingCodeFromISO(isoCode) {
-                const countryCallingCodes = {
-                    'KE': '254', 'TZ': '255', 'UG': '256', 'RW': '250', 'BI': '257',
-                    'SS': '211', 'CD': '243', 'ZM': '260', 'ZW': '263', 'MW': '265',
-                    'MZ': '258', 'BW': '267', 'NA': '264', 'ZA': '27', 'SZ': '268',
-                    'LS': '266', 'AO': '244', 'GQ': '240', 'GA': '241', 'CM': '237',
-                    'TD': '235', 'CF': '236', 'CG': '242', 'DJ': '253', 'ER': '291',
-                    'ET': '251', 'SO': '252', 'US': '1', 'GB': '44', 'CA': '1',
-                    'AU': '61', 'IN': '91', 'CN': '86', 'JP': '81', 'DE': '49',
-                    'FR': '33', 'IT': '39', 'ES': '34', 'BR': '55', 'MX': '52',
-                    'AR': '54', 'CO': '57', 'PE': '51', 'CL': '56', 'VE': '58',
-                    'EC': '593', 'BO': '591', 'PY': '595', 'UY': '598', 'GY': '592',
-                    'SR': '597', 'GF': '594', 'FK': '500', 'GS': '500', 'AQ': '672',
-                    'BV': '47', 'HM': '672', 'SJ': '47', 'AX': '358', 'GG': '44',
-                    'IM': '44', 'JE': '44', 'BL': '590', 'MF': '590', 'PM': '508',
-                    'TF': '262', 'WF': '681', 'PF': '689', 'NC': '687', 'TK': '690',
-                    'NU': '683', 'CK': '682', 'AS': '1', 'GU': '1', 'MP': '1',
-                    'PR': '1', 'VI': '1', 'UM': '1', 'MH': '692', 'FM': '691',
-                    'PW': '680', 'KI': '686', 'TV': '688', 'NR': '674', 'WS': '685',
-                    'SB': '677', 'VU': '678', 'FJ': '679', 'TO': '676', 'KM': '269',
-                    'SC': '248', 'MU': '230', 'RE': '262', 'YT': '262', 'IO': '246',
-                    'CC': '61', 'CX': '61', 'NF': '672', 'CV': '238', 'ST': '239',
-                    'GW': '245', 'GM': '220', 'SN': '221', 'ML': '223', 'GN': '224',
-                    'CI': '225', 'BF': '226', 'NE': '227', 'TG': '228', 'BJ': '229',
-                    'GH': '233', 'SL': '232', 'LR': '231', 'NG': '234', 'MG': '261',
-                    'SD': '249', 'AC': '247', 'TA': '290', 'SH': '290', 'AW': '297',
-                    'FO': '298', 'GL': '299', 'GI': '350', 'PT': '351', 'LU': '352',
-                    'IE': '353', 'IS': '354', 'AL': '355', 'MT': '356', 'CY': '357',
-                    'FI': '358', 'BG': '359', 'HU': '36', 'LT': '370', 'LV': '371',
-                    'EE': '372', 'MD': '373', 'AM': '374', 'BY': '375', 'AD': '376',
-                    'MC': '377', 'SM': '378', 'VA': '379', 'UA': '380', 'RS': '381',
-                    'ME': '382', 'HR': '385', 'SI': '386', 'BA': '387', 'MK': '389',
-                    'CZ': '420', 'SK': '421', 'LI': '423', 'BZ': '501', 'GT': '502',
-                    'SV': '503', 'HN': '504', 'NI': '505', 'CR': '506', 'PA': '507',
-                    'HT': '509', 'GP': '590', 'CW': '599', 'TL': '670', 'BN': '673',
-                    'PG': '675', 'KP': '850', 'HK': '852', 'MO': '853', 'KH': '855',
-                    'LA': '856', 'VN': '84', 'ID': '62', 'TW': '886', 'TH': '66',
-                    'SG': '65', 'PH': '63', 'MY': '60', 'BD': '880', 'LK': '94',
-                    'MM': '95', 'MV': '960', 'LB': '961', 'JO': '962', 'SY': '963',
-                    'IQ': '964', 'KW': '965', 'SA': '966', 'YE': '967', 'OM': '968',
-                    'PS': '970', 'AE': '971', 'IL': '972', 'BH': '973', 'QA': '974',
-                    'BT': '975', 'MN': '976', 'NP': '977', 'TJ': '992', 'TM': '993',
-                    'AZ': '994', 'GE': '995', 'KG': '996', 'UZ': '998'
+            function getDialCodeFromSelectedCountry(isoCode) {
+                const select = document.getElementById('id_phone_0');
+                if (!select) {
+                    return '';
+                }
+
+                const selectedOption = select.options[select.selectedIndex];
+                if (!selectedOption) {
+                    return '';
+                }
+
+                // Works with labels like "Malawi (+265)" or "Malawi +265".
+                const dialCodeMatch = selectedOption.text.match(/\+\s*(\d+)/);
+                if (dialCodeMatch && dialCodeMatch[1]) {
+                    return dialCodeMatch[1];
+                }
+
+                // Fallback if option text format changes unexpectedly.
+                return isoCode || '';
+            }
+
+            function normalizePhoneForSubmission(countryIso, rawNumber) {
+                const dialCode = getDialCodeFromSelectedCountry(countryIso);
+                const raw = (rawNumber || '').trim();
+
+                // If already in international format, keep it as-is (digits and leading + only).
+                if (raw.startsWith('+')) {
+                    return {
+                        fullE164: '+' + raw.replace(/[^\d]/g, '')
+                    };
+                }
+
+                let localNumber = raw.replace(/\D/g, '');
+
+                // Trim local leading zero before joining with international dial code.
+                localNumber = localNumber.replace(/^0+/, '');
+
+                // If dial code is missing, fall back to the original number and let backend region parsing handle it.
+                if (!dialCode || /[^\d]/.test(dialCode)) {
+                    return {
+                        fullE164: raw
+                    };
+                }
+
+                return {
+                    fullE164: '+' + dialCode + localNumber
                 };
-                return countryCallingCodes[isoCode] || isoCode;
             }
         });
     </script>
