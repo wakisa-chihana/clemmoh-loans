@@ -190,12 +190,36 @@
 
 /* Responsive header grid */
 @media (max-width: 768px) {
+  .main [data-layout="container"],
+  .main .content {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
   .header-grid {
     grid-template-columns: 1fr 1fr !important;
   }
   
   .header-right {
     border-top: none !important;
+  }
+
+  .min-h-screen .flex-grow.p-3.md\:p-6.lg\:p-8 {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .main [data-layout="container"],
+  .main .content {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .min-h-screen .flex-grow.p-3.md\:p-6.lg\:p-8 {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 }
 
