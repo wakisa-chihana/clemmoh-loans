@@ -600,28 +600,56 @@ div, section, article, footer, header, main, nav {
 
 /* Final mobile width override: keep layout intact, reduce side gutters only */
 @media (max-width: 767.98px) {
-    .container-fluid > .row {
-        margin-left: -0.35rem !important;
-        margin-right: -0.35rem !important;
-        width: calc(100% + 0.7rem) !important;
+    .container-fluid {
+        padding-left: 0.05rem !important;
+        padding-right: 0.05rem !important;
+        overflow-x: visible !important;
     }
 
-    .container-fluid > .row > .col-12 {
-        padding-left: 0 !important;
-        padding-right: 0 !important;
+    .container-fluid > .row,
+    #financial-summary-section,
+    #loan-details-section,
+    #financial-summary-card,
+    .row.mb-2.g-2 {
+        margin-left: -1.2rem !important;
+        margin-right: -1.2rem !important;
+        width: calc(100% + 2.4rem) !important;
+    }
+
+    .dashboard-section-card .card-header {
+        padding: 0.4rem 0.45rem !important;
+    }
+
+    .dashboard-section-card .card-body,
+    #loan-details-section .card-body.p-3 {
+        padding: 0.3rem !important;
     }
 }
 
 @media (max-width: 480px) {
-    .container-fluid > .row {
-        margin-left: -0.45rem !important;
-        margin-right: -0.45rem !important;
-        width: calc(100% + 0.9rem) !important;
-    }
-
-    .container-fluid > .row > .col-12 {
+    .container-fluid {
         padding-left: 0 !important;
         padding-right: 0 !important;
+        overflow-x: visible !important;
+    }
+
+    .container-fluid > .row,
+    #financial-summary-section,
+    #loan-details-section,
+    #financial-summary-card,
+    .row.mb-2.g-2 {
+        margin-left: -1.5rem !important;
+        margin-right: -1.5rem !important;
+        width: calc(100% + 3rem) !important;
+    }
+
+    .dashboard-section-card .card-header {
+        padding: 0.35rem 0.4rem !important;
+    }
+
+    .dashboard-section-card .card-body,
+    #loan-details-section .card-body.p-3 {
+        padding: 0.3rem !important;
     }
 }
 </style>
