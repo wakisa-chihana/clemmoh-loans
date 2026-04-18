@@ -659,6 +659,52 @@ div, section, article, footer, header, main, nav {
 {% include "systems_users/includes/mobile_header.html" %}
 {% include "systems_users/includes/script.html" %}
 
+<style>
+@media (max-width: 767.98px) {
+    html,
+    body {
+        overflow-x: hidden !important;
+    }
+
+    .main,
+    .main .content {
+        overflow-x: hidden !important;
+    }
+
+    .main .content > .container-fluid {
+        padding-left: 0.15rem !important;
+        padding-right: 0.15rem !important;
+        overflow-x: hidden !important;
+    }
+
+    #loanTabs {
+        overflow-x: auto !important;
+    }
+}
+
+@media (max-width: 480px) {
+    html,
+    body {
+        overflow-x: hidden !important;
+    }
+
+    .main,
+    .main .content {
+        overflow-x: hidden !important;
+    }
+
+    .main .content > .container-fluid {
+        padding-left: 0.1rem !important;
+        padding-right: 0.1rem !important;
+        overflow-x: hidden !important;
+    }
+
+    #loanTabs {
+        overflow-x: auto !important;
+    }
+}
+</style>
+
 <!-- Main Container -->
 <div class="container-fluid scroll-fade-in" style="padding: 1.5rem 1rem; min-height: 100vh;" data-aos="fade-up">
 
