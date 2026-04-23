@@ -116,11 +116,29 @@ class UserAdmin(BaseUserAdmin):
     def promote_to_admin(self, request, queryset):
         """Create an AdminProfile for selected users (if missing)."""
         created = 0
+        skipped = 0
+        skipped_emails = []
         for user in queryset:
+            # Do not promote users who currently have loans
+            try:
+                has_loans = user.loans.exists()
+            except Exception:
+                # If relationship not present or error, be conservative and skip
+                has_loans = True
+
+            if has_loans:
+                skipped += 1
+                skipped_emails.append(user.email)
+                continue
+
             obj, was_created = AdminProfile.objects.get_or_create(user=user)
             if was_created:
                 created += 1
-        self.message_user(request, f"{created} users were promoted to admin.")
+
+        msg = f"{created} users were promoted to admin."
+        if skipped:
+            msg += f" {skipped} users were skipped because they have loans."
+        self.message_user(request, msg)
 
     @admin.action(description='Revoke admin (remove AdminProfile)')
     def revoke_admin(self, request, queryset):
