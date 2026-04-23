@@ -91,7 +91,7 @@ class UserAdmin(BaseUserAdmin):
         }),
     )
     
-    actions = ['activate_users', 'deactivate_users', 'verify_users']
+    actions = ['activate_users', 'deactivate_users', 'verify_users', 'promote_to_admin', 'revoke_admin']
     
     @admin.display(description='Full Name')
     def get_full_name(self, obj):
@@ -111,6 +111,25 @@ class UserAdmin(BaseUserAdmin):
     def verify_users(self, request, queryset):
         updated = queryset.update(is_verified=True)
         self.message_user(request, f"{updated} users were successfully verified.")
+
+    @admin.action(description='Promote selected users to admin')
+    def promote_to_admin(self, request, queryset):
+        """Create an AdminProfile for selected users (if missing)."""
+        created = 0
+        for user in queryset:
+            obj, was_created = AdminProfile.objects.get_or_create(user=user)
+            if was_created:
+                created += 1
+        self.message_user(request, f"{created} users were promoted to admin.")
+
+    @admin.action(description='Revoke admin (remove AdminProfile)')
+    def revoke_admin(self, request, queryset):
+        """Remove `AdminProfile` for selected users, revoking admin access."""
+        qs = AdminProfile.objects.filter(user__in=queryset)
+        removed_count = qs.count()
+        if removed_count > 0:
+            qs.delete()
+        self.message_user(request, f"{removed_count} admin profiles were removed.")
 
 
 @admin.register(AdminProfile)
