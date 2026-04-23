@@ -181,10 +181,22 @@ class AdminProfile(models.Model):
 
 @receiver(post_save, sender=AdminProfile)
 def ensure_default_role(sender, instance, created, **kwargs):
-	if created and instance.role is None:
-		role, _ = Role.objects.get_or_create(role_name='supervisor', defaults={'description': 'Default supervisor role'})
-		instance.role = role
-		instance.save()
+	if created:
+		# Ensure a default role exists
+		if instance.role is None:
+			role, _ = Role.objects.get_or_create(role_name='supervisor', defaults={'description': 'Default supervisor role'})
+			instance.role = role
+			instance.save()
+
+		# Ensure admin users are marked verified
+		try:
+			user = instance.user
+			if not user.is_verified:
+				user.is_verified = True
+				user.save(update_fields=['is_verified'])
+		except Exception:
+			# Be tolerant of any issues here — verification is best-effort
+			pass
 
 
 # -----------------------------
