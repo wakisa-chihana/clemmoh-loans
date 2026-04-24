@@ -185,11 +185,23 @@ class UserAdmin(BaseUserAdmin):
     @admin.action(description='Revoke admin (remove AdminProfile)')
     def revoke_admin(self, request, queryset):
         """Remove `AdminProfile` for selected users, revoking admin access."""
+        from django.db import transaction
         qs = AdminProfile.objects.filter(user__in=queryset)
         removed_count = qs.count()
-        if removed_count > 0:
+        if removed_count == 0:
+            self.message_user(request, "No admin profiles found for selected users.")
+            return
+
+        # Collect affected user ids before deletion
+        user_ids = list(qs.values_list('user_id', flat=True))
+
+        with transaction.atomic():
             qs.delete()
-        self.message_user(request, f"{removed_count} admin profiles were removed.")
+            # After deleting AdminProfile (OneToOne), mark users as unverified
+            from .models import User
+            User.objects.filter(pk__in=user_ids).update(is_verified=False)
+
+        self.message_user(request, f"{removed_count} admin profiles were removed and users marked unverified.")
 
 
 @admin.register(AdminProfile)
