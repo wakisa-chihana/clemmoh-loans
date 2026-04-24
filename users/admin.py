@@ -7,6 +7,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.html import format_html
 from django.urls import reverse
 from django.utils.safestring import mark_safe
+from django import forms
 from .models import (
     User, AdminProfile, Branch, Role, PendingRegistration, Device,
     VerificationAttempt, EmailVerification, AuditLog, UserDocument,
@@ -40,6 +41,18 @@ class UserDocumentInline(admin.TabularInline):
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
+    class ActionForm(forms.Form):
+        # admin.changelist_view expects an 'action' field to exist so it can
+        # populate choices; provide it here as an empty ChoiceField.
+        action = forms.ChoiceField(required=False, choices=(), label='Action')
+        # admin.response_action reads 'select_across' from cleaned_data
+        # when the user uses "select across" in the changelist; include it
+        # to avoid KeyError.
+        select_across = forms.BooleanField(required=False, widget=forms.HiddenInput)
+        role = forms.ModelChoiceField(queryset=Role.objects.all(), required=False, label='Role')
+        branch = forms.ModelChoiceField(queryset=Branch.objects.all(), required=False, label='Branch')
+
+    action_form = ActionForm
     inlines = (AdminProfileInline, UserDocumentInline)
     list_display = (
         'email', 'get_full_name', 'phone', 'is_verified', 'is_active',
@@ -114,24 +127,53 @@ class UserAdmin(BaseUserAdmin):
 
     @admin.action(description='Promote selected users to admin')
     def promote_to_admin(self, request, queryset):
-        """Create an AdminProfile for selected users (if missing)."""
+        """Create an AdminProfile for selected users (if missing).
+
+        Uses the admin `action_form` to receive `role` and `branch` values
+        from the changelist form. Skips users who have loans.
+        """
+        role_id = request.POST.get('role')
+        branch_id = request.POST.get('branch')
+        try:
+            role = Role.objects.get(pk=role_id) if role_id else None
+        except Role.DoesNotExist:
+            role = None
+        try:
+            branch = Branch.objects.get(pk=branch_id) if branch_id else None
+        except Branch.DoesNotExist:
+            branch = None
+
         created = 0
         skipped = 0
-        skipped_emails = []
         for user in queryset:
-            # Do not promote users who currently have loans
             try:
                 has_loans = user.loans.exists()
             except Exception:
-                # If relationship not present or error, be conservative and skip
                 has_loans = True
 
             if has_loans:
                 skipped += 1
-                skipped_emails.append(user.email)
                 continue
 
-            obj, was_created = AdminProfile.objects.get_or_create(user=user)
+            defaults = {}
+            if role:
+                defaults['role'] = role
+            if branch:
+                defaults['branch'] = branch
+
+            obj, was_created = AdminProfile.objects.get_or_create(user=user, defaults=defaults)
+            # Update role/branch if AdminProfile already existed
+            changed = False
+            if not was_created:
+                if role and obj.role != role:
+                    obj.role = role
+                    changed = True
+                if branch and obj.branch != branch:
+                    obj.branch = branch
+                    changed = True
+                if changed:
+                    obj.save(update_fields=['role', 'branch'])
+
             if was_created:
                 created += 1
 

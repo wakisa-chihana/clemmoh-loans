@@ -887,9 +887,10 @@ def send_admin_assignment_email(admin_profile, assigned_by=None):
         'assigned_at': timezone.now(),
     }
     html_content = render_to_string('emails/admin_assignment_notification.html', context)
-    subject = f"You have been assigned as {branch.branch_name} Branch Admin"
+    branch_name = branch.branch_name if branch else 'N/A'
+    subject = f"You have been assigned as {branch_name} Branch Admin"
     to_email = user.email
-    from_email = 'clemmohloans@gmail.com'
+    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'clemmohloans@gmail.com')
     _send_email(subject, html_content, to_email, from_email)
 
 
