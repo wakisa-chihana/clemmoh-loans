@@ -37,7 +37,7 @@ htmlcov/
 local_settings.py
 db.sqlite3
 media/
-staticfiles/
+
 
 # Sphinx docs
 docs/_build/
