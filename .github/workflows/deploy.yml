@@ -80,8 +80,9 @@ jobs:
 
       - name: Copy static files to Nginx
         run: |
-          docker cp clemmoh_loans_app:/app/staticfiles/. /home/wakisa/staticfiles/
-          chmod -R 755 /home/wakisa/staticfiles/
+          mkdir -p /home/clyvenwakisa/staticfiles
+          docker cp clemmoh_loans_app:/app/staticfiles/. /home/clyvenwakisa/staticfiles/
+          chmod -R 755 /home/clyvenwakisa/staticfiles/
           sudo systemctl restart nginx
 
       - name: Verify deployment
