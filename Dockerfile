@@ -22,7 +22,7 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 # Install gunicorn (WSGI server)
 RUN pip install gunicorn
 
-# Copy project   h
+# Copy project   
 COPY . .
 
 # Collect static files
