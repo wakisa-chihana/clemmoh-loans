@@ -79,7 +79,7 @@ services:
     container_name: clemmoh_loans_celery_beat
     restart: always
     env_file:
-      - /.env
+      - /home/clyvenwakisa/clemmohloans/keys/.env
     environment:
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
