@@ -1018,7 +1018,7 @@
                     method: 'POST',
                     body: formData,
                     headers: {
-                        'X-CSRFToken': document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1] || formData.get('csrfmiddlewaretoken'),
+                        'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
                         'X-Requested-With': 'XMLHttpRequest'
                     }
                 })
