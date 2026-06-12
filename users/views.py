@@ -2950,6 +2950,7 @@ def ajax_validate_step3(request):
         return JsonResponse({'success': False, 'errors': form.errors}, status=400)
 
 
+@csrf_exempt
 def ajax_signup(request):
     """Handle AJAX signup requests.
 
@@ -4907,6 +4908,7 @@ def get_relative_time(created_at):
         return created_at.strftime('%Y-%m-%d')
 
 
+@csrf_exempt
 def ajax_signup(request):
     """Handle AJAX signup requests with rate limiting and validation."""
     from .models import PendingRegistration
